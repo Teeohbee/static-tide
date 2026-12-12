@@ -15,7 +15,7 @@ Open `lookdev/lookdev_rain_neon.tscn` and press F6, or:
 | D | Camera drift on/off |
 | H | Hide the help line |
 
-Screenshots (slow under lavapipe, about 3 minutes for all four):
+Screenshots (slow under lavapipe, about 4 minutes for all four). `--look=retro|anime|noir` applies one of the art-direction mock-up filters:
 
     VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1280x800x24" \
       godot --path . --resolution 1280x800 res://lookdev/lookdev_rain_neon.tscn -- --capture=/tmp/shots [--deck] [--only=2] [--msaa]
@@ -32,7 +32,9 @@ Screenshots (slow under lavapipe, about 3 minutes for all four):
 | `surfaces/building_facade.gdshader` | Wet concrete blocks with lit / dark / blinded windows, varied per instance (`seed`) | Any box tower. |
 | `surfaces/shopfront.gdshader` | Glowing shop window with shelves and mullions | A quad on the shop front. |
 | `neon/neon_sign.gd` | `NeonSign`: text, tube frame, backboard, coloured light with a fog halo, hum or broken flicker | Add a Node3D with this script and set `text` and `color`. |
-| `tools/build_lookdev.gd` | Regenerates the test set and resources | `godot --headless --path . -s res://lookdev/tools/build_lookdev.gd` |
+| `props/proc_mesh.gd` | `ProcMesh`: bevelled boxes, tubes along curves, hanging cables, a lofted boat hull, and a `Merger` that bakes parts into one mesh per material | Use from `world/ward_builder.gd` in place of plain `BoxMesh` to soften every edge. |
+| `props/lookdev_set.gd` | The test canal built in code: buildings with ledges, framed windows, balconies, AC units, drainpipes, roof tanks, cables with lanterns, railings, clutter and the barge | A worked example of the kit; the ward can copy its building and barge functions. |
+| `tools/build_lookdev.gd` | Regenerates the test scene and resources | `godot --headless --path . -s res://lookdev/tools/build_lookdev.gd` |
 
 Weather-aware shaders share `surfaces/weather_common.gdshaderinc`. `NightRainEnvironment`
 finds every material in the scene with `weather_rain` / `weather_wetness` uniforms and keeps

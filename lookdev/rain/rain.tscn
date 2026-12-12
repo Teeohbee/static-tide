@@ -38,10 +38,10 @@ shader = ExtResource("3_6vxf2")
 [sub_resource type="QuadMesh" id="QuadMesh_w8bee"]
 material = SubResource("ShaderMaterial_2tcsp")
 
-[node name="Rain" type="Node3D" unique_id=1401464601]
+[node name="Rain" type="Node3D" unique_id=849555303]
 script = ExtResource("1_hypni")
 
-[node name="Streaks" type="GPUParticles3D" parent="." unique_id=250233352]
+[node name="Streaks" type="GPUParticles3D" parent="." unique_id=1546030402]
 cast_shadow = 0
 amount = 9000
 sub_emitter = NodePath("../Splashes")
@@ -52,7 +52,7 @@ visibility_aabb = AABB(-30, -40, -30, 60, 45, 60)
 process_material = SubResource("ParticleProcessMaterial_0tpyq")
 draw_pass_1 = SubResource("QuadMesh_3wusd")
 
-[node name="Splashes" type="GPUParticles3D" parent="." unique_id=524891096]
+[node name="Splashes" type="GPUParticles3D" parent="." unique_id=1546693861]
 cast_shadow = 0
 amount = 4000
 lifetime = 0.28
@@ -61,6 +61,6 @@ visibility_aabb = AABB(-30, -40, -30, 60, 45, 60)
 process_material = SubResource("ParticleProcessMaterial_igomx")
 draw_pass_1 = SubResource("QuadMesh_w8bee")
 
-[node name="HeightField" type="GPUParticlesCollisionHeightField3D" parent="." unique_id=1520487065]
+[node name="HeightField" type="GPUParticlesCollisionHeightField3D" parent="." unique_id=936845058]
 size = Vector3(44, 60, 44)
 resolution = 0

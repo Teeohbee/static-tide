@@ -5,7 +5,7 @@ extends Node3D
 
 const SHOTS := [
 	# name, camera position, look-at target, fov
-	["third_person", Vector3(0.0, 3.2, 9.5), Vector3(0.0, 1.2, -8.0), 62.0],
+	["third_person", Vector3(2.0, 3.4, 8.5), Vector3(-0.4, 1.0, -8.0), 62.0],
 	["puddle_low", Vector3(5.4, 0.35, -6.0), Vector3(4.6, 1.6, -20.0), 58.0],
 	["wide_canal", Vector3(-2.5, 9.0, 16.0), Vector3(0.5, 2.0, -24.0), 55.0],
 	["neon_close", Vector3(-1.8, 2.0, -12.0), Vector3(-7.6, 4.4, -16.5), 50.0],

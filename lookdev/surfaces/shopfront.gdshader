@@ -14,11 +14,12 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); 
 
 void fragment() {
 	vec2 uv = UV;
+	float sd = seed + COLOR.r * 10.0; // merged meshes carry the seed in vertex colour
 	vec3 col = mix(interior_color, interior_color_top, uv.y < 0.5 ? 1.0 - uv.y * 2.0 : 0.0);
 	// shelves: dark horizontal bands with blocky "products"
 	float shelf_y = fract(uv.y * 4.0);
 	float shelf = step(0.82, shelf_y) * step(uv.y, 0.85);
-	float goods = step(0.5, hash(floor(vec2(uv.x * 30.0, uv.y * 4.0)) + seed)) * step(0.45, shelf_y) * step(shelf_y, 0.82) * step(0.3, uv.y);
+	float goods = step(0.5, hash(floor(vec2(uv.x * 30.0, uv.y * 4.0)) + sd)) * step(0.45, shelf_y) * step(shelf_y, 0.82) * step(0.3, uv.y);
 	col *= 1.0 - 0.75 * max(shelf, goods * 0.6);
 	// window frame and mullions
 	float px = fract(uv.x * panes);

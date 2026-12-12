@@ -39,7 +39,7 @@ void fragment() {
 	float blinds = step(0.7, st_hash12(cell + 9.1)) * (0.6 + 0.4 * step(0.5, fract(f.y * 18.0)));
 
 	float grime = st_fbm(vec2(horiz * 0.7, world_pos.y * 0.15) + seed);
-	vec3 wall = mix(wall_color, wall_color_b, grime);
+	vec3 wall = mix(wall_color, wall_color_b, grime) * COLOR.rgb;
 	// rain streaks running down walls
 	float streak = st_noise(vec2(horiz * 6.0, world_pos.y * 0.25 + seed));
 	float wet = weather_wetness * (0.5 + 0.5 * streak);
