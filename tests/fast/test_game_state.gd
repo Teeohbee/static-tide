@@ -46,6 +46,15 @@ func test_resting_skips_to_morning_or_evening() -> void:
 	assert_float(GameState.hour).is_equal(19.0)
 	assert_int(GameState.day).is_equal(2)
 
+func test_resting_at_the_start_of_a_new_game_reaches_the_morning() -> void:
+	GameState.hour = 18.0
+	assert_str(GameState.rest()).is_equal("morning")
+	assert_float(GameState.hour).is_equal(7.0)
+	assert_int(GameState.day).is_equal(2)
+	GameState.hour = 3.0
+	assert_str(GameState.rest()).is_equal("morning")
+	assert_int(GameState.day).is_equal(2)
+
 func test_a_save_comes_back_the_same() -> void:
 	GameState.record_catch("static_eel", 1.2)
 	GameState.record_catch("shard_1", 0.3)

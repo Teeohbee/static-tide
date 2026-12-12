@@ -87,14 +87,19 @@ func advance_time(seconds: float) -> void:
 func is_night() -> bool:
 	return FishDb.is_night(hour)
 
-# Rest on the barge until the next morning or evening, whichever comes first
+# Rest on the barge: through the day until the evening, or from late afternoon (and through the night) until
+# the next morning, so a rest at the 18:00 start of a new game reaches daylight instead of 19:00
+func rest_target() -> Dictionary:
+	if hour >= 7.0 and hour < 17.0:
+		return {"hour": 19, "day": day}
+	return {"hour": 7, "day": day + 1 if hour >= 17.0 else day}
+
 func rest() -> String:
-	var target := 7.0 if hour >= 19.0 or hour < 7.0 else 19.0
-	if hour >= 19.0:
-		day += 1
-	hour = target
+	var to := rest_target()
+	hour = float(to.hour)
+	day = int(to.day)
 	changed.emit()
-	return "morning" if target == 7.0 else "evening"
+	return "morning" if to.hour == 7 else "evening"
 
 func clock_text() -> String:
 	var h := int(hour)
