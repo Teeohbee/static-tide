@@ -29,7 +29,7 @@ func _ready() -> void:
 	add_child(rain_player)
 	rain_player.play()
 	playback = rain_player.get_stream_playback()
-	for i in 4:
+	for i in 8:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -6.0
 		add_child(p)
@@ -102,3 +102,18 @@ func lose() -> void:
 
 func blip() -> void:
 	chime([1200.0], 0.04, 0.15)
+
+# --- Interface sounds ---
+
+func ui_move() -> void:
+	chime([1800.0], 0.025, 0.08)
+
+func ui_select() -> void:
+	chime([988.0, 1480.0], 0.05, 0.16)
+
+func ui_deny() -> void:
+	chime([220.0, 196.0], 0.06, 0.16)
+
+# One syllable of a voice: a soft blip near the speaker's pitch
+func voice(pitch: float) -> void:
+	chime([pitch * rng.randf_range(0.9, 1.12)], 0.035, 0.07)

@@ -1,18 +1,36 @@
 class_name UiKit
 extends RefCounted
-# The look of every panel: dark glass with a thin neon edge, and big type that reads from a sofa.
+# The look of the interface, after neo-noir film titles and old anime posters: warm bone-white type on near
+# black, one hot red for what matters, amber and teal for light. Panels are hard-edged with cut corners and
+# bracket marks, never rounded. Three faces:
+#   DISPLAY  Dela Gothic One: heavy poster type for titles, names and big moments (has kana and kanji)
+#   BODY     Rajdhani: narrow and technical, for everything you read
+#   MONO     Share Tech Mono: numbers, readouts, machine text
 
-const CYAN := Color(0.3, 0.95, 1.0)
-const PINK := Color(1.0, 0.35, 0.75)
-const AMBER := Color(1.0, 0.7, 0.3)
-const GREEN := Color(0.35, 1.0, 0.55)
-const TEXT := Color(0.92, 0.94, 1.0)
-const DIM := Color(0.6, 0.65, 0.78)
+const INK := Color(0.027, 0.027, 0.047)
+const PANEL := Color(0.035, 0.035, 0.06, 0.9)
+const RED := Color(1.0, 0.17, 0.23)
+const AMBER := Color(1.0, 0.7, 0.28)
+const TEAL := Color(0.25, 0.91, 1.0)
+const GREEN := Color(0.4, 1.0, 0.6)
+const PINK := Color(1.0, 0.35, 0.72)
+const BONE := Color(0.93, 0.9, 0.84)
+const DIM := Color(0.5, 0.52, 0.6)
+const FAINT := Color(0.3, 0.31, 0.38)
+# Kept for older callers
+const TEXT := BONE
+const CYAN := TEAL
 
-const SPEAKER_COLORS := {
-	"Auntie Rui": AMBER,
-	"Hex": GREEN,
-	"TIDEWARDEN": CYAN,
+const DISPLAY_FONT := preload("res://ui/fonts/DelaGothicOne-Regular.ttf")
+const BODY_FONT := preload("res://ui/fonts/Rajdhani-Medium.ttf")
+const BOLD_FONT := preload("res://ui/fonts/Rajdhani-Bold.ttf")
+const MONO_FONT := preload("res://ui/fonts/ShareTechMono-Regular.ttf")
+
+# Who's talking: their colour, their name in kana, and the pitch of their voice blips
+const SPEAKERS := {
+	"Auntie Rui": {"color": AMBER, "kana": "ルイおばさん", "pitch": 520.0, "mark": "R"},
+	"Hex": {"color": GREEN, "kana": "ヘックス", "pitch": 780.0, "mark": "H"},
+	"TIDEWARDEN": {"color": TEAL, "kana": "潮守 // SEAWALL MIND", "pitch": 1400.0, "mark": "◇"},
 }
 
 static var _theme: Theme
@@ -21,37 +39,130 @@ static func theme() -> Theme:
 	if _theme:
 		return _theme
 	_theme = Theme.new()
-	_theme.default_font_size = 26
-	_theme.set_color("font_color", "Label", TEXT)
-	_theme.set_color("default_color", "RichTextLabel", TEXT)
-	_theme.set_stylebox("panel", "PanelContainer", panel_style(CYAN))
-	_theme.set_stylebox("panel", "Panel", panel_style(CYAN))
+	_theme.default_font = BODY_FONT
+	_theme.default_font_size = 28
+	_theme.set_color("font_color", "Label", BONE)
+	_theme.set_stylebox("panel", "PanelContainer", panel_style(TEAL))
+	_theme.set_stylebox("panel", "Panel", panel_style(TEAL))
 	return _theme
 
-static func panel_style(edge: Color, alpha := 0.82) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.03, 0.03, 0.07, alpha)
-	s.border_color = Color(edge.r, edge.g, edge.b, 0.8)
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(10)
-	s.content_margin_left = 22
-	s.content_margin_right = 22
-	s.content_margin_top = 16
-	s.content_margin_bottom = 16
-	s.shadow_color = Color(edge.r, edge.g, edge.b, 0.18)
-	s.shadow_size = 10
+static func panel_style(accent: Color, alpha := 0.9, cut := 14.0) -> CutPanelStyle:
+	var s := CutPanelStyle.new()
+	s.fill = Color(PANEL.r, PANEL.g, PANEL.b, alpha)
+	s.accent = accent
+	s.cut = cut
+	s.content_margin_left = 28
+	s.content_margin_right = 28
+	s.content_margin_top = 22
+	s.content_margin_bottom = 22
 	return s
 
-static func label(text: String, size := 26, color := TEXT) -> Label:
+static func label(text: String, size := 28, color := BONE, font: Font = null) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
+	if font:
+		l.add_theme_font_override("font", font)
 	return l
 
-# A controller button hint, like (A) Fish
+static func display(text: String, size := 48, color := BONE) -> Label:
+	return label(text, size, color, DISPLAY_FONT)
+
+static func mono(text: String, size := 22, color := DIM) -> Label:
+	return label(text, size, color, MONO_FONT)
+
+static func bold(text: String, size := 28, color := BONE) -> Label:
+	return label(text, size, color, BOLD_FONT)
+
+static func outline(l: Label, size := 8, color := Color(0, 0, 0, 0.85)) -> Label:
+	l.add_theme_color_override("font_outline_color", color)
+	l.add_theme_constant_override("outline_size", size)
+	return l
+
+# Old-style text hint, kept for places that only want a string
 static func hint(buttons: Array) -> String:
 	var parts := []
 	for pair in buttons:
 		parts.append("(%s) %s" % [pair[0], pair[1]])
 	return "    ".join(parts)
+
+# A controller face button: a ring with its letter, the way the Deck shows them
+static func draw_glyph(ci: CanvasItem, center: Vector2, button: String, radius := 15.0, color := BONE) -> void:
+	var font := BOLD_FONT
+	if button in ["A", "B", "X", "Y"]:
+		ci.draw_circle(center, radius, Color(color.r, color.g, color.b, 0.12))
+		ci.draw_arc(center, radius, 0, TAU, 32, color, 2.0, true)
+		var size := int(radius * 1.25)
+		var w := font.get_string_size(button, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		ci.draw_string(font, center + Vector2(-w / 2.0, size * 0.36), button, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	else:
+		# Triggers, sticks and menu: a rounded tag with the name
+		var size := int(radius * 1.0)
+		var w := font.get_string_size(button, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var rect := Rect2(center.x - w / 2.0 - 8, center.y - radius * 0.8, w + 16, radius * 1.6)
+		ci.draw_rect(rect, Color(color.r, color.g, color.b, 0.12))
+		ci.draw_rect(rect, color, false, 2.0)
+		ci.draw_string(font, Vector2(rect.position.x + 8, center.y + size * 0.36), button, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+static func glyph_width(button: String, radius := 15.0) -> float:
+	if button in ["A", "B", "X", "Y"]:
+		return radius * 2.0
+	return BOLD_FONT.get_string_size(button, HORIZONTAL_ALIGNMENT_LEFT, -1, int(radius)).x + 16
+
+# A fish in profile, built from its colour and id so each kind keeps its own shape. Data catches draw as a chip.
+static func draw_fish(ci: CanvasItem, center: Vector2, length: float, fish: Dictionary, known := true, glow := true) -> void:
+	var c: Array = fish.get("color", [0.8, 0.8, 0.8])
+	var color := Color(c[0], c[1], c[2]) if known else Color(0.18, 0.19, 0.24)
+	if fish.get("kind", "fish") == "data":
+		_draw_chip(ci, center, length * 0.42, color, known)
+		return
+	var h := hash(fish.get("id", ""))
+	var depth := length * (0.24 + float(h % 7) * 0.025)  # Body height
+	var tail := length * (0.2 + float((h >> 3) % 5) * 0.02)
+	var body_len := length - tail
+	var nose := center + Vector2(body_len / 2.0, 0)
+	var pts := PackedVector2Array()
+	for i in 25:
+		var t := float(i) / 24.0 * TAU
+		var x := cos(t) * body_len / 2.0
+		var bulge := 1.0 + 0.25 * cos(t)  # Fuller toward the head
+		pts.append(center + Vector2(x, sin(t) * depth / 2.0 * bulge))
+	var tail_root := center - Vector2(body_len / 2.0 - 4, 0)
+	var tail_pts := PackedVector2Array([tail_root, tail_root + Vector2(-tail, -depth * 0.55),
+		tail_root + Vector2(-tail * 0.7, 0), tail_root + Vector2(-tail, depth * 0.55)])
+	var fin := PackedVector2Array([center + Vector2(-body_len * 0.05, -depth * 0.42),
+		center + Vector2(-body_len * 0.22, -depth * 0.85), center + Vector2(-body_len * 0.28, -depth * 0.38)])
+	if glow and known:
+		for i in 3:
+			var g := Color(color.r, color.g, color.b, 0.06)
+			var grown := PackedVector2Array()
+			for p in pts:
+				grown.append(center + (p - center) * (1.12 + i * 0.1))
+			ci.draw_colored_polygon(grown, g)
+	ci.draw_colored_polygon(tail_pts, color.darkened(0.25))
+	ci.draw_colored_polygon(fin, color.darkened(0.15))
+	ci.draw_colored_polygon(pts, color)
+	if known:
+		# Belly shade, gill line and eye
+		var belly := PackedVector2Array()
+		for i in 13:
+			var t := float(i) / 12.0 * PI
+			belly.append(center + Vector2(cos(t) * body_len / 2.0 * 0.9, sin(t) * depth / 2.0 * 0.9))
+		ci.draw_colored_polygon(belly, color.darkened(0.3))
+		ci.draw_arc(nose - Vector2(body_len * 0.24, 0), depth * 0.38, -0.9, 0.9, 10, INK, 2.0)
+		ci.draw_circle(nose - Vector2(body_len * 0.12, depth * 0.08), maxf(2.0, depth * 0.07), INK)
+	else:
+		var font := DISPLAY_FONT
+		ci.draw_string(font, center + Vector2(-length * 0.08, depth * 0.2), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(depth * 0.7), FAINT.lightened(0.2))
+
+static func _draw_chip(ci: CanvasItem, center: Vector2, r: float, color: Color, known: bool) -> void:
+	var rect := Rect2(center - Vector2(r, r * 0.7), Vector2(r * 2, r * 1.4))
+	for i in 6:
+		var x := rect.position.x + r * 0.3 + i * r * 0.28
+		ci.draw_line(Vector2(x, rect.position.y - r * 0.2), Vector2(x, rect.end.y + r * 0.2), color.darkened(0.3), 3.0)
+	ci.draw_rect(rect, INK)
+	ci.draw_rect(rect, color, false, 3.0)
+	if known:
+		ci.draw_rect(rect.grow(-r * 0.3), Color(color.r, color.g, color.b, 0.25))
+		ci.draw_string(MONO_FONT, rect.position + Vector2(r * 0.32, r * 0.9), "0x7F", HORIZONTAL_ALIGNMENT_LEFT, -1, int(r * 0.42), color)

@@ -27,7 +27,10 @@ var menu: ChoiceMenu
 var fish_log: FishLog
 var card: CatchCard
 var overlay: FishingOverlay
-var title: Control
+var title: TitleScreen
+var fx: ScreenFx
+var dim: ColorRect
+var _last_place := ""
 
 var session: FishingSession
 var fishing_spot := ""
@@ -121,9 +124,15 @@ func _build_ui() -> void:
 	ui = CanvasLayer.new()
 	add_child(ui)
 	hud = Hud.new()
+	dim = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.0, 0.0, 0.03, 0.55)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.visible = false
 	ui.add_child(hud)
 	overlay = FishingOverlay.new()
 	ui.add_child(overlay)
+	ui.add_child(dim)
 	dialogue = DialogueBox.new()
 	dialogue.finished.connect(_on_dialogue_finished)
 	ui.add_child(dialogue)
@@ -134,26 +143,11 @@ func _build_ui() -> void:
 	ui.add_child(fish_log)
 	card = CatchCard.new()
 	ui.add_child(card)
-	title = _make_title()
+	title = TitleScreen.new()
+	title.chosen.connect(_on_title_chosen)
 	ui.add_child(title)
-
-func _make_title() -> Control:
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var name_label := UiKit.label("STATIC TIDE", 96, UiKit.PINK)
-	name_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	name_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	name_label.position.y = 110
-	name_label.add_theme_color_override("font_outline_color", Color(1, 0.3, 0.7, 0.35))
-	name_label.add_theme_constant_override("outline_size", 24)
-	root.add_child(name_label)
-	var sub := UiKit.label("a cosy fishing story in the Saltlight Ward", 28, UiKit.CYAN)
-	sub.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	sub.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	sub.position.y = 240
-	root.add_child(sub)
-	return root
+	fx = ScreenFx.new()
+	add_child(fx)
 
 # --- Time of day ---
 
@@ -190,7 +184,11 @@ func _camera_target() -> Transform3D:
 	var offset := turn * CAMERA_OFFSET
 	var focus := barge.position + turn * Vector3(0, 1.2, -6.0)
 	if mode == Mode.FISHING:
+		# Watch from whichever side of the barge has open water, so the quay and its clutter stay out of shot
 		offset = barge.basis * FISHING_CAMERA_OFFSET
+		var other := barge.basis * (FISHING_CAMERA_OFFSET * Vector3(-1, 1, 1))
+		if not WardBuilder.in_water(barge.position + offset, 0.5) and WardBuilder.in_water(barge.position + other, 0.5):
+			offset = other
 		focus = barge.cast_point(6.0) + Vector3(0, 0.5, 0)
 	var eye := barge.position + offset
 	return Transform3D(Basis.looking_at(focus - eye), eye)
@@ -212,15 +210,24 @@ func _process(delta: float) -> void:
 	var act_down := Input.is_action_pressed("act")
 	var act_pressed := act_down and not _act_was_down
 	_act_was_down = act_down
+	if fx.is_busy():
+		# Mid-cut: the world keeps moving, but nobody's hands are on anything
+		act_pressed = false
+		_apply_time_of_day()
+		_update_camera(delta)
+		_animate_world(delta)
+		if mode == Mode.TITLE:
+			_title_time += delta
+		return
 	match mode:
 		Mode.TITLE:
 			_title_time += delta
 			if Input.is_action_just_pressed("move_up"):
-				menu.move(-1)
+				title.move(-1)
 			elif Input.is_action_just_pressed("move_down"):
-				menu.move(1)
+				title.move(1)
 			elif act_pressed:
-				menu.pick()
+				title.press()
 		Mode.ROAM:
 			GameState.advance_time(delta)
 			_roam(delta, act_pressed)
@@ -228,8 +235,9 @@ func _process(delta: float) -> void:
 			GameState.advance_time(delta)
 			_fish(delta, act_down, act_pressed)
 		Mode.CARD:
-			if act_pressed or Input.is_action_just_pressed("back"):
+			if (act_pressed or Input.is_action_just_pressed("back")) and card._time > 0.4:
 				card.visible = false
+				Ambience.ui_select()
 				_resume_fishing()
 		Mode.DIALOGUE:
 			if act_pressed:
@@ -257,6 +265,7 @@ func _process(delta: float) -> void:
 				fish_log.move(step)
 			if Input.is_action_just_pressed("back") or Input.is_action_just_pressed("fish_log") or Input.is_action_just_pressed("pause"):
 				fish_log.visible = false
+				Ambience.ui_move()
 				_set_mode(Mode.ROAM)
 	if mode != Mode.ROAM:
 		barge.drive(Vector2.ZERO, delta)
@@ -269,6 +278,7 @@ func _set_mode(new_mode: Mode) -> void:
 	hud.visible = mode in [Mode.ROAM, Mode.FISHING, Mode.CARD, Mode.DIALOGUE, Mode.MENU] and _menu_kind != "title"
 	title.visible = mode == Mode.TITLE
 	overlay.visible = mode == Mode.FISHING
+	dim.visible = mode in [Mode.MENU, Mode.LOG, Mode.CARD]
 	if mode != Mode.ROAM:
 		hud.set_prompt("")
 
@@ -282,24 +292,41 @@ func _roam(delta: float, act_pressed: bool) -> void:
 	if local != "":
 		prompts.append(["A", "Talk to " + ("Auntie Rui" if local == "rui" else "Hex")])
 	elif spot != "":
-		prompts.append(["A", "Fish the " + FishDb.SPOT_NAMES[spot]])
+		prompts.append(["A", "Fish here"])
 	prompts.append(["X", "Rest"])
 	prompts.append(["Y", "Fish log"])
-	hud.set_prompt(UiKit.hint(prompts))
+	hud.set_prompts(prompts)
+	# Name the place as you arrive
+	var place := local if local != "" else spot
+	if place != _last_place and place != "":
+		var names := {"rui": "Auntie Rui's", "hex": "Hex // Repair"}
+		hud.show_place(place, names.get(place, FishDb.SPOT_NAMES.get(place, "")))
+	_last_place = place
 	if act_pressed:
 		if local != "":
 			talk_to(local)
 		elif spot != "":
 			start_fishing(spot)
 	elif Input.is_action_just_pressed("rest"):
-		var when := GameState.rest()
-		GameState.save()
-		hud.toast("You nap in the cabin until the %s." % when)
+		rest()
 	elif Input.is_action_just_pressed("fish_log"):
+		Ambience.ui_select()
 		fish_log.open()
 		_set_mode(Mode.LOG)
 	elif Input.is_action_just_pressed("pause"):
 		_open_pause()
+
+# Sleep in the cabin: the screen shutters closed, the day turns over, and a card names the new hour
+func rest() -> void:
+	var when := ""
+	await fx.cut(func():
+		when = GameState.rest()
+		GameState.save()
+		_apply_time_of_day(true)
+	, "DAY %02d" % GameState.day if GameState.hour < 19.0 else "DAY %02d" % (GameState.day + 1),
+	"%s  //  %s" % ["07:00" if (GameState.hour >= 19.0 or GameState.hour < 7.0) else "19:00",
+		"MORNING" if (GameState.hour >= 19.0 or GameState.hour < 7.0) else "EVENING"], 1.0)
+	hud.toast("You nap in the cabin until the %s." % when)
 
 func nearest_spot() -> String:
 	for spot in WardBuilder.SPOTS:
@@ -355,6 +382,7 @@ func _new_cast() -> void:
 
 func _fish(delta: float, act_down: bool, act_pressed: bool) -> void:
 	if session.state == FishingSession.State.CHARGING and Input.is_action_just_pressed("back"):
+		Ambience.ui_move()
 		stop_fishing()
 		return
 	var before := session.state
@@ -366,6 +394,7 @@ func _fish(delta: float, act_down: bool, act_pressed: bool) -> void:
 		Ambience.blip()
 	if before == FishingSession.State.WAITING and session.state == FishingSession.State.BITE:
 		Ambience.bite()
+		fx.glitch(0.25)
 		Input.start_joy_vibration(0, 0.3, 0.6, 0.25)
 	if session.state == FishingSession.State.REELING and session.is_surging():
 		Input.start_joy_vibration(0, 0.0, 0.15 + session.tension * 0.3, 0.05)
@@ -391,6 +420,7 @@ func land(fish: Dictionary) -> void:
 	GameState.save()
 	if fish.kind == "data":
 		Ambience.data_catch()
+		fx.glitch(0.8)
 	else:
 		Ambience.catch_fish()
 	card.show_catch(fish, weight, is_new)
@@ -438,25 +468,29 @@ func _on_dialogue_finished() -> void:
 func _open_rui_menu() -> void:
 	_menu_kind = "rui"
 	var value := GameState.cooler_value()
+	var count := GameState.cooler.size()
 	var options := [
-		{"id": "sell", "text": "Sell the cooler (%d cr)" % value, "enabled": value > 0},
+		{"id": "sell", "text": "Sell the cooler", "value": "+%d CR" % value, "enabled": value > 0,
+			"desc": ("%d fish in the cooler. Rui pays by the kilo, and pays more for big ones." % count) if count > 0 else "Nothing in the cooler. Go and catch something."},
 	]
 	if GameState.reel_tier < 2:
-		options.append({"id": "reel", "text": "Carbon-weave reel (%d cr)" % GameState.REEL_UPGRADE_COST,
-			"enabled": GameState.credits >= GameState.REEL_UPGRADE_COST})
-	options.append({"id": "chat", "text": "Chat"})
+		var short := GameState.REEL_UPGRADE_COST - GameState.credits
+		options.append({"id": "reel", "text": "Carbon-weave reel", "value": "%d CR" % GameState.REEL_UPGRADE_COST,
+			"enabled": short <= 0,
+			"desc": "A stronger line and a faster wind. Lands the heavy fish that snap the starter reel." + ("" if short <= 0 else "  (%d CR short)" % short)})
+	options.append({"id": "chat", "text": "Chat", "desc": "Rui always has something to say."})
 	options.append({"id": "leave", "text": "Leave"})
-	menu.open("Auntie Rui's  -  %d cr" % GameState.credits, options)
+	menu.open("Bait & Noodles", options, UiKit.AMBER, "AUNTIE RUI'S STALL  //  YOU HAVE %d CR" % GameState.credits)
 	_set_mode(Mode.MENU)
 
 func _open_pause() -> void:
 	_menu_kind = "pause"
 	menu.open("Paused", [
 		{"id": "resume", "text": "Back to the water"},
-		{"id": "log", "text": "Fish log"},
+		{"id": "log", "text": "Fish log", "value": "%d/%d" % [GameState.species_caught(), GameState.species_total()]},
 		{"id": "title", "text": "Save and go to title"},
 		{"id": "quit", "text": "Save and quit"},
-	], UiKit.CYAN)
+	], UiKit.TEAL, "%s  //  %d CR" % [GameState.clock_text().to_upper(), GameState.credits])
 	_set_mode(Mode.MENU)
 
 func _open_title() -> void:
@@ -466,8 +500,17 @@ func _open_title() -> void:
 		options.append({"id": "continue", "text": "Continue"})
 	options.append({"id": "new", "text": "New game"})
 	options.append({"id": "quit", "text": "Quit"})
-	menu.open("", options, UiKit.PINK)
+	title.open(options)
 	_set_mode(Mode.TITLE)
+
+func _on_title_chosen(id: String) -> void:
+	match id:
+		"continue":
+			fx.cut(_start_game.bind(false), "DAY %02d" % GameState.day, "SALTLIGHT WARD  //  %s" % GameState.clock_text().right(5), 0.8)
+		"new":
+			fx.cut(_start_game.bind(true), "SALTLIGHT WARD", "塩光区  //  DAY 01  //  18:00", 1.4)
+		"quit":
+			get_tree().quit()
 
 func _close_menu() -> void:
 	if _menu_kind == "title":
@@ -510,9 +553,10 @@ func _on_menu_chosen(id: String) -> void:
 		["pause", "title"]:
 			GameState.save()
 			menu.close()
-			barge.position = WardBuilder.BARGE_START
-			barge.velocity = Vector3.ZERO
-			_open_title()
+			fx.cut(func():
+				barge.position = WardBuilder.BARGE_START
+				barge.velocity = Vector3.ZERO
+				_open_title())
 
 func _start_game(fresh: bool) -> void:
 	if fresh:
@@ -521,6 +565,7 @@ func _start_game(fresh: bool) -> void:
 	else:
 		GameState.load_from_disk()
 	menu.close()
+	title.visible = false
 	_menu_kind = ""
 	barge.position = WardBuilder.BARGE_START
 	barge.heading = 0.0
