@@ -1,7 +1,7 @@
 extends Node3D
 ## Drives the look-dev scene: camera shots, slow drift, rain and quality toggles,
 ## and a screenshot mode for headless captures:
-##   godot --path . res://lookdev/lookdev_rain_neon.tscn -- --capture=<dir>
+##   godot --path . res://lookdev/lookdev_rain_neon.tscn -- --capture=<dir> [--look=graded|retro_graded|raw|retro|anime|noir]
 
 const SHOTS := [
 	# name, camera position, look-at target, fov
@@ -22,7 +22,7 @@ var _t := 0.0
 var _capture_dir := ""
 var _only := -1
 var _use_fxaa := true
-var _look := ""
+var _look := "graded"
 
 
 func _ready() -> void:
@@ -42,7 +42,7 @@ func _ready() -> void:
 		# and dims thin neon tubes. FXAA keeps both. Pass --msaa to compare.
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
-	if _look != "":
+	if _look != "raw":
 		LookPresets.apply(_look, self, _env, $Grade/Rect)
 	_set_shot(0)
 	if _capture_dir != "":
@@ -90,20 +90,24 @@ func _unhandled_input(event: InputEvent) -> void:
 					else NightRainEnvironment.Quality.STEAM_DECK)
 		KEY_D:
 			drift = not drift
+		KEY_L:
+			# toggle the low-res retro filter over the graded look
+			var gm := ($Grade/Rect as ColorRect).material as ShaderMaterial
+			gm.set_shader_parameter("mode", 0 if int(gm.get_shader_parameter("mode")) == 1 else 1)
 		KEY_H:
 			_hud.visible = not _hud.visible
 	_update_hud()
 
 
 func _update_hud() -> void:
-	_hud.text = "Shot %d/%d: %s   [1-4/Space] shot   [R] rain %.0f%%   [Q] quality: %s   [D] drift   [H] hide" % [
+	_hud.text = "Shot %d/%d: %s   [1-4/Space] shot   [R] rain %.0f%%   [Q] quality: %s   [D] drift   [L] retro filter   [H] hide" % [
 		_shot + 1, SHOTS.size(), SHOTS[_shot][0], _env.rain * 100.0,
 		"Steam Deck" if _env.quality == NightRainEnvironment.Quality.STEAM_DECK else "High"]
 
 
 func _capture_all() -> void:
 	DirAccess.make_dir_recursive_absolute(_capture_dir)
-	var suffix := ("_" + _look if _look != "" else "") + ("_deck" if _env.quality == NightRainEnvironment.Quality.STEAM_DECK else "")
+	var suffix := ("_" + _look if _look != "graded" else "") + ("_deck" if _env.quality == NightRainEnvironment.Quality.STEAM_DECK else "")
 	for i in SHOTS.size():
 		if _only >= 0 and i != _only:
 			continue

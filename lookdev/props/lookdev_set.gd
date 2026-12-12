@@ -79,6 +79,10 @@ func _build() -> void:
 		_kenney_barge()
 	else:
 		_barge()
+	_crowd()
+	for k in 4:
+		var sd := -1.0 if k % 2 == 0 else 1.0
+		_steam(Vector3(sd * rng.randf_range(5.5, 7.5), 0.05, 4.0 - k * 11.0), 1.0)
 	_probe()
 	M.commit(_node(self, "Detail"), "Detail")
 	G.commit(_node(self, "Glow"), "Glow", false)
@@ -513,13 +517,13 @@ func _signs() -> void:
 	_sign("TIDE BAR", "pink", "cyan", Vector3(-8.85, 4.6, -4.0), L)
 	_sign("BAIT & TACKLE", "amber", "amber", Vector3(-8.85, 5.4, -16.5), L)
 	_sign("NOODLES", "cyan", "pink", Vector3(8.85, 4.4, -9.0), R)
-	_sign("LUCKY CATCH", "green", "violet", Vector3(8.85, 6.2, -24.0), R, 2)
+	_sign("LUCKY CATCH", "cyan", "pink", Vector3(8.85, 6.2, -24.0), R, 2)
 	_sign("HOTEL", "red", "red", Vector3(-8.85, 11.0, -30.0), L, 1, 96)
-	_sign("KARAOKE", "violet", "pink", Vector3(8.85, 8.0, -44.0), R)
+	_sign("KARAOKE", "pink", "cyan", Vector3(8.85, 8.0, -44.0), R)
 	_sign("B\nA\nI\nT", "cyan", "pink", Vector3(-8.0, 6.5, -1.0), 0.0, 1, 72)
 	_sign("O\nP\nE\nN", "pink", "pink", Vector3(8.0, 5.5, -13.0), 0.0, 2, 64)
 	_sign("R\nA\nM\nE\nN", "amber", "cyan", Vector3(-8.0, 7.5, -22.0), 0.0, 1, 72)
-	_sign("2\n4\nH", "green", "green", Vector3(8.0, 6.5, -36.0), 0.0, 1, 72)
+	_sign("2\n4\nH", "cyan", "cyan", Vector3(8.0, 6.5, -36.0), 0.0, 1, 72)
 	_sign("STATIC TIDE", "pink", "cyan", Vector3(0, 4.15, -28.45), 0.0, 1, 48)
 	# brackets holding the projecting signs off the wall
 	for p in [Vector3(-8.0, 6.5, -1.0), Vector3(8.0, 5.5, -13.0), Vector3(-8.0, 7.5, -22.0), Vector3(8.0, 6.5, -36.0)]:
@@ -688,6 +692,9 @@ func _kenney_bank(side: float, blocks: Node3D, lights: Node3D) -> void:
 				_ac_unit(side, Vector3(_fx(side, 0.3), rng.randf_range(4.0, h - 1.5), cz + rng.randf_range(-w * 0.4, w * 0.4)))
 			_omni(lights, Vector3(_fx(side, 1.2), 1.8, cz), Color(1.0, 0.62, 0.35), 1.2, 5.0, 0.6).name = "Shop"
 			_kenney_street_props(side, cz, w)
+			_street_signs(side, cz, w, h)
+			if rng.randf() < 0.35:
+				_steam(Vector3(_fx(side, rng.randf_range(0.4, 0.9)), 0.05, cz + rng.randf_range(-w * 0.4, w * 0.4)), 1.0)
 		z -= w + (rng.randf_range(0.8, 2.0) if rng.randf() < 0.3 else 0.0)
 
 
@@ -769,3 +776,121 @@ func _kenney_barge() -> void:
 	var lantern := _omni(root, bow, Color(1.0, 0.62, 0.3), 1.8, 5.0, 1.5)
 	lantern.shadow_enabled = true
 	_omni(root, p + Vector3(1.2, 3.6, 3.4), Color(1.0, 0.72, 0.5), 1.4, 5.5, 0.3).name = "Fill"
+
+
+# --- density: street signs, steam, people -------------------------------------
+
+const SIGN_WORDS := ["BAR", "OPEN", "BAIT", "EEL", "SAKE", "TEA", "CAFE", "PAWN", "FISH", "LIVE", "CASH",
+		"DATA", "FIX", "INK", "HOT", "BATH", "SOBA", "DIVE", "GIN", "ROOMS", "TAROT", "VHS", "WIRE"]
+const SIGN_COLS := ["pink", "pink", "cyan", "cyan", "pink", "cyan", "amber", "red"]
+
+
+func _street_signs(side: float, cz: float, w: float, h: float) -> void:
+	var face := PI * 0.5 if side < 0.0 else -PI * 0.5
+	for k in rng.randi_range(2, 5):
+		var z := cz + rng.randf_range(-w * 0.42, w * 0.42)
+		var word: String = _pick(SIGN_WORDS)
+		var col: String = _pick(SIGN_COLS)
+		var roll := rng.randf()
+		if roll < 0.45:
+			# projecting vertical sign, letters stacked, on two brackets
+			var y := rng.randf_range(3.4, minf(h - 1.5, 8.0))
+			var x := side * rng.randf_range(8.0, 8.4)
+			var s := NeonSign.new()
+			s.text = "\n".join(word.split(""))
+			s.color = NEON[col]
+			s.frame_color = NEON["cyan" if col == "pink" else "pink"]
+			s.show_frame = rng.randf() < 0.6
+			s.font_size = 44
+			s.glow_energy = 5.0
+			s.cast_light = rng.randf() < 0.25
+			s.light_range = 4.0
+			s.light_energy = 1.2
+			s.flicker = NeonSign.Flicker.BROKEN if rng.randf() < 0.15 else NeonSign.Flicker.HUM
+			s.position = Vector3(x, y, z)
+			s.rotation.y = 0.0 if rng.randf() < 0.75 else PI
+			add_child(s)
+			for dy in [-0.5, 0.5]:
+				M.add_box(Vector3(absf(9.0 - absf(x)) + 0.1, 0.05, 0.05), Vector3(side * (9.0 + absf(x)) * 0.5, y + dy * word.length() * 0.35, z), metal, Color(0.1, 0.1, 0.1), 0.01)
+		elif roll < 0.75:
+			# flat sign on the wall over the shop
+			var s := NeonSign.new()
+			s.text = word
+			s.color = NEON[col]
+			s.show_frame = false
+			s.font_size = 40
+			s.glow_energy = 4.5
+			s.cast_light = false
+			s.flicker = NeonSign.Flicker.HUM
+			s.position = Vector3(_fx(side, 0.12), rng.randf_range(2.9, 3.6), z)
+			s.rotation.y = face
+			add_child(s)
+		else:
+			# a stack of small light boxes sticking out from the wall
+			var y := rng.randf_range(3.0, 5.5)
+			for j in rng.randi_range(2, 4):
+				var c: Color = NEON[_pick(SIGN_COLS)]
+				var bh := rng.randf_range(0.35, 0.6)
+				M.add_box(Vector3(0.55, bh + 0.06, 0.16), Vector3(side * 8.55, y, z), paint, Color(0.04, 0.04, 0.05), 0.03)
+				for f in [-1.0, 1.0]:
+					G.add_box(Vector3(0.46, bh - 0.06, 0.01), Vector3(side * 8.55, y, z + f * 0.085), glow, Color(c.r, c.g, c.b, 0.35), 0.005)
+				y += bh + 0.12
+
+
+var _steam_mat: ShaderMaterial
+func _steam(pos: Vector3, size: float) -> void:
+	if _steam_mat == null:
+		_steam_mat = ShaderMaterial.new()
+		_steam_mat.shader = load(D + "props/steam.gdshader")
+	var p := GPUParticles3D.new()
+	p.amount = 18
+	p.lifetime = 3.5
+	p.preprocess = 3.5
+	p.local_coords = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 8, 8))
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.UP
+	pm.spread = 18.0
+	pm.initial_velocity_min = 0.35 * size
+	pm.initial_velocity_max = 0.7 * size
+	pm.gravity = Vector3(0.15, 0.05, 0.05)
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.15 * size
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * size
+	q.material = _steam_mat
+	p.draw_pass_1 = q
+	p.position = pos
+	add_child(p)
+
+
+func _crowd() -> void:
+	var coats := [Color(0.08, 0.08, 0.1), Color(0.15, 0.1, 0.08), Color(0.06, 0.1, 0.12), Color(0.2, 0.05, 0.06), Color(0.12, 0.12, 0.1)]
+	for k in 16:
+		var side := -1.0 if k % 2 == 0 else 1.0
+		var z := 12.0 - k * 3.6 + rng.randf_range(-1.0, 1.0)
+		var x := side * rng.randf_range(5.4, 8.2)
+		if side > 0.0 and z > -10.0 and z < -2.0:
+			continue # keep the low puddle shot's foreground clear
+		_person(Vector3(x, 0.0, z), rng.randf() * TAU, _pick(coats), rng.randf() < 0.5)
+
+
+func _person(p: Vector3, yaw: float, coat: Color, umbrella: bool) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	var xf := func(off: Vector3) -> Vector3: return p + b * off
+	for lx in [-0.09, 0.09]:
+		M.add(_cyl(0.055, 0.05, 0.8, 6), _at(xf.call(Vector3(lx, 0.4, 0))), paint, Color(0.04, 0.04, 0.05))
+	M.add(_cyl(0.2, 0.27, 0.85, 8), _at(xf.call(Vector3(0, 1.2, 0))), paint, coat)
+	M.add(_cyl(0.12, 0.2, 0.12, 8), _at(xf.call(Vector3(0, 1.66, 0))), paint, coat * 0.9)
+	M.add(_sphere(0.11, 8), _at(xf.call(Vector3(0, 1.82, 0))), paint, Color(0.35, 0.25, 0.2))
+	if umbrella:
+		var top: Vector3 = xf.call(Vector3(0.1, 2.15, 0.05))
+		M.add(_cyl(0.015, 0.6, 0.22, 10), _at(top), paint, Color(0.05, 0.05, 0.07) if rng.randf() < 0.6 else Color(0.25, 0.04, 0.08))
+		var shaft := PackedVector3Array([xf.call(Vector3(0.12, 1.25, 0.12)), top])
+		if rng.randf() < 0.4:
+			var gc: Color = NEON["cyan"] if rng.randf() < 0.5 else NEON["pink"]
+			G.add(ProcMesh.tube(shaft, 0.018, 4), Transform3D.IDENTITY, glow, Color(gc.r, gc.g, gc.b, 1.4))
+		else:
+			M.add(ProcMesh.tube(shaft, 0.012, 4), Transform3D.IDENTITY, metal, Color(0.1, 0.1, 0.1))

@@ -22,6 +22,9 @@ enum Flicker { NONE, HUM, BROKEN }
 @export var show_backboard: bool = true:
 	set(v): show_backboard = v; _rebuild()
 @export_group("Light")
+## Off for small clutter signs: no OmniLight, so dozens of them stay cheap.
+@export var cast_light: bool = true:
+	set(v): cast_light = v; _rebuild()
 @export var light_energy: float = 2.5:
 	set(v): light_energy = v; _rebuild()
 @export var light_range: float = 7.0:
@@ -89,6 +92,9 @@ func _rebuild() -> void:
 			bar.size = spec[0]
 			_add_mesh(bar, _frame_mat, spec[1])
 
+	if not cast_light:
+		_light = null
+		return
 	_light = OmniLight3D.new()
 	_light.set_meta(&"neon_generated", true)
 	_light.light_color = color
@@ -140,4 +146,5 @@ func _process(delta: float) -> void:
 			else:
 				k = 0.9 + 0.1 * sin(_t * 60.0)
 	_text_mat.emission_energy_multiplier = glow_energy * k
-	_light.light_energy = light_energy * k
+	if _light:
+		_light.light_energy = light_energy * k
