@@ -8,7 +8,7 @@ enum Mode { TITLE, ROAM, FISHING, CARD, DIALOGUE, MENU, LOG }
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
 const CAMERA_OFFSET := Vector3(0, 4.8, 9.5)  # Behind and above the barge, turned with it: low, to look along the canal
-const FISHING_CAMERA_OFFSET := Vector3(5.0, 2.8, 0.5)  # Off the starboard side, to see the fisher and the line
+const FISHING_CAMERA_OFFSET := Vector3(6.5, 3.4, 1.5)  # Off the starboard side, to see the fisher and the line
 const CAMERA_TURN := 1.6  # How quickly the camera swings round behind the barge
 
 var mode := Mode.TITLE
