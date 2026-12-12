@@ -69,6 +69,7 @@ func _build() -> void:
 	if use_kenney:
 		_kenney_skyline(blocks)
 		_kenney_water_props()
+		_canal_life(lights)
 	else:
 		_skyline(blocks)
 	_cables(lights)
@@ -758,7 +759,7 @@ func _kenney_water_props() -> void:
 func _kenney_barge() -> void:
 	var root := _node(self, "Barge")
 	var p := Vector3(0, -0.72, 2.0)
-	var n := KenneyKit.spawn("watercraft", "boat-house-a", Color(0.85, 0.8, 0.75), false)
+	var n := KenneyKit.spawn("watercraft", "boat-house-a", Color(0.6, 0.56, 0.54), false)
 	n.scale = Vector3.ONE * 1.1
 	n.position = p
 	root.add_child(n)
@@ -776,6 +777,26 @@ func _kenney_barge() -> void:
 	var lantern := _omni(root, bow, Color(1.0, 0.62, 0.3), 1.8, 5.0, 1.5)
 	lantern.shadow_enabled = true
 	_omni(root, p + Vector3(1.2, 3.6, 3.4), Color(1.0, 0.72, 0.5), 1.4, 5.5, 0.3).name = "Fill"
+	# lived-in roof: tarp, crates, plants, a lamp, rope and a cooler
+	var roof_y := p.y + top
+	M.add_box(Vector3(1.5, 0.04, 2.0), Vector3(0.1, roof_y + 0.02, 0.4), paint, Color(0.12, 0.2, 0.22), 0.02, Vector3(0, 0.05, 0.02))
+	for c in [[Vector3(-0.55, 0, 1.1), Color(0.35, 0.22, 0.12)], [Vector3(-0.55, 0.4, 1.1), Color(0.4, 0.26, 0.14)], [Vector3(0.5, 0, -0.4), Color(0.12, 0.3, 0.45)]]:
+		M.add_box(Vector3(0.45, 0.38, 0.45), Vector3(c[0].x, roof_y + 0.21 + c[0].y, c[0].z + 0.4), paint, c[1], 0.03, Vector3(0, rng.randf() * 0.5, 0))
+	for pp in [Vector3(0.55, 0, 1.3), Vector3(0.6, 0, 0.5), Vector3(-0.6, 0, -0.5)]:
+		var pot := Vector3(pp.x, roof_y + 0.14, pp.z)
+		M.add(_cyl(0.15, 0.11, 0.26, 8), _at(pot), paint, Color(0.5, 0.22, 0.1))
+		M.add(_sphere(0.24, 6), _at(pot + Vector3(0, 0.28, 0), Vector3.ZERO, Vector3(1, 0.8, 1)), paint, Color(0.1, 0.28, 0.12))
+	var rope := TorusMesh.new()
+	rope.inner_radius = 0.12
+	rope.outer_radius = 0.2
+	rope.rings = 10
+	rope.ring_segments = 5
+	M.add(rope, _at(Vector3(-0.2, roof_y + 0.05, -0.9)), paint, Color(0.55, 0.45, 0.3))
+	M.add_box(Vector3(0.55, 0.32, 0.35), Vector3(0.0, roof_y + 0.18, -0.2), paint, Color(0.75, 0.75, 0.72), 0.04)
+	var lamp_p := Vector3(-0.6, roof_y, 0.2)
+	M.add(_cyl(0.015, 0.02, 0.6, 5), _at(lamp_p + Vector3(0, 0.3, 0)), metal, Color(0.1, 0.1, 0.1))
+	G.add(_cyl(0.07, 0.09, 0.16, 8), _at(lamp_p + Vector3(0, 0.66, 0)), glow, Color(1.0, 0.7, 0.4, 1.0))
+	_omni(root, lamp_p + Vector3(0, 0.7, 0), Color(1.0, 0.68, 0.4), 0.9, 3.5, 0.8).name = "RoofLamp"
 
 
 # --- density: street signs, steam, people -------------------------------------
@@ -874,23 +895,128 @@ func _crowd() -> void:
 		var x := side * rng.randf_range(5.4, 8.2)
 		if side > 0.0 and z > -10.0 and z < -2.0:
 			continue # keep the low puddle shot's foreground clear
-		_person(Vector3(x, 0.0, z), rng.randf() * TAU, _pick(coats), rng.randf() < 0.5)
+		var pose: Pose = _pick([Pose.STAND, Pose.WALK, Pose.WALK, Pose.STAND])
+		var yaw := rng.randf() * TAU if pose == Pose.STAND else (0.0 if rng.randf() < 0.5 else PI)
+		_person(Vector3(x, 0.0, z), yaw, _pick(coats), rng.randf() < 0.5, pose)
+	# a few leaning on the canal railings, looking at the water
+	for z in [-3.0, -21.0, -37.0]:
+		var side := 1.0 if int(absf(z)) % 2 == 0 else -1.0
+		_person(Vector3(side * 4.75, 0.0, z), side * PI * 0.5, _pick(coats), false, Pose.LEAN)
 
 
-func _person(p: Vector3, yaw: float, coat: Color, umbrella: bool) -> void:
+enum Pose { STAND, WALK, LEAN, SIT }
+
+
+## A low-poly person: legs, tapered coat, shoulders, arms, head, and optional
+## hat, bag and umbrella. Poses: standing, mid-stride, leaning, sitting.
+func _person(p: Vector3, yaw: float, coat: Color, umbrella: bool, pose := Pose.STAND) -> void:
 	var b := Basis(Vector3.UP, yaw)
-	var xf := func(off: Vector3) -> Vector3: return p + b * off
-	for lx in [-0.09, 0.09]:
-		M.add(_cyl(0.055, 0.05, 0.8, 6), _at(xf.call(Vector3(lx, 0.4, 0))), paint, Color(0.04, 0.04, 0.05))
-	M.add(_cyl(0.2, 0.27, 0.85, 8), _at(xf.call(Vector3(0, 1.2, 0))), paint, coat)
-	M.add(_cyl(0.12, 0.2, 0.12, 8), _at(xf.call(Vector3(0, 1.66, 0))), paint, coat * 0.9)
-	M.add(_sphere(0.11, 8), _at(xf.call(Vector3(0, 1.82, 0))), paint, Color(0.35, 0.25, 0.2))
+	var sc := rng.randf_range(0.9, 1.08)
+	var tilt := Basis(Vector3.RIGHT, -0.18) if pose == Pose.LEAN else Basis.IDENTITY
+	var at := func(off: Vector3) -> Vector3: return p + b * (tilt * (off * sc))
+	var trousers := Color(0.04, 0.04, 0.05) if rng.randf() < 0.7 else Color(0.1, 0.09, 0.12)
+	var skin: Color = _pick([Color(0.55, 0.38, 0.28), Color(0.4, 0.27, 0.2), Color(0.7, 0.52, 0.4), Color(0.28, 0.18, 0.13)])
+	var hip_y := 0.45 if pose == Pose.SIT else 0.82
+	# legs
+	for side_l in [-1.0, 1.0]:
+		var hip: Vector3 = at.call(Vector3(side_l * 0.09, hip_y, 0))
+		var foot: Vector3
+		match pose:
+			Pose.WALK:
+				foot = at.call(Vector3(side_l * 0.1, 0.04, side_l * 0.22))
+			Pose.SIT:
+				foot = at.call(Vector3(side_l * 0.1, 0.04, -0.45))
+			_:
+				foot = at.call(Vector3(side_l * 0.11, 0.04, 0))
+		var knee := (hip + foot) * 0.5 + b * Vector3(0, 0.02, -0.06 if pose != Pose.SIT else -0.4)
+		if pose == Pose.SIT:
+			knee = at.call(Vector3(side_l * 0.1, hip_y + 0.02, -0.42))
+		M.add(ProcMesh.tube(PackedVector3Array([hip, knee, foot]), 0.055 * sc, 5), Transform3D.IDENTITY, paint, trousers)
+		M.add_box(Vector3(0.1, 0.07, 0.22) * sc, foot + b * Vector3(0, 0, -0.05), paint, Color(0.03, 0.03, 0.03), 0.02, Vector3(0, yaw, 0))
+	# coat: tapered body with a flared hem, shoulders, collar
+	var waist_y := hip_y + 0.05
+	M.add(_cyl(0.19 * sc, 0.25 * sc, 0.7 * sc, 8), Transform3D(b * tilt, at.call(Vector3(0, waist_y + 0.3, 0))), paint, coat)
+	M.add(_sphere(0.21 * sc, 8), Transform3D((b * tilt).scaled(Vector3(1.15, 0.55, 0.8)), at.call(Vector3(0, waist_y + 0.66, 0))), paint, coat)
+	var scarf: Color = _pick([coat * 0.7, Color(0.5, 0.08, 0.1), Color(0.08, 0.3, 0.32), Color(0.45, 0.4, 0.3)])
+	M.add(_cyl(0.09 * sc, 0.12 * sc, 0.1 * sc, 8), Transform3D(b * tilt, at.call(Vector3(0, waist_y + 0.78, 0))), paint, scarf)
+	# head and hat / hood
+	var head: Vector3 = at.call(Vector3(0, waist_y + 0.93, 0))
+	M.add(_sphere(0.105 * sc, 8), _at(head), paint, skin)
+	var hat_roll := rng.randf()
+	if hat_roll < 0.35:
+		M.add(_cyl(0.17 * sc, 0.17 * sc, 0.015, 12), _at(head + Vector3(0, 0.07 * sc, 0)), paint, Color(0.05, 0.05, 0.06))
+		M.add(_cyl(0.085 * sc, 0.1 * sc, 0.12 * sc, 10), _at(head + Vector3(0, 0.13 * sc, 0)), paint, Color(0.05, 0.05, 0.06))
+	elif hat_roll < 0.6:
+		M.add(_sphere(0.13 * sc, 8), Transform3D(b.scaled(Vector3(1, 1.05, 1.1)), head + b * Vector3(0, 0.02, 0.03)), paint, coat * 0.85)
+	# arms: one may hold the umbrella up, the other hangs or carries a bag
+	var shoulder_y := waist_y + 0.62
+	for side_a in [-1.0, 1.0]:
+		var sh: Vector3 = at.call(Vector3(side_a * 0.24, shoulder_y, 0))
+		var hand: Vector3
+		if umbrella and side_a > 0.0:
+			hand = at.call(Vector3(0.12, shoulder_y + 0.05, -0.2))
+		elif pose == Pose.LEAN:
+			hand = at.call(Vector3(side_a * 0.25, shoulder_y - 0.25, -0.4))
+		elif pose == Pose.WALK:
+			hand = at.call(Vector3(side_a * 0.27, shoulder_y - 0.55, -side_a * 0.15))
+		else:
+			hand = at.call(Vector3(side_a * 0.27, shoulder_y - 0.58, 0.02))
+		var elbow := (sh + hand) * 0.5 + b * Vector3(side_a * 0.05, -0.05, 0.05)
+		M.add(ProcMesh.tube(PackedVector3Array([sh, elbow, hand]), 0.048 * sc, 5), Transform3D.IDENTITY, paint, coat * 0.9)
+		M.add(_sphere(0.04 * sc, 6), _at(hand), paint, skin)
+		if side_a < 0.0 and not umbrella and rng.randf() < 0.45 and pose != Pose.SIT:
+			var bag: Color = _pick([Color(0.3, 0.18, 0.1), Color(0.08, 0.08, 0.08), Color(0.5, 0.45, 0.4)])
+			M.add_box(Vector3(0.08, 0.26, 0.3) * sc, hand + Vector3(0, -0.16, 0), paint, bag, 0.02, Vector3(0, yaw, 0))
 	if umbrella:
-		var top: Vector3 = xf.call(Vector3(0.1, 2.15, 0.05))
-		M.add(_cyl(0.015, 0.6, 0.22, 10), _at(top), paint, Color(0.05, 0.05, 0.07) if rng.randf() < 0.6 else Color(0.25, 0.04, 0.08))
-		var shaft := PackedVector3Array([xf.call(Vector3(0.12, 1.25, 0.12)), top])
+		var grip: Vector3 = at.call(Vector3(0.12, shoulder_y + 0.05, -0.2))
+		var top := grip + Vector3(0, 0.75, 0)
+		var canopy: Color = _pick([Color(0.05, 0.05, 0.07), Color(0.05, 0.05, 0.07), Color(0.3, 0.04, 0.08), Color(0.6, 0.6, 0.65)])
+		M.add(_cyl(0.02, 0.62, 0.24, 12), _at(top), paint, canopy)
+		var shaft := PackedVector3Array([grip, top])
 		if rng.randf() < 0.4:
 			var gc: Color = NEON["cyan"] if rng.randf() < 0.5 else NEON["pink"]
-			G.add(ProcMesh.tube(shaft, 0.018, 4), Transform3D.IDENTITY, glow, Color(gc.r, gc.g, gc.b, 1.4))
+			G.add(ProcMesh.tube(shaft, 0.016, 4), Transform3D.IDENTITY, glow, Color(gc.r, gc.g, gc.b, 1.4))
+			G.add(_cyl(0.6, 0.6, 0.015, 16), _at(top + Vector3(0, -0.12, 0)), glow, Color(gc.r, gc.g, gc.b, 0.35))
 		else:
 			M.add(ProcMesh.tube(shaft, 0.012, 4), Transform3D.IDENTITY, metal, Color(0.1, 0.1, 0.1))
+
+
+## Things on the water: floating rubbish caught along the walls, glow sticks,
+## floating candle lanterns, and a small boat passing with its own light.
+func _canal_life(lights: Node3D) -> void:
+	var wy := -0.59
+	for k in 46:
+		var near_wall := rng.randf() < 0.65
+		var x := (rng.randf_range(2.6, 3.8) * (1.0 if rng.randf() < 0.5 else -1.0)) if near_wall else rng.randf_range(-2.5, 2.5)
+		var z := rng.randf_range(-60.0, 6.0)
+		var rot := Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2))
+		var roll := rng.randf()
+		if roll < 0.35:
+			M.add_box(Vector3(rng.randf_range(0.6, 1.4), 0.06, 0.14), Vector3(x, wy, z), paint, Color(0.25, 0.17, 0.1), 0.01, rot)
+		elif roll < 0.6:
+			M.add(_cyl(0.035, 0.035, 0.12, 6), _at(Vector3(x, wy, z), Vector3(PI * 0.5, rot.y, 0)), metal, _pick([Color(0.6, 0.1, 0.1), Color(0.7, 0.7, 0.72), Color(0.1, 0.4, 0.2)]))
+		elif roll < 0.8:
+			M.add_box(Vector3(0.3, 0.12, 0.25), Vector3(x, wy, z), paint, Color(0.55, 0.5, 0.42), 0.02, rot)
+		else:
+			M.add(_sphere(0.09, 6), _at(Vector3(x, wy, z), rot, Vector3(1, 0.6, 1)), paint, Color(0.08, 0.08, 0.09))
+	for k in 9:
+		var gc: Color = NEON["cyan"] if k % 2 == 0 else NEON["pink"]
+		G.add(_cyl(0.018, 0.018, 0.18, 5), _at(Vector3(rng.randf_range(-3.5, 3.5), wy + 0.01, rng.randf_range(-50.0, 4.0)), Vector3(PI * 0.5, rng.randf() * TAU, 0)), glow, Color(gc.r, gc.g, gc.b, 1.6))
+	# floating candle lanterns drifting down the canal
+	for k in 7:
+		var lp := Vector3(rng.randf_range(-2.0, 2.0), wy + 0.02, -6.0 - k * 3.2 + rng.randf_range(-1.0, 1.0))
+		M.add_box(Vector3(0.24, 0.04, 0.24), lp, paint, Color(0.3, 0.2, 0.12), 0.01)
+		G.add_box(Vector3(0.2, 0.22, 0.2), lp + Vector3(0, 0.13, 0), glow, Color(1.0, 0.62, 0.3, 0.7), 0.01)
+	_omni(lights, Vector3(0.0, -0.2, -12.0), Color(1.0, 0.6, 0.3), 0.8, 6.0, 0.8).name = "CandleGlow"
+	# a small boat passing the other way, with a lamp and two people
+	var bp := Vector3(1.4, -0.75, -17.0)
+	var boat := KenneyKit.spawn("watercraft", "boat-row-large", Color(0.55, 0.5, 0.45), false)
+	boat.position = bp
+	boat.rotation.y = PI + 0.12
+	add_child(boat)
+	_person(bp + Vector3(0.0, 0.35, 0.6), 0.0, Color(0.08, 0.1, 0.12), false, Pose.SIT)
+	_person(bp + Vector3(0.0, 0.35, -0.5), PI, Color(0.2, 0.06, 0.06), true, Pose.SIT)
+	var pole := bp + Vector3(-0.8, 0.4, -1.1)
+	M.add(_cyl(0.02, 0.025, 1.4, 5), _at(pole + Vector3(0, 0.7, 0)), metal, Color(0.1, 0.1, 0.1))
+	G.add(_sphere(0.08, 8), _at(pole + Vector3(0, 1.45, 0)), glow, Color(0.6, 0.95, 1.0, 1.4))
+	_omni(lights, pole + Vector3(0, 1.4, 0), Color(0.55, 0.9, 1.0), 1.5, 6.0, 1.5).name = "BoatLamp"
