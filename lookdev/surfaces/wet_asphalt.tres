@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://lookdev/surfaces/wet_ground.gdshader" id="1_u0qii"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_u0qii")
+shader_parameter/color_a = Color(0.05, 0.05, 0.055, 1)
+shader_parameter/color_b = Color(0.09, 0.085, 0.09, 1)
+shader_parameter/grain_scale = 3.0
+shader_parameter/use_pavers = false
+shader_parameter/puddle_coverage = 0.55
