@@ -332,6 +332,21 @@ func _save_main_scene() -> void:
 	hud.add_child(label)
 	root.add_child(hud)
 
+	# Full-screen grade used by the art-direction mock-ups (hidden by default)
+	var grade := CanvasLayer.new()
+	grade.name = "Grade"
+	grade.layer = -1
+	var rect := ColorRect.new()
+	rect.name = "Rect"
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.visible = false
+	var gmat := ShaderMaterial.new()
+	gmat.shader = load(D + "environment/grade_post.gdshader")
+	rect.material = gmat
+	grade.add_child(rect)
+	root.add_child(grade)
+
 	var set_root := _node(root, "Set")
 	var pavers: Material = load(D + "surfaces/wet_pavers.tres")
 	var concrete: Material = load(D + "surfaces/wet_concrete.tres")
@@ -520,5 +535,6 @@ func _save_main_scene() -> void:
 	env.owner = root
 	cam.owner = root
 	_own(hud, root)
+	_own(grade, root)
 	_own(set_root, root)
 	_pack(root, D + "lookdev_rain_neon.tscn")

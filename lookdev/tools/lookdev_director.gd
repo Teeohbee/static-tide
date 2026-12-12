@@ -22,6 +22,7 @@ var _t := 0.0
 var _capture_dir := ""
 var _only := -1
 var _use_fxaa := true
+var _look := ""
 
 
 func _ready() -> void:
@@ -30,6 +31,8 @@ func _ready() -> void:
 			_capture_dir = arg.trim_prefix("--capture=")
 		elif arg.begins_with("--only="):
 			_only = int(arg.trim_prefix("--only=")) - 1
+		elif arg.begins_with("--look="):
+			_look = arg.trim_prefix("--look=")
 		elif arg == "--msaa":
 			_use_fxaa = false
 		elif arg == "--deck":
@@ -39,6 +42,8 @@ func _ready() -> void:
 		# and dims thin neon tubes. FXAA keeps both. Pass --msaa to compare.
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	if _look != "":
+		LookPresets.apply(_look, self, _env, $Grade/Rect)
 	_set_shot(0)
 	if _capture_dir != "":
 		drift = false
@@ -98,7 +103,7 @@ func _update_hud() -> void:
 
 func _capture_all() -> void:
 	DirAccess.make_dir_recursive_absolute(_capture_dir)
-	var suffix := "_deck" if _env.quality == NightRainEnvironment.Quality.STEAM_DECK else ""
+	var suffix := ("_" + _look if _look != "" else "") + ("_deck" if _env.quality == NightRainEnvironment.Quality.STEAM_DECK else "")
 	for i in SHOTS.size():
 		if _only >= 0 and i != _only:
 			continue
