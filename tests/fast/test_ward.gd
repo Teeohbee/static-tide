@@ -120,6 +120,107 @@ func test_signs_and_windows_turn_down_by_day() -> void:
 	assert_float(ward.builder.kit.glow.get_shader_parameter("energy")).is_less(night)
 	assert_float(ward._neon_signs[0].dim).is_less(1.0)
 
+# --- Ashore ---
+
+func _walk_to(target: Vector2, frames := 900) -> void:
+	for i in frames:
+		var here := Vector2(ward.walker.position.x, ward.walker.position.z)
+		var to := target - here
+		if to.length() < 0.15:
+			return
+		ward.walker.walk(to.normalized() * minf(1.0, to.length() * 2.0), 1.0 / 60.0)
+
+func _talk_through() -> void:
+	while ward.mode == Ward.Mode.DIALOGUE:
+		ward.dialogue.text_label.visible_characters = -1
+		ward.dialogue.advance()
+
+func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
+	ward._start_game(true)
+	ward.barge.position = WardBuilder.DOCKS.jetty.barge + Vector3(1.5, 0, 0)
+	assert_str(ward.nearest_dock()).is_equal("jetty")
+	ward.go_ashore("jetty")
+	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
+	assert_bool(ward.walker.visible).is_true()
+	assert_bool(ward.barge.fisher.visible).is_false()
+	assert_bool(ward.at_gangplank()).is_true()
+	# Off the jetty, round the stall, to Rui's door
+	for p in [Vector2(-40.0, -6.8), Vector2(-42.4, -9.4), Vector2(-42.4, -11.6)]:
+		_walk_to(p)
+	assert_bool(ward.at_door()).override_failure_message("stuck at %s" % ward.walker.position).is_true()
+	ward.enter_shop()
+	assert_bool(ward.inside).is_true()
+	assert_bool(ward.weather.get_node("Rain").visible).is_false()
+	# Up to the counter, where Rui is now
+	var counter := RuiShop.at(Vector3(0.9, 0, -1.0))
+	_walk_to(Vector2(counter.x, counter.z))
+	assert_str(ward.nearest_talker()).is_equal("rui")
+	ward.talk_on_foot("rui")
+	_talk_through()
+	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
+	ward._on_menu_chosen("leave")
+	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
+	# Out, back down the jetty and aboard
+	var door := RuiShop.at(RuiShop.DOOR)
+	_walk_to(Vector2(door.x, door.z))
+	assert_bool(ward.at_door()).is_true()
+	ward.leave_shop()
+	assert_bool(ward.inside).is_false()
+	assert_bool(ward.weather.get_node("Rain").visible).is_true()
+	assert_float(ward.builder.locals.rui.global_position.distance_to(ward._rui_stall)).is_less(0.01)
+	var step: Vector3 = WardBuilder.DOCKS.jetty.step
+	for p in [Vector2(-42.4, -9.4), Vector2(-40.0, -6.8), Vector2(step.x, step.z)]:
+		_walk_to(p)
+	assert_bool(ward.at_gangplank()).is_true()
+	ward.board()
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_bool(ward.barge.can_move).is_true()
+	assert_bool(ward.barge.fisher.visible).is_true()
+
+func test_the_fisher_stays_on_the_quay() -> void:
+	ward._start_game(true)
+	ward.go_ashore("home")
+	for dir in [Vector2(0, -1), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0)]:
+		for i in 400:
+			ward.walker.walk(dir, 1.0 / 60.0)
+		var p := Vector2(ward.walker.position.x, ward.walker.position.z)
+		assert_bool(ward.builder.walk_map.can_stand(p, Walker.RADIUS)).override_failure_message(str(p)).is_true()
+		assert_float(p.y).is_greater(6.5)  # Never into the canal
+		assert_float(p.y).is_less(12.5)  # Never into the towers
+
+func test_hex_and_the_locals_talk_on_foot() -> void:
+	ward._start_game(true)
+	ward.go_ashore("drain")
+	_walk_to(Vector2(30.0, -51.4))
+	assert_str(ward.nearest_talker()).is_equal("hex")
+	ward.talk_on_foot("hex")
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
+	_talk_through()
+	assert_str(ward._menu_kind).is_equal("hex")  # Her workshop menu, then back to walking
+	ward._on_menu_chosen("leave")
+	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
+	assert_bool(GameState.talked_to.get("hex", false)).is_true()
+	ward.board()
+	ward.go_ashore("home")
+	_walk_to(Vector2(5.0, 8.3))
+	assert_str(ward.nearest_talker()).is_equal("bo")
+	ward.talk_on_foot("bo")
+	_talk_through()
+	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
+	# The fish log comes back to walking too
+	ward.fish_log.open()
+	ward._set_mode(Ward.Mode.LOG)
+	ward._resume_free()
+	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
+
+func test_going_to_the_title_brings_the_fisher_aboard() -> void:
+	ward._start_game(true)
+	ward.go_ashore("jetty")
+	ward.enter_shop()
+	ward._reset_ashore()
+	assert_str(ward.ashore).is_equal("")
+	assert_bool(ward.inside).is_false()
+	assert_bool(ward.walker.visible).is_false()
 func test_gifts_bait_and_orders_through_the_menus() -> void:
 	ward._start_game(true)
 	GameState.talked_to["rui"] = true

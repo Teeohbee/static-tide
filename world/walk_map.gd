@@ -1,0 +1,61 @@
+class_name WalkMap
+extends RefCounted
+# Where the fisher can walk: a floor made of rectangles (the quays, the jetty, a shop floor) with round and
+# square things in the way (lamp posts, people, crates, a counter). No nodes, so tests can walk it.
+# Rectangles may overlap; a body fits where its centre and the four points round its edge are all on the floor.
+
+var floor_y := 0.0
+var areas: Array[Rect2] = []
+var circles: Array = []  # [Vector2 centre, radius]
+var blocks: Array[Rect2] = []
+
+func _init(y := 0.0) -> void:
+	floor_y = y
+
+func add_area(r: Rect2) -> void:
+	areas.append(r.abs())
+
+func add_circle(c: Vector2, radius: float) -> void:
+	circles.append([c, radius])
+
+func add_block(r: Rect2) -> void:
+	blocks.append(r.abs())
+
+func on_floor(p: Vector2) -> bool:
+	for r in areas:
+		if r.has_point(p):
+			return true
+	return false
+
+func can_stand(p: Vector2, radius := 0.3) -> bool:
+	for q in [p, p + Vector2(radius, 0), p - Vector2(radius, 0), p + Vector2(0, radius), p - Vector2(0, radius)]:
+		if not on_floor(q):
+			return false
+	for c in circles:
+		if p.distance_to(c[0]) < c[1] + radius:
+			return false
+	for b in blocks:
+		if b.grow(radius).has_point(p):
+			return false
+	return true
+
+# Moves from p by step, sliding along whatever is in the way by trying each axis on its own
+func slide(p: Vector2, step: Vector2, radius := 0.3) -> Vector2:
+	var to := p + step
+	if can_stand(to, radius):
+		return to
+	var only_x := Vector2(to.x, p.y)
+	if can_stand(only_x, radius):
+		return only_x
+	var only_y := Vector2(p.x, to.y)
+	if can_stand(only_y, radius):
+		return only_y
+	return p
+
+# Open air for the camera: on the floor or just over it, so a follow camera can be pulled in before it goes
+# through a wall
+func is_open(p: Vector2, margin := 0.4) -> bool:
+	for r in areas:
+		if r.grow(margin).has_point(p):
+			return true
+	return false

@@ -1,9 +1,10 @@
 extends Node
 # Saves screenshots of the ward for checking the look without a controller.
-#   xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21 [--only=rpg|barge]
+#   xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21 [--only=rpg|barge|foot]
 # Takes one picture each of the title, roaming at the start, the market dock, the storm drain, and a cast, then
 # the barge with every upgrade, the cabin and Hex's workshop, then the RPG layer. --only=barge or --only=rpg
-# skips straight to those.
+# skips straight to those. --only=foot (or --set=foot) takes only the on-foot pictures: the jetty, Rui's door,
+# inside her shop, Hex's, a local.
 
 var out_dir := "/tmp/shots"
 var hour := 21.0
@@ -17,6 +18,8 @@ func _ready() -> void:
 			only = arg.trim_prefix("--only=")
 		elif arg.begins_with("--hour="):
 			hour = float(arg.trim_prefix("--hour="))
+		elif arg.begins_with("--set="):
+			only = arg.trim_prefix("--set=")
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_run.call_deferred()
 
@@ -34,6 +37,10 @@ func _run() -> void:
 	game_state.hour = hour
 	var ward: Ward = load("res://world/ward.tscn").instantiate()
 	add_child(ward)
+	if only == "foot":
+		await _foot_shots(ward)
+		get_tree().quit()
+		return
 	if only == "rpg":
 		ward._start_game(true)
 		await _rpg_shots(ward, game_state)
@@ -116,6 +123,61 @@ func _run() -> void:
 	ward._close_menu()
 	await _rpg_shots(ward, game_state)
 	get_tree().quit()
+
+# Walks the fisher somewhere in a straight line, a frame at a time, so the walk animation is mid-stride
+func _walk(ward: Ward, to: Vector2, frames := 600) -> void:
+	for i in frames:
+		var here := Vector2(ward.walker.position.x, ward.walker.position.z)
+		var d := to - here
+		if d.length() < 0.2:
+			return
+		ward.walker.walk(d.normalized(), 1.0 / 60.0)
+
+func _foot_shots(ward: Ward) -> void:
+	ward._start_game(true)
+	GameState.hour = hour
+	ward.go_ashore("jetty")
+	ward.hud.toast("", 0.0)
+	await _shot("foot_jetty")
+	_walk(ward, Vector2(-40.0, -6.8))
+	_walk(ward, Vector2(-42.4, -9.6))
+	ward.walker.heading = 0.0
+	ward.camera_yaw = 0.35
+	ward._snap_camera()
+	ward.walker.velocity = Vector3(0, 0, -3)
+	await _shot("foot_rui_door")
+	ward.enter_shop()
+	_walk(ward, Vector2(RuiShop.ORIGIN.x - 0.6, RuiShop.ORIGIN.z + 0.6))
+	ward._snap_camera()
+	await _shot("foot_shop", 60)
+	_walk(ward, Vector2(RuiShop.ORIGIN.x + 0.9, RuiShop.ORIGIN.z - 1.0))
+	ward.talk_on_foot("rui")
+	ward._snap_camera()
+	await _shot("foot_shop_talk", 150)
+	ward.dialogue.visible = false
+	ward._open_rui_menu()
+	await _shot("foot_shop_menu", 30)
+	ward._close_menu()
+	ward.board()
+	ward.go_ashore("drain")
+	_walk(ward, Vector2(29.5, -51.3))
+	ward.camera_yaw = 0.3
+	ward._snap_camera()
+	await _shot("foot_hex")
+	ward.board()
+	ward.go_ashore("home")
+	_walk(ward, Vector2(6.0, 8.4))
+	ward.camera_yaw = PI * 1.25
+	ward._snap_camera()
+	ward.talk_on_foot("bo")
+	await _shot("foot_local", 150)
+	ward.dialogue.visible = false
+	ward._resume_free()
+	GameState.hour = 13.0
+	_walk(ward, Vector2(-6.0, 9.0))
+	ward.camera_yaw = -PI * 0.5
+	ward._snap_camera()
+	await _shot("foot_day")
 
 # The barge before and after every upgrade, from the stern quarter and the side, then the cabin and Hex's shop
 func _barge(ward: Ward) -> void:
