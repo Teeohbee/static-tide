@@ -1,11 +1,13 @@
 extends Node
 # Saves screenshots of the ward for checking the look without a controller.
-#   xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21 [--only=rpg]
-# Takes one picture each of the title, roaming at the start, the market dock, the storm drain, and a cast.
+#   xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21 [--only=rpg|barge]
+# Takes one picture each of the title, roaming at the start, the market dock, the storm drain, and a cast, then
+# the barge with every upgrade, the cabin and Hex's workshop, then the RPG layer. --only=barge or --only=rpg
+# skips straight to those.
 
 var out_dir := "/tmp/shots"
 var hour := 21.0
-var only := ""  # --only=rpg takes just the RPG shots
+var only := ""
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -35,6 +37,12 @@ func _run() -> void:
 	if only == "rpg":
 		ward._start_game(true)
 		await _rpg_shots(ward, game_state)
+		get_tree().quit()
+		return
+	if only == "barge":
+		ward._start_game(true)
+		game_state.hour = hour
+		await _barge(ward)
 		get_tree().quit()
 		return
 	await _shot("title_press", 60)
@@ -102,8 +110,62 @@ func _run() -> void:
 	ward.barge.heading = PI / 2
 	ward._snap_camera()
 	await _shot("day")
+	game_state.hour = hour
+	await _barge(ward)
+	ward._close_menu()
+	ward._close_menu()
 	await _rpg_shots(ward, game_state)
 	get_tree().quit()
+
+# The barge before and after every upgrade, from the stern quarter and the side, then the cabin and Hex's shop
+func _barge(ward: Ward) -> void:
+	var game_state = GameState
+	ward.barge.position = Vector3(30, 0, 1.5)
+	ward.barge.heading = PI / 2
+	_look_at_barge(ward, Vector3(3.2, 3.6, 5.5))
+	await _shot("barge_stock")
+	game_state.credits = 99999
+	for entry in Upgrades.all():
+		while game_state.buy(entry.id):
+			pass
+	for id in ["chrome_carp", "static_eel", "pixel_guppy", "glowfin_minnow", "cablejaw_pike", "rustback_catfish", "smog_perch", "chrome_carp"]:
+		game_state.record_catch(id, FishDb.get_fish(id).weight[1])
+	while game_state.stock_tank(0):
+		pass
+	game_state.tip_jar = 64
+	_look_at_barge(ward, Vector3(3.2, 3.6, 5.5))
+	await _shot("barge_upgraded")
+	_look_at_barge(ward, Vector3(-5.5, 2.6, 1.0))
+	await _shot("barge_upgraded_side")
+	_look_at_barge(ward, Vector3(1.5, 1.6, 6.5))
+	await _shot("barge_upgraded_stern")
+	ward.camera_hold = false
+	ward._snap_camera()
+	ward._open_cabin()
+	await _shot("cabin", 30)
+	ward._on_menu_chosen("tank")
+	await _shot("tank", 30)
+	ward._close_menu()
+	ward._close_menu()
+	game_state.upgrades = {"reel": 1}
+	game_state.credits = 640
+	ward._open_hex_menu()
+	ward._on_menu_chosen("work")
+	await _shot("shop_hex", 30)
+	ward._close_menu()
+	ward._close_menu()
+	game_state.upgrades = {"lanterns": 1, "radio": 1}
+	ward._open_cabin()
+	ward._on_menu_chosen("catalogue")
+	await _shot("shop_catalogue", 30)
+
+# Holds the camera at an offset in the barge's own frame, looking at the cabin
+func _look_at_barge(ward: Ward, offset: Vector3) -> void:
+	ward.camera_hold = true
+	ward.hud.visible = false
+	ward.barge.rotation.y = ward.barge.heading
+	var eye: Vector3 = ward.barge.position + ward.barge.basis * offset
+	ward.camera.global_transform = Transform3D(Basis.looking_at(ward.barge.position + Vector3(0, 1.4, 0) - eye), eye)
 
 # The RPG layer: a record catch with stars, the bait chip, Rui's order and bait shop, a gift, the angler card
 # and a foggy night

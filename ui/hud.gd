@@ -95,7 +95,8 @@ func _draw() -> void:
 	draw_string(mono, Vector2(x + 160, y + 76), "%s  %d%%" % [Calendar.WEATHER_NAMES[w].to_upper(), roundi(Calendar.RAIN[w] * 100)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.TEAL if w == "storm" else UiKit.DIM)
 	draw_string(bold, Vector2(x, y + 104), "%d CR" % roundi(_shown_credits), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UiKit.AMBER)
 	var cooler := GameState.cooler.size()
-	draw_string(bold, Vector2(x + 130, y + 104), "COOLER %d" % cooler, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UiKit.BONE if cooler > 0 else UiKit.FAINT)
+	var cooler_col := UiKit.RED if GameState.cooler_full() else (UiKit.BONE if cooler > 0 else UiKit.FAINT)
+	draw_string(bold, Vector2(x + 130, y + 104), "COOLER %d/%d" % [cooler, GameState.cooler_slots()], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, cooler_col)
 	# Rank and its progress bar, and Rui's order if one is up
 	var p := Angler.progress(GameState.xp)
 	draw_string(mono, Vector2(x, y + 132), Angler.rank_name(GameState.xp).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.DIM)
@@ -106,7 +107,7 @@ func _draw() -> void:
 		var order_text := "ORDER  %s  //  DAY %d" % [Orders.describe(GameState.order).to_upper(), int(GameState.order.due)]
 		var ow := mono.get_string_size(order_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		draw_rect(Rect2(x - 8, y + 139, ow + 16, 22), Color(0.0, 0.0, 0.02, 0.7))
-		draw_string(mono, Vector2(x, y + 154), "ORDER  %s  //  DAY %d" % [Orders.describe(GameState.order).to_upper(), int(GameState.order.due)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.AMBER if ready else UiKit.DIM)
+		draw_string(mono, Vector2(x, y + 154), order_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.AMBER if ready else UiKit.DIM)
 	# --- Fish log cells, top right ---
 	var fish_list := []
 	for f in FishDb.all():

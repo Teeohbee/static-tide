@@ -166,3 +166,64 @@ func test_the_weather_sets_the_rain() -> void:
 	GameState.day = 1
 	ward._apply_weather()
 	assert_float(ward.weather.rain).is_equal(Calendar.RAIN["drizzle"])
+func test_upgrades_are_bought_at_the_shops_and_show_on_the_barge() -> void:
+	ward._start_game(true)
+	GameState.credits = 5000
+	# Rui: stall menu, then her gear
+	GameState.talked_to["rui"] = true
+	ward.talk_to("rui")
+	while ward.mode == Ward.Mode.DIALOGUE:  # She may post an order first
+		ward.dialogue.text_label.visible_characters = -1
+		ward.dialogue.advance()
+	ward._on_menu_chosen("gear")
+	assert_str(ward._menu_kind).is_equal("shop_rui")
+	ward._on_menu_chosen("buy:reel")
+	assert_int(GameState.reel_tier).is_equal(2)
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)  # Rui says something about it
+	while ward.mode == Ward.Mode.DIALOGUE:
+		ward.dialogue.text_label.visible_characters = -1
+		ward.dialogue.advance()
+	assert_str(ward._menu_kind).is_equal("shop_rui")
+	ward._close_menu()  # Back goes to Rui's stall, not the water
+	assert_str(ward._menu_kind).is_equal("rui")
+	# Hex: her lines, then the workshop
+	ward._close_menu()
+	ward.talk_to("hex")
+	while ward.mode == Ward.Mode.DIALOGUE:
+		ward.dialogue.text_label.visible_characters = -1
+		ward.dialogue.advance()
+	assert_str(ward._menu_kind).is_equal("hex")
+	ward._on_menu_chosen("work")
+	ward._on_menu_chosen("buy:engine")
+	ward._on_menu_chosen("buy:tank")
+	ward.dialogue.visible = false
+	assert_float(ward.barge.max_speed).is_greater(Barge.MAX_SPEED)
+	assert_int(ward.barge.dressing.get_child_count()).is_greater(2)
+	# The cabin: stock the tank from the cooler, and order decor
+	ward._close_menu()
+	GameState.record_catch("chrome_carp", 3.0)
+	ward._open_cabin()
+	assert_str(ward._menu_kind).is_equal("cabin")
+	ward._on_menu_chosen("tank")
+	ward._on_menu_chosen("stock:0")
+	assert_int(GameState.tank.size()).is_equal(1)
+	assert_int(ward.barge.dressing._fish.size()).is_equal(1)
+	ward._close_menu()
+	ward._on_menu_chosen("catalogue")
+	ward._on_menu_chosen("buy:koi_sign")
+	assert_bool(GameState.owns("koi_sign")).is_true()
+	ward._close_menu()
+	assert_str(ward._menu_kind).is_equal("cabin")
+	ward._on_menu_chosen("rest")
+	GameState.load_from_disk()
+	assert_bool(GameState.owns("koi_sign")).is_true()
+	assert_int(GameState.tank.size()).is_equal(1)
+
+func test_the_fishing_session_gets_the_rod_and_sonar() -> void:
+	ward._start_game(true)
+	GameState.upgrades = {"rod": 2, "sonar": 1, "hammock": 1}
+	ward.start_fishing("canal")
+	assert_float(ward.session.bite_window).is_equal(Upgrades.bite_window(GameState.upgrades))
+	assert_float(ward.session.wait_scale).is_less(0.75)
+	assert_int(ward.overlay.sonar).is_equal(1)
+	assert_str(ward.sonar_report("market")).starts_with("SONAR")

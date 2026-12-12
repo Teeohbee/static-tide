@@ -1,0 +1,315 @@
+class_name BargeDressing
+extends Node3D
+# What your upgrades look like on the barge: the outboard at the stern, the cooler on the roof, the sonar mast,
+# the aquarium tank with your fish swimming in it, the tip jar, the reel on the rod, and the cabin decor
+# (lanterns, planters, the deck chair, the neon koi, the radio, wind chimes and the roof hammock).
+# The barge calls rebuild() whenever the upgrades or the tank change; everything is made from primitives.
+#
+# Built in the barge hull's frame: -z is the bow, y is up, the cabin roof is at Barge.ROOF_Y and the side and
+# stern decks at DECK_Y.
+
+const DECK_Y := 1.0 * Barge.BOAT_SCALE - 0.12
+const STERN_Z := 2.25
+
+var levels: Dictionary = {}
+var tank: Array = []
+var _fish: Array[Node3D] = []  # The tank's fish, swimming
+var _tank_box := AABB()
+var _sonar_light: Node3D
+var _exhausts: Array[MeshInstance3D] = []
+var _time := 0.0
+var rod: Node3D  # The rod (the rod tip's parent), for the reel and the rod's finish
+
+func rebuild(p_levels: Dictionary, p_tank: Array) -> void:
+	levels = p_levels.duplicate()
+	tank = p_tank.duplicate(true)
+	for c in get_children():
+		c.queue_free()
+	_fish.clear()
+	_exhausts.clear()
+	_sonar_light = null
+	var kit := DistrictKit.new(77)
+	_engine(kit)
+	_cooler(kit)
+	_sonar(kit)
+	_tank(kit)
+	_decor(kit)
+	kit.commit(self)
+	for l in kit.lights:
+		l.shadow_enabled = false
+	_rod_and_reel()
+
+func lv(id: String) -> int:
+	return Upgrades.level(levels, id)
+
+func _process(delta: float) -> void:
+	_time += delta
+	# Fish drift round the tank, turning at the glass
+	for i in _fish.size():
+		var f := _fish[i]
+		var t := _time * (0.35 + 0.07 * (i % 3)) + i * 1.9
+		var c := _tank_box.get_center()
+		var hx := _tank_box.size.x * 0.36
+		var hz := _tank_box.size.z * 0.3
+		var p := Vector3(c.x + sin(t) * hx, c.y + sin(t * 1.7 + i) * _tank_box.size.y * 0.18, c.z + sin(t * 0.6 + i * 2.0) * hz)
+		var ahead := Vector3(c.x + sin(t + 0.05) * hx, p.y, c.z + sin((t + 0.05) * 0.6 + i * 2.0) * hz)
+		f.position = p
+		if ahead.distance_to(p) > 0.0001:
+			f.rotation.y = atan2(ahead.x - p.x, ahead.z - p.z) - PI * 0.5
+	if _sonar_light:
+		_sonar_light.visible = fmod(_time, 1.6) < 0.18
+	for e in _exhausts:
+		e.scale = Vector3.ONE * (0.9 + 0.12 * sin(_time * 9.0))
+
+# --- Engine: a rusty outboard, a rebuilt one with a red cowl, or twin ion drives ---
+
+func _engine(kit: DistrictKit) -> void:
+	var M := kit.M
+	match lv("engine"):
+		0:
+			var p := Vector3(0, DECK_Y + 0.08, STERN_Z + 0.55)
+			M.add_box(Vector3(0.34, 0.4, 0.42), p, kit.paint, Color(0.38, 0.44, 0.4), 0.05)
+			kit.G.add(DistrictKit.ball(0.03, 5), DistrictKit.at(p + Vector3(0.12, 0.12, 0.21)), kit.glow, Color(1.0, 0.6, 0.2, 1.5))
+			M.add_box(Vector3(0.2, 0.06, 0.4), p + Vector3(0, -0.15, -0.35), kit.metal, Color(0.2, 0.17, 0.14), 0.01)
+			M.add(DistrictKit.cyl(0.05, 0.05, 1.0, 6), DistrictKit.at(p + Vector3(0, -0.65, 0.05)), kit.metal, Color(0.2, 0.17, 0.14))
+		1:
+			var p := Vector3(0, DECK_Y + 0.12, STERN_Z + 0.58)
+			M.add_box(Vector3(0.42, 0.5, 0.5), p, kit.paint, Color(0.72, 0.1, 0.1), 0.08)
+			M.add_box(Vector3(0.44, 0.06, 0.52), p + Vector3(0, -0.24, 0), kit.metal, Color(0.75, 0.75, 0.78), 0.02)
+			M.add_box(Vector3(0.2, 0.06, 0.4), p + Vector3(0, -0.2, -0.4), kit.metal, Color(0.3, 0.3, 0.32), 0.01)
+			M.add(DistrictKit.cyl(0.055, 0.055, 1.1, 8), DistrictKit.at(p + Vector3(0, -0.75, 0.05)), kit.metal, Color(0.55, 0.55, 0.58))
+		_:
+			for x in [-0.55, 0.55]:
+				var p := Vector3(x, DECK_Y - 0.2, STERN_Z + 0.45)
+				M.add(DistrictKit.cyl(0.15, 0.18, 0.7, 12), DistrictKit.at(p, Vector3(PI * 0.5, 0, 0)), kit.metal, Color(0.16, 0.17, 0.2))
+				M.add_box(Vector3(0.12, 0.3, 0.4), p + Vector3(0, 0.12, -0.3), kit.metal, Color(0.12, 0.12, 0.14), 0.02)
+				kit.G.add(DistrictKit.cyl(0.15, 0.15, 0.04, 12), DistrictKit.at(p + Vector3(0, 0, 0.36), Vector3(PI * 0.5, 0, 0)), kit.glow, Color(0.3, 0.95, 1.0, 0.8))
+				var flame := MeshInstance3D.new()
+				var cone := DistrictKit.cyl(0.1, 0.0, 0.35, 10)
+				flame.mesh = cone
+				flame.material_override = WardBuilder.glow_material(Color(0.25, 0.85, 1.0), 0.8)
+				flame.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				flame.material_override.albedo_color.a = 0.3
+				flame.position = p + Vector3(0, 0, 0.55)
+				flame.rotation.x = -PI * 0.5
+				flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(flame)
+				_exhausts.append(flame)
+			kit.omni(self, Vector3(0, DECK_Y, STERN_Z + 1.0), Color(0.3, 0.9, 1.0), 0.5, 2.5, 0.3)
+
+# --- Cooler, on the cabin roof by the stern ---
+
+func _cooler(kit: DistrictKit) -> void:
+	var r := Barge.ROOF_Y
+	match lv("cooler"):
+		0:
+			kit.M.add_box(Vector3(0.55, 0.32, 0.35), Vector3(0.1, r + 0.18, 1.6), kit.paint, Color(0.75, 0.75, 0.72), 0.04)
+		1:
+			kit.M.add_box(Vector3(0.7, 0.38, 0.4), Vector3(0.1, r + 0.21, 1.6), kit.metal, Color(0.55, 0.58, 0.6), 0.03)
+			kit.M.add_box(Vector3(0.74, 0.04, 0.44), Vector3(0.1, r + 0.4, 1.6), kit.metal, Color(0.35, 0.37, 0.4), 0.01)
+		_:
+			kit.M.add_box(Vector3(0.8, 0.5, 0.45), Vector3(0.1, r + 0.27, 1.6), kit.paint, Color(0.85, 0.88, 0.9), 0.05)
+			kit.G.add(ProcMesh.rounded_box(Vector3(0.6, 0.04, 0.02), 0.005), DistrictKit.at(Vector3(0.1, r + 0.4, 1.37)), kit.glow, Color(0.3, 0.95, 1.0, 2.0))
+
+# --- Sonar: a mast at the front of the roof with a dish and a blinking red light ---
+
+func _sonar(kit: DistrictKit) -> void:
+	var n := lv("sonar")
+	if n == 0:
+		return
+	var r := Barge.ROOF_Y
+	var base := Vector3(-0.72, r, -0.05)
+	var h := 0.9 if n == 1 else 1.3
+	kit.M.add(DistrictKit.cyl(0.025, 0.035, h, 6), DistrictKit.at(base + Vector3(0, h * 0.5, 0)), kit.metal, Color(0.3, 0.3, 0.32))
+	var dish := DistrictKit.ball(0.22 if n == 1 else 0.3, 10)
+	kit.M.add(dish, DistrictKit.at(base + Vector3(0, h - 0.1, -0.08), Vector3(-1.2, 0, 0), Vector3(1, 0.3, 1)), kit.metal, Color(0.75, 0.75, 0.78))
+	if n >= 2:
+		kit.M.add(DistrictKit.cyl(0.01, 0.01, 0.5, 4), DistrictKit.at(base + Vector3(0.12, h + 0.2, 0)), kit.metal, Color(0.2, 0.2, 0.2))
+		kit.G.add(DistrictKit.ball(0.04, 6), DistrictKit.at(base + Vector3(0.12, h + 0.46, 0)), kit.glow, Color(0.3, 1.0, 0.5, 2.0))
+	var blink := MeshInstance3D.new()
+	blink.mesh = DistrictKit.ball(0.045, 6)
+	blink.material_override = WardBuilder.glow_material(Color(1.0, 0.15, 0.15), 6.0)
+	blink.position = base + Vector3(0, h + 0.03, 0)
+	add_child(blink)
+	_sonar_light = blink
+
+# --- Tank: glass box on the roof with glowing water, plants and your fish ---
+
+func _tank(kit: DistrictKit) -> void:
+	var n := lv("tank")
+	var r := Barge.ROOF_Y
+	if n > 0:
+		var size: Vector3 = [Vector3(0.7, 0.45, 0.4), Vector3(0.95, 0.55, 0.45), Vector3(1.25, 0.65, 0.5)][n - 1]
+		var c := Vector3(0.05, r + 0.08 + size.y * 0.5, 0.32)
+		_tank_box = AABB(c - size * 0.5, size)
+		# Stand, rims and the lid
+		kit.M.add_box(Vector3(size.x + 0.08, 0.08, size.z + 0.08), Vector3(c.x, r + 0.04, c.z), kit.metal, Color(0.12, 0.12, 0.13), 0.01)
+		kit.M.add_box(Vector3(size.x + 0.04, 0.04, size.z + 0.04), Vector3(c.x, c.y + size.y * 0.5, c.z), kit.metal, Color(0.15, 0.15, 0.16), 0.01)
+		# Gravel and weed
+		kit.M.add_box(Vector3(size.x - 0.04, 0.06, size.z - 0.04), Vector3(c.x, c.y - size.y * 0.5 + 0.03, c.z), kit.paint, Color(0.3, 0.26, 0.2), 0.01)
+		for k in n * 2 + 1:
+			var wx := c.x - size.x * 0.4 + size.x * 0.8 * (k + 0.5) / float(n * 2 + 1)
+			var wh := size.y * (0.4 + 0.3 * ((k * 7) % 3) / 2.0)
+			kit.G.add(DistrictKit.cyl(0.0, 0.035, wh, 5), DistrictKit.at(Vector3(wx, c.y - size.y * 0.5 + 0.06 + wh * 0.5, c.z + size.z * (0.2 if k % 2 else -0.2))), kit.glow, Color(0.1, 0.6, 0.3, 0.35))
+		# The glowing water, and the glass round it
+		var water := MeshInstance3D.new()
+		var wm := BoxMesh.new()
+		wm.size = size - Vector3(0.03, 0.06, 0.03)
+		water.mesh = wm
+		var w := StandardMaterial3D.new()
+		w.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		w.albedo_color = Color(0.1, 0.55, 0.65, 0.32)
+		w.emission_enabled = true
+		w.emission = Color(0.05, 0.45, 0.55)
+		w.emission_energy_multiplier = 0.9
+		w.roughness = 0.05
+		w.cull_mode = BaseMaterial3D.CULL_DISABLED
+		water.material_override = w
+		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		water.position = c - Vector3(0, 0.02, 0)
+		add_child(water)
+		kit.omni(self, c + Vector3(0, size.y * 0.6, 0), Color(0.3, 0.85, 0.95), 0.7, 2.2, 0.3)
+		if n == 3:
+			# The neon canopy over the grand aquarium
+			for x in [-1, 1]:
+				kit.M.add(DistrictKit.cyl(0.02, 0.02, 0.6, 5), DistrictKit.at(Vector3(c.x + x * size.x * 0.5, c.y + size.y * 0.5 + 0.3, c.z)), kit.metal, Color(0.1, 0.1, 0.1))
+			kit.G.add(ProcMesh.rounded_box(Vector3(size.x + 0.1, 0.05, 0.05), 0.01), DistrictKit.at(Vector3(c.x, c.y + size.y * 0.5 + 0.6, c.z)), kit.glow, Color(1.0, 0.25, 0.65, 2.5))
+		for i in tank.size():
+			var fish := FishDb.get_fish(tank[i].id)
+			var col: Array = fish.get("color", [0.5, 0.8, 1.0])
+			_fish.append(_make_fish(Color(col[0], col[1], col[2]), clampf(0.1 + float(tank[i].weight) * 0.025, 0.1, 0.18)))
+	# The tip jar sits by the cabin door at the stern, whether or not there's a tank yet
+	if n > 0:
+		var jar := Vector3(-0.85, DECK_Y, STERN_Z - 0.1)
+		kit.M.add(DistrictKit.cyl(0.09, 0.08, 0.2, 10), DistrictKit.at(jar + Vector3(0, 0.1, 0)), kit.paint, Color(0.55, 0.75, 0.8, 1.0))
+		kit.G.add(DistrictKit.cyl(0.07, 0.07, 0.06, 8), DistrictKit.at(jar + Vector3(0, 0.05, 0)), kit.glow, Color(1.0, 0.75, 0.3, 1.2))
+
+func _make_fish(color: Color, length: float) -> Node3D:
+	var f := Node3D.new()
+	var body := MeshInstance3D.new()
+	body.mesh = DistrictKit.ball(0.5, 8)
+	body.scale = Vector3(length, length * 0.45, length * 0.25)
+	body.material_override = WardBuilder.glow_material(color, 0.7)
+	f.add_child(body)
+	var tail := MeshInstance3D.new()
+	tail.mesh = DistrictKit.cyl(0.0, 0.5, 1.0, 3)
+	tail.scale = Vector3(length * 0.5, length * 0.35, length * 0.06)
+	tail.rotation.z = PI * 0.5
+	tail.position.x = -length * 0.6
+	tail.material_override = body.material_override
+	f.add_child(tail)
+	f.position = _tank_box.get_center()
+	add_child(f)
+	return f
+
+# --- Cabin decor ---
+
+func _decor(kit: DistrictKit) -> void:
+	var M := kit.M
+	var G := kit.G
+	var r := Barge.ROOF_Y
+	if lv("lanterns") > 0:
+		# Red paper lanterns under the eaves on both sides
+		for side in [-1.0, 1.0]:
+			for k in 4:
+				var p := Vector3(side * 0.98, r - 0.25, 0.05 + k * 0.55)
+				M.add(DistrictKit.cyl(0.004, 0.004, 0.2, 3), DistrictKit.at(p + Vector3(0, 0.15, 0)), kit.metal, Color(0.05, 0.05, 0.05))
+				G.add(DistrictKit.ball(0.09, 8), DistrictKit.at(p, Vector3.ZERO, Vector3(1, 1.25, 1)), kit.glow, Color(1.0, 0.22, 0.15, 1.6))
+		kit.omni(self, Vector3(1.1, r - 0.3, 0.9), Color(1.0, 0.3, 0.2), 0.6, 2.5, 0.3)
+		kit.omni(self, Vector3(-1.1, r - 0.3, 0.9), Color(1.0, 0.3, 0.2), 0.6, 2.5, 0.3)
+	if lv("planters") > 0:
+		# Long planters along both gunwales, shiso and chillies
+		for side in [-1.0, 1.0]:
+			var p := Vector3(side * 1.2, DECK_Y + 0.1, 0.9)
+			M.add_box(Vector3(0.22, 0.2, 1.3), p, kit.paint, Color(0.35, 0.2, 0.12), 0.02)
+			for k in 6:
+				var q := p + Vector3(0, 0.16, -0.55 + k * 0.22)
+				M.add(DistrictKit.ball(0.11, 6), DistrictKit.at(q, Vector3.ZERO, Vector3(1, 0.7, 1)), kit.paint, Color(0.12, 0.35, 0.12).lerp(Color(0.3, 0.12, 0.25), float(k % 3 == 0)))
+				if k % 2 == 1:
+					G.add(DistrictKit.ball(0.025, 4), DistrictKit.at(q + Vector3(0.04, 0.06, 0)), kit.glow, Color(1.0, 0.15, 0.1, 0.6))
+	if lv("deck_chair") > 0:
+		# A folding chair and a striped umbrella on the stern deck, port side
+		var p := Vector3(-0.55, DECK_Y, STERN_Z + 0.05)
+		M.add_box(Vector3(0.45, 0.05, 0.4), p + Vector3(0, 0.3, 0), kit.paint, Color(0.15, 0.5, 0.55), 0.01)
+		M.add_box(Vector3(0.45, 0.45, 0.05), p + Vector3(0, 0.5, 0.2), kit.paint, Color(0.15, 0.5, 0.55), 0.01, Vector3(-0.35, 0, 0))
+		for x in [-0.2, 0.2]:
+			M.add(DistrictKit.cyl(0.015, 0.015, 0.4, 4), DistrictKit.at(p + Vector3(x, 0.15, 0)), kit.metal, Color(0.7, 0.7, 0.7))
+		M.add(DistrictKit.cyl(0.015, 0.015, 1.5, 4), DistrictKit.at(p + Vector3(0.3, 0.75, -0.1)), kit.metal, Color(0.7, 0.7, 0.7))
+		for k in 8:
+			var seg := DistrictKit.cyl(0.0, 0.6, 0.25, 3)
+			M.add(seg, DistrictKit.at(p + Vector3(0.3, 1.45, -0.1), Vector3(0, k * TAU / 8.0, 0)), kit.paint, Color(0.9, 0.85, 0.75) if k % 2 else Color(0.85, 0.15, 0.2))
+	if lv("koi_sign") > 0:
+		# A hand-bent pink neon koi standing on the roof, facing starboard
+		var base := Vector3(0.82, r + 0.55, 0.95)
+		M.add_box(Vector3(0.04, 0.5, 0.9), base + Vector3(0, -0.2, 0), kit.metal, Color(0.08, 0.08, 0.09), 0.01)
+		var body := PackedVector3Array()
+		for k in 15:
+			var a := k / 14.0 * TAU
+			body.append(base + Vector3(0.03, sin(a) * 0.14, cos(a) * 0.3 - 0.05))
+		G.add(ProcMesh.tube(body, 0.018, 5), Transform3D.IDENTITY, kit.glow, Color(1.0, 0.25, 0.6, 3.0))
+		var tail := PackedVector3Array([base + Vector3(0.03, 0, 0.25), base + Vector3(0.03, 0.14, 0.42), base + Vector3(0.03, -0.14, 0.42), base + Vector3(0.03, 0, 0.25)])
+		G.add(ProcMesh.tube(tail, 0.018, 5), Transform3D.IDENTITY, kit.glow, Color(1.0, 0.25, 0.6, 3.0))
+		G.add(DistrictKit.ball(0.025, 5), DistrictKit.at(base + Vector3(0.04, 0.04, -0.25)), kit.glow, Color(1.0, 0.9, 0.95, 3.0))
+		kit.omni(self, base + Vector3(0.4, 0, 0), Color(1.0, 0.3, 0.65), 0.9, 3.0, 0.4)
+	if lv("radio") > 0:
+		# A valve radio on a record crate by the cabin door, starboard side of the stern deck
+		var p := Vector3(0.75, DECK_Y, STERN_Z - 0.15)
+		M.add_box(Vector3(0.4, 0.3, 0.3), p + Vector3(0, 0.15, 0), kit.paint, Color(0.4, 0.26, 0.14), 0.02)
+		for k in 6:
+			M.add_box(Vector3(0.02, 0.26, 0.26), p + Vector3(-0.15 + k * 0.06, 0.16, 0), kit.paint, [Color(0.1, 0.1, 0.1), Color(0.6, 0.2, 0.15), Color(0.15, 0.3, 0.5)][k % 3], 0.003)
+		M.add_box(Vector3(0.34, 0.22, 0.18), p + Vector3(0, 0.42, 0), kit.paint, Color(0.55, 0.36, 0.2), 0.04)
+		G.add(ProcMesh.rounded_box(Vector3(0.18, 0.06, 0.01), 0.005), DistrictKit.at(p + Vector3(0, 0.45, -0.095)), kit.glow, Color(1.0, 0.7, 0.3, 1.5))
+	if lv("wind_chimes") > 0:
+		# Old circuit boards on lines, hanging from the front corner of the roof
+		var p := Vector3(0.95, r - 0.05, -0.2)
+		for k in 5:
+			var q := p + Vector3(0, -0.15 - (k % 3) * 0.08, -0.08 * k + 0.16)
+			M.add(DistrictKit.cyl(0.003, 0.003, p.y - q.y, 3), DistrictKit.at(Vector3(q.x, (p.y + q.y) * 0.5, q.z)), kit.metal, Color(0.6, 0.6, 0.6))
+			M.add_box(Vector3(0.01, 0.12, 0.07), q + Vector3(0, -0.06, 0), kit.paint, Color(0.1, 0.4, 0.25), 0.003, Vector3(0, k * 0.7, 0))
+			G.add(DistrictKit.ball(0.008, 4), DistrictKit.at(q + Vector3(0.008, -0.05, 0)), kit.glow, Color(0.4, 1.0, 0.6, 2.0))
+	if lv("hammock") > 0:
+		# A rope hammock slung between two posts across the back of the roof
+		var a := Vector3(-0.7, r, 2.0)
+		var b := Vector3(0.75, r, 2.0)
+		for p in [a, b]:
+			M.add(DistrictKit.cyl(0.03, 0.03, 0.8, 6), DistrictKit.at(p + Vector3(0, 0.4, 0)), kit.paint, Color(0.3, 0.2, 0.12))
+		var sling := ProcMesh.catenary(a + Vector3(0, 0.72, 0), b + Vector3(0, 0.72, 0), 0.3, 12)
+		for k in 3:
+			var off := Vector3(0, 0, -0.12 + k * 0.12)
+			var pts := PackedVector3Array()
+			for q in sling:
+				pts.append(q + off)
+			M.add(ProcMesh.tube(pts, 0.025, 4), Transform3D.IDENTITY, kit.paint, Color(0.85, 0.75, 0.55))
+
+# --- The rod's finish and the reel on it ---
+
+func _rod_and_reel() -> void:
+	if rod == null:
+		return
+	for c in rod.get_children():
+		if c.has_meta("dressing"):
+			c.queue_free()
+	var rod_col: Color = [Color(0.55, 0.45, 0.25), Color(0.85, 0.95, 0.95), Color(0.08, 0.08, 0.1)][lv("rod")]
+	for mi in rod.get_children():
+		if mi is MeshInstance3D and not mi.has_meta("dressing") and mi.position.y > 0.5:
+			mi.material_override = WardBuilder.flat_material(rod_col, 0.4, 0.3 if lv("rod") == 2 else 0.0)
+	if lv("rod") == 2:
+		for k in 4:
+			_rod_part(DistrictKit.cyl(0.032, 0.032, 0.03, 8), Vector3(0, 0.8 + k * 0.45, 0), WardBuilder.glow_material(Color(1.0, 0.25, 0.6), 3.0))
+	var reel_col: Color = [Color(0.4, 0.4, 0.42), Color(0.08, 0.08, 0.09), Color(0.8, 0.82, 0.85)][lv("reel")]
+	var reel := DistrictKit.cyl(0.07, 0.07, 0.06, 10)
+	var mi := _rod_part(reel, Vector3(0.06, 0.35, 0), WardBuilder.flat_material(reel_col, 0.35, 0.7))
+	mi.rotation.z = PI * 0.5
+	if lv("reel") >= 1:
+		var ring_col := Color(1.0, 0.6, 0.2) if lv("reel") == 1 else Color(0.3, 0.95, 1.0)
+		var ring := _rod_part(DistrictKit.cyl(0.074, 0.074, 0.015, 10), Vector3(0.095, 0.35, 0), WardBuilder.glow_material(ring_col, 2.5))
+		ring.rotation.z = PI * 0.5
+
+func _rod_part(mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.set_meta("dressing", true)
+	rod.add_child(mi)
+	return mi

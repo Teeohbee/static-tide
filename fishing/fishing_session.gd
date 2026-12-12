@@ -19,6 +19,8 @@ const TENSION_EASE := 0.7  # Per second while not reeling
 var state := State.CHARGING
 var fish: Dictionary
 var reel_tier := 1
+var bite_window := BITE_WINDOW  # Seconds to hook a bite: a better rod and a higher rank give you longer
+var wait_scale := 1.0  # Multiplies how long the float sits: a better rod, a cosy cabin and the weather
 var rng: RandomNumberGenerator
 
 var power := 0.0
@@ -32,10 +34,8 @@ var fish_dir := 0  # -1 runs left, 1 runs right, 0 resting
 var _dir_left := 0.0
 var lost_reason := ""  # too_early, missed, snapped, slipped
 var time_reeling := 0.0
-# Set after construction by the ward: the angler rank's perks and the weather
-var bite_window := BITE_WINDOW  # Seconds to hook a bite
+# Set after construction by the ward from the angler rank's perks and the weather
 var tension_scale := 1.0  # Multiplies how quickly tension builds while reeling
-var wait_scale := 1.0  # Multiplies the wait for a bite
 
 func _init(p_fish: Dictionary, p_reel_tier: int, p_rng: RandomNumberGenerator) -> void:
 	fish = p_fish
@@ -43,10 +43,10 @@ func _init(p_fish: Dictionary, p_reel_tier: int, p_rng: RandomNumberGenerator) -
 	rng = p_rng
 
 func line_strength() -> float:
-	return 1.6 if reel_tier >= 2 else 1.0
+	return Upgrades.reel_line(reel_tier)
 
 func reel_speed() -> float:
-	return 3.6 if reel_tier >= 2 else 3.0
+	return Upgrades.reel_speed(reel_tier)
 
 # How hard this fish is on this reel. A heavy fish on the starter reel is too much for the line.
 func effective_strength() -> float:
