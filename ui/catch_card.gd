@@ -6,6 +6,7 @@ extends PanelContainer
 var fish: Dictionary = {}
 var weight := 0.0
 var is_new := false
+var result: Dictionary = {}  # From GameState.land_catch: stars, record, xp, rank_up
 var art: Control
 var tag_label: Label
 var name_label: Label
@@ -53,10 +54,11 @@ func _init() -> void:
 	box.add_child(prompts)
 	visible = false
 
-func show_catch(p_fish: Dictionary, p_weight: float, p_is_new: bool) -> void:
+func show_catch(p_fish: Dictionary, p_weight: float, p_is_new: bool, p_result: Dictionary = {}) -> void:
 	fish = p_fish
 	weight = p_weight
 	is_new = p_is_new
+	result = p_result
 	_time = 0.0
 	var c: Array = fish.color
 	var color := Color(c[0], c[1], c[2])
@@ -70,14 +72,17 @@ func show_catch(p_fish: Dictionary, p_weight: float, p_is_new: bool) -> void:
 		weight_label.add_theme_color_override("font_color", UiKit.GREEN)
 		detail_label.text = "Take it to Hex at the Storm Drain."
 	else:
-		tag_label.text = "CATCH  //  %s" % ("NEW ENTRY" if is_new else "LOGGED")
-		tag_label.add_theme_color_override("font_color", UiKit.RED if is_new else UiKit.DIM)
-		weight_label.text = "%.2f KG" % weight
+		var stars := FishDb.stars(fish, weight)
+		var tag := "NEW ENTRY" if is_new else ("NEW RECORD" if result.get("record", false) else "LOGGED")
+		tag_label.text = "CATCH  //  %s  //  +%d XP" % [tag, result.get("xp", 0)]
+		tag_label.add_theme_color_override("font_color", UiKit.RED if is_new or result.get("record", false) else UiKit.DIM)
+		weight_label.text = "%.2f KG  %s" % [weight, FishDb.star_text(stars)]
 		weight_label.add_theme_color_override("font_color", UiKit.BONE)
 		if fish.value == 0:
 			detail_label.text = "You let it swim away."
 		else:
-			detail_label.text = "Worth %d CR at Rui's" % FishDb.price(fish, weight)
+			var grade := "" if stars == 0 else "%s  //  " % FishDb.STAR_NAMES[stars]
+			detail_label.text = "%sWorth %d CR at Rui's" % [grade, GameState.sale_price({"id": fish.id, "weight": weight})]
 	desc_label.text = fish.desc
 	add_theme_stylebox_override("panel", UiKit.panel_style(UiKit.GREEN if is_data else color, 0.95, 22.0))
 	visible = true
@@ -119,12 +124,13 @@ func _draw_art() -> void:
 			for k in 6:
 				line += "%02X " % ((((hash(fish.id) >> (k + row)) + int(_time * 8.0) * (row + 1))) % 256)
 			art.draw_string(UiKit.MONO_FONT, Vector2(16, 26 + row * 22), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(UiKit.GREEN, 0.35))
-	if is_new and not is_data:
+	var record: bool = result.get("record", false)
+	if (is_new or record) and not is_data:
 		# The stamp: slams in a beat after the card
 		var t := clampf((_time - 0.35) / 0.15, 0.0, 1.0)
 		if t > 0.0:
 			art.draw_set_transform(Vector2(s.x - 110, 46), -0.18, Vector2.ONE * lerpf(1.8, 1.0, t))
-			var text := "NEW ENTRY"
+			var text := "NEW ENTRY" if is_new else "RECORD"
 			var w := UiKit.DISPLAY_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 			art.draw_rect(Rect2(-w / 2 - 12, -24, w + 24, 40), Color(UiKit.RED, 0.15 * t))
 			art.draw_rect(Rect2(-w / 2 - 12, -24, w + 24, 40), Color(UiKit.RED, t), false, 3.0)

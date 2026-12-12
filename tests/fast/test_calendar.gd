@@ -1,0 +1,38 @@
+extends GdUnitTestSuite
+# Seasons, the date and the weather.
+
+func test_seasons_turn_every_week_and_wrap_into_a_new_year() -> void:
+	assert_str(Calendar.season(1)).is_equal("bloom")
+	assert_str(Calendar.season(7)).is_equal("bloom")
+	assert_str(Calendar.season(8)).is_equal("typhoon")
+	assert_str(Calendar.season(22)).is_equal("sleet")
+	assert_str(Calendar.season(29)).is_equal("bloom")
+	assert_int(Calendar.year(28)).is_equal(1)
+	assert_int(Calendar.year(29)).is_equal(2)
+	assert_int(Calendar.day_of_season(9)).is_equal(2)
+	assert_str(Calendar.date_text(9)).is_equal("Typhoon 2")
+
+func test_the_weather_is_fixed_for_a_day_and_fits_the_season() -> void:
+	assert_str(Calendar.weather(1)).is_equal("drizzle")
+	for day in range(2, 120):
+		var w := Calendar.weather(day)
+		assert_str(Calendar.weather(day)).is_equal(w)
+		assert_int(Calendar.WEATHER_ODDS[Calendar.season(day)][w]).is_greater(0)
+
+func test_every_weather_turns_up_over_a_few_years() -> void:
+	var seen := {}
+	for day in range(1, 120):
+		seen[Calendar.weather(day)] = true
+	for w in Calendar.WEATHERS:
+		assert_bool(seen.has(w)).override_failure_message(w).is_true()
+
+func test_the_last_day_of_a_season_is_lantern_night() -> void:
+	assert_bool(Calendar.is_festival(7)).is_true()
+	assert_bool(Calendar.is_festival(8)).is_false()
+	assert_bool(Calendar.is_festival(14)).is_true()
+
+func test_every_season_has_fish_at_every_spot_day_and_night() -> void:
+	for day in [1, 8, 15, 22]:
+		for spot in FishDb.SPOTS:
+			for hour in [12.0, 22.0]:
+				assert_array(FishDb.candidates(spot, hour, {}, {}, Calendar.conditions(day))).is_not_empty()

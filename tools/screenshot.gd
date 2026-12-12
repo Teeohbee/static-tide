@@ -1,8 +1,10 @@
 extends Node
 # Saves screenshots of the ward for checking the look without a controller.
-#   xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21
-# Takes one picture each of the title, roaming at the start, the market dock, the storm drain, and a cast.
-# --set=foot takes only the on-foot pictures: the jetty, Rui's door, inside her shop, Hex's, a local.
+#   xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21 [--only=rpg|barge|foot]
+# Takes one picture each of the title, roaming at the start, the market dock, the storm drain, and a cast, then
+# the barge with every upgrade, the cabin and Hex's workshop, then the RPG layer. --only=barge or --only=rpg
+# skips straight to those. --only=foot (or --set=foot) takes only the on-foot pictures: the jetty, Rui's door,
+# inside her shop, Hex's, a local.
 
 var out_dir := "/tmp/shots"
 var hour := 21.0
@@ -12,6 +14,8 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out_dir = arg.trim_prefix("--out=")
+		elif arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=")
 		elif arg.begins_with("--hour="):
 			hour = float(arg.trim_prefix("--hour="))
 		elif arg.begins_with("--set="):
@@ -35,6 +39,17 @@ func _run() -> void:
 	add_child(ward)
 	if only == "foot":
 		await _foot_shots(ward)
+		get_tree().quit()
+		return
+	if only == "rpg":
+		ward._start_game(true)
+		await _rpg_shots(ward, game_state)
+		get_tree().quit()
+		return
+	if only == "barge":
+		ward._start_game(true)
+		game_state.hour = hour
+		await _barge(ward)
 		get_tree().quit()
 		return
 	await _shot("title_press", 60)
@@ -102,6 +117,11 @@ func _run() -> void:
 	ward.barge.heading = PI / 2
 	ward._snap_camera()
 	await _shot("day")
+	game_state.hour = hour
+	await _barge(ward)
+	ward._close_menu()
+	ward._close_menu()
+	await _rpg_shots(ward, game_state)
 	get_tree().quit()
 
 # Walks the fisher somewhere in a straight line, a frame at a time, so the walk animation is mid-stride
@@ -158,3 +178,106 @@ func _foot_shots(ward: Ward) -> void:
 	ward.camera_yaw = -PI * 0.5
 	ward._snap_camera()
 	await _shot("foot_day")
+
+# The barge before and after every upgrade, from the stern quarter and the side, then the cabin and Hex's shop
+func _barge(ward: Ward) -> void:
+	var game_state = GameState
+	ward.barge.position = Vector3(30, 0, 1.5)
+	ward.barge.heading = PI / 2
+	_look_at_barge(ward, Vector3(3.2, 3.6, 5.5))
+	await _shot("barge_stock")
+	game_state.credits = 99999
+	for entry in Upgrades.all():
+		while game_state.buy(entry.id):
+			pass
+	for id in ["chrome_carp", "static_eel", "pixel_guppy", "glowfin_minnow", "cablejaw_pike", "rustback_catfish", "smog_perch", "chrome_carp"]:
+		game_state.record_catch(id, FishDb.get_fish(id).weight[1])
+	while game_state.stock_tank(0):
+		pass
+	game_state.tip_jar = 64
+	_look_at_barge(ward, Vector3(3.2, 3.6, 5.5))
+	await _shot("barge_upgraded")
+	_look_at_barge(ward, Vector3(-5.5, 2.6, 1.0))
+	await _shot("barge_upgraded_side")
+	_look_at_barge(ward, Vector3(1.5, 1.6, 6.5))
+	await _shot("barge_upgraded_stern")
+	ward.camera_hold = false
+	ward._snap_camera()
+	ward._open_cabin()
+	await _shot("cabin", 30)
+	ward._on_menu_chosen("tank")
+	await _shot("tank", 30)
+	ward._close_menu()
+	ward._close_menu()
+	game_state.upgrades = {"reel": 1}
+	game_state.credits = 640
+	ward._open_hex_menu()
+	ward._on_menu_chosen("work")
+	await _shot("shop_hex", 30)
+	ward._close_menu()
+	ward._close_menu()
+	game_state.upgrades = {"lanterns": 1, "radio": 1}
+	ward._open_cabin()
+	ward._on_menu_chosen("catalogue")
+	await _shot("shop_catalogue", 30)
+
+# Holds the camera at an offset in the barge's own frame, looking at the cabin
+func _look_at_barge(ward: Ward, offset: Vector3) -> void:
+	ward.camera_hold = true
+	ward.hud.visible = false
+	ward.barge.rotation.y = ward.barge.heading
+	var eye: Vector3 = ward.barge.position + ward.barge.basis * offset
+	ward.camera.global_transform = Transform3D(Basis.looking_at(ward.barge.position + Vector3(0, 1.4, 0) - eye), eye)
+
+# The RPG layer: a record catch with stars, the bait chip, Rui's order and bait shop, a gift, the angler card
+# and a foggy night
+func _rpg_shots(ward: Ward, game_state) -> void:
+	game_state.hour = hour
+	game_state.day = 4
+	game_state.xp = 140
+	game_state.credits = 180
+	game_state.talked_to["rui"] = true
+	game_state.add_friendship("rui", 130)
+	ward._apply_time_of_day(true)
+	ward.barge.position = Vector3(-4, 0, -1.5)
+	ward.barge.heading = PI / 2
+	ward.start_fishing("canal")
+	game_state.add_bait("shrimp", 7)
+	game_state.current_bait = "shrimp"
+	ward.session.power = 0.0  # Still charging: the bait chip shows under the gauge
+	ward._snap_camera()
+	await _shot("rpg_bait", 20)
+	game_state.record_catch("chrome_carp", 2.1)
+	ward.land(FishDb.get_fish("chrome_carp"), "shrimp")
+	ward.card.show_catch(FishDb.get_fish("chrome_carp"), 4.31, false, game_state.land_catch("chrome_carp", 4.31))
+	await _shot("rpg_record", 50)
+	ward.card.visible = false
+	ward.stop_fishing()
+	game_state.refresh_order()
+	var order_fish := FishDb.get_fish(game_state.order.fish)
+	game_state.record_catch(order_fish.id, order_fish.weight[1])
+	game_state.record_catch("petal_ray", 2.2)
+	ward._open_rui_menu()
+	await _shot("rpg_rui", 30)
+	ward._open_bait_menu()
+	ward.menu.move(1)
+	await _shot("rpg_bait_shop", 30)
+	ward._open_gift_menu("rui")
+	await _shot("rpg_gift", 30)
+	ward._close_menu()
+	ward._close_menu()
+	ward._open_pause()
+	ward.menu.move(2)
+	await _shot("rpg_pause", 30)
+	ward._close_menu()
+	# A sea fog night in Smog Season
+	for d in range(15, 22):
+		if Calendar.weather(d) == "fog":
+			game_state.day = d
+			break
+	game_state.hour = 22.0
+	ward._apply_time_of_day(true)
+	ward.barge.position = Vector3(30, 0, 0)
+	ward.barge.heading = PI / 2
+	ward._snap_camera()
+	await _shot("rpg_fog", 60)

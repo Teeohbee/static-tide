@@ -75,10 +75,13 @@ func _draw() -> void:
 	var x := 34.0
 	var y := 30.0
 	# Dark gradient behind the readouts so they hold up over bright signs
-	_shade(Rect2(0, 0, 420, 170), true)
+	_shade(Rect2(0, 0, 480, 220), true)
 	_shade(Rect2(size.x - 380, 0, 380, 120), false)
-	draw_rect(Rect2(x - 14, y - 6, 4, 112), UiKit.RED)
-	draw_string(mono, Vector2(x, y + 14), "SALTLIGHT WARD  //  DAY %02d" % GameState.day, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
+	draw_rect(Rect2(x - 14, y - 6, 4, 136), UiKit.RED)
+	var date := "%s  //  DAY %02d" % [Calendar.date_text(GameState.day).to_upper(), GameState.day]
+	if Calendar.is_festival(GameState.day):
+		date = "LANTERN NIGHT  //  DAY %02d" % GameState.day
+	draw_string(mono, Vector2(x, y + 14), date, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.AMBER if Calendar.is_festival(GameState.day) else UiKit.DIM)
 	var h := int(GameState.hour)
 	var m := int((GameState.hour - h) * 60.0) / 10 * 10
 	var colon := ":" if fmod(_time, 1.0) < 0.6 else " "
@@ -89,10 +92,23 @@ func _draw() -> void:
 	var tag_w := bold.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	draw_rect(Rect2(x + 160, y + 30, tag_w + 16, 26), tag_col)
 	draw_string(bold, Vector2(x + 168, y + 50), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.INK)
-	draw_string(mono, Vector2(x + 160, y + 76), "RAIN 98%", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.DIM)
+	var w := GameState.weather()
+	draw_string(mono, Vector2(x + 160, y + 76), "%s  %d%%" % [Calendar.WEATHER_NAMES[w].to_upper(), roundi(Calendar.RAIN[w] * 100)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.TEAL if w == "storm" else UiKit.DIM)
 	draw_string(bold, Vector2(x, y + 104), "%d CR" % roundi(_shown_credits), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UiKit.AMBER)
 	var cooler := GameState.cooler.size()
-	draw_string(bold, Vector2(x + 130, y + 104), "COOLER %d" % cooler, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UiKit.BONE if cooler > 0 else UiKit.FAINT)
+	var cooler_col := UiKit.RED if GameState.cooler_full() else (UiKit.BONE if cooler > 0 else UiKit.FAINT)
+	draw_string(bold, Vector2(x + 130, y + 104), "COOLER %d/%d" % [cooler, GameState.cooler_slots()], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, cooler_col)
+	# Rank and its progress bar, and Rui's order if one is up
+	var p := Angler.progress(GameState.xp)
+	draw_string(mono, Vector2(x, y + 132), Angler.rank_name(GameState.xp).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.DIM)
+	draw_rect(Rect2(x + 170, y + 122, 120, 6), UiKit.FAINT)
+	draw_rect(Rect2(x + 170, y + 122, 120.0 * p.x / maxf(p.y, 1), 6), UiKit.TEAL)
+	if not GameState.order.is_empty() and GameState.day <= int(GameState.order.due):
+		var ready := GameState.can_fill_order()
+		var order_text := "ORDER  %s  //  DAY %d" % [Orders.describe(GameState.order).to_upper(), int(GameState.order.due)]
+		var ow := mono.get_string_size(order_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		draw_rect(Rect2(x - 8, y + 139, ow + 16, 22), Color(0.0, 0.0, 0.02, 0.7))
+		draw_string(mono, Vector2(x, y + 154), order_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.AMBER if ready else UiKit.DIM)
 	# --- Fish log cells, top right ---
 	var fish_list := []
 	for f in FishDb.all():

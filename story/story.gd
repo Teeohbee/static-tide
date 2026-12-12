@@ -87,6 +87,9 @@ static func rui_chat() -> Array:
 		[[RUI, "Chrome Carp only bite in daylight. Vain fish. They like to see themselves."]],
 		[[RUI, "Static Eels come out at night in the drain. Wear gloves. Or don't, it's your hair."]],
 		[[RUI, "Can't sleep? Rest on your barge and the day turns over. Different hours, different fish."]],
+		[[RUI, "Every season brings its own fish up the canals. Typhoon brings the snappers. Sleet brings the smelt."]],
+		[[RUI, "Worms catch anything small. Shrimp for the big ones, roe for the rare ones. I sell all three, funnily enough."]],
+		[[RUI, "Thick fog tonight? Go looking for lanternfish. And when the storm lights up the towers, the gars come up."]],
 	]
 	return _lines(chats[(GameState.day + GameState.species_caught()) % chats.size()])
 
