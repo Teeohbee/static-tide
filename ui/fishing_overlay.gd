@@ -7,6 +7,7 @@ extends Control
 const SEGMENTS := 24
 
 var session: FishingSession
+var sonar := 0  # The barge's sonar: 1 or more names what's on the line while you reel
 var prompts: PromptBar
 var _time := 0.0
 var _state_time := 0.0
@@ -92,6 +93,13 @@ func _draw() -> void:
 		FishingSession.State.REELING:
 			_draw_reeling()
 
+static func sonar_class(fish: Dictionary) -> String:
+	if fish.get("kind") == "data":
+		return "DATA"
+	if fish.get("heavy", false):
+		return "HEAVY"
+	return "LIGHT" if float(fish.get("strength", 0.0)) < 0.35 else "MEDIUM"
+
 func _center_text(text: String, y: float, size: int, color: Color, font: Font) -> void:
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	draw_string(font, Vector2((self.size.x - w) / 2.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
@@ -150,6 +158,10 @@ func _draw_reeling() -> void:
 	var fx := tape.position.x + tape.size.x * clampf(session.distance / max_d, 0, 1)
 	draw_rect(Rect2(tape.position.x, tape.position.y, fx - tape.position.x, 4), UiKit.TEAL)
 	var fish_draw := {"id": session.fish.get("id", ""), "color": [0.95, 0.95, 1.0], "kind": session.fish.get("kind", "fish")}
+	if sonar > 0:
+		fish_draw.color = session.fish.get("color", fish_draw.color)
+		var read := "SONAR  //  %s  //  %s" % [String(session.fish.get("name", "?")).to_upper(), sonar_class(session.fish)]
+		draw_string(UiKit.MONO_FONT, Vector2(tape.position.x, tape.position.y - 96), read, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.TEAL)
 	UiKit.draw_fish(self, Vector2(fx, tape.position.y - 22), 54, fish_draw, true, false)
 	var dist := "%.1f M" % session.distance
 	var dw := UiKit.MONO_FONT.get_string_size(dist, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x

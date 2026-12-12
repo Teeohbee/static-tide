@@ -1,16 +1,24 @@
 extends Node
-# Everything that is saved: credits, the cooler of unsold fish, the fish log, gear, the clock and story flags.
+# Everything that is saved: credits, the cooler of unsold fish, the fish log, gear and barge upgrades, the tank,
+# the clock and story flags.
 
 signal changed
 
-const REEL_UPGRADE_COST := 250
 const DAY_START_HOUR := 18.0  # A new game opens at dusk, as the signs come on
 const SECONDS_PER_HOUR := 30.0  # Real seconds per game hour: a full day is twelve minutes
 
 var save_file_path := "user://save.json"
 
 var credits := 0
-var reel_tier := 1
+var upgrades: Dictionary = {}  # Upgrade id -> tiers bought (see Upgrades)
+var reel_tier: int:  # 1 is the starter reel; heavy fish need 2 or more
+	get:
+		return Upgrades.level(upgrades, "reel") + 1
+	set(value):
+		upgrades["reel"] = maxi(value - 1, 0)
+var tank: Array = []  # [{id, weight}] fish living in the aquarium tank
+var tip_jar := 0.0  # Credits passers-by have left for the tank, waiting to be collected
+var released_last := false  # The last catch went back in the water because the cooler was full
 var hour := DAY_START_HOUR
 var day := 1
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
@@ -25,7 +33,10 @@ func _ready() -> void:
 
 func reset() -> void:
 	credits = 0
-	reel_tier = 1
+	upgrades = {}
+	tank = []
+	tip_jar = 0.0
+	released_last = false
 	hour = DAY_START_HOUR
 	day = 1
 	cooler = []
@@ -41,7 +52,7 @@ func has_save() -> bool:
 
 func to_dict() -> Dictionary:
 	return {
-		"version": 1, "credits": credits, "reel_tier": reel_tier, "hour": hour, "day": day, "cooler": cooler,
+		"version": 2, "credits": credits, "upgrades": upgrades, "tank": tank, "tip_jar": tip_jar, "hour": hour, "day": day, "cooler": cooler,
 		"caught": caught, "decoded": decoded, "flags": flags, "casts_without_shard": casts_without_shard,
 		"talked_to": talked_to,
 	}
@@ -60,7 +71,13 @@ func load_from_disk() -> void:
 		push_warning("Save file unreadable, starting fresh")
 		return
 	credits = int(data.get("credits", 0))
-	reel_tier = int(data.get("reel_tier", 1))
+	var saved_upgrades: Dictionary = data.get("upgrades", {})
+	for id in saved_upgrades:
+		upgrades[id] = int(saved_upgrades[id])
+	if not upgrades.has("reel"):
+		reel_tier = int(data.get("reel_tier", 1))  # Saves from before upgrades kept only the reel
+	tank = data.get("tank", [])
+	tip_jar = float(data.get("tip_jar", 0.0))
 	hour = float(data.get("hour", DAY_START_HOUR))
 	day = int(data.get("day", 1))
 	cooler = data.get("cooler", [])
@@ -83,6 +100,9 @@ func advance_time(seconds: float) -> void:
 	while hour >= 24.0:
 		hour -= 24.0
 		day += 1
+	# While you're out, people walking the quay stop at the tank and drop coins in the jar. Resting earns nothing.
+	if not tank.is_empty():
+		tip_jar += Upgrades.tank_tips(tank) * seconds / (SECONDS_PER_HOUR * 24.0)
 
 func is_night() -> bool:
 	return FishDb.is_night(hour)
@@ -122,8 +142,12 @@ func record_catch(id: String, weight: float) -> bool:
 	entry.count += 1
 	entry.best = maxf(entry.best, weight)
 	caught[id] = entry
+	released_last = false
 	if fish.get("kind") == "fish" and fish.get("value", 0) > 0:
-		cooler.append({"id": id, "weight": weight})
+		if cooler_full():
+			released_last = true
+		else:
+			cooler.append({"id": id, "weight": weight})
 	changed.emit()
 	return is_new
 
@@ -140,13 +164,59 @@ func sell_cooler() -> int:
 	changed.emit()
 	return total
 
-func buy_reel_upgrade() -> bool:
-	if reel_tier >= 2 or credits < REEL_UPGRADE_COST:
+func cooler_slots() -> int:
+	return Upgrades.cooler_slots(upgrades)
+
+func cooler_full() -> bool:
+	return cooler.size() >= cooler_slots()
+
+# --- Upgrades ---
+
+# Buys the next tier of an upgrade, or a piece of decor. False if it's maxed out or too dear.
+func buy(id: String) -> bool:
+	if not Upgrades.can_buy(upgrades, id, credits):
 		return false
-	credits -= REEL_UPGRADE_COST
-	reel_tier = 2
+	credits -= Upgrades.cost(upgrades, id)
+	upgrades[id] = Upgrades.level(upgrades, id) + 1
 	changed.emit()
 	return true
+
+func owns(id: String) -> bool:
+	return Upgrades.level(upgrades, id) > 0
+
+func buy_reel_upgrade() -> bool:
+	return buy("reel")
+
+# --- The tank ---
+
+func tank_slots() -> int:
+	return Upgrades.tank_slots(upgrades)
+
+# Moves a fish from the cooler into the tank
+func stock_tank(cooler_index: int) -> bool:
+	if tank.size() >= tank_slots() or cooler_index < 0 or cooler_index >= cooler.size():
+		return false
+	tank.append(cooler.pop_at(cooler_index))
+	changed.emit()
+	return true
+
+# Lets a fish from the tank go back into the canal
+func release_from_tank(index: int) -> bool:
+	if index < 0 or index >= tank.size():
+		return false
+	tank.remove_at(index)
+	changed.emit()
+	return true
+
+func tips_waiting() -> int:
+	return int(tip_jar)
+
+func empty_tip_jar() -> int:
+	var total := tips_waiting()
+	credits += total
+	tip_jar -= total
+	changed.emit()
+	return total
 
 # --- Story ---
 

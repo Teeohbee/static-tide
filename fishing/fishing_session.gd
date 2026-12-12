@@ -19,6 +19,8 @@ const TENSION_EASE := 0.7  # Per second while not reeling
 var state := State.CHARGING
 var fish: Dictionary
 var reel_tier := 1
+var bite_window := BITE_WINDOW  # Seconds to hook a bite: a better rod gives you longer
+var wait_scale := 1.0  # Multiplies how long the float sits: a better rod and a cosy cabin bring bites sooner
 var rng: RandomNumberGenerator
 
 var power := 0.0
@@ -39,10 +41,10 @@ func _init(p_fish: Dictionary, p_reel_tier: int, p_rng: RandomNumberGenerator) -
 	rng = p_rng
 
 func line_strength() -> float:
-	return 1.6 if reel_tier >= 2 else 1.0
+	return Upgrades.reel_line(reel_tier)
 
 func reel_speed() -> float:
-	return 3.6 if reel_tier >= 2 else 3.0
+	return Upgrades.reel_speed(reel_tier)
 
 # How hard this fish is on this reel. A heavy fish on the starter reel is too much for the line.
 func effective_strength() -> float:
@@ -76,7 +78,7 @@ func update(delta: float, act_down: bool, act_pressed: bool, reel: float, steer:
 			wait_left -= delta
 			if wait_left <= 0.0:
 				state = State.BITE
-				bite_left = BITE_WINDOW
+				bite_left = bite_window
 		State.BITE:
 			if act_pressed:
 				_hook()
@@ -92,6 +94,7 @@ func cast() -> void:
 	distance = cast_distance
 	# A strong cast lands further out, where things bite sooner
 	wait_left = rng.randf_range(1.5, 4.5) * (1.15 - power * 0.3)
+	wait_left *= wait_scale
 	state = State.WAITING
 
 func _hook() -> void:

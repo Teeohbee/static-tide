@@ -21,15 +21,59 @@ func test_selling_empties_the_cooler_into_credits() -> void:
 	assert_int(GameState.credits).is_equal(33)
 	assert_array(GameState.cooler).is_empty()
 
-func test_the_reel_upgrade_costs_credits_and_is_bought_once() -> void:
-	GameState.credits = GameState.REEL_UPGRADE_COST - 1
+func test_the_reel_upgrade_costs_credits_and_stops_at_the_top_tier() -> void:
+	var cost := Upgrades.cost(GameState.upgrades, "reel")
+	GameState.credits = cost - 1
 	assert_bool(GameState.buy_reel_upgrade()).is_false()
-	GameState.credits = GameState.REEL_UPGRADE_COST + 10
+	GameState.credits = cost + 10
 	assert_bool(GameState.buy_reel_upgrade()).is_true()
 	assert_int(GameState.reel_tier).is_equal(2)
 	assert_int(GameState.credits).is_equal(10)
-	GameState.credits = 1000
+	GameState.credits = 100000
+	assert_bool(GameState.buy_reel_upgrade()).is_true()
+	assert_int(GameState.reel_tier).is_equal(3)
 	assert_bool(GameState.buy_reel_upgrade()).is_false()
+
+func test_an_old_save_keeps_its_reel() -> void:
+	var file := FileAccess.open(GameState.save_file_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": 1, "credits": 5, "reel_tier": 2}))
+	file.close()
+	GameState.load_from_disk()
+	assert_int(GameState.reel_tier).is_equal(2)
+	assert_int(GameState.credits).is_equal(5)
+
+func test_a_full_cooler_lets_the_catch_go() -> void:
+	for i in GameState.cooler_slots():
+		GameState.record_catch("glowfin_minnow", 0.2)
+	assert_bool(GameState.cooler_full()).is_true()
+	GameState.record_catch("chrome_carp", 2.0)
+	assert_bool(GameState.released_last).is_true()
+	assert_int(GameState.cooler.size()).is_equal(10)
+	assert_bool(GameState.caught.has("chrome_carp")).is_true()  # Still goes in the fish log
+	GameState.credits = 1000
+	GameState.buy("cooler")
+	assert_bool(GameState.cooler_full()).is_false()
+
+func test_tank_fish_earn_tips_while_you_are_out() -> void:
+	GameState.record_catch("static_eel", 2.2)
+	assert_bool(GameState.stock_tank(0)).is_false()  # No tank yet
+	GameState.credits = 300
+	assert_bool(GameState.buy("tank")).is_true()
+	assert_bool(GameState.stock_tank(0)).is_true()
+	assert_array(GameState.cooler).is_empty()
+	var tips := Upgrades.tank_tips(GameState.tank)
+	assert_int(tips).is_equal(20)  # A top-weight eel sells for 80; a day in the tank earns a quarter
+	GameState.hour = 21.0
+	GameState.rest()  # Sleeping earns nothing, so resting over and over can't fill the jar
+	assert_int(GameState.tips_waiting()).is_equal(0)
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 12)
+	assert_int(GameState.tips_waiting()).is_equal(tips / 2)
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 12.01)
+	assert_int(GameState.empty_tip_jar()).is_equal(tips)
+	assert_int(GameState.credits).is_equal(tips)
+	assert_int(GameState.tips_waiting()).is_equal(0)
+	assert_bool(GameState.release_from_tank(0)).is_true()
+	assert_array(GameState.tank).is_empty()
 
 func test_the_clock_rolls_over_into_a_new_day() -> void:
 	GameState.hour = 23.5
@@ -61,6 +105,11 @@ func test_a_save_comes_back_the_same() -> void:
 	GameState.decode("shard_1")
 	GameState.credits = 77
 	GameState.reel_tier = 2
+	GameState.credits = 1000
+	GameState.buy("tank")
+	GameState.buy("hammock")
+	GameState.stock_tank(0)
+	GameState.tip_jar = 12.5
 	GameState.set_flag("koi_released")
 	GameState.hour = 3.25
 	GameState.save()

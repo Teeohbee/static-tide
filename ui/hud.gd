@@ -91,7 +91,8 @@ func _draw() -> void:
 	draw_string(mono, Vector2(x + 160, y + 76), "RAIN 98%", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.DIM)
 	draw_string(bold, Vector2(x, y + 104), "%d CR" % roundi(_shown_credits), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UiKit.AMBER)
 	var cooler := GameState.cooler.size()
-	draw_string(bold, Vector2(x + 130, y + 104), "COOLER %d" % cooler, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UiKit.BONE if cooler > 0 else UiKit.FAINT)
+	var cooler_col := UiKit.RED if GameState.cooler_full() else (UiKit.BONE if cooler > 0 else UiKit.FAINT)
+	draw_string(bold, Vector2(x + 130, y + 104), "COOLER %d/%d" % [cooler, GameState.cooler_slots()], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, cooler_col)
 	# --- Fish log cells, top right ---
 	var fish_list := []
 	for f in FishDb.all():
