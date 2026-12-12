@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://lookdev/rain/rain_controller.gd" id="1_hypni"]
-[ext_resource type="Shader" path="res://lookdev/rain/rain_streak.gdshader" id="2_ecr8p"]
-[ext_resource type="Shader" path="res://lookdev/rain/rain_splash.gdshader" id="3_6vxf2"]
+[ext_resource type="Script" path="res://world/look/rain/rain_controller.gd" id="1_hypni"]
+[ext_resource type="Shader" path="res://world/look/rain/rain_streak.gdshader" id="2_ecr8p"]
+[ext_resource type="Shader" path="res://world/look/rain/rain_splash.gdshader" id="3_6vxf2"]
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_0tpyq"]
 emission_shape = 3

@@ -41,6 +41,11 @@ const PIXEL_SIZE := 0.01
 var _text_mat: StandardMaterial3D
 var _frame_mat: StandardMaterial3D
 var _light: OmniLight3D
+## Brightness multiplier for the time of day (1 at night). Cheap to change: no rebuild.
+var dim := 1.0:
+	set(v):
+		dim = v
+		_apply_energy(1.0)
 var _off_timer := 0.0
 var _t := 0.0
 
@@ -105,7 +110,12 @@ func _rebuild() -> void:
 	_light.light_specular = 1.0
 	_light.shadow_enabled = false
 	_light.position = Vector3(0, 0, 0.6)
+	# Far signs stop lighting the scene: a city of them is too many lights for the Deck
+	_light.distance_fade_enabled = true
+	_light.distance_fade_begin = 30.0
+	_light.distance_fade_length = 10.0
 	add_child(_light)
+	_apply_energy(1.0)
 
 
 func _emissive(c: Color, energy: float) -> StandardMaterial3D:
@@ -145,6 +155,13 @@ func _process(delta: float) -> void:
 				_off_timer = randf_range(0.04, 0.25)
 			else:
 				k = 0.9 + 0.1 * sin(_t * 60.0)
-	_text_mat.emission_energy_multiplier = glow_energy * k
+	_apply_energy(k)
+
+
+func _apply_energy(k: float) -> void:
+	if _text_mat:
+		_text_mat.emission_energy_multiplier = glow_energy * k * dim
+	if _frame_mat:
+		_frame_mat.emission_energy_multiplier = glow_energy * 0.8 * dim
 	if _light:
-		_light.light_energy = light_energy * k
+		_light.light_energy = light_energy * k * dim

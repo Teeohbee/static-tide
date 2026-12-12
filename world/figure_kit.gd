@@ -58,7 +58,7 @@ static func material() -> ShaderMaterial:
 static func glow_material() -> ShaderMaterial:
 	if _glow == null:
 		_glow = ShaderMaterial.new()
-		_glow.shader = load("res://lookdev/props/glow_vcol.gdshader")
+		_glow.shader = load("res://world/look/props/glow_vcol.gdshader")
 	return _glow
 
 # One figure in its own node, at the origin facing -Z

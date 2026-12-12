@@ -27,7 +27,7 @@ static func night_material(tex: Texture2D, tint: Color, windows := true) -> Shad
 	if _mats.has(key):
 		return _mats[key]
 	var m := ShaderMaterial.new()
-	m.shader = load("res://lookdev/props/kenney_night.gdshader")
+	m.shader = load("res://world/look/props/kenney_night.gdshader")
 	m.set_shader_parameter("albedo_tex", tex)
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("light_windows", windows)

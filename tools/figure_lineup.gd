@@ -16,20 +16,20 @@ func _ready() -> void:
 		elif arg == "--close":
 			close = true
 	var env := WorldEnvironment.new()
-	env.environment = load("res://lookdev/environment/night_rain.tres")
+	env.environment = load("res://world/look/environment/night_rain.tres")
 	add_child(env)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(40, 40)
 	ground.mesh = plane
-	ground.material_override = load("res://lookdev/surfaces/wet_pavers.tres")
+	ground.material_override = load("res://world/look/surfaces/wet_pavers.tres")
 	add_child(ground)
 	var wall := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(30, 8, 0.5)
 	wall.mesh = box
 	wall.position = Vector3(0, 4, -3)
-	wall.material_override = load("res://lookdev/surfaces/wet_concrete.tres")
+	wall.material_override = load("res://world/look/surfaces/wet_concrete.tres")
 	add_child(wall)
 	_light(Color(1.0, 0.62, 0.32), Vector3(-2, 3.2, 3), 4.0, 12.0)
 	_light(Color(1.0, 0.18, 0.62), Vector3(6, 2.5, -1.5), 5.0, 9.0)

@@ -9,7 +9,18 @@ extends RefCounted
 #   a side canal runs north from it, x 21.5..32.5, z -48..-6, to the storm drain
 #   the Market Dock is at the west end, the old shrine mid-canal, the Storm Drain at the side canal's head
 
-const WATER_RECTS := [Rect2(-58, -6.5, 116, 13), Rect2(21.5, -48, 11, 42.5)]
+# The side canal's rect runs on into the main canal: each rect is shrunk by the barge's margin on its own, so
+# a side canal that stopped at the main canal's edge left a strip at the junction that was in neither
+const WATER_RECTS := [Rect2(-58, -6.5, 116, 13), Rect2(21.5, -48, 11, 54.5)]
+# Boats and buoys on the water: [position, Kenney model, turn, scale, how close the barge's centre can come]
+const MOORED := [
+	[Vector3(50, -0.15, 5.1), "boat-row-small", PI * 0.5 + 0.06, 0.85, 2.4],
+	[Vector3(54, -0.15, -5.0), "boat-fishing-small", -PI * 0.5, 0.9, 2.8],
+	[Vector3(-55, -0.15, 5.0), "boat-row-large", PI * 0.5 - 0.05, 0.85, 2.5],
+	[Vector3(46, -0.1, -5.4), "buoy", 0.0, 0.6, 1.4],
+	[Vector3(31.6, -0.1, -20), "buoy", 0.0, 0.6, 1.4],
+	[Vector3(-24, -0.15, 5.0), "boat-row-large", PI * 0.5 + 0.08, 0.85, 2.5],
+]
 const SPOTS := {
 	"canal": Vector3(-4, 0, -2.0),
 	"market": Vector3(-42, 0, -2),
@@ -62,6 +73,10 @@ func build() -> void:
 	sign_lights.append_array(kit.lights)
 
 static func in_water(p: Vector3, margin := 1.6) -> bool:
+	for m in MOORED:
+		var c: Vector3 = m[0]
+		if Vector2(p.x, p.z).distance_to(Vector2(c.x, c.z)) < m[4] + margin - 1.6:
+			return false
 	for rect: Rect2 in WATER_RECTS:
 		var inner := rect.grow(-margin)
 		if inner.has_point(Vector2(p.x, p.z)):
@@ -539,14 +554,10 @@ func _build_canal_life() -> void:
 		if _clear_of_spots(p, 2.2):
 			kit.candle_lantern(p)
 	kit.omni(life, Vector3(-4, 0.4, 1.5), Color(1.0, 0.6, 0.3), 0.8, 6.0, 0.8).name = "CandleGlow"
-	kit.boat(life, "boat-row-small", Vector3(50, -0.15, 5.1), PI * 0.5 + 0.06, 0.85)
-	kit.boat(life, "boat-fishing-small", Vector3(54, -0.15, -5.0), -PI * 0.5, 0.9)
-	kit.boat(life, "boat-row-large", Vector3(-55, -0.15, 5.0), PI * 0.5 - 0.05, 0.85)
-	kit.boat(life, "buoy", Vector3(46, -0.1, -5.4), 0.0, 0.6)
-	kit.boat(life, "buoy", Vector3(31.6, -0.1, -20), 0.0, 0.6)
-	# The rowing boat, tied up along the south wall west of the shrine
-	var bp := Vector3(-24, -0.15, 5.0)
-	kit.boat(life, "boat-row-large", bp, PI * 0.5 + 0.08, 0.85)
+	for m in MOORED:
+		kit.boat(life, m[1], m[0], m[2], m[3])
+	# Two people and a lamp in the rowing boat tied up west of the shrine
+	var bp: Vector3 = MOORED[-1][0]
 	kit.person(bp + Vector3(0.5, 0.3, 0.0), PI * 0.5, Color(0.08, 0.1, 0.12), false, DistrictKit.Pose.SIT)
 	kit.person(bp + Vector3(-0.5, 0.3, 0.0), -PI * 0.5, Color(0.2, 0.06, 0.06), true, DistrictKit.Pose.SIT)
 	var pole := bp + Vector3(0.9, 0.35, 0.6)

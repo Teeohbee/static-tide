@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://lookdev/tools/lookdev_director.gd" id="1_t8jco"]
-[ext_resource type="PackedScene" path="res://lookdev/environment/night_rain_environment.tscn" id="2_a3nqx"]
-[ext_resource type="Script" path="res://lookdev/environment/night_rain_environment.gd" id="3_wvw1i"]
-[ext_resource type="Shader" path="res://lookdev/environment/grade_post.gdshader" id="4_qplf8"]
+[ext_resource type="PackedScene" path="res://world/look/environment/night_rain_environment.tscn" id="2_a3nqx"]
+[ext_resource type="Script" path="res://world/look/environment/night_rain_environment.gd" id="3_wvw1i"]
+[ext_resource type="Shader" path="res://world/look/environment/grade_post.gdshader" id="4_qplf8"]
 [ext_resource type="Script" path="res://lookdev/props/lookdev_set.gd" id="5_37qc3"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_t3k4s"]

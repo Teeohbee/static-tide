@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://lookdev/surfaces/wet_ground.gdshader" id="1_u0qii"]
+[ext_resource type="Shader" path="res://world/look/surfaces/wet_ground.gdshader" id="1_u0qii"]
 
 [resource]
 render_priority = 0

@@ -8,7 +8,7 @@ extends RefCounted
 # Buildings are built in a local frame: X runs along the facade, Y is up, +Z faces the water, and the facade
 # sits on z = 0. Pass the frame that puts that into the world.
 
-const LOOKDEV := "res://lookdev/"
+const LOOKDEV := "res://world/look/"  # The rain and neon look kit, first built in lookdev/
 const NEON := {
 	"pink": Color(1.0, 0.18, 0.62), "cyan": Color(0.15, 0.85, 1.0), "amber": Color(1.0, 0.62, 0.18),
 	"green": Color(0.3, 1.0, 0.45), "violet": Color(0.62, 0.3, 1.0), "red": Color(1.0, 0.16, 0.2),
