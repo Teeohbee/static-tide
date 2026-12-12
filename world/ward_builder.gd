@@ -9,7 +9,9 @@ extends RefCounted
 #   a side canal runs north from it, x 21.5..32.5, z -48..-6, to the storm drain
 #   the Market Dock is at the west end, the old shrine mid-canal, the Storm Drain at the side canal's head
 
-const WATER_RECTS := [Rect2(-58, -6.5, 116, 13), Rect2(21.5, -48, 11, 42.5)]
+# The side canal's rect runs on into the main canal: each rect is shrunk by the barge's margin on its own, so
+# a side canal that stopped at the main canal's edge left a strip at the junction that was in neither
+const WATER_RECTS := [Rect2(-58, -6.5, 116, 13), Rect2(21.5, -48, 11, 54.5)]
 const SPOTS := {
 	"canal": Vector3(-4, 0, -2.0),
 	"market": Vector3(-42, 0, -2),

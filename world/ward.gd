@@ -179,6 +179,12 @@ func _apply_time_of_day(instant := false) -> void:
 	sun.light_color = Color(0.55, 0.62, 0.95).lerp(Color(0.85, 0.88, 0.95), daylight)
 	if instant or absf(daylight - _last_daylight) > 0.01:
 		_last_daylight = daylight
+		# The sky itself: a grey overcast day, a pink-tinted dusk, the neon-lit cloud deck at night
+		var sky := environment.sky.sky_material as ShaderMaterial
+		sky.set_shader_parameter("zenith_color", Color(0.006, 0.008, 0.02).lerp(Color(0.34, 0.39, 0.46), daylight))
+		sky.set_shader_parameter("horizon_color", Color(0.09, 0.04, 0.12).lerp(Color(0.55, 0.57, 0.6), daylight).lerp(Color(0.5, 0.25, 0.35), dusk * 0.4))
+		sky.set_shader_parameter("city_glow_energy", lerpf(0.7, 0.12, daylight))
+		environment.volumetric_fog_albedo = Color(0.75, 0.78, 0.9).lerp(Color(0.85, 0.87, 0.9), daylight)
 		for l in builder.sign_lights:
 			if not l.has_meta("night_energy"):
 				l.set_meta("night_energy", l.light_energy)
@@ -330,14 +336,13 @@ func _roam(delta: float, act_pressed: bool) -> void:
 
 # Sleep in the cabin: the screen shutters closed, the day turns over, and a card names the new hour
 func rest() -> void:
+	var to: Dictionary = GameState.rest_target()
 	var when := ""
 	await fx.cut(func():
 		when = GameState.rest()
 		GameState.save()
 		_apply_time_of_day(true)
-	, "DAY %02d" % GameState.day if GameState.hour < 19.0 else "DAY %02d" % (GameState.day + 1),
-	"%s  //  %s" % ["07:00" if (GameState.hour >= 19.0 or GameState.hour < 7.0) else "19:00",
-		"MORNING" if (GameState.hour >= 19.0 or GameState.hour < 7.0) else "EVENING"], 1.0)
+	, "DAY %02d" % to.day, "%02d:00  //  %s" % [to.hour, "MORNING" if to.hour == 7 else "EVENING"], 1.0)
 	hud.toast("You nap in the cabin until the %s." % when)
 
 func nearest_spot() -> String:
@@ -466,6 +471,7 @@ func talk_to(local: String) -> void:
 
 func _play(lines: Array, then: Callable) -> void:
 	_after_dialogue = then
+	menu.close()  # Rui's stall menu reopens after she's done talking; it shouldn't sit under the dialogue box
 	_set_mode(Mode.DIALOGUE)
 	dialogue.play(lines)
 

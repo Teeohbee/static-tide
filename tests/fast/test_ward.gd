@@ -76,3 +76,28 @@ func test_the_retro_filter_toggles_from_the_pause_menu() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
 	ward._on_menu_chosen("retro")
 	assert_bool(ward.retro_filter).is_equal(start)
+
+func test_the_barge_can_sail_up_the_side_canal_to_the_drain() -> void:
+	ward._start_game(true)
+	ward.barge.position = Vector3(27, 0, 0)
+	for i in 900:
+		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
+	assert_float(ward.barge.position.z).is_less(-40.0)
+	ward.barge.position = WardBuilder.SPOTS.drain
+	assert_str(ward.nearest_spot()).is_equal("drain")
+
+func test_rui_menu_closes_while_she_talks() -> void:
+	ward._start_game(true)
+	GameState.talked_to["rui"] = true
+	ward.talk_to("rui")
+	while ward.mode == Ward.Mode.DIALOGUE:
+		ward.dialogue.text_label.visible_characters = -1
+		ward.dialogue.advance()
+	assert_bool(ward.menu.visible).is_true()
+	ward._on_menu_chosen("chat")
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
+	assert_bool(ward.menu.visible).is_false()
+	while ward.mode == Ward.Mode.DIALOGUE:
+		ward.dialogue.text_label.visible_characters = -1
+		ward.dialogue.advance()
+	assert_bool(ward.menu.visible).is_true()
