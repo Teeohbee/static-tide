@@ -1,0 +1,52 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Shader" path="res://lookdev/environment/night_sky.gdshader" id="1_j4dad"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rx2n7"]
+shader = ExtResource("1_j4dad")
+
+[sub_resource type="Sky" id="Sky_jp37t"]
+sky_material = SubResource("ShaderMaterial_rx2n7")
+process_mode = 2
+radiance_size = 2
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_jp37t")
+ambient_light_source = 3
+ambient_light_color = Color(0.16, 0.14, 0.26, 1)
+ambient_light_sky_contribution = 0.4
+ambient_light_energy = 0.7
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_exposure = 1.1
+tonemap_white = 6.0
+ssr_enabled = true
+ssr_fade_in = 0.12
+ssr_depth_tolerance = 0.4
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 1.6
+glow_enabled = true
+glow_levels/2 = 0.6
+glow_levels/3 = 0.9
+glow_levels/4 = 1.0
+glow_levels/5 = 0.8
+glow_levels/6 = 0.6
+glow_intensity = 0.7
+glow_bloom = 0.02
+glow_hdr_threshold = 0.9
+fog_enabled = true
+fog_light_color = Color(0.13, 0.1, 0.2, 1)
+fog_aerial_perspective = 0.25
+fog_sky_affect = 0.35
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.025
+volumetric_fog_albedo = Color(0.75, 0.78, 0.9, 1)
+volumetric_fog_emission = Color(0.012, 0.008, 0.02, 1)
+volumetric_fog_anisotropy = 0.35
+volumetric_fog_ambient_inject = 0.15
+volumetric_fog_sky_affect = 0.25
+adjustment_enabled = true
+adjustment_contrast = 1.08
+adjustment_saturation = 1.15

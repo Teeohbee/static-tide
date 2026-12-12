@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://lookdev/tools/lookdev_director.gd" id="1_t8jco"]
+[ext_resource type="PackedScene" path="res://lookdev/environment/night_rain_environment.tscn" id="2_a3nqx"]
+[ext_resource type="Script" path="res://lookdev/environment/night_rain_environment.gd" id="3_wvw1i"]
+[ext_resource type="Shader" path="res://lookdev/environment/grade_post.gdshader" id="4_qplf8"]
+[ext_resource type="Script" path="res://lookdev/props/lookdev_set.gd" id="5_37qc3"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_t3k4s"]
+shader = ExtResource("4_qplf8")
+
+[node name="LookdevRainNeon" type="Node3D" unique_id=1115508264]
+script = ExtResource("1_t8jco")
+
+[node name="NightRainEnvironment" type="Node3D" parent="." unique_id=1221975920 instance=ExtResource("2_a3nqx")]
+script = ExtResource("3_wvw1i")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=56378886]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 9.5)
+current = true
+far = 400.0
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1921813322]
+
+[node name="Label" type="Label" parent="HUD" unique_id=1687696636]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 16.0
+offset_bottom = 12.0
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.8, 0.9, 1, 0.8)
+
+[node name="Grade" type="CanvasLayer" parent="." unique_id=703809178]
+layer = -1
+
+[node name="Rect" type="ColorRect" parent="Grade" unique_id=1176829596]
+visible = false
+material = SubResource("ShaderMaterial_t3k4s")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Set" type="Node3D" parent="." unique_id=423991116]
+script = ExtResource("5_37qc3")
