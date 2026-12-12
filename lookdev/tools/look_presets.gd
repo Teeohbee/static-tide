@@ -15,6 +15,24 @@ static func apply(look: String, root: Node3D, env_node: NightRainEnvironment, gr
 	var lamp_color := Color(1.0, 0.62, 0.32)
 	var lamp_energy := 6.0
 	match look:
+		"graded", "retro_graded":
+			# Default look: deep blacks, pink and cyan dominant, teal shadows, film vignette.
+			env.ambient_light_energy = 0.85
+			env.tonemap_exposure = 1.25
+			env.fog_light_color = Color(0.1, 0.1, 0.2)
+			env.adjustment_saturation = 1.1
+			sky.set_shader_parameter("city_glow_color", Color(0.9, 0.15, 0.5))
+			sky.set_shader_parameter("city_glow_color_b", Color(0.1, 0.55, 0.75))
+			gm.set_shader_parameter("mode", 1 if look == "retro_graded" else 0)
+			gm.set_shader_parameter("pixel_height", 270.0)
+			gm.set_shader_parameter("levels", 12.0)
+			gm.set_shader_parameter("contrast", 1.08)
+			gm.set_shader_parameter("saturation", 1.05)
+			gm.set_shader_parameter("shadow_tint", Color(0.0, 0.012, 0.03))
+			gm.set_shader_parameter("highlight_tint", Color(1.0, 0.98, 0.97))
+			gm.set_shader_parameter("vignette", 0.35)
+			gm.set_shader_parameter("grain", 0.025)
+			return
 		"retro":
 			# Low-res late-90s: chunky pixels, dithered banding, thick coloured fog, loud neon.
 			env_node.rain = 0.8

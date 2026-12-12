@@ -65,3 +65,14 @@ func test_fish_land_sell_and_decode() -> void:
 	# And it was all saved
 	GameState.load_from_disk()
 	assert_array(GameState.decoded).is_equal(["shard_1"])
+
+func test_the_retro_filter_toggles_from_the_pause_menu() -> void:
+	ward._start_game(true)
+	var start: bool = ward.retro_filter
+	ward._open_pause()
+	ward._on_menu_chosen("retro")
+	assert_bool(ward.retro_filter).is_equal(not start)
+	assert_int(int((ward.grade.material as ShaderMaterial).get_shader_parameter("mode"))).is_equal(1 if not start else 0)
+	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
+	ward._on_menu_chosen("retro")
+	assert_bool(ward.retro_filter).is_equal(start)

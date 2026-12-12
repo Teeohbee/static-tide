@@ -30,9 +30,9 @@ func _build() -> void:
 	add_child(hull)
 	var b := WardBuilder.new(self)
 	_build_boat()
-	# The fisher, in a yellow raincoat, on the foredeck
+	# The fisher, in a yellow raincoat, at the front of the cabin roof
 	fisher = Node3D.new()
-	fisher.position = Vector3(0, 0.58, -1.3)
+	fisher.position = Vector3(0, ROOF_Y, -1.3)
 	hull.add_child(fisher)
 	var coat := CapsuleMesh.new()
 	coat.radius = 0.3
@@ -142,8 +142,12 @@ func _draw_line() -> void:
 		line_mesh.surface_add_vertex(p)
 	line_mesh.surface_end()
 
-# The boat itself, from the look-dev kit: a lofted red hull with a rub-rail, plank deck, a teal cabin with round
-# lit portholes and a stovepipe, tyre fenders, pot plants, and a bow mast with string lights back to the chimney
+# The boat itself: the Kenney houseboat (CC0, assets/kenney/watercraft) in the wet night material, lived in. You
+# fish from the cabin roof; the rest of the roof holds a tarp, crates, pot plants, a rope coil, the cooler and a
+# lamp, with string lights from a bow lantern back over the roof.
+const BOAT_SCALE := 1.1
+const ROOF_Y := 2.0 * BOAT_SCALE - 0.12  # The model's roof is 2 units up; it sits 0.12 m low in the water
+
 func _build_boat() -> void:
 	var kit := DistrictKit.new(41)
 	var M := kit.M
@@ -151,57 +155,41 @@ func _build_boat() -> void:
 	var paint := kit.paint
 	var metal := kit.metal
 	var glow := kit.glow
-	var p := Vector3(0, -0.55, 0)
-	M.add(ProcMesh.hull(5.4, 2.3, 0.9), DistrictKit.at(p + Vector3(0, 0.55, 0)), paint, Color(0.5, 0.13, 0.08))
-	var rail := PackedVector3Array()
-	for k in 15:
-		var t := float(k) / 14.0
-		var z := 2.7 - t * 5.4
-		var w := 1.15 * (1.0 - pow(maxf(t - 0.55, 0.0) / 0.45, 1.8) * 0.97)
-		rail.append(p + Vector3(-w, 0.57 + pow(t, 3.0) * 0.31, z))
-	var rail_r := PackedVector3Array()
-	for v in rail:
-		rail_r.append(Vector3(-v.x, v.y, v.z))
-	rail_r.reverse()
-	M.add(ProcMesh.tube(rail + rail_r, 0.06, 6), Transform3D.IDENTITY, paint, Color(0.15, 0.1, 0.07))
-	for k in 7:
-		M.add_box(Vector3(0.28, 0.05, 4.2), p + Vector3(-0.84 + k * 0.28, 0.55, 0.4), paint, Color(0.45, 0.32, 0.2) * kit.rng.randf_range(0.8, 1.1), 0.015)
-	var cab := p + Vector3(0, 1.15, 1.25)
-	M.add_box(Vector3(1.6, 1.15, 1.9), cab, paint, Color(0.2, 0.42, 0.45), 0.08)
-	M.add_box(Vector3(1.85, 0.1, 2.2), cab + Vector3(0, 0.63, 0), paint, Color(0.85, 0.82, 0.75), 0.05)
-	for sx in [-0.81, 0.81]:
-		for dz in [-0.4, 0.4]:
-			G.add(DistrictKit.cyl(0.13, 0.13, 0.03, 12), DistrictKit.at(cab + Vector3(sx, 0.1, dz), Vector3(0, 0, PI * 0.5)), glow, Color(1.0, 0.7, 0.4, 0.3))
-	M.add_box(Vector3(0.7, 0.95, 0.05), cab + Vector3(0, -0.07, -0.96), paint, Color(0.35, 0.2, 0.12), 0.03)
-	G.add_box(Vector3(0.4, 0.25, 0.02), cab + Vector3(0, 0.15, -0.99), glow, Color(1.0, 0.7, 0.4, 0.8), 0.01)
-	G.add_box(Vector3(0.9, 0.4, 0.02), cab + Vector3(0, 0.15, 0.96), glow, Color(1.0, 0.68, 0.38, 0.14), 0.01)
-	for sx in [-0.6, 0.6]:
-		M.add_box(Vector3(0.28, 0.48, 0.04), cab + Vector3(sx, 0.15, 0.97), paint, Color(0.55, 0.2, 0.12), 0.01)
-	G.add(DistrictKit.ball(0.08, 8), DistrictKit.at(p + Vector3(-0.8, 1.0, 2.6)), glow, Color(1.0, 0.65, 0.3, 1.4))
-	M.add(DistrictKit.cyl(0.02, 0.02, 0.45, 5), DistrictKit.at(p + Vector3(-0.8, 0.78, 2.6)), metal, Color(0.1, 0.1, 0.1))
-	var ch := cab + Vector3(0.5, 0.68, 0.5)
-	M.add(DistrictKit.cyl(0.07, 0.07, 0.8, 8), DistrictKit.at(ch + Vector3(0, 0.4, 0)), metal, Color(0.15, 0.15, 0.15))
-	M.add(DistrictKit.cyl(0.16, 0.1, 0.1, 8), DistrictKit.at(ch + Vector3(0, 0.85, 0)), metal, Color(0.15, 0.15, 0.15))
-	var tyre := TorusMesh.new()
-	tyre.inner_radius = 0.12
-	tyre.outer_radius = 0.24
-	tyre.rings = 10
-	tyre.ring_segments = 6
-	for sx in [-1.0, 1.0]:
-		for dz in [-1.2, 0.0, 1.2]:
-			M.add(tyre, DistrictKit.at(p + Vector3(sx * 1.2, 0.3, dz), Vector3(0, 0, PI * 0.5)), paint, Color(0.05, 0.05, 0.05))
-	for pp in [Vector3(-0.6, 0.72, -0.5), Vector3(0.65, 0.72, 0.1), Vector3(-0.55, 0.72, 0.1)]:
-		M.add(DistrictKit.cyl(0.17, 0.12, 0.3, 8), DistrictKit.at(p + pp), paint, Color(0.55, 0.25, 0.12))
-		M.add(DistrictKit.ball(0.25, 6), DistrictKit.at(p + pp + Vector3(0, 0.3, 0), Vector3.ZERO, Vector3(1, 0.75, 1)), paint, Color(0.12, 0.3, 0.12))
-	M.add(DistrictKit.cyl(0.16, 0.13, 0.3, 10), DistrictKit.at(p + Vector3(0.5, 0.73, -0.4)), metal, Color(0.25, 0.45, 0.55))
-	var mast := p + Vector3(0, 0.6, -2.25)
-	M.add(DistrictKit.cyl(0.035, 0.045, 1.6, 6), DistrictKit.at(mast + Vector3(0, 0.8, 0)), metal, Color(0.15, 0.12, 0.1))
-	G.add(DistrictKit.ball(0.11, 8), DistrictKit.at(mast + Vector3(0, 1.5, 0)), glow, Color(1.0, 0.65, 0.3, 1.6))
-	var string := ProcMesh.catenary(mast + Vector3(0, 1.6, 0), ch + Vector3(0, 0.85, 0), 0.35, 12)
+	var boat := KenneyKit.spawn("watercraft", "boat-house-a", Color(0.6, 0.56, 0.54), false)
+	boat.scale = Vector3.ONE * BOAT_SCALE
+	boat.position = Vector3(0, -0.12, 0)
+	hull.add_child(boat)
+	var r := ROOF_Y
+	M.add_box(Vector3(1.5, 0.04, 1.6), Vector3(0.1, r + 0.02, 0.8), paint, Color(0.12, 0.2, 0.22), 0.02, Vector3(0, 0.05, 0.02))
+	for c in [[Vector3(-0.55, 0, 1.3), Color(0.35, 0.22, 0.12)], [Vector3(-0.55, 0.4, 1.3), Color(0.4, 0.26, 0.14)], [Vector3(0.5, 0, 0.9), Color(0.12, 0.3, 0.45)]]:
+		M.add_box(Vector3(0.45, 0.38, 0.45), Vector3(c[0].x, r + 0.21 + c[0].y, c[0].z), paint, c[1], 0.03, Vector3(0, kit.rng.randf() * 0.5, 0))
+	for pp in [Vector3(0.6, 0, 1.6), Vector3(0.65, 0, 0.2), Vector3(-0.65, 0, -0.1)]:
+		var pot := Vector3(pp.x, r + 0.14, pp.z)
+		M.add(DistrictKit.cyl(0.15, 0.11, 0.26, 8), DistrictKit.at(pot), paint, Color(0.5, 0.22, 0.1))
+		M.add(DistrictKit.ball(0.24, 6), DistrictKit.at(pot + Vector3(0, 0.28, 0), Vector3.ZERO, Vector3(1, 0.8, 1)), paint, Color(0.1, 0.28, 0.12))
+	var rope := TorusMesh.new()
+	rope.inner_radius = 0.12
+	rope.outer_radius = 0.2
+	rope.rings = 10
+	rope.ring_segments = 5
+	M.add(rope, DistrictKit.at(Vector3(-0.3, r + 0.05, 0.5)), paint, Color(0.55, 0.45, 0.3))
+	M.add_box(Vector3(0.55, 0.32, 0.35), Vector3(0.1, r + 0.18, 1.7), paint, Color(0.75, 0.75, 0.72), 0.04)  # The cooler
+	var lamp_p := Vector3(-0.65, r, 0.9)
+	M.add(DistrictKit.cyl(0.015, 0.02, 0.6, 5), DistrictKit.at(lamp_p + Vector3(0, 0.3, 0)), metal, Color(0.1, 0.1, 0.1))
+	G.add(DistrictKit.cyl(0.07, 0.09, 0.16, 8), DistrictKit.at(lamp_p + Vector3(0, 0.66, 0)), glow, Color(1.0, 0.7, 0.4, 1.0))
+	kit.omni(hull, lamp_p + Vector3(0, 0.7, 0), Color(1.0, 0.68, 0.4), 0.9, 3.5, 0.8)
+	# Bow lantern on a short mast, and string lights back over the roof to a stern pole
+	var bow := Vector3(0, 0.95, -2.45)
+	M.add(DistrictKit.cyl(0.03, 0.04, 0.9, 6), DistrictKit.at(bow + Vector3(0, 0.45, 0)), metal, Color(0.15, 0.12, 0.1))
+	G.add(DistrictKit.ball(0.1, 8), DistrictKit.at(bow + Vector3(0, 0.95, 0)), glow, Color(1.0, 0.65, 0.3, 1.6))
+	var stern := Vector3(0.8, r, 1.95)
+	M.add(DistrictKit.cyl(0.02, 0.025, 1.1, 5), DistrictKit.at(stern + Vector3(0, 0.55, 0)), metal, Color(0.1, 0.1, 0.1))
+	var string := ProcMesh.catenary(bow + Vector3(0, 1.0, 0), stern + Vector3(0, 1.1, 0), 0.3, 14)
 	M.add(ProcMesh.tube(string, 0.006, 3), Transform3D.IDENTITY, metal, Color(0.02, 0.02, 0.02))
 	for k in range(1, string.size() - 1):
 		var bc: Color = [Color(1.0, 0.7, 0.35), Color(1.0, 0.35, 0.3), Color(0.5, 0.9, 0.8)][k % 3]
 		G.add(DistrictKit.ball(0.045, 6), DistrictKit.at(string[k] + Vector3(0, -0.05, 0)), glow, Color(bc.r, bc.g, bc.b, 1.2))
-	kit.omni(hull, mast + Vector3(0, 1.45, 0), Color(1.0, 0.62, 0.3), 1.8, 5.0, 1.5)
-	kit.omni(hull, p + Vector3(1.2, 3.2, 3.0), Color(1.0, 0.72, 0.5), 1.6, 5.5, 0.3)
+	var lantern := kit.omni(hull, bow + Vector3(0, 0.95, 0), Color(1.0, 0.62, 0.3), 1.8, 5.0, 1.5)
+	lantern.shadow_enabled = true
+	kit.omni(hull, Vector3(1.2, 3.8, 3.4), Color(1.0, 0.72, 0.5), 1.4, 5.5, 0.3)
 	kit.commit(hull)

@@ -7,7 +7,7 @@ enum Mode { TITLE, ROAM, FISHING, CARD, DIALOGUE, MENU, LOG }
 
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
-const CAMERA_OFFSET := Vector3(0, 6.5, 10.5)  # Behind and above the barge, turned with it
+const CAMERA_OFFSET := Vector3(0, 4.8, 9.5)  # Behind and above the barge, turned with it: low, to look along the canal
 const FISHING_CAMERA_OFFSET := Vector3(6.0, 3.6, 4.0)  # Off the starboard side, to see the fisher and the line
 const CAMERA_TURN := 1.6  # How quickly the camera swings round behind the barge
 
@@ -31,6 +31,10 @@ var title: TitleScreen
 var fx: ScreenFx
 var dim: ColorRect
 var _last_place := ""
+var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
+var retro_filter := false
+
+const SETTINGS_PATH := "user://settings.cfg"
 
 var session: FishingSession
 var fishing_spot := ""
@@ -75,6 +79,48 @@ func _build_environment() -> void:
 	environment = world_env.environment.duplicate()
 	world_env.environment = environment
 	sun = weather.get_node("Moon")
+	# The graded look: pink and cyan city glow in the clouds
+	var sky: ShaderMaterial = environment.sky.sky_material.duplicate()
+	environment.sky = environment.sky.duplicate()
+	environment.sky.sky_material = sky
+	sky.set_shader_parameter("city_glow_color", Color(0.9, 0.15, 0.5))
+	sky.set_shader_parameter("city_glow_color_b", Color(0.1, 0.55, 0.75))
+	environment.adjustment_saturation = 1.1
+	_build_grade()
+
+# A full-screen grade over the world, drawn under the UI: deep blacks with teal shadows. The film grain and
+# vignette come from ScreenFx on top. Mode 1 adds the low-res retro filter (270 lines, ordered dither).
+func _build_grade() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = -1
+	add_child(layer)
+	grade = ColorRect.new()
+	grade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = load("res://lookdev/environment/grade_post.gdshader")
+	m.set_shader_parameter("pixel_height", 270.0)
+	m.set_shader_parameter("levels", 12.0)
+	m.set_shader_parameter("contrast", 1.08)
+	m.set_shader_parameter("saturation", 1.05)
+	m.set_shader_parameter("shadow_tint", Color(0.0, 0.012, 0.03))
+	m.set_shader_parameter("highlight_tint", Color(1.0, 0.98, 0.97))
+	m.set_shader_parameter("vignette", 0.15)
+	m.set_shader_parameter("grain", 0.0)
+	grade.material = m
+	layer.add_child(grade)
+	var settings := ConfigFile.new()
+	settings.load(SETTINGS_PATH)
+	set_retro_filter(settings.get_value("display", "retro_filter", false), false)
+
+func set_retro_filter(on: bool, remember := true) -> void:
+	retro_filter = on
+	(grade.material as ShaderMaterial).set_shader_parameter("mode", 1 if on else 0)
+	if remember:
+		var settings := ConfigFile.new()
+		settings.load(SETTINGS_PATH)
+		settings.set_value("display", "retro_filter", on)
+		settings.save(SETTINGS_PATH)
 
 func _build_rain() -> void:
 	# The rain follows the camera on its own; the weather node also wets every material it finds. The game camera
@@ -454,6 +500,7 @@ func _open_pause() -> void:
 	menu.open("Paused", [
 		{"id": "resume", "text": "Back to the water"},
 		{"id": "log", "text": "Fish log", "value": "%d/%d" % [GameState.species_caught(), GameState.species_total()]},
+		{"id": "retro", "text": "Retro filter", "value": "ON" if retro_filter else "OFF"},
 		{"id": "title", "text": "Save and go to title"},
 		{"id": "quit", "text": "Save and quit"},
 	], UiKit.TEAL, "%s  //  %d CR" % [GameState.clock_text().to_upper(), GameState.credits])
@@ -516,6 +563,10 @@ func _on_menu_chosen(id: String) -> void:
 			_menu_kind = ""
 			fish_log.open()
 			_set_mode(Mode.LOG)
+		["pause", "retro"]:
+			set_retro_filter(not retro_filter)
+			_open_pause()
+			menu.move(2)
 		["pause", "title"]:
 			GameState.save()
 			menu.close()

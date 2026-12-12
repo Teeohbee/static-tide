@@ -329,3 +329,249 @@ func kerb_line(a: Vector3, b: Vector3) -> void:
 
 func mooring_post(p: Vector3) -> void:
 	M.add(cyl(0.11, 0.13, 2.2, 8), at(p), paint, Color(0.2, 0.13, 0.08))
+
+# --- Kenney city blocks (CC0 kits in assets/kenney, see KenneyKit) ---
+
+const K_SCALE := 7.5  # One city-kit storey (about 0.4 units) to about 3 m
+const K_NEAR := ["building-a", "building-b", "building-c", "building-d", "building-e", "building-f", "building-g",
+		"building-h", "building-i", "building-j", "building-k", "building-l", "building-m", "building-n"]
+const K_TALL := ["building-skyscraper-a", "building-skyscraper-b", "building-skyscraper-c", "building-skyscraper-d", "building-skyscraper-e"]
+const K_TINTS := [Color(0.62, 0.62, 0.72), Color(0.75, 0.6, 0.55), Color(0.52, 0.66, 0.7), Color(0.7, 0.68, 0.6),
+		Color(0.58, 0.54, 0.7), Color(0.45, 0.47, 0.52)]
+const SIGN_WORDS := ["BAR", "OPEN", "BAIT", "EEL", "SAKE", "TEA", "CAFE", "PAWN", "FISH", "LIVE", "CASH",
+		"DATA", "FIX", "INK", "HOT", "BATH", "SOBA", "DIVE", "GIN", "ROOMS", "TAROT", "VHS", "WIRE"]
+const SIGN_COLS := ["pink", "pink", "cyan", "cyan", "pink", "cyan", "amber", "red"]
+
+# Places a Kenney model in a frame with its front (+Z) on the facade line, centred on x. Returns the node.
+func kenney_place(parent: Node3D, f: Transform3D, kit: String, model: String, x: float, scale: float,
+		tint: Color, windows := true, set_back := 0.0) -> Node3D:
+	var ab := KenneyKit.bounds(kit, model)
+	var n := KenneyKit.spawn(kit, model, tint, windows)
+	n.transform = f * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * scale),
+		Vector3(x - ab.get_center().x * scale, 0.0, -ab.end.z * scale - set_back))
+	parent.add_child(n)
+	return n
+
+func kenney_width(model: String, scale := K_SCALE) -> float:
+	return KenneyKit.bounds("city-commercial", model).size.x * scale
+
+# A Kenney shop block on the quay, dressed for the street: drainpipe, AC units, a warm shop light, clutter,
+# neon signs and sometimes steam from a vent
+func kenney_building(parent: Node3D, f: Transform3D, model: String, x: float) -> void:
+	var ab := KenneyKit.bounds("city-commercial", model)
+	var w := ab.size.x * K_SCALE
+	var h := ab.size.y * K_SCALE
+	kenney_place(parent, f, "city-commercial", model, x, K_SCALE, pick(K_TINTS))
+	_drainpipe(f, x + w * 0.5 - 0.4, h)
+	for k in rng.randi_range(0, 3):
+		_ac_unit(f, Vector3(x + rng.randf_range(-w * 0.4, w * 0.4), rng.randf_range(4.0, h - 1.5), 0.3))
+	omni(parent, f * Vector3(x, 1.8, 1.2), Color(1.0, 0.62, 0.35), 1.2, 5.0, 0.6).name = "Shop"
+	_street_prop(parent, f, x, w)
+	street_signs(parent, f, x, w, h)
+	if rng.randf() < 0.35:
+		steam(parent, f * Vector3(x + rng.randf_range(-w * 0.4, w * 0.4), 0.05, rng.randf_range(0.4, 0.9)), 1.0)
+
+# A tall Kenney tower set back behind the street front, for a second layer of skyline
+func kenney_tower(parent: Node3D, f: Transform3D, x: float, set_back: float) -> float:
+	var model: String = pick(K_TALL)
+	var s := rng.randf_range(8.0, 11.0)
+	kenney_place(parent, f, "city-commercial", model, x, s, pick(K_TINTS) * 0.8, true, set_back)
+	return KenneyKit.bounds("city-commercial", model).size.x * s
+
+func _street_prop(parent: Node3D, f: Transform3D, x: float, w: float) -> void:
+	var roll := rng.randf()
+	var item := ""
+	if roll < 0.25:
+		item = "detail-dumpster-closed" if rng.randf() < 0.5 else "detail-dumpster-open"
+	elif roll < 0.45:
+		item = "detail-bench"
+	elif roll < 0.6:
+		item = "pallet"
+	elif roll < 0.7:
+		item = "detail-barrier-type-a"
+	if item == "":
+		return
+	var n := KenneyKit.spawn("retro-urban", item, Color(0.55, 0.55, 0.58), false)
+	n.transform = f * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)).scaled(Vector3.ONE * 3.0),
+		Vector3(x + rng.randf_range(-w * 0.35, w * 0.35), 0.0, rng.randf_range(0.6, 1.4)))
+	parent.add_child(n)
+
+# Neon on a shop front: projecting vertical signs on brackets, flat signs over the door, stacks of light boxes
+func street_signs(parent: Node3D, f: Transform3D, x0: float, w: float, h: float) -> void:
+	for k in rng.randi_range(2, 5):
+		var x := x0 + rng.randf_range(-w * 0.42, w * 0.42)
+		var word: String = pick(SIGN_WORDS)
+		var col: String = pick(SIGN_COLS)
+		var roll := rng.randf()
+		if roll < 0.45:
+			var y := rng.randf_range(3.4, minf(h - 1.5, 8.0))
+			var out := rng.randf_range(0.6, 1.0)
+			var s := NeonSign.new()
+			s.text = "\n".join(word.split(""))
+			s.color = NEON[col]
+			s.frame_color = NEON["cyan" if col == "pink" else "pink"]
+			s.show_frame = rng.randf() < 0.6
+			s.font_size = 44
+			s.glow_energy = 5.0
+			s.cast_light = rng.randf() < 0.25
+			s.light_range = 4.0
+			s.light_energy = 1.2
+			s.flicker = NeonSign.Flicker.BROKEN if rng.randf() < 0.15 else NeonSign.Flicker.HUM
+			s.flicker_seed = rng.randi_range(0, 100)
+			# Text faces along the street, so it reads from up and down the canal
+			s.transform = f * Transform3D(Basis(Vector3.UP, PI * 0.5 if rng.randf() < 0.5 else -PI * 0.5), Vector3(x, y, out))
+			parent.add_child(s)
+			for dy in [-0.5, 0.5]:
+				fbox(f, Vector3(0.05, 0.05, out + 0.1), Vector3(x, y + dy * word.length() * 0.35, out * 0.5), metal, Color(0.1, 0.1, 0.1), 0.01)
+		elif roll < 0.75:
+			var s := NeonSign.new()
+			s.text = word
+			s.color = NEON[col]
+			s.show_frame = false
+			s.font_size = 40
+			s.glow_energy = 4.5
+			s.cast_light = false
+			s.flicker_seed = rng.randi_range(0, 100)
+			s.transform = f * Transform3D(Basis.IDENTITY, Vector3(x, rng.randf_range(2.9, 3.6), 0.12))
+			parent.add_child(s)
+		else:
+			var y := rng.randf_range(3.0, 5.5)
+			for j in rng.randi_range(2, 4):
+				var c: Color = NEON[pick(SIGN_COLS)]
+				var bh := rng.randf_range(0.35, 0.6)
+				fbox(f, Vector3(0.16, bh + 0.06, 0.55), Vector3(x, y, 0.45), paint, Color(0.04, 0.04, 0.05), 0.03)
+				for side in [-1.0, 1.0]:
+					fbox(f, Vector3(0.01, bh - 0.06, 0.46), Vector3(x + side * 0.085, y, 0.45), glow, Color(c.r, c.g, c.b, 0.35), 0.005, Vector3.ZERO, G)
+				y += bh + 0.12
+
+var _steam_mat: ShaderMaterial
+func steam(parent: Node3D, pos: Vector3, size: float) -> void:
+	if _steam_mat == null:
+		_steam_mat = ShaderMaterial.new()
+		_steam_mat.shader = load(LOOKDEV + "props/steam.gdshader")
+	var p := GPUParticles3D.new()
+	p.amount = 18
+	p.lifetime = 3.5
+	p.preprocess = 3.5
+	p.local_coords = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 8, 8))
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.UP
+	pm.spread = 18.0
+	pm.initial_velocity_min = 0.35 * size
+	pm.initial_velocity_max = 0.7 * size
+	pm.gravity = Vector3(0.15, 0.05, 0.05)
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.15 * size
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * size
+	q.material = _steam_mat
+	p.draw_pass_1 = q
+	p.position = pos
+	parent.add_child(p)
+
+# --- People ---
+
+enum Pose { STAND, WALK, LEAN, SIT }
+const COATS := [Color(0.08, 0.08, 0.1), Color(0.15, 0.1, 0.08), Color(0.06, 0.1, 0.12), Color(0.2, 0.05, 0.06), Color(0.12, 0.12, 0.1)]
+
+# A low-poly person standing at p (feet), facing -Z turned by yaw: legs, tapered coat, arms, head, and maybe a
+# hat, a bag or an umbrella (some with a glowing shaft)
+func person(p: Vector3, yaw: float, coat: Color, umbrella: bool, pose := Pose.STAND) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	var sc := rng.randf_range(0.9, 1.08)
+	var tilt := Basis(Vector3.RIGHT, -0.18) if pose == Pose.LEAN else Basis.IDENTITY
+	var on := func(off: Vector3) -> Vector3: return p + b * (tilt * (off * sc))
+	var trousers := Color(0.04, 0.04, 0.05) if rng.randf() < 0.7 else Color(0.1, 0.09, 0.12)
+	var skin: Color = pick([Color(0.55, 0.38, 0.28), Color(0.4, 0.27, 0.2), Color(0.7, 0.52, 0.4), Color(0.28, 0.18, 0.13)])
+	var hip_y := 0.45 if pose == Pose.SIT else 0.82
+	for side_l in [-1.0, 1.0]:
+		var hip: Vector3 = on.call(Vector3(side_l * 0.09, hip_y, 0))
+		var foot: Vector3
+		match pose:
+			Pose.WALK:
+				foot = on.call(Vector3(side_l * 0.1, 0.04, side_l * 0.22))
+			Pose.SIT:
+				foot = on.call(Vector3(side_l * 0.1, 0.04, -0.45))
+			_:
+				foot = on.call(Vector3(side_l * 0.11, 0.04, 0))
+		var knee: Vector3 = (hip + foot) * 0.5 + b * Vector3(0, 0.02, -0.06)
+		if pose == Pose.SIT:
+			knee = on.call(Vector3(side_l * 0.1, hip_y + 0.02, -0.42))
+		M.add(ProcMesh.tube(PackedVector3Array([hip, knee, foot]), 0.055 * sc, 5), Transform3D.IDENTITY, paint, trousers)
+		M.add(ProcMesh.rounded_box(Vector3(0.1, 0.07, 0.22) * sc, 0.02), Transform3D(b, foot + b * Vector3(0, 0, -0.05)), paint, Color(0.03, 0.03, 0.03))
+	var waist_y := hip_y + 0.05
+	M.add(cyl(0.19 * sc, 0.25 * sc, 0.7 * sc, 8), Transform3D(b * tilt, on.call(Vector3(0, waist_y + 0.3, 0))), paint, coat)
+	M.add(ball(0.21 * sc, 8), Transform3D((b * tilt).scaled(Vector3(1.15, 0.55, 0.8)), on.call(Vector3(0, waist_y + 0.66, 0))), paint, coat)
+	var scarf: Color = pick([coat * 0.7, Color(0.5, 0.08, 0.1), Color(0.08, 0.3, 0.32), Color(0.45, 0.4, 0.3)])
+	M.add(cyl(0.09 * sc, 0.12 * sc, 0.1 * sc, 8), Transform3D(b * tilt, on.call(Vector3(0, waist_y + 0.78, 0))), paint, scarf)
+	var head: Vector3 = on.call(Vector3(0, waist_y + 0.93, 0))
+	M.add(ball(0.105 * sc, 8), at(head), paint, skin)
+	var hat_roll := rng.randf()
+	if hat_roll < 0.35:
+		M.add(cyl(0.17 * sc, 0.17 * sc, 0.015, 12), at(head + Vector3(0, 0.07 * sc, 0)), paint, Color(0.05, 0.05, 0.06))
+		M.add(cyl(0.085 * sc, 0.1 * sc, 0.12 * sc, 10), at(head + Vector3(0, 0.13 * sc, 0)), paint, Color(0.05, 0.05, 0.06))
+	elif hat_roll < 0.6:
+		M.add(ball(0.13 * sc, 8), Transform3D(b.scaled(Vector3(1, 1.05, 1.1)), head + b * Vector3(0, 0.02, 0.03)), paint, coat * 0.85)
+	var shoulder_y := waist_y + 0.62
+	for side_a in [-1.0, 1.0]:
+		var sh: Vector3 = on.call(Vector3(side_a * 0.24, shoulder_y, 0))
+		var hand: Vector3
+		if umbrella and side_a > 0.0:
+			hand = on.call(Vector3(0.12, shoulder_y + 0.05, -0.2))
+		elif pose == Pose.LEAN:
+			hand = on.call(Vector3(side_a * 0.25, shoulder_y - 0.25, -0.4))
+		elif pose == Pose.WALK:
+			hand = on.call(Vector3(side_a * 0.27, shoulder_y - 0.55, -side_a * 0.15))
+		else:
+			hand = on.call(Vector3(side_a * 0.27, shoulder_y - 0.58, 0.02))
+		var elbow: Vector3 = (sh + hand) * 0.5 + b * Vector3(side_a * 0.05, -0.05, 0.05)
+		M.add(ProcMesh.tube(PackedVector3Array([sh, elbow, hand]), 0.048 * sc, 5), Transform3D.IDENTITY, paint, coat * 0.9)
+		M.add(ball(0.04 * sc, 6), at(hand), paint, skin)
+		if side_a < 0.0 and not umbrella and rng.randf() < 0.45 and pose != Pose.SIT:
+			var bag: Color = pick([Color(0.3, 0.18, 0.1), Color(0.08, 0.08, 0.08), Color(0.5, 0.45, 0.4)])
+			M.add(ProcMesh.rounded_box(Vector3(0.08, 0.26, 0.3) * sc, 0.02), Transform3D(b, hand + Vector3(0, -0.16, 0)), paint, bag)
+	if umbrella:
+		var grip: Vector3 = on.call(Vector3(0.12, shoulder_y + 0.05, -0.2))
+		var top := grip + Vector3(0, 0.75, 0)
+		var canopy: Color = pick([Color(0.05, 0.05, 0.07), Color(0.05, 0.05, 0.07), Color(0.3, 0.04, 0.08), Color(0.6, 0.6, 0.65)])
+		M.add(cyl(0.02, 0.62, 0.24, 12), at(top), paint, canopy)
+		var shaft := PackedVector3Array([grip, top])
+		if rng.randf() < 0.4:
+			var gc: Color = NEON["cyan"] if rng.randf() < 0.5 else NEON["pink"]
+			G.add(ProcMesh.tube(shaft, 0.016, 4), Transform3D.IDENTITY, glow, Color(gc.r, gc.g, gc.b, 1.4))
+			G.add(cyl(0.6, 0.6, 0.015, 16), at(top + Vector3(0, -0.12, 0)), glow, Color(gc.r, gc.g, gc.b, 0.35))
+		else:
+			M.add(ProcMesh.tube(shaft, 0.012, 4), Transform3D.IDENTITY, metal, Color(0.1, 0.1, 0.1))
+
+# --- On the water ---
+
+# Rubbish caught along the walls and drifting mid-channel, at water level wy
+func debris(p: Vector3) -> void:
+	var rot := Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2))
+	var roll := rng.randf()
+	if roll < 0.35:
+		M.add(ProcMesh.rounded_box(Vector3(rng.randf_range(0.6, 1.4), 0.06, 0.14), 0.01), at(p, rot), paint, Color(0.25, 0.17, 0.1))
+	elif roll < 0.6:
+		M.add(cyl(0.035, 0.035, 0.12, 6), at(p, Vector3(PI * 0.5, rot.y, 0)), metal, pick([Color(0.6, 0.1, 0.1), Color(0.7, 0.7, 0.72), Color(0.1, 0.4, 0.2)]))
+	elif roll < 0.8:
+		M.add(ProcMesh.rounded_box(Vector3(0.3, 0.12, 0.25), 0.02), at(p, rot), paint, Color(0.55, 0.5, 0.42))
+	else:
+		M.add(ball(0.09, 6), at(p, rot, Vector3(1, 0.6, 1)), paint, Color(0.08, 0.08, 0.09))
+
+func glow_stick(p: Vector3) -> void:
+	var gc: Color = NEON["cyan"] if rng.randf() < 0.5 else NEON["pink"]
+	G.add(cyl(0.018, 0.018, 0.18, 5), at(p, Vector3(PI * 0.5, rng.randf() * TAU, 0)), glow, Color(gc.r, gc.g, gc.b, 1.6))
+
+func candle_lantern(p: Vector3) -> void:
+	M.add(ProcMesh.rounded_box(Vector3(0.24, 0.04, 0.24), 0.01), at(p), paint, Color(0.3, 0.2, 0.12))
+	G.add(ProcMesh.rounded_box(Vector3(0.2, 0.22, 0.2), 0.01), at(p + Vector3(0, 0.13, 0)), glow, Color(1.0, 0.62, 0.3, 0.7))
+
+# A Kenney watercraft model floating at p (its keel a little under the surface), turned by yaw
+func boat(parent: Node3D, model: String, p: Vector3, yaw: float, scale := 1.0) -> Node3D:
+	var n := KenneyKit.spawn("watercraft", model, Color(0.65, 0.6, 0.56), false)
+	n.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), p)
+	parent.add_child(n)
+	return n
