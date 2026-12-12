@@ -1,7 +1,9 @@
 # Look-dev: rain, puddles and neon
 
-A standalone test scene for Static Tide's night look, built as pieces that can be
-dropped into the Saltlight Ward later. Nothing outside `lookdev/` is touched.
+A standalone test scene for Static Tide's night look. The pieces the game uses now live in
+`world/look/` (environment, rain, surfaces, water, neon, and the props kit and shaders); this
+folder keeps the test scene, its set, the director and the look presets. Paths in the table
+below under `environment/`, `rain/`, `surfaces/`, `water/` and `neon/` are in `world/look/`.
 
 Open `lookdev/lookdev_rain_neon.tscn` and press F6, or:
 

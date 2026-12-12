@@ -5,6 +5,7 @@ extends SceneTree
 ## regenerate the test set from scratch; hand edits in the editor are fine too.
 
 const D := "res://lookdev/"
+const K := "res://world/look/"  # The look kit the game uses: environment, rain, surfaces, water, neon, props
 
 var _rng := RandomNumberGenerator.new()
 var _root: Node3D
@@ -49,24 +50,24 @@ func _shader_mat(shader_path: String, params := {}) -> ShaderMaterial:
 # --- materials --------------------------------------------------------------
 
 func _save_materials() -> void:
-	_save(_shader_mat(D + "surfaces/wet_ground.gdshader"), D + "surfaces/wet_pavers.tres")
-	_save(_shader_mat(D + "surfaces/wet_ground.gdshader", {
+	_save(_shader_mat(K + "surfaces/wet_ground.gdshader"), K + "surfaces/wet_pavers.tres")
+	_save(_shader_mat(K + "surfaces/wet_ground.gdshader", {
 		"use_pavers": false, "puddle_coverage": 0.55, "grain_scale": 3.0,
 		"color_a": Color(0.05, 0.05, 0.055), "color_b": Color(0.09, 0.085, 0.09),
-	}), D + "surfaces/wet_asphalt.tres")
-	_save(_shader_mat(D + "water/canal_water.gdshader"), D + "water/canal_water.tres")
-	_save(_shader_mat(D + "surfaces/building_facade.gdshader"), D + "surfaces/building_facade.tres")
-	_save(_shader_mat(D + "surfaces/building_facade.gdshader", {
+	}), K + "surfaces/wet_asphalt.tres")
+	_save(_shader_mat(K + "water/canal_water.gdshader"), K + "water/canal_water.tres")
+	_save(_shader_mat(K + "surfaces/building_facade.gdshader"), K + "surfaces/building_facade.tres")
+	_save(_shader_mat(K + "surfaces/building_facade.gdshader", {
 		"ground_floor_height": 10000.0,
 		"wall_color": Color(0.08, 0.085, 0.09), "wall_color_b": Color(0.12, 0.12, 0.11),
-	}), D + "surfaces/wet_concrete.tres")
+	}), K + "surfaces/wet_concrete.tres")
 
 
 # --- environment ------------------------------------------------------------
 
 func _save_environment() -> void:
 	var sky_mat := ShaderMaterial.new()
-	sky_mat.shader = load(D + "environment/night_sky.gdshader")
+	sky_mat.shader = load(K + "environment/night_sky.gdshader")
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
@@ -128,7 +129,7 @@ func _save_environment() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.08
 	env.adjustment_saturation = 1.15
-	_save(env, D + "environment/night_rain.tres")
+	_save(env, K + "environment/night_rain.tres")
 
 
 func _own(n: Node, owner: Node) -> void:
@@ -148,7 +149,7 @@ func _pack(root: Node, path: String) -> void:
 func _save_rain() -> void:
 	var root := Node3D.new()
 	root.name = "Rain"
-	root.set_script(load(D + "rain/rain_controller.gd"))
+	root.set_script(load(K + "rain/rain_controller.gd"))
 
 	var streaks := GPUParticles3D.new()
 	streaks.name = "Streaks"
@@ -174,7 +175,7 @@ func _save_rain() -> void:
 	streaks.process_material = pm
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1, 1)
-	quad.material = _shader_mat(D + "rain/rain_streak.gdshader", {"fall_velocity": fall})
+	quad.material = _shader_mat(K + "rain/rain_streak.gdshader", {"fall_velocity": fall})
 	streaks.draw_pass_1 = quad
 	root.add_child(streaks)
 
@@ -195,7 +196,7 @@ func _save_rain() -> void:
 	splashes.process_material = sm
 	var squad := QuadMesh.new()
 	squad.size = Vector2(1, 1)
-	squad.material = _shader_mat(D + "rain/rain_splash.gdshader")
+	squad.material = _shader_mat(K + "rain/rain_splash.gdshader")
 	splashes.draw_pass_1 = squad
 	root.add_child(splashes)
 	streaks.sub_emitter = NodePath("../Splashes")
@@ -209,17 +210,17 @@ func _save_rain() -> void:
 
 	for c in root.get_children():
 		c.owner = root
-	_pack(root, D + "rain/rain.tscn")
+	_pack(root, K + "rain/rain.tscn")
 
 
 func _save_env_scene() -> void:
 	var root := Node3D.new()
 	root.name = "NightRainEnvironment"
-	root.set_script(load(D + "environment/night_rain_environment.gd"))
+	root.set_script(load(K + "environment/night_rain_environment.gd"))
 
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
-	we.environment = load(D + "environment/night_rain.tres")
+	we.environment = load(K + "environment/night_rain.tres")
 	root.add_child(we)
 
 	var moon := DirectionalLight3D.new()
@@ -231,13 +232,13 @@ func _save_env_scene() -> void:
 	moon.light_volumetric_fog_energy = 0.4
 	root.add_child(moon)
 
-	var rain: Node = load(D + "rain/rain.tscn").instantiate()
+	var rain: Node = load(K + "rain/rain.tscn").instantiate()
 	root.add_child(rain)
 
 	we.owner = root
 	moon.owner = root
 	rain.owner = root
-	_pack(root, D + "environment/night_rain_environment.tscn")
+	_pack(root, K + "environment/night_rain_environment.tscn")
 
 
 # --- test set ---------------------------------------------------------------
@@ -292,7 +293,7 @@ const NEON := {
 
 func _sign(parent: Node, text: String, col: String, frame: String, pos: Vector3, rot_y: float, flicker := 1, size := 64) -> void:
 	var s := Node3D.new()
-	s.set_script(load(D + "neon/neon_sign.gd"))
+	s.set_script(load(K + "neon/neon_sign.gd"))
 	s.name = "Sign_" + text.replace("\n", "").replace(" ", "").replace("&", "")
 	s.position = pos
 	s.rotation.y = rot_y
@@ -312,7 +313,7 @@ func _save_main_scene() -> void:
 	root.set_script(load(D + "tools/lookdev_director.gd"))
 	_root = root
 
-	var env: Node = load(D + "environment/night_rain_environment.tscn").instantiate()
+	var env: Node = load(K + "environment/night_rain_environment.tscn").instantiate()
 	root.add_child(env)
 
 	var cam := Camera3D.new()
@@ -342,7 +343,7 @@ func _save_main_scene() -> void:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rect.visible = false
 	var gmat := ShaderMaterial.new()
-	gmat.shader = load(D + "environment/grade_post.gdshader")
+	gmat.shader = load(K + "environment/grade_post.gdshader")
 	rect.material = gmat
 	grade.add_child(rect)
 	root.add_child(grade)

@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://lookdev/environment/night_rain_environment.gd" id="1_sns8g"]
-[ext_resource type="Environment" path="res://lookdev/environment/night_rain.tres" id="2_m00uu"]
-[ext_resource type="PackedScene" path="res://lookdev/rain/rain.tscn" id="3_fl283"]
-[ext_resource type="Script" path="res://lookdev/rain/rain_controller.gd" id="4_ftudx"]
+[ext_resource type="Script" path="res://world/look/environment/night_rain_environment.gd" id="1_sns8g"]
+[ext_resource type="Environment" path="res://world/look/environment/night_rain.tres" id="2_m00uu"]
+[ext_resource type="PackedScene" path="res://world/look/rain/rain.tscn" id="3_fl283"]
+[ext_resource type="Script" path="res://world/look/rain/rain_controller.gd" id="4_ftudx"]
 
 [node name="NightRainEnvironment" type="Node3D" unique_id=1221975920]
 script = ExtResource("1_sns8g")

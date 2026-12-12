@@ -30,9 +30,9 @@ func _build() -> void:
 	add_child(hull)
 	var b := WardBuilder.new(self)
 	_build_boat()
-	# The fisher, in a yellow raincoat, at the front of the cabin roof
+	# The fisher, in a yellow raincoat, on the fishing platform at the bow
 	fisher = Node3D.new()
-	fisher.position = Vector3(0, ROOF_Y, -1.3)
+	fisher.position = BOW_DECK
 	hull.add_child(fisher)
 	var coat := CapsuleMesh.new()
 	coat.radius = 0.3
@@ -143,10 +143,11 @@ func _draw_line() -> void:
 	line_mesh.surface_end()
 
 # The boat itself: the Kenney houseboat (CC0, assets/kenney/watercraft) in the wet night material, lived in. You
-# fish from the cabin roof; the rest of the roof holds a tarp, crates, pot plants, a rope coil, the cooler and a
+# fish from a little plank platform built out over the bow; the cabin roof holds a tarp, crates, pot plants, a rope coil, the cooler and a
 # lamp, with string lights from a bow lantern back over the roof.
 const BOAT_SCALE := 1.1
 const ROOF_Y := 2.0 * BOAT_SCALE - 0.12  # The model's roof is 2 units up; it sits 0.12 m low in the water
+const BOW_DECK := Vector3(0, 1.0 * BOAT_SCALE - 0.12 + 0.06, -2.45)  # Top of the fishing platform, level with the gunwale
 
 func _build_boat() -> void:
 	var kit := DistrictKit.new(41)
@@ -178,8 +179,20 @@ func _build_boat() -> void:
 	M.add(DistrictKit.cyl(0.015, 0.02, 0.6, 5), DistrictKit.at(lamp_p + Vector3(0, 0.3, 0)), metal, Color(0.1, 0.1, 0.1))
 	G.add(DistrictKit.cyl(0.07, 0.09, 0.16, 8), DistrictKit.at(lamp_p + Vector3(0, 0.66, 0)), glow, Color(1.0, 0.7, 0.4, 1.0))
 	kit.omni(hull, lamp_p + Vector3(0, 0.7, 0), Color(1.0, 0.68, 0.4), 0.9, 3.5, 0.8)
-	# Bow lantern on a short mast, and string lights back over the roof to a stern pole
-	var bow := Vector3(0, 0.95, -2.45)
+	# The fishing platform: planks on two bearers, out past the bow, with a low rail round the front
+	var deck_y := BOW_DECK.y - 0.03
+	for k in 5:
+		M.add_box(Vector3(1.3, 0.05, 0.19), Vector3(0, deck_y, -2.05 - k * 0.2), paint, Color(0.45, 0.32, 0.2) * kit.rng.randf_range(0.8, 1.1), 0.015)
+	for x in [-0.5, 0.5]:
+		M.add_box(Vector3(0.08, 0.1, 1.1), Vector3(x, deck_y - 0.08, -2.4), paint, Color(0.25, 0.17, 0.1), 0.01)
+	var rail := PackedVector3Array([Vector3(-0.62, deck_y + 0.55, -2.05), Vector3(-0.62, deck_y + 0.55, -2.92),
+		Vector3(0.62, deck_y + 0.55, -2.92), Vector3(0.62, deck_y + 0.55, -2.05)])
+	M.add(ProcMesh.tube(rail, 0.022, 5), Transform3D.IDENTITY, metal, Color(0.12, 0.13, 0.14))
+	for p in [Vector3(-0.62, 0, -2.92), Vector3(0.62, 0, -2.92), Vector3(-0.62, 0, -2.5), Vector3(0.62, 0, -2.5)]:
+		M.add(DistrictKit.cyl(0.02, 0.02, 0.55, 5), DistrictKit.at(Vector3(p.x, deck_y + 0.28, p.z)), metal, Color(0.12, 0.13, 0.14))
+	M.add(DistrictKit.cyl(0.16, 0.13, 0.3, 10), DistrictKit.at(Vector3(-0.42, deck_y + 0.17, -2.15)), metal, Color(0.25, 0.45, 0.55))  # Bait bucket
+	# Bow lantern on a short mast at the platform's corner, and string lights back over the roof to a stern pole
+	var bow := Vector3(0.62, deck_y + 0.5, -2.92)
 	M.add(DistrictKit.cyl(0.03, 0.04, 0.9, 6), DistrictKit.at(bow + Vector3(0, 0.45, 0)), metal, Color(0.15, 0.12, 0.1))
 	G.add(DistrictKit.ball(0.1, 8), DistrictKit.at(bow + Vector3(0, 0.95, 0)), glow, Color(1.0, 0.65, 0.3, 1.6))
 	var stern := Vector3(0.8, r, 1.95)
