@@ -7,6 +7,7 @@ extends Node3D
 ## draw calls. Nothing is saved into the scene file; edit this script instead.
 
 const D := "res://lookdev/"
+const K := "res://world/look/"  # The look kit the game uses: environment, rain, surfaces, water, neon, props
 const NEON := {
 	"pink": Color(1.0, 0.12, 0.55),
 	"cyan": Color(0.1, 0.85, 1.0),
@@ -92,10 +93,10 @@ func _build() -> void:
 # --- materials ---------------------------------------------------------------
 
 func _make_materials() -> void:
-	concrete = load(D + "surfaces/wet_concrete.tres")
-	concrete_far = load(D + "surfaces/building_facade.tres")
-	pavers = load(D + "surfaces/wet_pavers.tres")
-	water = load(D + "water/canal_water.tres")
+	concrete = load(K + "surfaces/wet_concrete.tres")
+	concrete_far = load(K + "surfaces/building_facade.tres")
+	pavers = load(K + "surfaces/wet_pavers.tres")
+	water = load(K + "water/canal_water.tres")
 	metal = StandardMaterial3D.new()
 	metal.vertex_color_use_as_albedo = true
 	metal.metallic = 0.6
@@ -104,11 +105,11 @@ func _make_materials() -> void:
 	paint.vertex_color_use_as_albedo = true
 	paint.roughness = 0.55
 	glow = ShaderMaterial.new()
-	glow.shader = load(D + "props/glow_vcol.gdshader")
+	glow.shader = load(K + "props/glow_vcol.gdshader")
 	glass = ShaderMaterial.new()
-	glass.shader = load(D + "props/window_glass.gdshader")
+	glass.shader = load(K + "props/window_glass.gdshader")
 	shop = ShaderMaterial.new()
-	shop.shader = load(D + "surfaces/shopfront.gdshader")
+	shop.shader = load(K + "surfaces/shopfront.gdshader")
 
 
 # --- helpers -----------------------------------------------------------------
@@ -862,7 +863,7 @@ var _steam_mat: ShaderMaterial
 func _steam(pos: Vector3, size: float) -> void:
 	if _steam_mat == null:
 		_steam_mat = ShaderMaterial.new()
-		_steam_mat.shader = load(D + "props/steam.gdshader")
+		_steam_mat.shader = load(K + "props/steam.gdshader")
 	var p := GPUParticles3D.new()
 	p.amount = 18
 	p.lifetime = 3.5

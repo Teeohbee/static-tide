@@ -70,7 +70,7 @@ func _ready() -> void:
 # Sky, fog, glow, reflections, moonlight and rain come from the look-dev night rain setup. The Environment is
 # copied so the day/night cycle can change it without touching the saved resource.
 func _build_environment() -> void:
-	weather = load("res://lookdev/environment/night_rain_environment.tscn").instantiate()
+	weather = load("res://world/look/environment/night_rain_environment.tscn").instantiate()
 	# The Deck's own screen is 800 lines tall: give it the lighter preset
 	var deck := DisplayServer.screen_get_size().y <= 800 and not OS.has_feature("editor")
 	weather.quality = NightRainEnvironment.Quality.STEAM_DECK if deck else NightRainEnvironment.Quality.HIGH
@@ -98,7 +98,7 @@ func _build_grade() -> void:
 	grade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
-	m.shader = load("res://lookdev/environment/grade_post.gdshader")
+	m.shader = load("res://world/look/environment/grade_post.gdshader")
 	m.set_shader_parameter("pixel_height", 270.0)
 	m.set_shader_parameter("levels", 12.0)
 	m.set_shader_parameter("contrast", 1.08)

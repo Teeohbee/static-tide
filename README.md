@@ -59,6 +59,9 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 | `data/fish.json` | Every fish and data shard |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
 | `story/` | `Story`: what Rui and Hex say as the story moves on |
-| `world/` | The ward (`ward.gd` runs the game, `ward_builder.gd` builds the district), the barge, shaders |
+| `world/` | The ward (`ward.gd` runs the game, `ward_builder.gd` lays out the district, `district_kit.gd` dresses it), the barge |
+| `world/look/` | The rain and neon look: night environment, rain, wet surfaces, canal water, neon signs, the bevelled mesh kit, Kenney loader and shaders |
+| `assets/kenney/` | CC0 Kenney model kits (city, retro urban, watercraft) |
+| `lookdev/` | The look-dev test scene for trying the look on its own |
 | `ui/` | HUD, dialogue, menus, catch card, fish log, fishing overlay |
 | `tests/fast/` | gdUnit4 suites |

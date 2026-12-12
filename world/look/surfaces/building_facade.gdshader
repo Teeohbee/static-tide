@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
-#include "res://lookdev/surfaces/weather_common.gdshaderinc"
+#include "res://world/look/surfaces/weather_common.gdshaderinc"
 
 uniform vec3 wall_color : source_color = vec3(0.11, 0.11, 0.13);
 uniform vec3 wall_color_b : source_color = vec3(0.16, 0.14, 0.15);
