@@ -29,11 +29,14 @@ func _run() -> void:
 	game_state.hour = hour
 	var ward: Ward = load("res://world/ward.tscn").instantiate()
 	add_child(ward)
-	await _shot("title", 60)
+	await _shot("title_press", 60)
+	ward.title.press()
+	await _shot("title", 10)
 	ward._start_game(true)
 	game_state.hour = hour
 	ward.barge.heading = PI / 2
 	ward._snap_camera()
+	ward.hud.toast("The Saltlight Ward. Rain again. Auntie Rui's stall is at the west end.", 6.0)
 	await _shot("roam")
 	ward.barge.position = Vector3(-40, 0, -2)
 	ward.barge.heading = PI / 2
@@ -45,20 +48,47 @@ func _run() -> void:
 	await _shot("drain")
 	ward.barge.position = Vector3(-4, 0, -1.5)
 	ward.barge.heading = PI / 2
-	ward.barge.heading = 0
 	ward.start_fishing("canal")
 	ward.session.power = 0.6
 	ward.session.cast()
 	ward.barge.show_line(ward.barge.cast_point(ward.session.cast_distance))
 	ward.session.state = FishingSession.State.REELING
-	ward.session.tension = 0.55
+	ward.session.tension = 0.82
 	ward.session.fish_dir = 1
 	ward._snap_camera()
 	await _shot("fishing")
-	ward.talk_to("rui")
-	await _shot("dialogue", 120)
-	ward.dialogue.visible = false
+	ward.session.state = FishingSession.State.CHARGING
+	ward.session.power = 0.7
+	await _shot("casting", 5)
+	ward.land(FishDb.get_fish("chrome_carp"))
+	await _shot("catch", 50)
+	ward.card.visible = false
+	ward.land(FishDb.get_fish("shard_1"))
+	await _shot("catch_data", 50)
+	ward.card.visible = false
 	ward.stop_fishing()
+	game_state.record_catch("glowfin_minnow", 0.3)
+	game_state.record_catch("static_eel", 1.4)
+	ward.fish_log.selected = 2
+	ward.fish_log.open()
+	ward._set_mode(Ward.Mode.LOG)
+	await _shot("fish_log", 30)
+	ward.fish_log.visible = false
+	ward._set_mode(Ward.Mode.ROAM)
+	ward.talk_to("rui")
+	await _shot("dialogue", 150)
+	ward.dialogue.visible = false
+	ward._open_rui_menu()
+	ward.menu.move(1)
+	await _shot("shop", 30)
+	ward._close_menu()
+	ward.talk_to("hex")
+	for i in 3:
+		ward.dialogue.text_label.visible_characters = -1
+		ward.dialogue.advance()
+	await _shot("hex_log", 150)
+	ward.dialogue.visible = false
+	ward._set_mode(Ward.Mode.ROAM)
 	game_state.hour = 13.0
 	ward.barge.position = Vector3(30, 0, 0)
 	ward.barge.heading = PI / 2

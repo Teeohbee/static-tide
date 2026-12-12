@@ -5,7 +5,7 @@ A cosy cyberpunk fishing RPG for SteamOS in Godot 4.7.1 (GDScript, Forward+). Re
 ## Working rules
 
 - **Original work only.** Genre references are fine; names, characters, story and art are our own.
-- **Everything is made in code**: meshes from primitives in `world/ward_builder.gd`, shaders in `world/shaders/`,
+- **Everything is made in code**, except the three OFL fonts in `ui/fonts/`: meshes from primitives in `world/ward_builder.gd`, shaders in `world/shaders/`,
   sound in `core/ambience.gd`. No imported art or audio without asking.
 - **Controller first.** Every action has a gamepad binding (Steam Deck / Steam Machine), and UI is driven by
   `move_*`, `act` and `back`, never the mouse. Keyboard bindings mirror them.
@@ -17,3 +17,6 @@ A cosy cyberpunk fishing RPG for SteamOS in Godot 4.7.1 (GDScript, Forward+). Re
 - **Look checks:** `tools/screenshot.tscn` saves stills under a virtual display. In a cloud container use
   `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run ...`; it's slow (about three minutes).
 - **Releases** are `v*` tags; CI publishes the Linux build. Ask before tagging.
+- **UI style** lives in `ui/ui_kit.gd`: bone-white type on near black, one hot red, amber and teal for light;
+  hard cut-corner panels (`CutPanelStyle`), never rounded. DISPLAY for titles, BODY to read, MONO for numbers.
+  `ScreenFx` is the film filter and the cuts between moments. Keep the 3D world out of `ui/`.
