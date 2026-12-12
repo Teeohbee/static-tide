@@ -119,3 +119,50 @@ func test_signs_and_windows_turn_down_by_day() -> void:
 	ward._apply_time_of_day(true)
 	assert_float(ward.builder.kit.glow.get_shader_parameter("energy")).is_less(night)
 	assert_float(ward._neon_signs[0].dim).is_less(1.0)
+
+func test_gifts_bait_and_orders_through_the_menus() -> void:
+	ward._start_game(true)
+	GameState.talked_to["rui"] = true
+	GameState.day = 2
+	GameState.credits = 100
+	GameState.record_catch("chrome_carp", 2.0)
+	ward.talk_to("rui")
+	while ward.mode == Ward.Mode.DIALOGUE:
+		ward.dialogue.text_label.visible_characters = -1
+		ward.dialogue.advance()
+	assert_bool(GameState.order.is_empty()).is_false()
+	# Bait
+	ward._on_menu_chosen("bait")
+	assert_str(ward._menu_kind).is_equal("bait")
+	ward._on_menu_chosen("buy_shrimp")
+	assert_int(GameState.bait.shrimp).is_equal(10)
+	assert_str(GameState.current_bait).is_equal("shrimp")
+	ward._close_menu()
+	assert_str(ward._menu_kind).is_equal("rui")
+	# A gift
+	ward._on_menu_chosen("gift")
+	assert_str(ward._menu_kind).is_equal("gift_rui")
+	ward._on_menu_chosen("give_0")
+	assert_int(GameState.friendship.rui).is_equal(Locals.LOVE)
+	assert_int(GameState.cooler.size()).is_equal(0)
+
+func test_the_bait_is_chosen_while_charging_and_used_by_the_cast() -> void:
+	ward._start_game(true)
+	GameState.add_bait("shrimp", 2)
+	GameState.current_bait = "shrimp"
+	ward.barge.position = WardBuilder.SPOTS.canal
+	GameState.current_bait = "worm"
+	ward.start_fishing("canal")
+	assert_bool(ward.session.fish.is_empty()).is_false()
+	GameState.cycle_bait(1)
+	# Charge, then let go: the cast picks again for the shrimp and uses one
+	ward._fish(0.3, true, true)
+	ward._fish(1.0 / 60.0, false, false)
+	assert_int(ward.session.state).is_equal(FishingSession.State.WAITING)
+	assert_str(ward._cast_bait).is_equal("shrimp")
+	assert_int(GameState.bait.shrimp).is_equal(1)
+
+func test_the_weather_sets_the_rain() -> void:
+	GameState.day = 1
+	ward._apply_weather()
+	assert_float(ward.weather.rain).is_equal(Calendar.RAIN["drizzle"])

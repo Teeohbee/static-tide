@@ -43,7 +43,11 @@ func _process(delta: float) -> void:
 	_state_time += delta
 	match session.state:
 		FishingSession.State.CHARGING:
-			prompts.set_prompts([["A", "Hold to charge, let go to cast"], ["B", "Stop fishing"]])
+			var p := [["A", "Hold to charge, let go to cast"]]
+			if GameState.owned_baits().size() > 1:
+				p.append(["◀ ▶", "Bait"])
+			p.append(["B", "Stop fishing"])
+			prompts.set_prompts(p)
 		FishingSession.State.WAITING:
 			prompts.set_prompts([["A", "Too soon pulls it in"]])
 		FishingSession.State.BITE:
@@ -111,6 +115,16 @@ func _draw_power(at: Vector2) -> void:
 		draw_rect(r, col if on else Color(col, 0.12))
 	if session.power == 0.0:
 		_center_text("CAST", at.y - 60, 44, UiKit.BONE, UiKit.DISPLAY_FONT)
+	# The bait on the hook, and how many are left
+	var id := GameState.current_bait
+	var info := Bait.info(id)
+	var count := "" if id == Bait.DEFAULT or info.lure else "  x%d" % GameState.bait.get(id, 0)
+	var text: String = "BAIT  //  %s%s" % [info.name.to_upper(), count]
+	var tw := UiKit.MONO_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var box := Rect2(at.x - tw / 2.0 - 14, at.y + 38, tw + 28, 26)
+	draw_rect(box, Color(0.02, 0.02, 0.04, 0.85))
+	draw_rect(Rect2(box.position, Vector2(4, box.size.y)), UiKit.AMBER if id != Bait.DEFAULT else UiKit.FAINT)
+	draw_string(UiKit.MONO_FONT, box.position + Vector2(14, 19), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.BONE)
 
 func _draw_reeling() -> void:
 	var s := size
