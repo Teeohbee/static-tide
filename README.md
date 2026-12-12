@@ -12,7 +12,9 @@ Godot 4.7 for SteamOS (controller first).
 
 | | Controller | Keyboard |
 |---|---|---|
-| Steer the barge | Left stick or D-pad | WASD or arrow keys |
+| Steer the barge / walk | Left stick or D-pad | WASD or arrow keys |
+| Turn the camera (on foot) | Right stick | Q / E |
+| Step ashore / board / go in / talk | A | Space or Enter |
 | Fish / talk / choose | A | Space or Enter |
 | Cast | Hold A, let go | Hold Space, let go |
 | Hook | A when the float dips | Space |
@@ -32,6 +34,10 @@ Godot 4.7 for SteamOS (controller first).
   line, and push the stick against the run (the arrows) to ease it. Let go too long and the fish slips away.
 - **Heavy fish** (Cablejaw Pike, Rustback Catfish) snap the starter reel. Rui sells the carbon-weave reel for
   250 credits.
+- **Ashore.** Tie the barge up at a mooring (the Market Jetty by Rui's, the Home Mooring on the south quay, the
+  Drain Steps under Hex's) and walk the quays. Go into Auntie Rui's shop through the lit door beside her stall,
+  talk to Rui at her counter, Hex at her workshop, and the locals who stop for a word on the way. Walk back to the
+  gangplank to board.
 - **Data shards** come up at the canal, then the market, then the drain, in that order. Hex decodes one a visit.
   After all three, tell Rui.
 
@@ -47,6 +53,7 @@ The game saves after every catch, sale and conversation, to `user://save.json`
 Screenshots without a controller (uses a virtual display; needs a Vulkan driver):
 
     xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21
+    xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --set=foot   # just the on-foot shots
 
 Releases: push a `v*` tag. CI runs the tests, exports `StaticTide.x86_64` and publishes a GitHub Release, which
 the Steam Machine's launcher picks up (`steam/game.conf`).
@@ -59,7 +66,7 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 | `data/fish.json` | Every fish and data shard |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
 | `story/` | `Story`: what Rui and Hex say as the story moves on |
-| `world/` | The ward (`ward.gd` runs the game, `ward_builder.gd` lays out the district, `district_kit.gd` dresses it), the barge |
+| `world/` | The ward (`ward.gd` runs the game, `ward_builder.gd` lays out the district, `district_kit.gd` dresses it), the barge, walking ashore (`walk_map.gd` the rules, `walker.gd` the fisher on foot, `fisher_figure.gd` the model and its `animate` hook), and Rui's shop (`rui_shop.gd`) |
 | `world/look/` | The rain and neon look: night environment, rain, wet surfaces, canal water, neon signs, the bevelled mesh kit, Kenney loader and shaders |
 | `assets/kenney/` | CC0 Kenney model kits (city, retro urban, watercraft) |
 | `lookdev/` | The look-dev test scene for trying the look on its own |

@@ -15,7 +15,7 @@ var heading := 0.0  # Radians about Y; 0 faces -z (north)
 var bob_time := 0.0
 
 var hull: Node3D
-var fisher: Node3D
+var fisher: Node3D  # A FisherFigure; hidden while the fisher is ashore
 var rod_tip: Node3D
 var bobber: MeshInstance3D
 var line_mesh: ImmediateMesh
@@ -31,20 +31,10 @@ func _build() -> void:
 	var b := WardBuilder.new(self)
 	_build_boat()
 	# The fisher, in a yellow raincoat, on the fishing platform at the bow
-	fisher = Node3D.new()
+	fisher = FisherFigure.new()
 	fisher.position = BOW_DECK
 	hull.add_child(fisher)
-	var coat := CapsuleMesh.new()
-	coat.radius = 0.3
-	coat.height = 1.2
-	var coat_mi := MeshInstance3D.new()
-	coat_mi.mesh = coat
-	coat_mi.material_override = WardBuilder.flat_material(Color(0.95, 0.75, 0.15), 0.5)
-	coat_mi.position.y = 0.6
-	fisher.add_child(coat_mi)
-	b.sphere(fisher, 0.22, Vector3(0, 1.38, 0), WardBuilder.flat_material(Color(0.8, 0.6, 0.45), 0.7))
-	var hood := b.sphere(fisher, 0.26, Vector3(0, 1.45, 0.04), WardBuilder.flat_material(Color(0.95, 0.75, 0.15), 0.5))
-	hood.scale = Vector3(1, 0.8, 1)
+	fisher.arms[1].rotation.x = 1.0  # Holding the rod out
 	# The rod, angled out over the bow
 	var rod := Node3D.new()
 	rod.position = Vector3(0.3, 0.9, -0.2)

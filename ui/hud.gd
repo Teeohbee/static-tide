@@ -6,6 +6,7 @@ extends Control
 
 const PLACE_KANA := {
 	"canal": "ネオン運河", "market": "市場の桟橋", "drain": "第七排水口", "rui": "ルイの屋台", "hex": "ヘックス修理店",
+	"jetty": "市場の桟橋", "home": "家の桟橋", "rui_shop": "ルイの店",
 }
 
 var prompt_bar: PromptBar

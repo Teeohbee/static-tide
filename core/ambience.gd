@@ -295,6 +295,11 @@ func blip() -> void:
 
 # --- Interface sounds ---
 
+# Under a roof the rain drops to a patter
+func set_indoors(on: bool) -> void:
+	if rain_player:
+		create_tween().tween_property(rain_player, "volume_db", -22.0 if on else -10.0, 0.6)
+
 func ui_move() -> void:
 	chime([1800.0], 0.025, 0.08)
 

@@ -116,3 +116,38 @@ static func hex_visit() -> Array:
 	var next := {0: "Try the Neon Canal, by the old shrine.", 1: "Try the Market Dock. The packets drift there.",
 		2: "The Storm Drain. Under the pipes. Bring a stronger reel if you go after the big ones."}
 	return _lines([[HEX, "Nothing to decode. " + next[GameState.decoded.size()]]])
+
+# The locals out on the quays, who stop for a word when you walk past. What they say follows the story.
+const PASSERBY_NAMES := {"courier": "Courier", "watcher": "Canal Watcher", "bo": "Old Bo", "regular": "Dock Worker"}
+
+static func passerby(id: String) -> Array:
+	var who: String = PASSERBY_NAMES.get(id, "Local")
+	var koi := GameState.flag("koi_released")
+	var shards := GameState.decoded.size()
+	match id:
+		"courier":
+			if koi:
+				return _lines([[who, "Took the long way round tonight, past the shrine. Lights in the water. Nearly dropped a whole order."]])
+			return _lines([[who, "Thirty drops tonight and every lift in Upper Halcyon is out. They never take the stairs down here, you know."],
+				[who, "Rui's broth, though. I'd climb for that."]])
+		"watcher":
+			if koi:
+				return _lines([[who, "I've watched this canal every night since the flood. Tonight it watched me back."]])
+			if shards >= 2:
+				return _lines([[who, "Hex has the lights on all night now. Whatever you're fishing up, it's keeping her busy."]])
+			return _lines([[who, "The water's higher than yesterday. It's always higher than yesterday."],
+				[who, "Don't mind me. I just like to know where it is."]])
+		"bo":
+			if GameState.flag("ending_seen"):
+				return _lines([[who, "Mei Rui rang the bell. I was eight. I walked uphill holding my sister's hand the whole way."],
+					[who, "Glad somebody finally said it out loud."]])
+			if GameState.species_caught() >= 5:
+				return _lines([[who, "Five kinds already? I've been fishing off this quay forty years and I've only met three."]])
+			return _lines([[who, "That barge yours? Mind the drain end, the current pulls."],
+				[who, "Day fish and night fish. Never the same. Like people."]])
+		"regular":
+			if shards == 3 and not koi:
+				return _lines([[who, "Rui's been quiet all evening. Go on. She's waiting on something, and I think it's you."]])
+			return _lines([[who, "Third bowl. Don't tell my foreman."],
+				[who, "The cat's called Sluice. Don't wake her, she bites."]])
+	return _lines([[who, "Rain again."]])

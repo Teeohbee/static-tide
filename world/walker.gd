@@ -1,0 +1,77 @@
+class_name Walker
+extends Node3D
+# The fisher on foot: walks where the stick points (relative to the camera), turns to face the way it's going,
+# and stays on its WalkMap. The figure bobs and leans with each step; see FisherFigure.animate for the hook a
+# restyled figure plugs into.
+
+signal stepped  # Each footfall, for footsteps or splashes
+
+const SPEED := 3.4
+const ACCEL := 16.0
+const TURN_SPEED := 10.0
+const RADIUS := 0.3
+const STEPS_PER_METRE := 1.35
+
+var velocity := Vector3.ZERO
+var heading := 0.0  # Radians about Y; 0 faces -z, like the barge
+var map: WalkMap
+var figure: Node3D
+var body: Node3D  # Bobs and leans; the figure sits inside
+var phase := 0.0
+var _stride := 0.0
+
+func _init() -> void:
+	body = Node3D.new()
+	add_child(body)
+	set_figure(FisherFigure.new())
+
+func set_figure(f: Node3D) -> void:
+	if figure:
+		figure.queue_free()
+	figure = f
+	body.add_child(f)
+
+# Puts the walker down somewhere on a map, standing still
+func place(on: WalkMap, at: Vector3, facing: float) -> void:
+	map = on
+	position = Vector3(at.x, on.floor_y, at.z)
+	heading = facing
+	velocity = Vector3.ZERO
+	rotation.y = heading
+
+# move: the stick, x right and y down, already turned to the camera's view (-z is up the screen)
+func walk(move: Vector2, delta: float) -> void:
+	if move.length() > 1.0:
+		move = move.normalized()
+	var want := Vector3(move.x, 0, move.y) * SPEED
+	velocity = velocity.move_toward(want, ACCEL * delta)
+	if want.length() > 0.2:
+		heading = lerp_angle(heading, atan2(-want.x, -want.z), clampf(TURN_SPEED * delta, 0.0, 1.0))
+	var from := Vector2(position.x, position.z)
+	var to := map.slide(from, Vector2(velocity.x, velocity.z) * delta, RADIUS)
+	if delta > 0.0:
+		var moved := (to - from) / delta
+		velocity = Vector3(moved.x, 0, moved.y)
+	position = Vector3(to.x, map.floor_y, to.y)
+
+func speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+func forward() -> Vector3:
+	return Vector3(-sin(heading), 0, -cos(heading))
+
+func _process(delta: float) -> void:
+	rotation.y = heading
+	var s := speed()
+	_stride = lerpf(_stride, clampf(s / SPEED, 0.0, 1.0), clampf(delta * 10.0, 0.0, 1.0))
+	var before := floori(phase)
+	phase += s * STEPS_PER_METRE * delta
+	if floori(phase) != before:
+		stepped.emit()
+	# A bounce on each step and a lean into the walk; a slow breath when standing
+	var t := Time.get_ticks_msec() / 1000.0
+	body.position.y = absf(sin(phase * PI)) * 0.05 * _stride + sin(t * 1.8) * 0.006 * (1.0 - _stride)
+	body.rotation.x = -0.1 * _stride
+	body.rotation.z = sin(phase * PI) * 0.035 * _stride
+	if figure.has_method("animate"):
+		figure.animate(_stride, phase)
