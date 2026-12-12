@@ -67,6 +67,33 @@ const LOCALS := {
 const REGION_NAMES := {"saltlight": "Saltlight Ward", "washline": "Washline Cut", "halcyon": "Halcyon Estuary"}
 const BARGE_START := Vector3(10, 0, 1.5)
 const QUAY_HEIGHT := 0.7
+# Where the barge ties up so the fisher can step ashore: where the barge sits, which way it faces, and where the
+# gangplank lands on the quay
+const DOCKS := {
+	"jetty": {"name": "Market Jetty", "barge": Vector3(-36.5, 0, -5.7), "heading": PI / 2, "step": Vector3(-40.0, QUAY_HEIGHT, -7.2)},
+	"home": {"name": "Home Mooring", "barge": Vector3(10, 0, 7.1), "heading": PI / 2, "step": Vector3(10, QUAY_HEIGHT, 10.1)},
+	"drain": {"name": "Drain Steps", "barge": Vector3(27, 0, -45.8), "heading": 0.0, "step": Vector3(27, QUAY_HEIGHT, -51.2)},
+}
+const RUI_DOOR := Vector3(-42.4, QUAY_HEIGHT, -FRONT + 0.2)  # The door into Rui's shop, beside her stall, facing the canal
+# Locals out on the quays who'll stop for a word: [where they stand, which way they face, how they stand]
+const PASSERSBY := {
+	"courier": [Vector3(-31, QUAY_HEIGHT, -FRONT + 1.9), PI, DistrictKit.Pose.STAND],
+	"watcher": [Vector3(14, QUAY_HEIGHT, -CANAL_HALF - 0.75), PI, DistrictKit.Pose.LEAN],
+	"bo": [Vector3(5, QUAY_HEIGHT, CANAL_HALF + 0.75), 0.0, DistrictKit.Pose.LEAN],
+}
+# The walkable quays, for the fisher on foot: x, z, width, depth. They stop at the railings and the facades.
+const WALK_DEPTH := FRONT - CANAL_HALF - 0.75  # A quay less the railing at the water and the step at the facades
+const WALK_AREAS := [
+	Rect2(-58, -FRONT + 0.4, SIDE.x - 0.35 + 58, WALK_DEPTH),  # North bank, west of the side canal
+	Rect2(SIDE.y + 0.35, -FRONT + 0.4, SEAWALL_X - 0.5 - SIDE.y - 0.35, WALK_DEPTH),  # North bank, east
+	Rect2(SIDE.x - 4.65, -50.6, 4.3, 50.6 - FRONT + 0.4 + WALK_DEPTH),  # Side canal, west
+	Rect2(SIDE.y + 0.35, -50.6, 4.3, 50.6 - FRONT + 0.4 + WALK_DEPTH),  # Side canal, east
+	Rect2(SIDE.x - 4.65, -55.6, SIDE.y - SIDE.x + 9.3, 5.2),  # The quay behind the storm drain, by Hex's
+	Rect2(-58, CANAL_HALF + 0.35, CUT.x - 0.35 + 58, WALK_DEPTH),  # South bank, west of the Washline Cut
+	Rect2(CUT.y + 0.35, CANAL_HALF + 0.35, SEAWALL_X - 0.5 - CUT.y - 0.35, WALK_DEPTH),  # South bank, east
+	Rect2(-50, -CANAL_HALF - 0.7, 13, 0.8),  # The gap in the railing onto Rui's jetty
+	Rect2(-48.9, -CANAL_HALF - 0.2, 9.8, 2.9),  # The jetty
+]
 
 const NEON := {
 	"cyan": Color(0.2, 0.95, 1.0),
@@ -87,6 +114,8 @@ var spot_markers: Dictionary = {}
 var locals: Dictionary = {}
 var koi_lights: Node3D
 var outer: OuterWard
+var walk_map: WalkMap  # The quays, for walking
+var shop: RuiShop
 
 func _init(p_root: Node3D) -> void:
 	root = p_root
@@ -94,6 +123,9 @@ func _init(p_root: Node3D) -> void:
 	kit = DistrictKit.new(2077)
 
 func build() -> void:
+	walk_map = WalkMap.new(QUAY_HEIGHT)
+	for r in WALK_AREAS:
+		walk_map.add_area(r)
 	_build_water()
 	_build_quays_and_towers()
 	_build_market_dock()
@@ -102,6 +134,10 @@ func build() -> void:
 	_build_signs()
 	_build_spot_markers()
 	_build_koi()
+	_build_rui_door()
+	shop = RuiShop.new()
+	shop.build(self)
+	_build_passersby()
 	_build_crowd()
 	_build_canal_life()
 	outer = OuterWard.new(self)
@@ -292,6 +328,8 @@ func _build_quays_and_towers() -> void:
 		kit.kerb_line(a - out * 0.2, b - out * 0.2)
 		# Railings, broken where boats tie up: Rui's jetty and the shrine steps
 		var gaps := [Vector2(-50, -37), Vector2(-8, 0)] if out == Vector3(0, 0, 1) and a.z == -c else []
+		if out == Vector3(0, 0, -1) and a.z == c:
+			gaps = [Vector2(8.6, 11.4)]  # The home mooring's gangplank
 		_railing_with_gaps(a - out * 0.35, b - out * 0.35, gaps)
 		var length := a.distance_to(b)
 		var d := 4.0
@@ -299,10 +337,12 @@ func _build_quays_and_towers() -> void:
 			var p := a.lerp(b, d / length) - out * 0.6
 			if not _in_gaps(p, gaps):
 				kit.lamp(quays, p, out)
+				walk_map.add_circle(Vector2(p.x, p.z), 0.25)
 			d += 14.0
 		d = rng.randf_range(3.0, 8.0)
 		while d < length:
-			kit.mooring_post(a.lerp(b, d / length) + out * 0.3 + Vector3(0, -0.9, 0))
+			if not _in_gaps(a.lerp(b, d / length), gaps):
+				kit.mooring_post(a.lerp(b, d / length) + out * 0.3 + Vector3(0, -0.9, 0))
 			d += rng.randf_range(9.0, 16.0)
 	var towers := Node3D.new()
 	towers.name = "Towers"
@@ -399,6 +439,9 @@ func _build_market_dock() -> void:
 	# Rui's stall: counter, awning, red lanterns, steam
 	var stall := Vector3(-46, QUAY_HEIGHT, -10.7)
 	box(market, Vector3(4.5, 1.1, 1.2), stall + Vector3(0, 0.55, 0), flat_material(Color(0.35, 0.1, 0.08), 0.6))
+	walk_map.add_block(Rect2(stall.x - 2.25, stall.z - 0.6, 4.5, 1.2))
+	for x in [-2.4, 2.4]:
+		walk_map.add_circle(Vector2(stall.x + x, stall.z + 1.2), 0.1)
 	box(market, Vector3(4.5, 0.08, 1.3), stall + Vector3(0, 1.12, 0), flat_material(Color(0.5, 0.45, 0.4), 0.4))
 	var awning := box(market, Vector3(5.2, 0.12, 2.6), stall + Vector3(0, 2.8, 0.4), flat_material(Color(0.55, 0.08, 0.12), 0.7))
 	awning.rotation.x = -0.25
@@ -415,12 +458,14 @@ func _build_market_dock() -> void:
 	neon_text(market, "BAIT & NOODLES", NEON.amber, stall + Vector3(0, 4.3, -0.4), 0.0, 1.3)
 	# Rui stands at the jetty end, by her stall
 	locals["rui"] = _make_rui(market, Vector3(-46, 0.68, -8.7))
+	walk_map.add_circle(Vector2(-46, -8.7), 0.4)
 	# Market crates and stacked fish boxes along the quay
 	for i in 6:
 		var p := Vector3(rng.randf_range(-54, -38), QUAY_HEIGHT + 0.3, rng.randf_range(-11.5, -10.0))
-		if absf(p.x - stall.x) < 3.0:
+		if absf(p.x - stall.x) < 3.0 or absf(p.x - RUI_DOOR.x) < 1.6:
 			continue
 		box(market, Vector3(0.8, 0.6, 0.6), p, flat_material(Color(0.15, 0.3, 0.35).lerp(Color(0.4, 0.2, 0.1), rng.randf()), 0.8), rng.randf())
+		walk_map.add_circle(Vector2(p.x, p.z), 0.5)
 
 func _build_shrine() -> void:
 	var shrine := Node3D.new()
@@ -466,6 +511,9 @@ func _build_storm_drain() -> void:
 		box(drain, Vector3(0.9, 0.55, 0.1), Vector3(30.0 + (i % 3) * 1.0, QUAY_HEIGHT + 1.2 + (i / 3) * 0.75, -55.7),
 			glow_material(screen_color, 1.6))
 	box(drain, Vector3(2.4, 0.9, 1.0), Vector3(31, QUAY_HEIGHT + 0.45, -53.5), flat_material(Color(0.2, 0.2, 0.22), 0.5, 0.6))  # Workbench
+	walk_map.add_block(Rect2(29.8, -54.0, 2.4, 1.0))
+	walk_map.add_block(Rect2(22.0, -51.2, 3.0, 0.8))  # The pipe mouth
+	walk_map.add_circle(Vector2(31, -52.2), 0.4)
 	light(drain, NEON.green, Vector3(31, 3.0, -52.0), 2.5, 9.0)
 	locals["hex"] = _make_hex(drain, Vector3(31, QUAY_HEIGHT, -52.2))
 
@@ -574,6 +622,34 @@ func _build_koi() -> void:
 			glow_material(Color(0.9, 0.95, 1.0), 2.5))
 		koi.scale = Vector3(1, 0.4, 2.2)
 
+# The way into Rui's shop: a lit doorway in the tower behind her stall, a red noren, a paper lantern and her name
+func _build_rui_door() -> void:
+	var door := Node3D.new()
+	door.name = "RuiDoor"
+	door.position = RUI_DOOR
+	root.add_child(door)
+	var frame := flat_material(Color(0.06, 0.05, 0.05), 0.6)
+	box(door, Vector3(1.9, 2.75, 0.5), Vector3(0, 1.37, -0.05), frame)
+	box(door, Vector3(1.3, 2.3, 0.05), Vector3(0, 1.15, 0.22), glow_material(Color(1.0, 0.62, 0.32), 0.6))
+	box(door, Vector3(1.5, 0.12, 0.3), Vector3(0, 0.06, 0.35), kit_step_material())
+	for i in 3:
+		box(door, Vector3(0.42, 0.7, 0.03), Vector3(-0.44 + i * 0.44, 1.95, 0.3), flat_material(Color(0.6, 0.07, 0.1), 0.9))
+	var lantern := sphere(door, 0.24, Vector3(1.2, 2.3, 0.4), glow_material(NEON.red, 2.4))
+	lantern.scale = Vector3(1, 1.3, 1)
+	neon_text(door, "RUI'S", NEON.amber, Vector3(0, 3.25, 0.5), 0.0, 1.0, NEON.red)
+	light(door, Color(1.0, 0.6, 0.35), Vector3(0, 2.0, 1.2), 1.4, 5.0)
+
+func kit_step_material() -> Material:
+	return flat_material(Color(0.3, 0.3, 0.32), 0.7)
+
+# The locals who stop for a word on the quays (Story.passerby has what they say)
+func _build_passersby() -> void:
+	for id in PASSERSBY:
+		var spec: Array = PASSERSBY[id]
+		var coat: Color = {"courier": Color(0.1, 0.1, 0.14), "watcher": Color(0.2, 0.05, 0.06), "bo": Color(0.15, 0.1, 0.08)}[id]
+		kit.person(spec[0], spec[1], coat, id == "courier", spec[2])
+		walk_map.add_circle(Vector2(spec[0].x, spec[0].z), 0.4)
+
 # --- Life ---
 
 # People out in the rain along the main quays: standing, walking, some under umbrellas, a few leaning on the
@@ -587,14 +663,19 @@ func _build_crowd() -> void:
 		if not north and x > CUT.x - 2 and x < CUT.y + 2:
 			continue
 		var z := rng.randf_range(-FRONT + 1.1, -CANAL_HALF - 1.5) if north else rng.randf_range(CANAL_HALF + 1.5, FRONT - 1.1)
+		if not _clear_for_walking(Vector3(x, 0, z)):
+			continue
 		var pose: int = kit.pick([DistrictKit.Pose.STAND, DistrictKit.Pose.WALK, DistrictKit.Pose.WALK, DistrictKit.Pose.STAND])
 		var yaw := rng.randf() * TAU if pose == DistrictKit.Pose.STAND else (PI * 0.5 if rng.randf() < 0.5 else -PI * 0.5)
 		kit.person(Vector3(x, QUAY_HEIGHT, z), yaw, kit.pick(DistrictKit.COATS), rng.randf() < 0.5, pose)
+		walk_map.add_circle(Vector2(x, z), 0.4)
 	var lean := CANAL_HALF + 0.7
-	for spec in [[Vector3(-22, QUAY_HEIGHT, -lean), PI], [Vector3(14, QUAY_HEIGHT, -lean), PI], [Vector3(-34, QUAY_HEIGHT, lean), 0.0],
-			[Vector3(5, QUAY_HEIGHT, lean), 0.0], [Vector3(44, QUAY_HEIGHT, lean), 0.0], [Vector3(SIDE.x - 0.7, QUAY_HEIGHT, -30), -PI * 0.5],
+	# The watcher and Bo lean on the railings too (PASSERSBY), and stop to talk
+	for spec in [[Vector3(-22, QUAY_HEIGHT, -lean), PI], [Vector3(-34, QUAY_HEIGHT, lean), 0.0],
+			[Vector3(44, QUAY_HEIGHT, lean), 0.0], [Vector3(SIDE.x - 0.7, QUAY_HEIGHT, -30), -PI * 0.5],
 			[Vector3(66, QUAY_HEIGHT, -lean), PI]]:
 		kit.person(spec[0], spec[1], kit.pick(DistrictKit.COATS), false, DistrictKit.Pose.LEAN)
+		walk_map.add_circle(Vector2(spec[0].x, spec[0].z), 0.4)
 	# Steam from street vents along the quays
 	for p in [Vector3(-26, QUAY_HEIGHT, -12.0), Vector3(8, QUAY_HEIGHT, 12.5), Vector3(40, QUAY_HEIGHT, -12.5), Vector3(-4, QUAY_HEIGHT, 12.0),
 			Vector3(SIDE.y + 2.5, QUAY_HEIGHT, -40), Vector3(72, QUAY_HEIGHT, 12.5)]:
@@ -638,6 +719,18 @@ func _build_canal_life() -> void:
 	kit.M.add(DistrictKit.cyl(0.02, 0.025, 1.4, 5), DistrictKit.at(pole + Vector3(0, 0.7, 0)), kit.metal, Color(0.1, 0.1, 0.1))
 	kit.G.add(DistrictKit.ball(0.08, 8), DistrictKit.at(pole + Vector3(0, 1.45, 0)), kit.glow, Color(0.6, 0.95, 1.0, 1.4))
 	kit.omni(life, pole + Vector3(0, 1.4, 0), Color(0.55, 0.9, 1.0), 1.5, 6.0, 1.5).name = "BoatLamp"
+
+# Room to walk: clear of the gangplanks, Rui's door and the locals who stop to talk
+func _clear_for_walking(p: Vector3) -> bool:
+	var keep := [RUI_DOOR + Vector3(0, 0, 1.0)]
+	for d in DOCKS:
+		keep.append(DOCKS[d].step)
+	for id in PASSERSBY:
+		keep.append(PASSERSBY[id][0])
+	for k: Vector3 in keep:
+		if Vector2(p.x, p.z).distance_to(Vector2(k.x, k.z)) < 2.2:
+			return false
+	return true
 
 func _clear_of_spots(p: Vector3, r: float) -> bool:
 	for spot in SPOTS:

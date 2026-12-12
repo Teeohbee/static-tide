@@ -116,6 +116,11 @@ func move(step: int) -> void:
 	Ambience.ui_move()
 	_refresh()
 
+# Puts the highlight on a row without a sound, to keep your place when a menu reopens
+func select(i: int) -> void:
+	selected = clampi(i, 0, options.size() - 1)
+	_refresh()
+
 func pick() -> void:
 	var option: Dictionary = options[selected]
 	if option.get("enabled", true):

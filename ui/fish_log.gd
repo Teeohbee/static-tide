@@ -67,6 +67,13 @@ func open() -> void:
 	visible = true
 	_time = 0.0
 
+func _fish_count() -> int:
+	var n := 0
+	for f in entries:
+		if f.kind == "fish":
+			n += 1
+	return n
+
 func move(step: int) -> void:
 	selected = wrapi(selected + signi(step), 0, entries.size())
 	Ambience.ui_move()
@@ -100,7 +107,7 @@ func _draw_list() -> void:
 		var num := ("D%d" % (i - fish_count + 1)) if fish.kind == "data" else ("%02d" % (i + 1))
 		list_view.draw_string(UiKit.MONO_FONT, Vector2(12, y + row_h * 0.66), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.INK if is_sel else UiKit.FAINT)
 		var name: String = fish.name.to_upper() if known else "? ? ?"
-		list_view.draw_string(UiKit.BOLD_FONT, Vector2(56, y + row_h * 0.7), name, HORIZONTAL_ALIGNMENT_LEFT, list_view.size.x - 100, 26, ink)
+		list_view.draw_string(UiKit.BOLD_FONT, Vector2(56, y + row_h * 0.7), name, HORIZONTAL_ALIGNMENT_LEFT, list_view.size.x - 100, mini(26, int(row_h * 0.75)), ink)
 		if known and fish.kind == "fish":
 			var c: Array = fish.color
 			list_view.draw_rect(Rect2(list_view.size.x - 26, y + row_h / 2 - 6, 12, 12), UiKit.INK if is_sel else Color(c[0], c[1], c[2]))
@@ -134,9 +141,14 @@ func _draw_detail() -> void:
 		where.append(FishDb.SPOT_NAMES[spot].to_upper())
 	var when: String = {"any": "ANY HOUR", "day": "DAY", "night": "NIGHT"}[fish.time]
 	var habitat := "%s  //  %s" % [" + ".join(where), when]
+	if fish.has("seasons"):
+		habitat += "  //  " + " + ".join(fish.seasons.map(func(x): return Calendar.SEASON_NAMES[x].to_upper()))
+	if fish.has("weather"):
+		habitat += "  //  " + " + ".join(fish.weather.map(func(x): return Calendar.WEATHER_NAMES[x].to_upper()))
 	if fish.kind == "data":
 		habitat = "%s  //  DATA SHARD" % " + ".join(where)
-	detail_view.draw_string(UiKit.MONO_FONT, Vector2(x, y), habitat, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.AMBER if known else UiKit.DIM)
+	var habitat_size := 20 if habitat.length() <= 50 else 16
+	detail_view.draw_string(UiKit.MONO_FONT, Vector2(x, y), habitat, HORIZONTAL_ALIGNMENT_LEFT, s.x - 40, habitat_size, UiKit.AMBER if known else UiKit.DIM)
 	y += 34
 	var text := ""
 	if not known:
@@ -147,6 +159,10 @@ func _draw_detail() -> void:
 			text = "Rui might know something about this one."
 		elif fish.get("heavy", false):
 			text = "Not caught yet. Big, by the look of the snapped lines."
+		elif fish.has("seasons"):
+			text = "Not caught yet. Only around in %s." % " and ".join(fish.seasons.map(func(x): return Calendar.SEASON_NAMES[x]))
+		elif fish.has("weather"):
+			text = "Not caught yet. Only bites in %s." % " or ".join(fish.weather.map(func(x): return Calendar.WEATHER_NAMES[x].to_lower()))
 	else:
 		text = fish.desc
 	_draw_wrapped(Vector2(x, y), s.x - 52, text, 26, UiKit.BONE if known else UiKit.DIM)
@@ -156,7 +172,7 @@ func _draw_detail() -> void:
 		if fish.kind == "data":
 			stats = "DECODED BY HEX" if GameState.decoded.has(fish.id) else "NOT DECODED  //  TAKE IT TO HEX"
 		else:
-			stats = "CAUGHT %d    BEST %.2f KG" % [entry.count, entry.best]
+			stats = "CAUGHT %d    RECORD %.2f KG %s" % [entry.count, entry.best, FishDb.star_text(FishDb.stars(fish, entry.best))]
 		detail_view.draw_rect(Rect2(0, s.y - 52, s.x, 52), Color(0, 0, 0, 0.35))
 		detail_view.draw_string(UiKit.MONO_FONT, Vector2(x, s.y - 18), stats, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiKit.TEAL)
 
