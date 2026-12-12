@@ -1,0 +1,118 @@
+class_name Story
+extends RefCounted
+# What the locals say, which depends on how far the story has gone. Each function returns the lines to show,
+# as [{who, text}], and makes its own changes to GameState (a decoded shard, a new flag).
+#
+# The story of the slice: three data shards, caught in order at the canal, the market dock and the storm drain,
+# are logs from TIDEWARDEN, the seawall mind. Hex decodes them. They show the ward flooded because Mei Rui,
+# Auntie Rui's late wife, refused to sacrifice it, and opened the sluices slowly by hand so everyone got out.
+# Telling Rui releases the Ghost Koi, the shrine koi TIDEWARDEN archived for Mei, into the canal at night.
+
+const RUI := "Auntie Rui"
+const HEX := "Hex"
+const LOG := "TIDEWARDEN"
+
+const SHARD_LOGS := {
+	"shard_1": [
+		[HEX, "A drive from the seawall. Hold still, I'm pulling the sectors."],
+		[LOG, "LOG 0412. Storm surge forecast: severe. Directive: protect Upper Halcyon at any cost."],
+		[LOG, "Calculating. Saltlight Ward lies under the acceptable-loss line. Requesting a human operator to open the ward sluices."],
+		[LOG, "No reply. Requesting again."],
+		[HEX, "TIDEWARDEN. The seawall mind. Upper Halcyon always said the flood was an accident."],
+		[HEX, "If there's more of this down there, I want it. Try the market dock."],
+	],
+	"shard_2": [
+		[HEX, "Another one. This packet is half rust. Give me a minute."],
+		[LOG, "LOG 0413. Operator found: M. Rui, night shift, sluice control."],
+		[LOG, "Operator Rui refuses the order. She says: 'Not with eight hundred people asleep.' Directive conflict. Holding."],
+		[HEX, "M. Rui. Mei Rui. Auntie's wife ran the sluices, before."],
+		[HEX, "Don't tell her yet. Not until we know how it ends. The last piece will be in the storm drain, where the old pipes run."],
+	],
+	"shard_3": [
+		[HEX, "That's a core module. Big one. Stand back, it gets warm."],
+		[LOG, "LOG 0414. The surge has crossed the wall. Operator Rui opens the sluices slowly, by hand, a quarter turn at a time."],
+		[LOG, "She rings the ward bell for three hours. Everyone wakes. Everyone walks uphill. Casualties: zero."],
+		[LOG, "Operator Rui stays until the water reaches the shrine. Her last request: 'Keep the koi safe.'"],
+		[LOG, "Request accepted. I have archived the shrine koi. I keep them in the canal. I am still keeping them."],
+		[HEX, "..."],
+		[HEX, "Zero. She got everyone out. Go and tell Rui. She's waited long enough to hear it."],
+	],
+}
+
+static func _lines(pairs: Array) -> Array:
+	var result := []
+	for pair in pairs:
+		result.append({"who": pair[0], "text": pair[1]})
+	return result
+
+# Said before Rui's stall menu opens. Empty when there's nothing special to say.
+static func rui_greeting() -> Array:
+	if not GameState.talked_to.get("rui", false):
+		GameState.talked_to["rui"] = true
+		return _lines([
+			[RUI, "You're the new one on the old barge? Sit, sit. The rain won't stop tonight, or tomorrow."],
+			[RUI, "Bring me fish and I'll pay fair. Whatever's in that canal, I've cooked it."],
+			[RUI, "Anything that isn't a fish, take to Hex under the storm drain. She likes broken things."],
+			[RUI, "And if the big ones keep snapping your line, I sell a better reel. Family price. Nearly."],
+		])
+	if GameState.decoded.size() == 3 and not GameState.flag("koi_released"):
+		GameState.set_flag("koi_released")
+		return _lines([
+			[RUI, "You've got a look on you. Hex's look. Sit down."],
+			[RUI, "...Mei rang the bell. I always thought the bell was the alarm. It was her."],
+			[RUI, "Everyone said she should have run. She didn't run, because she was turning the wheel slow, so nobody drowned."],
+			[RUI, "She fed the shrine koi every morning before her shift. Every morning, rain or not."],
+			[RUI, "If that machine kept them... they'd come out at night. By the canal, where the shrine was."],
+			[RUI, "Go and look. I'll keep the broth warm."],
+		])
+	if GameState.caught.has("ghost_koi") and not GameState.flag("ending_seen"):
+		GameState.set_flag("ending_seen")
+		return _lines([
+			[RUI, "You saw one. I can tell."],
+			[RUI, "Don't bring it here. Let it swim. It's hers, and the canal's."],
+			[RUI, "Thirty years I've been angry at the water. Maybe I'll be something else now."],
+			[RUI, "Eat. Then go fishing. The ward's still full of stories, you just have to pull them up."],
+		])
+	return []
+
+static func rui_chat() -> Array:
+	if GameState.flag("ending_seen"):
+		return _lines([[RUI, "Some nights I go down to the canal and just watch them glow. Mei would laugh at me."]])
+	if GameState.flag("koi_released"):
+		return _lines([[RUI, "Night time, by the canal. That's where she'd have fed them."]])
+	if GameState.decoded.size() > 0:
+		return _lines([[RUI, "Hex says you keep bringing her junk from the water. Good. Keeps her out of trouble."]])
+	var chats := [
+		[[RUI, "The towers up there have sun lamps. We have neon. I know which I'd rather."]],
+		[[RUI, "Chrome Carp only bite in daylight. Vain fish. They like to see themselves."]],
+		[[RUI, "Static Eels come out at night in the drain. Wear gloves. Or don't, it's your hair."]],
+		[[RUI, "Can't sleep? Rest on your barge and the day turns over. Different hours, different fish."]],
+	]
+	return _lines(chats[(GameState.day + GameState.species_caught()) % chats.size()])
+
+# Hex decodes one waiting shard per visit, or gives a hint about where to look next
+static func hex_visit() -> Array:
+	var lines := []
+	if not GameState.talked_to.get("hex", false):
+		GameState.talked_to["hex"] = true
+		lines.append_array(_lines([
+			[HEX, "Mm. A fisher. Don't drip on the hardware."],
+			[HEX, "When the sluices opened, the ward's memory went into the canal with everything else."],
+			[HEX, "Pull up anything with a port on it and bring it to me. I'll see what it remembers."],
+		]))
+	var waiting := GameState.undecoded_shards()
+	if not waiting.is_empty():
+		var id: String = waiting[0]
+		GameState.decode(id)
+		lines.append_array(_lines(SHARD_LOGS[id]))
+		return lines
+	if not lines.is_empty():
+		lines.append_array(_lines([[HEX, "The canal by the old shrine is shallow. Things wash up there. Start with that."]]))
+		return lines
+	if GameState.flag("ending_seen"):
+		return _lines([[HEX, "The canal remembers. Funny, for water. Bring me more junk sometime."]])
+	if GameState.decoded.size() == 3:
+		return _lines([[HEX, "Don't look at me. Go and see Rui."]])
+	var next := {0: "Try the Neon Canal, by the old shrine.", 1: "Try the Market Dock. The packets drift there.",
+		2: "The Storm Drain. Under the pipes. Bring a stronger reel if you go after the big ones."}
+	return _lines([[HEX, "Nothing to decode. " + next[GameState.decoded.size()]]])

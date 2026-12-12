@@ -1,0 +1,67 @@
+extends GameSuite
+# The ward builds, and the main loop works end to end without a controller: start a game, fish, land a catch,
+# sell it to Rui and talk to Hex.
+
+var ward: Ward
+
+func before_test() -> void:
+	super()
+	ward = auto_free(load("res://world/ward.tscn").instantiate())
+	add_child(ward)
+
+func test_it_opens_on_the_title() -> void:
+	assert_int(ward.mode).is_equal(Ward.Mode.TITLE)
+	assert_bool(ward.title.visible).is_true()
+
+func test_the_barge_stays_on_the_water() -> void:
+	ward._start_game(true)
+	for i in 600:
+		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
+	assert_bool(WardBuilder.in_water(ward.barge.position)).is_true()
+	assert_float(ward.barge.position.z).is_greater(-7.0)
+
+func test_every_spot_and_local_is_reachable_from_the_water() -> void:
+	for spot in WardBuilder.SPOTS:
+		assert_bool(WardBuilder.in_water(WardBuilder.SPOTS[spot])).override_failure_message(spot).is_true()
+	ward._start_game(true)
+	for local in WardBuilder.LOCALS:
+		# Somewhere on the water within talking distance
+		var p: Vector3 = WardBuilder.LOCALS[local]
+		var found := false
+		for dx in range(-8, 9):
+			for dz in range(-8, 9):
+				var q := p + Vector3(dx, 0, dz)
+				if WardBuilder.in_water(q) and Vector2(q.x, q.z).distance_to(Vector2(p.x, p.z)) < Ward.LOCAL_RADIUS - 0.5:
+					found = true
+		assert_bool(found).override_failure_message(local).is_true()
+
+func test_fish_land_sell_and_decode() -> void:
+	ward._start_game(true)
+	ward.barge.position = WardBuilder.SPOTS.canal
+	assert_str(ward.nearest_spot()).is_equal("canal")
+	ward.start_fishing("canal")
+	assert_int(ward.mode).is_equal(Ward.Mode.FISHING)
+	ward.land(FishDb.get_fish("glowfin_minnow"))
+	assert_int(ward.mode).is_equal(Ward.Mode.CARD)
+	assert_bool(ward.card.visible).is_true()
+	ward._resume_fishing()
+	ward.land(FishDb.get_fish("shard_1"))
+	ward.stop_fishing()
+	assert_int(GameState.cooler.size()).is_equal(1)
+	# Rui: the first visit is her introduction, then the stall menu
+	ward.talk_to("rui")
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
+	while ward.mode == Ward.Mode.DIALOGUE:
+		ward.dialogue.text_label.visible_characters = -1
+		ward.dialogue.advance()
+	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
+	ward._on_menu_chosen("sell")
+	assert_int(GameState.cooler.size()).is_equal(0)
+	assert_int(GameState.credits).is_greater(0)
+	# Hex decodes the drive
+	ward.dialogue.visible = false
+	ward.talk_to("hex")
+	assert_array(GameState.decoded).is_equal(["shard_1"])
+	# And it was all saved
+	GameState.load_from_disk()
+	assert_array(GameState.decoded).is_equal(["shard_1"])

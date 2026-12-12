@@ -1,0 +1,64 @@
+# Static Tide
+
+A cosy cyberpunk fishing story. Live on a little barge in the Saltlight Ward, a flooded neon district where it
+never stops raining. Fish the canals, fill your fish log, sell your catch to Auntie Rui at her noodle stall, and
+reel up drives and packets that Hex, a retired netrunner, decodes into the story of why the ward flooded.
+
+This is the vertical slice: one district, eight fish, three data shards, two locals, one gear upgrade and a short
+story with an ending, about 20 to 30 minutes of play. Everything you see and hear is made in code. Built with
+Godot 4.7 for SteamOS (controller first).
+
+## Controls
+
+| | Controller | Keyboard |
+|---|---|---|
+| Steer the barge | Left stick or D-pad | WASD or arrow keys |
+| Fish / talk / choose | A | Space or Enter |
+| Cast | Hold A, let go | Hold Space, let go |
+| Hook | A when the float dips | Space |
+| Reel | Hold RT (or A) | Hold Shift (or Space) |
+| Fight the fish | Stick against its run | A/D against its run |
+| Back / stop fishing | B | Backspace or B |
+| Rest until morning or evening | X | R |
+| Fish log | Y | Tab or L |
+| Pause | Menu (Start) | Escape |
+
+## How it plays
+
+- **Spots.** Glowing rings on the water: the Neon Canal by the old shrine, the Market Dock by Rui's stall, and the
+  Storm Drain up the side canal by Hex's workshop. Each has its own fish, and some only bite by day or at night.
+  Resting on the barge skips to the next morning or evening.
+- **The reel.** Reeling raises line tension, faster while the fish runs. Let go before the bar reaches the red
+  line, and push the stick against the run (the arrows) to ease it. Let go too long and the fish slips away.
+- **Heavy fish** (Cablejaw Pike, Rustback Catfish) snap the starter reel. Rui sells the carbon-weave reel for
+  250 credits.
+- **Data shards** come up at the canal, then the market, then the drain, in that order. Hex decodes one a visit.
+  After all three, tell Rui.
+
+The game saves after every catch, sale and conversation, to `user://save.json`
+(`~/.local/share/godot/app_userdata/Static Tide/` on Linux).
+
+## Development
+
+    godot --headless -s plug.gd install     # installs gdUnit4 (gd-plug exits 255 even when it works)
+    tests/run.sh                            # all tests, headless
+    godot --headless --path . -s res://tools/reel_balance.gd    # how hard each fish is to land
+
+Screenshots without a controller (uses a virtual display; needs a Vulkan driver):
+
+    xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21
+
+Releases: push a `v*` tag. CI runs the tests, exports `StaticTide.x86_64` and publishes a GitHub Release, which
+the Steam Machine's launcher picks up (`steam/game.conf`).
+
+## Where things are
+
+| Folder | What |
+|---|---|
+| `core/` | `GameState` (everything saved), `FishDb` (which fish bite where), `Ambience` (rain and chimes, made in code) |
+| `data/fish.json` | Every fish and data shard |
+| `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
+| `story/` | `Story`: what Rui and Hex say as the story moves on |
+| `world/` | The ward (`ward.gd` runs the game, `ward_builder.gd` builds the district), the barge, shaders |
+| `ui/` | HUD, dialogue, menus, catch card, fish log, fishing overlay |
+| `tests/fast/` | gdUnit4 suites |
