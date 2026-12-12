@@ -477,74 +477,11 @@ func steam(parent: Node3D, pos: Vector3, size: float) -> void:
 enum Pose { STAND, WALK, LEAN, SIT }
 const COATS := [Color(0.08, 0.08, 0.1), Color(0.15, 0.1, 0.08), Color(0.06, 0.1, 0.12), Color(0.2, 0.05, 0.06), Color(0.12, 0.12, 0.1)]
 
-# A low-poly person standing at p (feet), facing -Z turned by yaw: legs, tapered coat, arms, head, and maybe a
-# hat, a bag or an umbrella (some with a glowing shaft)
+# A passer-by standing at p (feet), facing -Z turned by yaw, built by FigureKit: maybe a hat, a bag or an
+# umbrella (some with a glowing shaft). Pose STAND, WALK, LEAN and SIT match FigureKit.Pose.
 func person(p: Vector3, yaw: float, coat: Color, umbrella: bool, pose := Pose.STAND) -> void:
-	var b := Basis(Vector3.UP, yaw)
-	var sc := rng.randf_range(0.9, 1.08)
-	var tilt := Basis(Vector3.RIGHT, -0.18) if pose == Pose.LEAN else Basis.IDENTITY
-	var on := func(off: Vector3) -> Vector3: return p + b * (tilt * (off * sc))
-	var trousers := Color(0.04, 0.04, 0.05) if rng.randf() < 0.7 else Color(0.1, 0.09, 0.12)
-	var skin: Color = pick([Color(0.55, 0.38, 0.28), Color(0.4, 0.27, 0.2), Color(0.7, 0.52, 0.4), Color(0.28, 0.18, 0.13)])
-	var hip_y := 0.45 if pose == Pose.SIT else 0.82
-	for side_l in [-1.0, 1.0]:
-		var hip: Vector3 = on.call(Vector3(side_l * 0.09, hip_y, 0))
-		var foot: Vector3
-		match pose:
-			Pose.WALK:
-				foot = on.call(Vector3(side_l * 0.1, 0.04, side_l * 0.22))
-			Pose.SIT:
-				foot = on.call(Vector3(side_l * 0.1, 0.04, -0.45))
-			_:
-				foot = on.call(Vector3(side_l * 0.11, 0.04, 0))
-		var knee: Vector3 = (hip + foot) * 0.5 + b * Vector3(0, 0.02, -0.06)
-		if pose == Pose.SIT:
-			knee = on.call(Vector3(side_l * 0.1, hip_y + 0.02, -0.42))
-		M.add(ProcMesh.tube(PackedVector3Array([hip, knee, foot]), 0.055 * sc, 5), Transform3D.IDENTITY, paint, trousers)
-		M.add(ProcMesh.rounded_box(Vector3(0.1, 0.07, 0.22) * sc, 0.02), Transform3D(b, foot + b * Vector3(0, 0, -0.05)), paint, Color(0.03, 0.03, 0.03))
-	var waist_y := hip_y + 0.05
-	M.add(cyl(0.19 * sc, 0.25 * sc, 0.7 * sc, 8), Transform3D(b * tilt, on.call(Vector3(0, waist_y + 0.3, 0))), paint, coat)
-	M.add(ball(0.21 * sc, 8), Transform3D((b * tilt).scaled(Vector3(1.15, 0.55, 0.8)), on.call(Vector3(0, waist_y + 0.66, 0))), paint, coat)
-	var scarf: Color = pick([coat * 0.7, Color(0.5, 0.08, 0.1), Color(0.08, 0.3, 0.32), Color(0.45, 0.4, 0.3)])
-	M.add(cyl(0.09 * sc, 0.12 * sc, 0.1 * sc, 8), Transform3D(b * tilt, on.call(Vector3(0, waist_y + 0.78, 0))), paint, scarf)
-	var head: Vector3 = on.call(Vector3(0, waist_y + 0.93, 0))
-	M.add(ball(0.105 * sc, 8), at(head), paint, skin)
-	var hat_roll := rng.randf()
-	if hat_roll < 0.35:
-		M.add(cyl(0.17 * sc, 0.17 * sc, 0.015, 12), at(head + Vector3(0, 0.07 * sc, 0)), paint, Color(0.05, 0.05, 0.06))
-		M.add(cyl(0.085 * sc, 0.1 * sc, 0.12 * sc, 10), at(head + Vector3(0, 0.13 * sc, 0)), paint, Color(0.05, 0.05, 0.06))
-	elif hat_roll < 0.6:
-		M.add(ball(0.13 * sc, 8), Transform3D(b.scaled(Vector3(1, 1.05, 1.1)), head + b * Vector3(0, 0.02, 0.03)), paint, coat * 0.85)
-	var shoulder_y := waist_y + 0.62
-	for side_a in [-1.0, 1.0]:
-		var sh: Vector3 = on.call(Vector3(side_a * 0.24, shoulder_y, 0))
-		var hand: Vector3
-		if umbrella and side_a > 0.0:
-			hand = on.call(Vector3(0.12, shoulder_y + 0.05, -0.2))
-		elif pose == Pose.LEAN:
-			hand = on.call(Vector3(side_a * 0.25, shoulder_y - 0.25, -0.4))
-		elif pose == Pose.WALK:
-			hand = on.call(Vector3(side_a * 0.27, shoulder_y - 0.55, -side_a * 0.15))
-		else:
-			hand = on.call(Vector3(side_a * 0.27, shoulder_y - 0.58, 0.02))
-		var elbow: Vector3 = (sh + hand) * 0.5 + b * Vector3(side_a * 0.05, -0.05, 0.05)
-		M.add(ProcMesh.tube(PackedVector3Array([sh, elbow, hand]), 0.048 * sc, 5), Transform3D.IDENTITY, paint, coat * 0.9)
-		M.add(ball(0.04 * sc, 6), at(hand), paint, skin)
-		if side_a < 0.0 and not umbrella and rng.randf() < 0.45 and pose != Pose.SIT:
-			var bag: Color = pick([Color(0.3, 0.18, 0.1), Color(0.08, 0.08, 0.08), Color(0.5, 0.45, 0.4)])
-			M.add(ProcMesh.rounded_box(Vector3(0.08, 0.26, 0.3) * sc, 0.02), Transform3D(b, hand + Vector3(0, -0.16, 0)), paint, bag)
-	if umbrella:
-		var grip: Vector3 = on.call(Vector3(0.12, shoulder_y + 0.05, -0.2))
-		var top := grip + Vector3(0, 0.75, 0)
-		var canopy: Color = pick([Color(0.05, 0.05, 0.07), Color(0.05, 0.05, 0.07), Color(0.3, 0.04, 0.08), Color(0.6, 0.6, 0.65)])
-		M.add(cyl(0.02, 0.62, 0.24, 12), at(top), paint, canopy)
-		var shaft := PackedVector3Array([grip, top])
-		if rng.randf() < 0.4:
-			var gc: Color = NEON["cyan"] if rng.randf() < 0.5 else NEON["pink"]
-			G.add(ProcMesh.tube(shaft, 0.016, 4), Transform3D.IDENTITY, glow, Color(gc.r, gc.g, gc.b, 1.4))
-			G.add(cyl(0.6, 0.6, 0.015, 16), at(top + Vector3(0, -0.12, 0)), glow, Color(gc.r, gc.g, gc.b, 0.35))
-		else:
-			M.add(ProcMesh.tube(shaft, 0.012, 4), Transform3D.IDENTITY, metal, Color(0.1, 0.1, 0.1))
+	var spec := FigureKit.random_spec(rng, pose, coat, umbrella)
+	FigureKit.emit(M, G, glow, Transform3D(Basis(Vector3.UP, yaw), p), spec)
 
 # --- On the water ---
 

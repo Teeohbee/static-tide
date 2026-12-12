@@ -30,24 +30,19 @@ func _build() -> void:
 	add_child(hull)
 	var b := WardBuilder.new(self)
 	_build_boat()
-	# The fisher, in a yellow raincoat, at the front of the cabin roof
+	# The fisher (FigureKit), in a mustard raincoat with the hood up, at the front of the cabin roof
 	fisher = Node3D.new()
 	fisher.position = Vector3(0, ROOF_Y, -1.3)
 	hull.add_child(fisher)
-	var coat := CapsuleMesh.new()
-	coat.radius = 0.3
-	coat.height = 1.2
-	var coat_mi := MeshInstance3D.new()
-	coat_mi.mesh = coat
-	coat_mi.material_override = WardBuilder.flat_material(Color(0.95, 0.75, 0.15), 0.5)
-	coat_mi.position.y = 0.6
-	fisher.add_child(coat_mi)
-	b.sphere(fisher, 0.22, Vector3(0, 1.38, 0), WardBuilder.flat_material(Color(0.8, 0.6, 0.45), 0.7))
-	var hood := b.sphere(fisher, 0.26, Vector3(0, 1.45, 0.04), WardBuilder.flat_material(Color(0.95, 0.75, 0.15), 0.5))
-	hood.scale = Vector3(1, 0.8, 1)
+	fisher.add_child(FigureKit.make({
+		"pose": FigureKit.Pose.FISH, "skin": Color(0.62, 0.45, 0.34),
+		"coat": Color(0.85, 0.62, 0.12), "coat_len": 0.55, "hat": "hood", "hat_color": Color(0.85, 0.62, 0.12),
+		"trousers": Color(0.06, 0.12, 0.14), "shoes": Color(0.1, 0.08, 0.06), "hair": Color(0.08, 0.05, 0.04),
+		"scarf": Color(0.08, 0.3, 0.32), "lift": 0.06,
+	}))
 	# The rod, angled out over the bow
 	var rod := Node3D.new()
-	rod.position = Vector3(0.3, 0.9, -0.2)
+	rod.position = Vector3(0.22, 0.98, -0.3)  # In the fisher's hands
 	rod.rotation.x = -0.9
 	fisher.add_child(rod)
 	b.cylinder(rod, 0.025, 2.6, Vector3(0, 1.3, 0), WardBuilder.flat_material(Color(0.1, 0.1, 0.1), 0.4, 0.6))
