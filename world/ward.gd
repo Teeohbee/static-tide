@@ -8,7 +8,7 @@ enum Mode { TITLE, ROAM, FISHING, CARD, DIALOGUE, MENU, LOG }
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
 const CAMERA_OFFSET := Vector3(0, 4.8, 9.5)  # Behind and above the barge, turned with it: low, to look along the canal
-const FISHING_CAMERA_OFFSET := Vector3(6.0, 3.6, 4.0)  # Off the starboard side, to see the fisher and the line
+const FISHING_CAMERA_OFFSET := Vector3(5.0, 2.8, 0.5)  # Off the starboard side, to see the fisher and the line
 const CAMERA_TURN := 1.6  # How quickly the camera swings round behind the barge
 
 var mode := Mode.TITLE
@@ -33,6 +33,7 @@ var dim: ColorRect
 var _last_place := ""
 var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
 var retro_filter := false
+var _neon_signs: Array[NeonSign] = []
 
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -51,6 +52,7 @@ func _ready() -> void:
 	_build_environment()
 	builder = WardBuilder.new(self)
 	builder.build()
+	_tune_lights()
 	barge = Barge.new()
 	barge.name = "Barge"
 	barge.position = WardBuilder.BARGE_START
@@ -72,7 +74,8 @@ func _ready() -> void:
 func _build_environment() -> void:
 	weather = load("res://world/look/environment/night_rain_environment.tscn").instantiate()
 	# The Deck's own screen is 800 lines tall: give it the lighter preset
-	var deck := DisplayServer.screen_get_size().y <= 800 and not OS.has_feature("editor")
+	# Steam sets SteamDeck=1 on the Deck; the screen height catches it running outside Steam
+	var deck := OS.get_environment("SteamDeck") == "1" or (DisplayServer.screen_get_size().y <= 800 and not OS.has_feature("editor"))
 	weather.quality = NightRainEnvironment.Quality.STEAM_DECK if deck else NightRainEnvironment.Quality.HIGH
 	add_child(weather)
 	var world_env: WorldEnvironment = weather.get_node("WorldEnvironment")
@@ -105,7 +108,7 @@ func _build_grade() -> void:
 	m.set_shader_parameter("saturation", 1.05)
 	m.set_shader_parameter("shadow_tint", Color(0.0, 0.012, 0.03))
 	m.set_shader_parameter("highlight_tint", Color(1.0, 0.98, 0.97))
-	m.set_shader_parameter("vignette", 0.15)
+	m.set_shader_parameter("vignette", 0.0)  # ScreenFx's film filter already vignettes
 	m.set_shader_parameter("grain", 0.0)
 	grade.material = m
 	layer.add_child(grade)
@@ -162,6 +165,20 @@ func _build_ui() -> void:
 	fx = ScreenFx.new()
 	add_child(fx)
 
+# Lights far from the camera fade out, so only the street around the barge pays for its lamps and shop lights.
+# The Deck preset also drops the lamps' shadows.
+func _tune_lights() -> void:
+	var deck := weather.quality == NightRainEnvironment.Quality.STEAM_DECK
+	for l in builder.sign_lights:
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 35.0
+		l.distance_fade_length = 10.0
+		if deck:
+			l.shadow_enabled = false
+	for n in find_children("*", "Node3D", true, false):
+		if n is NeonSign:
+			_neon_signs.append(n)
+
 # --- Time of day ---
 
 func _apply_time_of_day(instant := false) -> void:
@@ -185,6 +202,17 @@ func _apply_time_of_day(instant := false) -> void:
 		sky.set_shader_parameter("horizon_color", Color(0.09, 0.04, 0.12).lerp(Color(0.55, 0.57, 0.6), daylight).lerp(Color(0.5, 0.25, 0.35), dusk * 0.4))
 		sky.set_shader_parameter("city_glow_energy", lerpf(0.7, 0.12, daylight))
 		environment.volumetric_fog_albedo = Color(0.75, 0.78, 0.9).lerp(Color(0.85, 0.87, 0.9), daylight)
+		# Signs, windows and glowing bits read as lit at night, and turn down in daylight
+		var lit := lerpf(1.0, 0.3, daylight)
+		for sign in _neon_signs:
+			sign.dim = lerpf(1.0, 0.45, daylight)
+		for m: ShaderMaterial in KenneyKit._mats.values():
+			m.set_shader_parameter("window_energy", 1.2 * lit)
+		var kit := builder.kit
+		(kit.concrete_far as ShaderMaterial).set_shader_parameter("window_energy", 1.4 * lit)
+		kit.glass.set_shader_parameter("energy", lit)
+		kit.shop.set_shader_parameter("energy", 0.9 * lerpf(1.0, 0.6, daylight))
+		kit.glow.set_shader_parameter("energy", 4.0 * lerpf(1.0, 0.5, daylight))
 		for l in builder.sign_lights:
 			if not l.has_meta("night_energy"):
 				l.set_meta("night_energy", l.light_energy)
