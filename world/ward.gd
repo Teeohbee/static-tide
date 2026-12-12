@@ -17,7 +17,7 @@ var barge: Barge
 var camera: Camera3D
 var environment: Environment
 var sun: DirectionalLight3D
-var rain: GPUParticles3D
+var weather: NightRainEnvironment
 var rng := RandomNumberGenerator.new()
 
 var ui: CanvasLayer
@@ -40,6 +40,7 @@ var _after_dialogue: Callable
 var _title_time := 0.0
 var _act_was_down := false
 var camera_yaw := 0.0
+var _last_daylight := -1.0
 
 func _ready() -> void:
 	rng.randomize()
@@ -62,63 +63,22 @@ func _ready() -> void:
 
 # --- Scene ---
 
+# Sky, fog, glow, reflections, moonlight and rain come from the look-dev night rain setup. The Environment is
+# copied so the day/night cycle can change it without touching the saved resource.
 func _build_environment() -> void:
-	environment = Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.03, 0.02, 0.06)
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.25, 0.2, 0.4)
-	environment.ambient_light_energy = 0.5
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.glow_enabled = true
-	environment.glow_intensity = 0.9
-	environment.glow_bloom = 0.08
-	environment.glow_hdr_threshold = 0.9
-	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	environment.set_glow_level(3, 1.0)
-	environment.set_glow_level(5, 0.6)
-	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.2, 0.15, 0.3)
-	environment.fog_density = 0.012
-	environment.fog_aerial_perspective = 0.3
-	environment.ssr_enabled = true
-	environment.ssr_max_steps = 48
-	environment.ssr_fade_in = 0.1
-	environment.ssr_fade_out = 2.0
-	environment.adjustment_enabled = true
-	environment.adjustment_saturation = 1.15
-	environment.adjustment_contrast = 1.05
-	var world_env := WorldEnvironment.new()
+	weather = load("res://lookdev/environment/night_rain_environment.tscn").instantiate()
+	# The Deck's own screen is 800 lines tall: give it the lighter preset
+	var deck := DisplayServer.screen_get_size().y <= 800 and not OS.has_feature("editor")
+	weather.quality = NightRainEnvironment.Quality.STEAM_DECK if deck else NightRainEnvironment.Quality.HIGH
+	add_child(weather)
+	var world_env: WorldEnvironment = weather.get_node("WorldEnvironment")
+	environment = world_env.environment.duplicate()
 	world_env.environment = environment
-	add_child(world_env)
-	sun = DirectionalLight3D.new()
-	sun.rotation = Vector3(-0.9, 0.5, 0)
-	sun.shadow_enabled = false
-	add_child(sun)
+	sun = weather.get_node("Moon")
 
 func _build_rain() -> void:
-	rain = GPUParticles3D.new()
-	rain.amount = 6000
-	rain.lifetime = 1.1
-	rain.visibility_aabb = AABB(Vector3(-30, -25, -30), Vector3(60, 40, 60))
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(28, 1, 28)
-	process.direction = Vector3(0.08, -1, 0.04)
-	process.spread = 2.0
-	process.initial_velocity_min = 22.0
-	process.initial_velocity_max = 28.0
-	process.gravity = Vector3(0, -9.8, 0)
-	rain.process_material = process
-	var drop := QuadMesh.new()
-	drop.size = Vector2(0.025, 0.7)
-	var drop_material := ShaderMaterial.new()
-	drop_material.shader = load("res://world/shaders/rain.gdshader")
-	drop.material = drop_material
-	rain.draw_pass_1 = drop
-	rain.position = Vector3(0, 18, 0)
-	rain.local_coords = false
-	add_child(rain)
+	# The rain follows the camera on its own; the weather node also wets every material it finds
+	weather.refresh_materials()
 
 func _build_ui() -> void:
 	ui = CanvasLayer.new()
@@ -155,21 +115,21 @@ func _apply_time_of_day(instant := false) -> void:
 	# 0 at deep night, 1 at midday, eased through dawn and dusk
 	var h := GameState.hour
 	var daylight := clampf(smoothstep(5.0, 8.0, h) - smoothstep(17.5, 20.0, h), 0.0, 1.0)
-	var night_sky := Color(0.03, 0.02, 0.06)
-	var day_sky := Color(0.32, 0.38, 0.44)
 	var dusk := clampf(1.0 - absf(h - 18.5) / 1.5, 0.0, 1.0) + clampf(1.0 - absf(h - 6.5) / 1.5, 0.0, 1.0)
-	var sky := night_sky.lerp(day_sky, daylight).lerp(Color(0.25, 0.1, 0.2), dusk * 0.5)
-	environment.background_color = sky
-	environment.fog_light_color = sky.lerp(Color(0.25, 0.2, 0.35), 0.4)
-	environment.fog_density = lerpf(0.012, 0.008, daylight)
-	environment.ambient_light_color = Color(0.25, 0.2, 0.4).lerp(Color(0.6, 0.65, 0.7), daylight)
-	environment.ambient_light_energy = lerpf(0.45, 0.9, daylight)
-	sun.light_energy = lerpf(0.05, 0.6, daylight)
-	sun.light_color = Color(0.5, 0.55, 0.9).lerp(Color(0.9, 0.92, 1.0), daylight)
-	for m in builder.window_materials:
-		m.set_shader_parameter("window_light", lerpf(1.0, 0.35, daylight))
-	for l in builder.sign_lights:
-		l.light_energy = lerpf(2.5, 0.8, daylight)
+	environment.ambient_light_color = Color(0.16, 0.14, 0.26).lerp(Color(0.55, 0.6, 0.66), daylight).lerp(Color(0.4, 0.2, 0.3), dusk * 0.3)
+	environment.ambient_light_energy = lerpf(0.7, 1.4, daylight)
+	environment.ambient_light_sky_contribution = lerpf(0.4, 0.2, daylight)
+	environment.fog_light_color = Color(0.13, 0.1, 0.2).lerp(Color(0.45, 0.5, 0.55), daylight)
+	environment.volumetric_fog_emission = Color(0.012, 0.008, 0.02).lerp(Color(0.12, 0.13, 0.15), daylight)
+	environment.tonemap_exposure = lerpf(1.1, 1.0, daylight)
+	sun.light_energy = lerpf(0.22, 1.1, daylight)
+	sun.light_color = Color(0.55, 0.62, 0.95).lerp(Color(0.85, 0.88, 0.95), daylight)
+	if instant or absf(daylight - _last_daylight) > 0.01:
+		_last_daylight = daylight
+		for l in builder.sign_lights:
+			if not l.has_meta("night_energy"):
+				l.set_meta("night_energy", l.light_energy)
+			l.light_energy = l.get_meta("night_energy") * lerpf(1.0, 0.25, daylight)
 	builder.koi_lights.visible = GameState.flag("koi_released") and GameState.is_night()
 
 # --- Camera ---
@@ -202,7 +162,6 @@ func _update_camera(delta: float) -> void:
 	var target := _camera_target()
 	var w := clampf(delta * 3.0, 0.0, 1.0)
 	camera.global_transform = camera.global_transform.interpolate_with(target, w)
-	rain.global_position = camera.global_position + Vector3(0, 14, -10)
 
 # --- Loop ---
 
