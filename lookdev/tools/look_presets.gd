@@ -9,7 +9,7 @@ static func apply(look: String, root: Node3D, env_node: NightRainEnvironment, gr
 	var moon: DirectionalLight3D = env_node.get_node("Moon")
 	var sky: ShaderMaterial = env.sky.sky_material
 	var gm := grade.material as ShaderMaterial
-	var facade: ShaderMaterial = load("res://lookdev/surfaces/building_facade.tres")
+	var facade: ShaderMaterial = load("res://world/look/surfaces/building_facade.tres")
 	grade.visible = true
 	var palette: Array = []
 	var lamp_color := Color(1.0, 0.62, 0.32)

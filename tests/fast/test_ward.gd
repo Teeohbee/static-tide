@@ -101,3 +101,21 @@ func test_rui_menu_closes_while_she_talks() -> void:
 		ward.dialogue.text_label.visible_characters = -1
 		ward.dialogue.advance()
 	assert_bool(ward.menu.visible).is_true()
+
+func test_moored_boats_block_the_barge() -> void:
+	ward._start_game(true)
+	var boat: Vector3 = WardBuilder.MOORED[-1][0]
+	ward.barge.position = Vector3(boat.x, 0, 0)
+	for i in 300:
+		ward.barge.drive(Vector2(0, 1), 1.0 / 60.0)
+	assert_float(ward.barge.position.z).is_less(boat.z - 2.0)
+
+func test_signs_and_windows_turn_down_by_day() -> void:
+	GameState.hour = 23.0
+	ward._apply_time_of_day(true)
+	var night: float = ward.builder.kit.glow.get_shader_parameter("energy")
+	assert_bool(ward._neon_signs.is_empty()).is_false()
+	GameState.hour = 13.0
+	ward._apply_time_of_day(true)
+	assert_float(ward.builder.kit.glow.get_shader_parameter("energy")).is_less(night)
+	assert_float(ward._neon_signs[0].dim).is_less(1.0)

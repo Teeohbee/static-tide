@@ -1,6 +1,6 @@
 [gd_resource type="Environment" format=3]
 
-[ext_resource type="Shader" path="res://lookdev/environment/night_sky.gdshader" id="1_j4dad"]
+[ext_resource type="Shader" path="res://world/look/environment/night_sky.gdshader" id="1_j4dad"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_rx2n7"]
 shader = ExtResource("1_j4dad")
