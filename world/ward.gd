@@ -40,12 +40,13 @@ const SETTINGS_PATH := "user://settings.cfg"
 var session: FishingSession
 var fishing_spot := ""
 var _waiting_shard := false
-var _menu_kind := ""  # rui, pause, title
+var _menu_kind := ""  # rui, hex, shop_rui, shop_hex, shop_catalogue, cabin, tank, pause, title
 var _after_dialogue: Callable
 var _title_time := 0.0
 var _act_was_down := false
 var camera_yaw := 0.0
 var _last_daylight := -1.0
+var _dressed := ""  # The upgrades and tank the barge was last dressed for
 
 func _ready() -> void:
 	rng.randomize()
@@ -63,6 +64,8 @@ func _ready() -> void:
 	add_child(camera)
 	_build_rain()
 	_build_ui()
+	GameState.changed.connect(_redress)
+	_redress()
 	_apply_time_of_day(true)
 	_snap_camera()
 	_open_title()
@@ -339,7 +342,7 @@ func _roam(delta: float, act_pressed: bool) -> void:
 		prompts.append(["A", "Talk to " + ("Auntie Rui" if local == "rui" else "Hex")])
 	elif spot != "":
 		prompts.append(["A", "Fish here"])
-	prompts.append(["X", "Rest"])
+	prompts.append(["X", "Cabin"])
 	prompts.append(["Y", "Fish log"])
 	hud.set_prompts(prompts)
 	# Name the place as you arrive
@@ -347,6 +350,8 @@ func _roam(delta: float, act_pressed: bool) -> void:
 	if place != _last_place and place != "":
 		var names := {"rui": "Auntie Rui's", "hex": "Hex // Repair"}
 		hud.show_place(place, names.get(place, FishDb.SPOT_NAMES.get(place, "")))
+		if spot != "" and local == "" and Upgrades.sonar(GameState.upgrades) >= 2:
+			hud.toast(sonar_report(spot), 5.0)
 	_last_place = place
 	if act_pressed:
 		if local != "":
@@ -354,7 +359,8 @@ func _roam(delta: float, act_pressed: bool) -> void:
 		elif spot != "":
 			start_fishing(spot)
 	elif Input.is_action_just_pressed("rest"):
-		rest()
+		Ambience.ui_select()
+		_open_cabin()
 	elif Input.is_action_just_pressed("fish_log"):
 		Ambience.ui_select()
 		fish_log.open()
@@ -422,7 +428,10 @@ func _new_cast() -> void:
 		GameState.casts_without_shard.get(fishing_spot, 0), rng)
 	_waiting_shard = FishDb.spot_has_waiting_shard(fishing_spot, GameState.hour, GameState.caught, GameState.flags)
 	session = FishingSession.new(fish, GameState.reel_tier, rng)
+	session.bite_window = Upgrades.bite_window(GameState.upgrades)
+	session.wait_scale = Upgrades.wait_scale(GameState.upgrades)
 	overlay.session = session
+	overlay.sonar = Upgrades.sonar(GameState.upgrades)
 	barge.hide_line()
 
 func _fish(delta: float, act_down: bool, act_pressed: bool) -> void:
@@ -470,6 +479,8 @@ func land(fish: Dictionary) -> void:
 		Ambience.catch_fish()
 	card.show_catch(fish, weight, is_new)
 	_set_mode(Mode.CARD)
+	if GameState.released_last:
+		hud.toast("The cooler's full, so it goes back in the canal. Sell to Rui, or buy a bigger cooler.", 4.5)
 
 func _resume_fishing() -> void:
 	_set_mode(Mode.FISHING)
@@ -495,7 +506,7 @@ func talk_to(local: String) -> void:
 	else:
 		var lines := Story.hex_visit()
 		GameState.save()
-		_play(lines, func(): _set_mode(Mode.ROAM))
+		_play(lines, _open_hex_menu)
 
 func _play(lines: Array, then: Callable) -> void:
 	_after_dialogue = then
@@ -519,15 +530,125 @@ func _open_rui_menu() -> void:
 		{"id": "sell", "text": "Sell the cooler", "value": "+%d CR" % value, "enabled": value > 0,
 			"desc": ("%d fish in the cooler. Rui pays by the kilo, and pays more for big ones." % count) if count > 0 else "Nothing in the cooler. Go and catch something."},
 	]
-	if GameState.reel_tier < 2:
-		var short := GameState.REEL_UPGRADE_COST - GameState.credits
-		options.append({"id": "reel", "text": "Carbon-weave reel", "value": "%d CR" % GameState.REEL_UPGRADE_COST,
-			"enabled": short <= 0,
-			"desc": "A stronger line and a faster wind. Lands the heavy fish that snap the starter reel." + ("" if short <= 0 else "  (%d CR short)" % short)})
+	options.append({"id": "gear", "text": "Tackle and gear", "value": _shop_value("rui"),
+		"desc": "Reels, rods and coolers. Rui's late wife Mei kept the best of them."})
 	options.append({"id": "chat", "text": "Chat", "desc": "Rui always has something to say."})
 	options.append({"id": "leave", "text": "Leave"})
 	menu.open("Bait & Noodles", options, UiKit.AMBER, "AUNTIE RUI'S STALL  //  YOU HAVE %d CR" % GameState.credits)
 	_set_mode(Mode.MENU)
+
+func _open_hex_menu() -> void:
+	_menu_kind = "hex"
+	menu.open("Hex // Repair", [
+		{"id": "work", "text": "Barge work", "value": _shop_value("hex"),
+			"desc": "Engines, sonar and tanks. Hex fixes anything with a wire in it, for a price."},
+		{"id": "leave", "text": "Leave"},
+	], UiKit.TEAL, "HEX'S WORKSHOP  //  YOU HAVE %d CR" % GameState.credits)
+	_set_mode(Mode.MENU)
+
+# How many things a shop has left that you can afford, for its row in a menu
+func _shop_value(shop: String) -> String:
+	var left := 0
+	for row in Upgrades.offers(GameState.upgrades, shop, GameState.credits):
+		if row.id.begins_with("buy:"):
+			left += 1
+	return "%d NEW" % left if left > 0 else "ALL BOUGHT"
+
+const SHOP_TITLES := {"rui": ["Tackle and gear", "AUNTIE RUI'S STALL"], "hex": ["Barge work", "HEX'S WORKSHOP"],
+	"catalogue": ["Junk and Joy", "CABIN TERMINAL  //  DRONE DELIVERY"]}
+
+func _open_shop(shop: String, keep := 0) -> void:
+	_menu_kind = "shop_" + shop
+	var options := Upgrades.offers(GameState.upgrades, shop, GameState.credits)
+	if shop == "catalogue":
+		options.insert(0, {"id": "comfort", "text": "Comfort", "value": "%d/%d" % [Upgrades.comfort(GameState.upgrades), Upgrades.comfort_total()],
+			"enabled": false, "desc": "A cosy cabin means you go out rested: bites come %d%% sooner." % roundi((1.0 - maxf(Upgrades.COMFORT_FLOOR, 1.0 - Upgrades.COMFORT_STEP * Upgrades.comfort(GameState.upgrades))) * 100)})
+	options.append({"id": "back", "text": "Back"})
+	var accent := UiKit.TEAL if shop == "hex" else (UiKit.PINK if shop == "catalogue" else UiKit.AMBER)
+	var t: Array = SHOP_TITLES[shop]
+	menu.open(t[0], options, accent, "%s  //  YOU HAVE %d CR" % [t[1], GameState.credits])
+	if keep > 0:
+		menu.select(keep)
+	_set_mode(Mode.MENU)
+
+func _buy(shop: String, id: String) -> void:
+	var tier := Upgrades.next_tier(GameState.upgrades, id)
+	var at := menu.selected
+	if not GameState.buy(id):
+		return
+	GameState.save()
+	Ambience.catch_fish()
+	var who: String = {"rui": Story.RUI, "hex": Story.HEX}.get(shop, "")
+	if who != "" and tier.has("says"):
+		_play([{"who": who, "text": tier.says}], _open_shop.bind(shop, at))
+	else:
+		hud.toast("%s delivered by drone. It's on the barge." % tier.name, 3.5)
+		_open_shop(shop, at)
+
+# The cabin: rest, empty the tip jar, look after the tank and order things for the barge
+func _open_cabin(keep := 0) -> void:
+	_menu_kind = "cabin"
+	var to := GameState.rest_target()
+	var options := [
+		{"id": "rest", "text": "Rest until " + ("morning" if to.hour == 7 else "evening"), "value": "%02d:00" % to.hour,
+			"desc": "Nap in the cabin. Different hours, different fish."},
+	]
+	if GameState.owns("tank"):
+		options.append({"id": "tips", "text": "Empty the tip jar", "value": "+%d CR" % GameState.tip_jar, "enabled": GameState.tip_jar > 0,
+			"desc": "People on the quay stop to look at your tank and leave coins. It fills overnight."})
+		options.append({"id": "tank", "text": "Aquarium", "value": "%d/%d" % [GameState.tank.size(), GameState.tank_slots()],
+			"desc": "Move fish from the cooler into the tank, or let them go. The more they'd sell for, the bigger the tips."})
+	options.append({"id": "catalogue", "text": "Order for the barge", "value": _shop_value("catalogue"),
+		"desc": "Junk and Joy delivers anything to anywhere, even a barge. Decor makes the cabin cosy."})
+	options.append({"id": "close", "text": "Back outside"})
+	menu.open("Cabin", options, UiKit.AMBER, "YOUR BARGE  //  %d CR  //  COMFORT %d" % [GameState.credits, Upgrades.comfort(GameState.upgrades)])
+	if keep > 0:
+		menu.select(keep)
+	_set_mode(Mode.MENU)
+
+func _open_tank(keep := 0) -> void:
+	_menu_kind = "tank"
+	var options := []
+	var room := GameState.tank.size() < GameState.tank_slots()
+	for i in GameState.cooler.size():
+		var item: Dictionary = GameState.cooler[i]
+		var fish := FishDb.get_fish(item.id)
+		options.append({"id": "stock:%d" % i, "text": "Add " + fish.name, "value": "%.1f KG" % item.weight, "enabled": room,
+			"desc": "Earns about %d CR a morning in the tank." % Upgrades.tank_tips([item]) if room else "The tank is full. Let something go first."})
+	for i in GameState.tank.size():
+		var item: Dictionary = GameState.tank[i]
+		options.append({"id": "free:%d" % i, "text": "Let go: " + FishDb.get_fish(item.id).name, "value": "%.1f KG" % item.weight,
+			"desc": "Back into the canal it goes."})
+	if options.is_empty():
+		options.append({"id": "none", "text": "Nothing in the cooler", "enabled": false, "desc": "Catch something to put in the tank."})
+	options.append({"id": "back", "text": "Back"})
+	menu.open("Aquarium", options, UiKit.TEAL, "%d/%d FISH  //  ABOUT %d CR A MORNING" % [GameState.tank.size(), GameState.tank_slots(), Upgrades.tank_tips(GameState.tank)])
+	if keep > 0:
+		menu.select(keep)
+	_set_mode(Mode.MENU)
+
+# Deep sonar: what's biting at a spot right now
+func sonar_report(spot: String) -> String:
+	var known := []
+	var unknown := 0
+	for fish in FishDb.candidates(spot, GameState.hour, GameState.caught, GameState.flags):
+		if fish.kind != "fish":
+			continue
+		if GameState.caught.has(fish.id):
+			known.append(fish.name)
+		else:
+			unknown += 1
+	var text := "SONAR: " + (", ".join(known) if not known.is_empty() else "nothing you know")
+	if unknown > 0:
+		text += ", and %d you don't" % unknown
+	return text + "."
+
+func _redress() -> void:
+	var key := str(GameState.upgrades) + str(GameState.tank)
+	if key == _dressed:
+		return
+	_dressed = key
+	barge.dress(GameState.upgrades, GameState.tank)
 
 func _open_pause() -> void:
 	_menu_kind = "pause"
@@ -562,6 +683,9 @@ func _on_title_chosen(id: String) -> void:
 func _close_menu() -> void:
 	if _menu_kind == "title":
 		return
+	if _menu_kind.begins_with("shop_") or _menu_kind == "tank":
+		_on_menu_chosen("back")  # Back out of a shop or the tank to the menu it came from
+		return
 	menu.close()
 	_menu_kind = ""
 	_set_mode(Mode.ROAM)
@@ -581,11 +705,46 @@ func _on_menu_chosen(id: String) -> void:
 			GameState.save()
 			Ambience.catch_fish()
 			_play([{"who": Story.RUI, "text": "%d credits. Don't spend it all on noodles. Well. Do, actually." % total}], _open_rui_menu)
-		["rui", "reel"]:
-			if GameState.buy_reel_upgrade():
-				GameState.save()
-				Ambience.catch_fish()
-				_play([{"who": Story.RUI, "text": "Carbon-weave. Mei's old reel, actually. It held a catfish the size of a scooter once."}], _open_rui_menu)
+		["rui", "gear"]:
+			_open_shop("rui")
+		["hex", "work"]:
+			_open_shop("hex")
+		["hex", "leave"], ["cabin", "close"]:
+			_close_menu()
+		["shop_rui", "back"]:
+			_open_rui_menu()
+			menu.select(1)
+		["shop_hex", "back"]:
+			_open_hex_menu()
+		["shop_catalogue", "back"]:
+			_open_cabin(2 if GameState.owns("tank") else 0)
+		[var shop_kind, var buy_id] when shop_kind.begins_with("shop_") and buy_id.begins_with("buy:"):
+			_buy(shop_kind.trim_prefix("shop_"), buy_id.trim_prefix("buy:"))
+		["cabin", "rest"]:
+			_close_menu()
+			rest()
+		["cabin", "tips"]:
+			var tips := GameState.empty_tip_jar()
+			GameState.save()
+			Ambience.catch_fish()
+			hud.toast("%d credits in the tip jar. Somebody left a button, too." % tips)
+			_open_cabin(1)
+		["cabin", "tank"]:
+			_open_tank()
+		["cabin", "catalogue"]:
+			_open_shop("catalogue")
+		["tank", "back"]:
+			_open_cabin(2)
+		["tank", var tank_id] when tank_id.begins_with("stock:") or tank_id.begins_with("free:"):
+			var at := menu.selected
+			var i := int(tank_id.get_slice(":", 1))
+			if tank_id.begins_with("stock:"):
+				GameState.stock_tank(i)
+			else:
+				GameState.release_from_tank(i)
+			GameState.save()
+			Ambience.ui_select()
+			_open_tank(at)
 		["rui", "chat"]:
 			_play(Story.rui_chat(), _open_rui_menu)
 		["rui", "leave"]:

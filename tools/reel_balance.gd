@@ -6,7 +6,7 @@ const DT := 1.0 / 60.0
 func _init() -> void:
 	for fish in FishDb.all():
 		var line := "%-18s" % fish.id
-		for tier in [1, 2]:
+		for tier in [1, 2, 3]:
 			for steer in [true, false]:
 				var r := measure(fish, tier, steer)
 				line += "  t%d %s %3d%% %4.1fs" % [tier, "S" if steer else "-", int(r.x * 100), r.y]

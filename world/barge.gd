@@ -4,11 +4,13 @@ extends Node3D
 # points (relative to the camera), turns to face the way it's going, and bobs on the rain-chopped water.
 # It also carries the fisher, the rod, the line and the float.
 
-const MAX_SPEED := 7.0
+const MAX_SPEED := 7.0  # With the starter outboard; engine upgrades raise max_speed and accel
 const ACCEL := 5.0
 const DRAG := 2.2
 const TURN_SPEED := 2.6
 
+var max_speed := MAX_SPEED
+var accel := ACCEL
 var velocity := Vector3.ZERO
 var can_move := true
 var heading := 0.0  # Radians about Y; 0 faces -z (north)
@@ -21,6 +23,7 @@ var bobber: MeshInstance3D
 var line_mesh: ImmediateMesh
 var bobber_target := Vector3.ZERO
 var line_out := false
+var dressing: BargeDressing  # What the upgrades look like
 
 func _ready() -> void:
 	_build()
@@ -75,14 +78,25 @@ func _build() -> void:
 	line_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	line.material_override = line_material
 	add_child(line)
+	dressing = BargeDressing.new()
+	dressing.name = "Dressing"
+	dressing.rod = rod_tip.get_parent()
+	hull.add_child(dressing)
+	dress({}, [])
+
+# Shows and applies the upgrades: levels is upgrade id -> tiers bought, tank the fish in the aquarium
+func dress(levels: Dictionary, tank: Array) -> void:
+	max_speed = Upgrades.stat(levels, "engine", "speed", MAX_SPEED)
+	accel = Upgrades.stat(levels, "engine", "accel", ACCEL)
+	dressing.rebuild(levels, tank)
 
 # move: the stick, x right and y down, already relative to the camera's view (-z is up the screen)
 func drive(move: Vector2, delta: float) -> void:
 	if not can_move:
 		move = Vector2.ZERO
-	var want := Vector3(move.x, 0, move.y) * MAX_SPEED
+	var want := Vector3(move.x, 0, move.y) * max_speed
 	if want.length() > 0.1:
-		velocity = velocity.move_toward(want, ACCEL * delta)
+		velocity = velocity.move_toward(want, accel * delta)
 		var target_heading := atan2(-want.x, -want.z)
 		heading = lerp_angle(heading, target_heading, clampf(TURN_SPEED * delta, 0.0, 1.0))
 	else:
@@ -143,8 +157,8 @@ func _draw_line() -> void:
 	line_mesh.surface_end()
 
 # The boat itself: the Kenney houseboat (CC0, assets/kenney/watercraft) in the wet night material, lived in. You
-# fish from a little plank platform built out over the bow; the cabin roof holds a tarp, crates, pot plants, a rope coil, the cooler and a
-# lamp, with string lights from a bow lantern back over the roof.
+# fish from a little plank platform built out over the bow; the cabin roof holds a tarp, crates, pot plants, a rope coil and a
+# lamp (the cooler, engine and everything you buy come from BargeDressing), with string lights from a bow lantern back over the roof.
 const BOAT_SCALE := 1.1
 const ROOF_Y := 2.0 * BOAT_SCALE - 0.12  # The model's roof is 2 units up; it sits 0.12 m low in the water
 const BOW_DECK := Vector3(0, 1.0 * BOAT_SCALE - 0.12 + 0.06, -2.45)  # Top of the fishing platform, level with the gunwale
@@ -174,7 +188,6 @@ func _build_boat() -> void:
 	rope.rings = 10
 	rope.ring_segments = 5
 	M.add(rope, DistrictKit.at(Vector3(-0.3, r + 0.05, 0.5)), paint, Color(0.55, 0.45, 0.3))
-	M.add_box(Vector3(0.55, 0.32, 0.35), Vector3(0.1, r + 0.18, 1.7), paint, Color(0.75, 0.75, 0.72), 0.04)  # The cooler
 	var lamp_p := Vector3(-0.65, r, 0.9)
 	M.add(DistrictKit.cyl(0.015, 0.02, 0.6, 5), DistrictKit.at(lamp_p + Vector3(0, 0.3, 0)), metal, Color(0.1, 0.1, 0.1))
 	G.add(DistrictKit.cyl(0.07, 0.09, 0.16, 8), DistrictKit.at(lamp_p + Vector3(0, 0.66, 0)), glow, Color(1.0, 0.7, 0.4, 1.0))

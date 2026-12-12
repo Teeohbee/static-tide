@@ -1,0 +1,138 @@
+[
+	{
+		"id": "reel",
+		"kind": "gear",
+		"shop": "rui",
+		"base": {"name": "Starter reel", "line": 1.0, "reel_speed": 3.0},
+		"tiers": [
+			{"name": "Carbon-weave reel", "cost": 250, "line": 1.6, "reel_speed": 3.6,
+				"desc": "A stronger line and a faster wind. Lands the heavy fish that snap the starter reel.",
+				"says": "Carbon-weave. Mei's old reel, actually. It held a catfish the size of a scooter once."},
+			{"name": "Mag-drive reel", "cost": 900, "line": 2.1, "reel_speed": 4.3,
+				"desc": "A magnetic drag that hums when it works. The heavy fish barely bend it.",
+				"says": "Mag-drive. Came off a tower yacht. Don't ask which one, and don't ask how."}
+		]
+	},
+	{
+		"id": "rod",
+		"kind": "gear",
+		"shop": "rui",
+		"base": {"name": "Bamboo rod", "bite_window": 1.1, "wait": 1.0},
+		"tiers": [
+			{"name": "Glasswhip rod", "cost": 150, "bite_window": 1.4, "wait": 0.88,
+				"desc": "Fibreglass, light as a chopstick. Casts further out and gives you longer to hook a bite.",
+				"says": "Glasswhip. Bend it, it springs back. Like me after a bad night."},
+			{"name": "Signal rod", "cost": 600, "bite_window": 1.7, "wait": 0.75,
+				"desc": "A lure that pulses on the fish's own frequency. Bites come sooner, and the float tells you early.",
+				"says": "The tip blinks when something's curious. Hex built the first one. Don't tell her I sell copies."}
+		]
+	},
+	{
+		"id": "cooler",
+		"kind": "barge",
+		"shop": "rui",
+		"base": {"name": "Polystyrene cooler", "slots": 10},
+		"tiers": [
+			{"name": "Steel ice chest", "cost": 120, "slots": 16,
+				"desc": "Holds sixteen fish instead of ten, so you can fish longer between trips to the stall.",
+				"says": "My old ice chest. It's dented, but so is everything I love."},
+			{"name": "Cryo locker", "cost": 450, "slots": 26,
+				"desc": "A humming frost locker with room for twenty-six fish.",
+				"says": "Twenty-six fish? You'll put me out of noodles."}
+		]
+	},
+	{
+		"id": "engine",
+		"kind": "barge",
+		"shop": "hex",
+		"base": {"name": "Rusty outboard", "speed": 7.0, "accel": 5.0},
+		"tiers": [
+			{"name": "Rebuilt outboard", "cost": 300, "speed": 9.0, "accel": 6.2,
+				"desc": "Hex strips the old motor, cleans thirty years of silt out of it and puts it back faster.",
+				"says": "Your motor had a crab living in it. He's moved out. You go faster now."},
+			{"name": "Twin ion drives", "cost": 850, "speed": 11.5, "accel": 7.8,
+				"desc": "A pair of silent ion drives with cyan exhausts. The barge fairly skims along.",
+				"says": "Ion drives. Quiet as rain. Try not to hit anything, they don't stop as quick as they go."}
+		]
+	},
+	{
+		"id": "sonar",
+		"kind": "barge",
+		"shop": "hex",
+		"base": {"name": "No sonar", "reveal": 0},
+		"tiers": [
+			{"name": "Ping sonar", "cost": 350, "reveal": 1,
+				"desc": "A dish on the cabin roof. Once a fish is hooked, the reel readout names it and its weight class.",
+				"says": "A ping sonar. It tells you what you've hooked. It can't tell you if it's worth it."},
+			{"name": "Deep sonar", "cost": 700, "reveal": 2,
+				"desc": "Also shows what's biting at a spot right now, before you cast.",
+				"says": "Deep sonar. It hears the whole canal. Half of what it hears is my neighbour's radio."}
+		]
+	},
+	{
+		"id": "tank",
+		"kind": "barge",
+		"shop": "hex",
+		"base": {"name": "No tank", "slots": 0},
+		"tiers": [
+			{"name": "Salvage tank", "cost": 300, "slots": 3,
+				"desc": "A glowing tank on the cabin roof for three fish from your cooler. Passers-by drop tips in the jar every morning.",
+				"says": "An old shop tank. I fixed the light. Put something pretty in it and people pay to look."},
+			{"name": "Reef tank", "cost": 650, "slots": 5,
+				"desc": "Room for five fish, with a filter that hums and plants that sway.",
+				"says": "Bigger glass, better filter. The fish will thank you. They won't, they're fish."},
+			{"name": "Grand aquarium", "cost": 1300, "slots": 8,
+				"desc": "Eight fish under a neon canopy. The whole ward slows down to look.",
+				"says": "That's not a tank, that's a landmark. You'll get tourists."}
+		]
+	},
+	{
+		"id": "lanterns",
+		"kind": "decor",
+		"shop": "catalogue",
+		"tiers": [{"name": "Paper lanterns", "cost": 40, "comfort": 1,
+			"desc": "A row of red paper lanterns along the cabin eaves."}]
+	},
+	{
+		"id": "planters",
+		"kind": "decor",
+		"shop": "catalogue",
+		"tiers": [{"name": "Herb planters", "cost": 70, "comfort": 1,
+			"desc": "Long planters of shiso and chilli along the gunwale. They like the rain."}]
+	},
+	{
+		"id": "deck_chair",
+		"kind": "decor",
+		"shop": "catalogue",
+		"tiers": [{"name": "Deck chair and umbrella", "cost": 90, "comfort": 2,
+			"desc": "A folding chair under a striped umbrella on the stern, for watching the signs come on."}]
+	},
+	{
+		"id": "koi_sign",
+		"kind": "decor",
+		"shop": "catalogue",
+		"tiers": [{"name": "Neon koi sign", "cost": 160, "comfort": 2,
+			"desc": "A hand-bent pink koi for the cabin roof. Everyone will know which barge is yours."}]
+	},
+	{
+		"id": "radio",
+		"kind": "decor",
+		"shop": "catalogue",
+		"tiers": [{"name": "Old radio and records", "cost": 120, "comfort": 2,
+			"desc": "A valve radio and a crate of records by the cabin door. Plays mostly static. Cosy static."}]
+	},
+	{
+		"id": "wind_chimes",
+		"kind": "decor",
+		"shop": "catalogue",
+		"tiers": [{"name": "Circuit wind chimes", "cost": 60, "comfort": 1,
+			"desc": "Old circuit boards on fishing line, ticking in the wind off the canal."}]
+	},
+	{
+		"id": "hammock",
+		"kind": "decor",
+		"shop": "catalogue",
+		"tiers": [{"name": "Roof hammock", "cost": 220, "comfort": 3,
+			"desc": "A rope hammock under a tarp on the cabin roof. The best nap in the ward."}]
+	}
+]
