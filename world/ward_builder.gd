@@ -250,12 +250,12 @@ func _build_quays_and_towers() -> void:
 	# Cables strung across the canals, some with lanterns
 	var x := -56.0
 	while x < 56.0:
-		var y1 := rng.randf_range(6.0, 12.0)
+		var y1 := rng.randf_range(10.5, 15.0)  # Clear of the camera, which rides about 7 m up
 		kit.cable(towers, Vector3(x, y1, -12.3), Vector3(x + rng.randf_range(-2.0, 2.0), y1 + rng.randf_range(-1.5, 1.5), 12.3))
 		x += rng.randf_range(4.0, 9.0)
 	var z := -48.0
 	while z < -16.0:
-		var y1 := rng.randf_range(6.0, 11.0)
+		var y1 := rng.randf_range(10.5, 14.0)
 		kit.cable(towers, Vector3(16.7, y1, z), Vector3(37.3, y1 + rng.randf_range(-1.5, 1.5), z + rng.randf_range(-2.0, 2.0)))
 		z += rng.randf_range(4.0, 8.0)
 
@@ -380,10 +380,6 @@ func _build_storm_drain() -> void:
 			glow_material(screen_color, 1.6))
 	box(drain, Vector3(2.4, 0.9, 1.0), Vector3(31, QUAY_HEIGHT + 0.45, -53.5), flat_material(Color(0.2, 0.2, 0.22), 0.5, 0.6))  # Workbench
 	light(drain, NEON.green, Vector3(31, 3.0, -52.0), 2.5, 9.0)
-	# Cables strung across the side canal
-	for z in [-30.0, -38.0, -45.0]:
-		var cable := box(drain, Vector3(11.5, 0.05, 0.05), Vector3(27, 8.0 + rng.randf(), z), flat_material(Color(0.05, 0.05, 0.05)))
-		cable.rotation.z = rng.randf_range(-0.05, 0.05)
 	locals["hex"] = _make_hex(drain, Vector3(31, QUAY_HEIGHT, -52.2))
 
 func _build_signs() -> void:

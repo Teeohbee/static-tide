@@ -171,10 +171,10 @@ func _build_boat() -> void:
 	M.add_box(Vector3(1.85, 0.1, 2.2), cab + Vector3(0, 0.63, 0), paint, Color(0.85, 0.82, 0.75), 0.05)
 	for sx in [-0.81, 0.81]:
 		for dz in [-0.4, 0.4]:
-			G.add(DistrictKit.cyl(0.13, 0.13, 0.03, 12), DistrictKit.at(cab + Vector3(sx, 0.1, dz), Vector3(0, 0, PI * 0.5)), glow, Color(1.0, 0.7, 0.4, 0.8))
+			G.add(DistrictKit.cyl(0.13, 0.13, 0.03, 12), DistrictKit.at(cab + Vector3(sx, 0.1, dz), Vector3(0, 0, PI * 0.5)), glow, Color(1.0, 0.7, 0.4, 0.3))
 	M.add_box(Vector3(0.7, 0.95, 0.05), cab + Vector3(0, -0.07, -0.96), paint, Color(0.35, 0.2, 0.12), 0.03)
 	G.add_box(Vector3(0.4, 0.25, 0.02), cab + Vector3(0, 0.15, -0.99), glow, Color(1.0, 0.7, 0.4, 0.8), 0.01)
-	G.add_box(Vector3(0.9, 0.4, 0.02), cab + Vector3(0, 0.15, 0.96), glow, Color(1.0, 0.68, 0.38, 0.22), 0.01)
+	G.add_box(Vector3(0.9, 0.4, 0.02), cab + Vector3(0, 0.15, 0.96), glow, Color(1.0, 0.68, 0.38, 0.14), 0.01)
 	for sx in [-0.6, 0.6]:
 		M.add_box(Vector3(0.28, 0.48, 0.04), cab + Vector3(sx, 0.15, 0.97), paint, Color(0.55, 0.2, 0.12), 0.01)
 	G.add(DistrictKit.ball(0.08, 8), DistrictKit.at(p + Vector3(-0.8, 1.0, 2.6)), glow, Color(1.0, 0.65, 0.3, 1.4))

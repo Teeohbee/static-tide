@@ -77,7 +77,14 @@ func _build_environment() -> void:
 	sun = weather.get_node("Moon")
 
 func _build_rain() -> void:
-	# The rain follows the camera on its own; the weather node also wets every material it finds
+	# The rain follows the camera on its own; the weather node also wets every material it finds. The game camera
+	# rides closer to the drops than the look-dev shots did, so thin the near streaks out and dim them a little.
+	var streaks: GPUParticles3D = weather.get_node("Rain/Streaks")
+	var drop := streaks.draw_pass_1.duplicate() as QuadMesh
+	drop.material = drop.material.duplicate()
+	drop.material.set_shader_parameter("rain_color", Color(0.62, 0.72, 0.88, 0.22))
+	drop.material.set_shader_parameter("near_fade", 4.0)
+	streaks.draw_pass_1 = drop
 	weather.refresh_materials()
 
 func _build_ui() -> void:
@@ -121,7 +128,7 @@ func _apply_time_of_day(instant := false) -> void:
 	environment.ambient_light_sky_contribution = lerpf(0.4, 0.2, daylight)
 	environment.fog_light_color = Color(0.13, 0.1, 0.2).lerp(Color(0.45, 0.5, 0.55), daylight)
 	environment.volumetric_fog_emission = Color(0.012, 0.008, 0.02).lerp(Color(0.12, 0.13, 0.15), daylight)
-	environment.tonemap_exposure = lerpf(1.1, 1.0, daylight)
+	environment.tonemap_exposure = lerpf(1.3, 1.0, daylight)  # A touch brighter than the look-dev at night, so the canal reads from the barge camera
 	sun.light_energy = lerpf(0.22, 1.1, daylight)
 	sun.light_color = Color(0.55, 0.62, 0.95).lerp(Color(0.85, 0.88, 0.95), daylight)
 	if instant or absf(daylight - _last_daylight) > 0.01:

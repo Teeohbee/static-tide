@@ -281,7 +281,7 @@ func cable(parent: Node3D, a: Vector3, b: Vector3, lit := true) -> void:
 		for k in range(2, pts.size() - 2, 2):
 			var p := pts[k] + Vector3(0, -0.28, 0)
 			M.add(cyl(0.004, 0.004, 0.2, 3), at(pts[k] + Vector3(0, -0.1, 0)), metal, Color(0.02, 0.02, 0.02))
-			G.add(cyl(0.13, 0.13, 0.3, 8), at(p), glow, Color(col.r, col.g, col.b, 0.55))
+			G.add(cyl(0.13, 0.13, 0.3, 8), at(p), glow, Color(col.r, col.g, col.b, 0.4))
 			G.add(cyl(0.14, 0.14, 0.03, 8), at(p + Vector3(0, 0.16, 0)), glow, Color(0.1, 0.02, 0.0, 1.0))
 		omni(parent, pts[pts.size() / 2] + Vector3(0, -0.4, 0), col, 1.2, 6.0, 1.5).name = "LanternString"
 
