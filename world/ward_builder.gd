@@ -5,31 +5,66 @@ extends RefCounted
 # story (Rui's stall, the shrine, the storm drain) are built here.
 #
 # Layout (metres, water at y = 0, north is -z):
-#   the main canal runs east-west, x -52..52, z -6.5..6.5
-#   a side canal runs north from it, x 21.5..32.5, z -48..-6, to the storm drain
+#   the main canal runs east-west, x -58..90, z -9..9, from the Market Dock out through the Floodgate
+#   a side canal runs north from it, x 20..34, z -48..-9, to the storm drain
+#   the Washline Cut runs south from it, x -26..-12, into the Arcade Basin, x -40..2, z 56..84
+#   the seawall stands at x 84..92; past the Floodgate the estuary opens east toward Upper Halcyon
 #   the Market Dock is at the west end, the old shrine mid-canal, the Storm Drain at the side canal's head
+# OuterWard builds the cut, the basin, the Floodgate and the estuary.
+
+const CANAL_HALF := 9.0  # The main canal is 18 m wide
+const FRONT := CANAL_HALF + 6.0  # Where the building fronts stand, behind a 6 m quay
+const SIDE := Vector2(20.0, 34.0)  # The side canal's west and east walls
+const CUT := Vector2(-26.0, -12.0)  # The Washline Cut's west and east walls
+const BASIN := Rect2(-40, 56, 42, 28)
+const SEAWALL_X := 84.0
+const ESTUARY := Rect2(88, -100, 142, 180)
 
 # The side canal's rect runs on into the main canal: each rect is shrunk by the barge's margin on its own, so
 # a side canal that stopped at the main canal's edge left a strip at the junction that was in neither
-const WATER_RECTS := [Rect2(-58, -6.5, 116, 13), Rect2(21.5, -48, 11, 54.5)]
+const WATER_RECTS := [
+	Rect2(-58, -CANAL_HALF, SEAWALL_X + 8.0 + 58.0, CANAL_HALF * 2.0),
+	Rect2(SIDE.x, -48, SIDE.y - SIDE.x, 48),
+	Rect2(CUT.x, 0, CUT.y - CUT.x, BASIN.position.y + 4.0),
+	BASIN,
+	ESTUARY,
+]
 # Boats and buoys on the water: [position, Kenney model, turn, scale, how close the barge's centre can come]
 const MOORED := [
-	[Vector3(50, -0.15, 5.1), "boat-row-small", PI * 0.5 + 0.06, 0.85, 2.4],
-	[Vector3(54, -0.15, -5.0), "boat-fishing-small", -PI * 0.5, 0.9, 2.8],
-	[Vector3(-55, -0.15, 5.0), "boat-row-large", PI * 0.5 - 0.05, 0.85, 2.5],
-	[Vector3(46, -0.1, -5.4), "buoy", 0.0, 0.6, 1.4],
-	[Vector3(31.6, -0.1, -20), "buoy", 0.0, 0.6, 1.4],
-	[Vector3(-24, -0.15, 5.0), "boat-row-large", PI * 0.5 + 0.08, 0.85, 2.5],
+	[Vector3(50, -0.15, 7.6), "boat-row-small", PI * 0.5 + 0.06, 0.85, 2.4],
+	[Vector3(56, -0.15, -7.5), "boat-fishing-small", -PI * 0.5, 0.9, 2.8],
+	[Vector3(-55, -0.15, 7.5), "boat-row-large", PI * 0.5 - 0.05, 0.85, 2.5],
+	[Vector3(46, -0.1, -7.9), "buoy", 0.0, 0.6, 1.4],
+	[Vector3(33.1, -0.1, -20), "buoy", 0.0, 0.6, 1.4],
+	# Houseboats along the west wall of the Washline Cut
+	[Vector3(-23.6, -0.1, 22), "boat-house-a", 0.0, 1.3, 3.0],
+	[Vector3(-23.6, -0.1, 33), "boat-house-c", PI, 1.3, 3.0],
+	[Vector3(-23.6, -0.1, 44), "boat-house-b", 0.0, 1.3, 3.0],
+	# Out on the estuary: a tug at the breakwater, channel buoys
+	[Vector3(196, -0.15, 70), "boat-tug-a", PI * 0.5, 1.0, 4.0],
+	[Vector3(120, -0.1, -40), "buoy-flag", 0.0, 0.9, 1.6],
+	[Vector3(126, -0.1, 34), "buoy-flag", 0.0, 0.9, 1.6],
+	[Vector3(184, -0.1, -10), "buoy", 0.0, 0.9, 1.6],
+	[Vector3(-36, -0.15, 7.5), "boat-row-large", PI * 0.5 + 0.08, 0.85, 2.5],
+]
+# Other things in the water the barge can't pass through: [position, radius]
+const OBSTACLES := [
+	[Vector3(156, 0, -26), 3.2],  # The estuary light on its caisson
 ]
 const SPOTS := {
-	"canal": Vector3(-4, 0, -2.0),
-	"market": Vector3(-42, 0, -2),
+	"canal": Vector3(-4, 0, -4.0),
+	"market": Vector3(-42, 0, -3),
 	"drain": Vector3(27, 0, -41),
+	"arcade": Vector3(-19, 0, 73),
+	"floodgate": Vector3(78, 0, -2),
+	"estuary": Vector3(150, 0, -20),
 }
 const LOCALS := {
-	"rui": Vector3(-46, 0, -5.5),
+	"rui": Vector3(-46, 0, -8.0),
 	"hex": Vector3(31, 0, -52.2),
 }
+# The larger parts of the map, named on the HUD as you sail into them
+const REGION_NAMES := {"saltlight": "Saltlight Ward", "washline": "Washline Cut", "halcyon": "Halcyon Estuary"}
 const BARGE_START := Vector3(10, 0, 1.5)
 const QUAY_HEIGHT := 0.7
 
@@ -51,6 +86,7 @@ var sign_lights: Array[Light3D] = []
 var spot_markers: Dictionary = {}
 var locals: Dictionary = {}
 var koi_lights: Node3D
+var outer: OuterWard
 
 func _init(p_root: Node3D) -> void:
 	root = p_root
@@ -68,6 +104,8 @@ func build() -> void:
 	_build_koi()
 	_build_crowd()
 	_build_canal_life()
+	outer = OuterWard.new(self)
+	outer.build()
 	_build_reflection_probes()
 	kit.commit(root)
 	sign_lights.append_array(kit.lights)
@@ -77,11 +115,23 @@ static func in_water(p: Vector3, margin := 1.6) -> bool:
 		var c: Vector3 = m[0]
 		if Vector2(p.x, p.z).distance_to(Vector2(c.x, c.z)) < m[4] + margin - 1.6:
 			return false
+	for o in OBSTACLES:
+		var c: Vector3 = o[0]
+		if Vector2(p.x, p.z).distance_to(Vector2(c.x, c.z)) < o[1] + margin:
+			return false
 	for rect: Rect2 in WATER_RECTS:
 		var inner := rect.grow(-margin)
 		if inner.has_point(Vector2(p.x, p.z)):
 			return true
 	return false
+
+# Which part of the map a point on the water is in
+static func region_at(p: Vector3) -> String:
+	if p.x > SEAWALL_X + 2.0:
+		return "halcyon"
+	if p.z > CANAL_HALF + 1.0 and p.x > BASIN.position.x and p.x < BASIN.end.x:
+		return "washline"
+	return "saltlight"
 
 # --- Helpers ---
 
@@ -168,17 +218,20 @@ func neon_text(parent: Node3D, text: String, color: Color, pos: Vector3, rot_y: 
 
 func _build_water() -> void:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(160, 140)
+	# Out to the far shore of the estuary, under the Upper Halcyon skyline
+	plane.size = Vector2(520, 440)
 	var water := MeshInstance3D.new()
 	water.name = "Water"
 	water.mesh = plane
 	water.material_override = kit.water
-	water.position = Vector3(0, 0, -20)
+	water.position = Vector3(160, 0, -10)
 	root.add_child(water)
 
 # Reflection probes give the canal something to reflect where screen-space reflections run out
 func _build_reflection_probes() -> void:
-	for spec in [[Vector3(116, 26, 26), Vector3(0, 8, 0)], [Vector3(24, 26, 50), Vector3(27, 8, -30)]]:
+	for spec in [[Vector3(150, 26, 30), Vector3(13, 8, 0)], [Vector3(28, 26, 50), Vector3(27, 8, -30)],
+			[Vector3(28, 26, 50), Vector3(-19, 8, 34)], [Vector3(54, 26, 40), Vector3(-19, 8, 72)],
+			[Vector3(150, 40, 190), Vector3(160, 12, -10)]]:
 		var probe := ReflectionProbe.new()
 		probe.size = spec[0]
 		probe.position = spec[1]
@@ -198,15 +251,21 @@ func _build_quays_and_towers() -> void:
 	var quays := Node3D.new()
 	quays.name = "Quays"
 	root.add_child(quays)
-	# Quays: wet paving along each bank, a concrete kerb at the water, railings, lamps and mooring posts
+	var f := FRONT
+	var c := CANAL_HALF
+	# Quays: wet paving along each bank, a concrete kerb at the water, railings, lamps and mooring posts.
+	# [corner, size]; none overlap, so no two paving tops fight
 	var strips := [
-		[Vector3(-60, 0, -12.5), Vector3(81.5, 0, 6)],  # north bank, west of the side canal
-		[Vector3(32.5, 0, -12.5), Vector3(27.5, 0, 6)],  # north bank, east of the side canal
-		[Vector3(-60, 0, 6.5), Vector3(120, 0, 6)],  # south bank
-		[Vector3(16.5, 0, -52), Vector3(5, 0, 40)],  # side canal, west
-		[Vector3(32.5, 0, -52), Vector3(5, 0, 40)],  # side canal, east
-		[Vector3(16.5, 0, -56), Vector3(21, 0, 5.5)],  # behind the storm drain
+		[Vector3(-60, 0, -f), Vector3(SIDE.x + 60, 0, f - c)],  # north bank, west of the side canal
+		[Vector3(SIDE.y, 0, -f), Vector3(SEAWALL_X - SIDE.y, 0, f - c)],  # north bank, east of the side canal
+		[Vector3(-60, 0, c), Vector3(CUT.x + 60, 0, f - c)],  # south bank, west of the cut
+		[Vector3(CUT.y, 0, c), Vector3(SEAWALL_X - CUT.y, 0, f - c)],  # south bank, east of the cut
+		[Vector3(SIDE.x - 5, 0, -52), Vector3(5, 0, 52 - f)],  # side canal, west
+		[Vector3(SIDE.y, 0, -52), Vector3(5, 0, 52 - f)],  # side canal, east
+		[Vector3(SIDE.x - 5, 0, -56), Vector3(SIDE.y - SIDE.x + 10, 0, 4)],  # behind the storm drain
+		[Vector3(SIDE.x, 0, -52), Vector3(SIDE.y - SIDE.x, 0, 1.5)],  # the drain's head wall
 	]
+	strips.append_array(OuterWard.quay_strips())
 	for s in strips:
 		var start: Vector3 = s[0]
 		var size: Vector3 = s[1]
@@ -216,21 +275,23 @@ func _build_quays_and_towers() -> void:
 		q.position = start + Vector3(size.x / 2, (QUAY_HEIGHT - 3.0) / 2.0, size.z / 2)
 		quays.add_child(q)
 	var y := QUAY_HEIGHT
-	# Water edges: [from, to, direction out over the water]
+	# Water edges: [from, to, direction out over the water], from and to in increasing x or z
 	var edges := [
-		[Vector3(-58, y, -6.5), Vector3(21.5, y, -6.5), Vector3(0, 0, 1)],
-		[Vector3(32.5, y, -6.5), Vector3(58, y, -6.5), Vector3(0, 0, 1)],
-		[Vector3(-58, y, 6.5), Vector3(58, y, 6.5), Vector3(0, 0, -1)],
-		[Vector3(21.5, y, -50.5), Vector3(21.5, y, -6.5), Vector3(1, 0, 0)],
-		[Vector3(32.5, y, -50.5), Vector3(32.5, y, -6.5), Vector3(-1, 0, 0)],
+		[Vector3(-58, y, -c), Vector3(SIDE.x, y, -c), Vector3(0, 0, 1)],
+		[Vector3(SIDE.y, y, -c), Vector3(SEAWALL_X, y, -c), Vector3(0, 0, 1)],
+		[Vector3(-58, y, c), Vector3(CUT.x, y, c), Vector3(0, 0, -1)],
+		[Vector3(CUT.y, y, c), Vector3(SEAWALL_X, y, c), Vector3(0, 0, -1)],
+		[Vector3(SIDE.x, y, -50.5), Vector3(SIDE.x, y, -c), Vector3(1, 0, 0)],
+		[Vector3(SIDE.y, y, -50.5), Vector3(SIDE.y, y, -c), Vector3(-1, 0, 0)],
 	]
+	edges.append_array(OuterWard.edges(y))
 	for e in edges:
 		var a: Vector3 = e[0]
 		var b: Vector3 = e[1]
 		var out: Vector3 = e[2]
 		kit.kerb_line(a - out * 0.2, b - out * 0.2)
 		# Railings, broken where boats tie up: Rui's jetty and the shrine steps
-		var gaps := [Vector2(-50, -37), Vector2(-8, 0)] if out == Vector3(0, 0, 1) else []
+		var gaps := [Vector2(-50, -37), Vector2(-8, 0)] if out == Vector3(0, 0, 1) and a.z == -c else []
 		_railing_with_gaps(a - out * 0.35, b - out * 0.35, gaps)
 		var length := a.distance_to(b)
 		var d := 4.0
@@ -246,34 +307,35 @@ func _build_quays_and_towers() -> void:
 	var towers := Node3D.new()
 	towers.name = "Towers"
 	root.add_child(towers)
-	_tower_row(towers, -60, 60, 12.5)
-	_tower_row(towers, -60, 16.5, -12.5)
-	_tower_row(towers, 37.5, 60, -12.5)
-	_tower_column(towers, 16.5, -52, -12.5)
-	_tower_column(towers, 37.5, -52, -12.5)
-	# Behind the drain and at each end of the main canal
-	kit.building(towers, facade_frame(Vector3(27, y, -56), Vector3(0, 0, 1)), 21, 30, 10, true, false)
-	for x_end in [-60.0, 60.0]:
-		kit.building(towers, facade_frame(Vector3(x_end, y, 0), Vector3(-signf(x_end), 0, 0)), 26, 34, 10, false)
-	# A far skyline for depth through the rain
+	_tower_row(towers, -60, CUT.x - 6.0, f)
+	_tower_row(towers, CUT.y + 6.0, SEAWALL_X, f)
+	_tower_row(towers, -60, SIDE.x - 5.0, -f)
+	_tower_row(towers, SIDE.y + 5.0, SEAWALL_X, -f)
+	_tower_column(towers, SIDE.x - 5.0, -52, -f, Vector3(1, 0, 0))
+	_tower_column(towers, SIDE.y + 5.0, -52, -f, Vector3(-1, 0, 0))
+	# Behind the drain and at the west end of the main canal; the east end opens through the Floodgate
+	kit.building(towers, facade_frame(Vector3(27, y, -56), Vector3(0, 0, 1)), SIDE.y - SIDE.x + 10, 30, 10, true, false)
+	kit.building(towers, facade_frame(Vector3(-60, y, 0), Vector3(1, 0, 0)), c * 2 + 8, 34, 10, false)
+	# A far skyline for depth through the rain: north of the ward, and south beyond the Arcade Basin
 	for i in 18:
 		var h := rng.randf_range(45, 110)
-		var p := Vector3(rng.randf_range(-90, 90), 0, rng.randf_range(-100, -70))
+		var p := Vector3(rng.randf_range(-90, 70), 0, rng.randf_range(-100, -72))
 		kit.building(towers, facade_frame(p, Vector3(0, 0, 1)), rng.randf_range(10, 22), h, rng.randf_range(10, 22), false)
-	for i in 10:
+	for i in 12:
 		var h := rng.randf_range(40, 80)
-		var p := Vector3(rng.randf_range(-90, 90), 0, rng.randf_range(30, 50))
+		var p := Vector3(rng.randf_range(-100, 70), 0, rng.randf_range(108, 130))
 		kit.building(towers, facade_frame(p, Vector3(0, 0, -1)), rng.randf_range(10, 22), h, rng.randf_range(10, 22), false)
 	# Cables strung across the canals, some with lanterns
 	var x := -56.0
-	while x < 56.0:
+	while x < SEAWALL_X - 3.0:
 		var y1 := rng.randf_range(10.5, 15.0)  # Clear of the camera, which rides about 7 m up
-		kit.cable(towers, Vector3(x, y1, -12.3), Vector3(x + rng.randf_range(-2.0, 2.0), y1 + rng.randf_range(-1.5, 1.5), 12.3))
+		if x < CUT.x - 1.0 or x > CUT.y + 1.0:
+			kit.cable(towers, Vector3(x, y1, -f + 0.2), Vector3(x + rng.randf_range(-2.0, 2.0), y1 + rng.randf_range(-1.5, 1.5), f - 0.2))
 		x += rng.randf_range(4.0, 9.0)
 	var z := -48.0
-	while z < -16.0:
+	while z < -f - 2.0:
 		var y1 := rng.randf_range(10.5, 14.0)
-		kit.cable(towers, Vector3(16.7, y1, z), Vector3(37.3, y1 + rng.randf_range(-1.5, 1.5), z + rng.randf_range(-2.0, 2.0)))
+		kit.cable(towers, Vector3(SIDE.x - 4.8, y1, z), Vector3(SIDE.y + 4.8, y1 + rng.randf_range(-1.5, 1.5), z + rng.randf_range(-2.0, 2.0)))
 		z += rng.randf_range(4.0, 8.0)
 
 func _in_gaps(p: Vector3, gaps: Array) -> bool:
@@ -283,6 +345,9 @@ func _in_gaps(p: Vector3, gaps: Array) -> bool:
 	return false
 
 func _railing_with_gaps(a: Vector3, b: Vector3, gaps: Array) -> void:
+	if not is_equal_approx(a.z, b.z):
+		kit.railing(a, b)
+		return
 	var cuts := [a]
 	for g: Vector2 in gaps:
 		if g.x > a.x and g.y < b.x:
@@ -300,8 +365,7 @@ func _tower_row(parent: Node3D, x_from: float, x_to: float, front: float) -> voi
 	_street_front(parent, Vector3(x_from, QUAY_HEIGHT, front), Vector3(1, 0, 0), x_to - x_from, normal)
 
 # A column of them whose fronts sit on the line x = front, beside the side canal
-func _tower_column(parent: Node3D, front: float, z_from: float, z_to: float) -> void:
-	var normal := Vector3(-1, 0, 0) if front > 27 else Vector3(1, 0, 0)
+func _tower_column(parent: Node3D, front: float, z_from: float, z_to: float, normal: Vector3) -> void:
 	_street_front(parent, Vector3(front, QUAY_HEIGHT, z_from), Vector3(0, 0, 1), z_to - z_from, normal)
 
 func _street_front(parent: Node3D, start: Vector3, along: Vector3, length: float, normal: Vector3) -> void:
@@ -317,7 +381,7 @@ func _street_front(parent: Node3D, start: Vector3, along: Vector3, length: float
 		kit.kenney_building(parent, facade_frame(start + along * (d + w / 2), normal), model, 0.0)
 		d += w + (rng.randf_range(0.3, 1.2) if rng.randf() < 0.3 else 0.1)
 	d = rng.randf_range(0.0, 6.0)
-	while d < length:
+	while d < length - 6.0:  # Kept clear of the end, where the next canal may open
 		var w := kit.kenney_tower(parent, facade_frame(start + along * d, normal), 0.0, rng.randf_range(16.0, 22.0))
 		d += w + rng.randf_range(2.0, 8.0)
 
@@ -329,11 +393,11 @@ func _build_market_dock() -> void:
 	root.add_child(market)
 	var wood := flat_material(Color(0.22, 0.14, 0.09), 0.9)
 	# A wooden jetty out into the canal
-	box(market, Vector3(10, 0.25, 3), Vector3(-44, 0.55, -5.2), wood)
+	box(market, Vector3(10, 0.25, 3), Vector3(-44, 0.55, -7.7), wood)
 	for x in [-48.5, -44.0, -39.5]:
-		cylinder(market, 0.15, 2, Vector3(x, -0.3, -3.9), wood)
+		cylinder(market, 0.15, 2, Vector3(x, -0.3, -6.4), wood)
 	# Rui's stall: counter, awning, red lanterns, steam
-	var stall := Vector3(-46, QUAY_HEIGHT, -8.2)
+	var stall := Vector3(-46, QUAY_HEIGHT, -10.7)
 	box(market, Vector3(4.5, 1.1, 1.2), stall + Vector3(0, 0.55, 0), flat_material(Color(0.35, 0.1, 0.08), 0.6))
 	box(market, Vector3(4.5, 0.08, 1.3), stall + Vector3(0, 1.12, 0), flat_material(Color(0.5, 0.45, 0.4), 0.4))
 	var awning := box(market, Vector3(5.2, 0.12, 2.6), stall + Vector3(0, 2.8, 0.4), flat_material(Color(0.55, 0.08, 0.12), 0.7))
@@ -350,10 +414,10 @@ func _build_market_dock() -> void:
 	_add_steam(market, stall + Vector3(1.3, 1.7, 0))
 	neon_text(market, "BAIT & NOODLES", NEON.amber, stall + Vector3(0, 4.3, -0.4), 0.0, 1.3)
 	# Rui stands at the jetty end, by her stall
-	locals["rui"] = _make_rui(market, Vector3(-46, 0.68, -6.2))
+	locals["rui"] = _make_rui(market, Vector3(-46, 0.68, -8.7))
 	# Market crates and stacked fish boxes along the quay
 	for i in 6:
-		var p := Vector3(rng.randf_range(-54, -38), QUAY_HEIGHT + 0.3, rng.randf_range(-9.0, -7.5))
+		var p := Vector3(rng.randf_range(-54, -38), QUAY_HEIGHT + 0.3, rng.randf_range(-11.5, -10.0))
 		if absf(p.x - stall.x) < 3.0:
 			continue
 		box(market, Vector3(0.8, 0.6, 0.6), p, flat_material(Color(0.15, 0.3, 0.35).lerp(Color(0.4, 0.2, 0.1), rng.randf()), 0.8), rng.randf())
@@ -364,17 +428,17 @@ func _build_shrine() -> void:
 	root.add_child(shrine)
 	# What's left of the shrine: a half-sunk platform and a gate frame poking out of the canal
 	var stone := flat_material(Color(0.25, 0.24, 0.26), 0.9)
-	box(shrine, Vector3(6, 0.4, 3.0), Vector3(-4, 0.05, -7.0), stone)
+	box(shrine, Vector3(6, 0.4, 3.0), Vector3(-4, 0.05, -9.5), stone)
 	var gate_color := flat_material(Color(0.6, 0.12, 0.1), 0.7)
-	cylinder(shrine, 0.22, 4.2, Vector3(-6, 1.6, -6.2), gate_color)
-	cylinder(shrine, 0.22, 4.2, Vector3(-2, 1.6, -6.2), gate_color)
-	box(shrine, Vector3(5.6, 0.3, 0.5), Vector3(-4, 3.6, -6.2), gate_color)
-	box(shrine, Vector3(4.6, 0.22, 0.4), Vector3(-4, 3.0, -6.2), gate_color)
+	cylinder(shrine, 0.22, 4.2, Vector3(-6, 1.6, -8.7), gate_color)
+	cylinder(shrine, 0.22, 4.2, Vector3(-2, 1.6, -8.7), gate_color)
+	box(shrine, Vector3(5.6, 0.3, 0.5), Vector3(-4, 3.6, -8.7), gate_color)
+	box(shrine, Vector3(4.6, 0.22, 0.4), Vector3(-4, 3.0, -8.7), gate_color)
 	# Paper lanterns floating either side
 	for x in [-7.5, -0.5]:
-		var lantern := sphere(shrine, 0.3, Vector3(x, 0.25, -4.6), glow_material(Color(1.0, 0.75, 0.45), 2.0))
+		var lantern := sphere(shrine, 0.3, Vector3(x, 0.25, -7.1), glow_material(Color(1.0, 0.75, 0.45), 2.0))
 		lantern.scale = Vector3(1, 1.2, 1)
-	light(shrine, Color(1.0, 0.7, 0.4), Vector3(-4, 1.5, -5.0), 1.5, 7.0)
+	light(shrine, Color(1.0, 0.7, 0.4), Vector3(-4, 1.5, -7.5), 1.5, 7.0)
 
 func _build_storm_drain() -> void:
 	var drain := Node3D.new()
@@ -409,19 +473,23 @@ func _build_signs() -> void:
 	var signs := Node3D.new()
 	signs.name = "Signs"
 	root.add_child(signs)
-	# Big signs on the towers, facing the water. Facades sit at z = -12.5 / 12.5, x = 16.5 / 37.5.
-	neon_text(signs, "SALTLIGHT", NEON.pink, Vector3(2, 15, -11.7), 0.0, 2.6, NEON.cyan)
-	neon_text(signs, "OPEN 24H", NEON.cyan, Vector3(-24, 6.5, 11.7), PI, 1.3)
-	neon_text(signs, "KARAOKE", NEON.violet, Vector3(46, 9, -11.7), 0.0, 1.6, NEON.pink)
-	neon_text(signs, "PACHI", NEON.green, Vector3(-30, 10, -11.7), 0.0, 1.6, NEON.violet, 2)
+	# Big signs on the towers, facing the water. Facades sit at z = -FRONT / FRONT, x = SIDE.x - 5 / SIDE.y + 5.
+	var n := -FRONT + 0.8
+	var s := FRONT - 0.8
+	neon_text(signs, "SALTLIGHT", NEON.pink, Vector3(2, 15, n), 0.0, 2.6, NEON.cyan)
+	neon_text(signs, "OPEN 24H", NEON.cyan, Vector3(-44, 6.5, s), PI, 1.3)
+	neon_text(signs, "KARAOKE", NEON.violet, Vector3(46, 9, n), 0.0, 1.6, NEON.pink)
+	neon_text(signs, "PACHI", NEON.green, Vector3(-30, 10, n), 0.0, 1.6, NEON.violet, 2)
 	neon_text(signs, "HEX // REPAIR", NEON.green, Vector3(31, 4.8, -55.3), 0.0, 1.0)
-	neon_text(signs, "DRAIN 7", NEON.amber, Vector3(17.3, 7, -38), PI / 2, 1.3)
-	neon_text(signs, "CLINIC", NEON.red, Vector3(-12, 7, -11.7), 0.0, 1.2, NEON.red, 2)
-	neon_text(signs, "CAPSULE HOTEL", NEON.cyan, Vector3(36.7, 8, -26), -PI / 2, 1.0)
-	neon_text(signs, "NOODLE BAR", NEON.amber, Vector3(10, 6, 11.7), PI, 1.2, NEON.pink)
+	neon_text(signs, "DRAIN 7", NEON.amber, Vector3(SIDE.x - 4.2, 7, -38), PI / 2, 1.3)
+	neon_text(signs, "CLINIC", NEON.red, Vector3(-12, 7, n), 0.0, 1.2, NEON.red, 2)
+	neon_text(signs, "CAPSULE HOTEL", NEON.cyan, Vector3(SIDE.y + 4.2, 8, -26), -PI / 2, 1.0)
+	neon_text(signs, "NOODLE BAR", NEON.amber, Vector3(10, 6, s), PI, 1.2, NEON.pink)
+	neon_text(signs, "SEAWALL", NEON.amber, Vector3(70, 11, n), 0.0, 1.4, NEON.red, 2)
 	# Projecting blade signs, stacked letters, on brackets off the wall
-	for spec in [["R\nA\nM\nE\nN", NEON.amber, Vector3(-36, 8, -11.2), 0.0], ["B\nA\nR", NEON.pink, Vector3(26, 6.5, 11.2), PI],
-			["T\nA\nT\nT\nO\nO", NEON.violet, Vector3(9, 9, -11.2), 0.0], ["H\nO\nT\nE\nL", NEON.red, Vector3(-52, 9, -11.2), 0.0]]:
+	for spec in [["R\nA\nM\nE\nN", NEON.amber, Vector3(-36, 8, n + 0.5), 0.0], ["B\nA\nR", NEON.pink, Vector3(26, 6.5, s - 0.5), PI],
+			["T\nA\nT\nT\nO\nO", NEON.violet, Vector3(9, 9, n + 0.5), 0.0], ["H\nO\nT\nE\nL", NEON.red, Vector3(-52, 9, n + 0.5), 0.0],
+			["S\nO\nB\nA", NEON.cyan, Vector3(62, 7.5, s - 0.5), PI]]:
 		neon_text(signs, spec[0], spec[1], spec[2], spec[3], 1.3, NEON.cyan)
 
 # --- Spots and locals ---
@@ -511,20 +579,25 @@ func _build_koi() -> void:
 # People out in the rain along the main quays: standing, walking, some under umbrellas, a few leaning on the
 # railings to look at the water. Rui's stall and the shrine steps are left clear.
 func _build_crowd() -> void:
-	for k in 34:
+	for k in 44:
 		var north := k % 2 == 0
-		var x := rng.randf_range(-56, 56)
-		if north and (x > -51 and x < -36 or x > -9 and x < 1 or x > 19 and x < 35):
+		var x := rng.randf_range(-56, SEAWALL_X - 4.0)
+		if north and (x > -51 and x < -36 or x > -9 and x < 1 or x > SIDE.x - 2 and x < SIDE.y + 2):
 			continue
-		var z := rng.randf_range(-11.4, -8.0) if north else rng.randf_range(8.0, 11.4)
+		if not north and x > CUT.x - 2 and x < CUT.y + 2:
+			continue
+		var z := rng.randf_range(-FRONT + 1.1, -CANAL_HALF - 1.5) if north else rng.randf_range(CANAL_HALF + 1.5, FRONT - 1.1)
 		var pose: int = kit.pick([DistrictKit.Pose.STAND, DistrictKit.Pose.WALK, DistrictKit.Pose.WALK, DistrictKit.Pose.STAND])
 		var yaw := rng.randf() * TAU if pose == DistrictKit.Pose.STAND else (PI * 0.5 if rng.randf() < 0.5 else -PI * 0.5)
 		kit.person(Vector3(x, QUAY_HEIGHT, z), yaw, kit.pick(DistrictKit.COATS), rng.randf() < 0.5, pose)
-	for spec in [[Vector3(-22, QUAY_HEIGHT, -7.2), PI], [Vector3(14, QUAY_HEIGHT, -7.2), PI], [Vector3(-30, QUAY_HEIGHT, 7.2), 0.0],
-			[Vector3(5, QUAY_HEIGHT, 7.2), 0.0], [Vector3(44, QUAY_HEIGHT, 7.2), 0.0], [Vector3(22.2, QUAY_HEIGHT, -30), -PI * 0.5]]:
+	var lean := CANAL_HALF + 0.7
+	for spec in [[Vector3(-22, QUAY_HEIGHT, -lean), PI], [Vector3(14, QUAY_HEIGHT, -lean), PI], [Vector3(-34, QUAY_HEIGHT, lean), 0.0],
+			[Vector3(5, QUAY_HEIGHT, lean), 0.0], [Vector3(44, QUAY_HEIGHT, lean), 0.0], [Vector3(SIDE.x - 0.7, QUAY_HEIGHT, -30), -PI * 0.5],
+			[Vector3(66, QUAY_HEIGHT, -lean), PI]]:
 		kit.person(spec[0], spec[1], kit.pick(DistrictKit.COATS), false, DistrictKit.Pose.LEAN)
 	# Steam from street vents along the quays
-	for p in [Vector3(-26, QUAY_HEIGHT, -9.5), Vector3(8, QUAY_HEIGHT, 10.0), Vector3(40, QUAY_HEIGHT, -10.0), Vector3(-12, QUAY_HEIGHT, 9.5), Vector3(34.5, QUAY_HEIGHT, -40)]:
+	for p in [Vector3(-26, QUAY_HEIGHT, -12.0), Vector3(8, QUAY_HEIGHT, 12.5), Vector3(40, QUAY_HEIGHT, -12.5), Vector3(-4, QUAY_HEIGHT, 12.0),
+			Vector3(SIDE.y + 2.5, QUAY_HEIGHT, -40), Vector3(72, QUAY_HEIGHT, 12.5)]:
 		kit.steam(root, p + Vector3(0, 0.05, 0), 1.0)
 
 # Things on the water: rubbish caught along the walls, glow sticks, candle lanterns drifting past the shrine,
@@ -535,25 +608,26 @@ func _build_canal_life() -> void:
 	root.add_child(life)
 	var wy := 0.01
 	var placed := 0
-	while placed < 70:
-		var p := Vector3(rng.randf_range(-56, 56), wy, rng.randf_range(-6.2, 6.2)) if rng.randf() < 0.75 \
-			else Vector3(rng.randf_range(21.8, 32.2), wy, rng.randf_range(-48, -7))
-		if not _clear_of_spots(p, 2.6):
+	var c := CANAL_HALF
+	while placed < 80:
+		var p := Vector3(rng.randf_range(-56, SEAWALL_X - 2.0), wy, rng.randf_range(-c + 0.3, c - 0.3)) if rng.randf() < 0.75 \
+			else Vector3(rng.randf_range(SIDE.x + 0.3, SIDE.y - 0.3), wy, rng.randf_range(-48, -c - 0.5))
+		if not _clear_of_spots(p, 2.6) or not in_water(p, 0.2):
 			continue
-		var near_wall := absf(p.z) > 4.6 if p.z >= -6.5 else (p.x < 23.5 or p.x > 30.5)
+		var near_wall := absf(p.z) > c - 1.9 if p.z >= -c else (p.x < SIDE.x + 2.0 or p.x > SIDE.y - 2.0)
 		if not near_wall and rng.randf() < 0.6:
 			continue
 		kit.debris(p)
 		placed += 1
 	for k in 14:
-		var p := Vector3(rng.randf_range(-54, 54), wy + 0.01, rng.randf_range(-5.5, 5.5))
+		var p := Vector3(rng.randf_range(-54, SEAWALL_X - 4.0), wy + 0.01, rng.randf_range(-c + 1.0, c - 1.0))
 		if _clear_of_spots(p, 2.4):
 			kit.glow_stick(p)
 	for k in 7:
-		var p := Vector3(-4.0 + rng.randf_range(-9.0, 9.0), wy + 0.02, rng.randf_range(-4.5, 4.5))
+		var p := Vector3(-4.0 + rng.randf_range(-9.0, 9.0), wy + 0.02, rng.randf_range(-7.0, 2.0))
 		if _clear_of_spots(p, 2.2):
 			kit.candle_lantern(p)
-	kit.omni(life, Vector3(-4, 0.4, 1.5), Color(1.0, 0.6, 0.3), 0.8, 6.0, 0.8).name = "CandleGlow"
+	kit.omni(life, Vector3(-4, 0.4, -2.5), Color(1.0, 0.6, 0.3), 0.8, 6.0, 0.8).name = "CandleGlow"
 	for m in MOORED:
 		kit.boat(life, m[1], m[0], m[2], m[3])
 	# Two people and a lamp in the rowing boat tied up west of the shrine

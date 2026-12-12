@@ -31,6 +31,7 @@ var title: TitleScreen
 var fx: ScreenFx
 var dim: ColorRect
 var _last_place := ""
+var _last_region := ""
 var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
 var retro_filter := false
 var _neon_signs: Array[NeonSign] = []
@@ -59,7 +60,7 @@ func _ready() -> void:
 	add_child(barge)
 	camera = Camera3D.new()
 	camera.fov = 55
-	camera.far = 400
+	camera.far = 700  # Upper Halcyon stands across the estuary, 300 to 400 m east of the ward
 	add_child(camera)
 	_build_rain()
 	_build_ui()
@@ -213,6 +214,8 @@ func _apply_time_of_day(instant := false) -> void:
 		kit.glass.set_shader_parameter("energy", lit)
 		kit.shop.set_shader_parameter("energy", 0.9 * lerpf(1.0, 0.6, daylight))
 		kit.glow.set_shader_parameter("energy", 4.0 * lerpf(1.0, 0.5, daylight))
+		builder.outer.skyline_material.set_shader_parameter("day", daylight)
+		builder.outer.far_light_material.set_shader_parameter("day", daylight)
 		for l in builder.sign_lights:
 			if not l.has_meta("night_energy"):
 				l.set_meta("night_energy", l.light_energy)
@@ -348,6 +351,11 @@ func _roam(delta: float, act_pressed: bool) -> void:
 		var names := {"rui": "Auntie Rui's", "hex": "Hex // Repair"}
 		hud.show_place(place, names.get(place, FishDb.SPOT_NAMES.get(place, "")))
 	_last_place = place
+	# And name the larger parts of the map as you sail between them
+	var region := WardBuilder.region_at(barge.position)
+	if region != _last_region and place == "":
+		_last_region = region
+		hud.show_place(region, WardBuilder.REGION_NAMES[region])
 	if act_pressed:
 		if local != "":
 			talk_to(local)

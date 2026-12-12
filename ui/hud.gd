@@ -6,6 +6,8 @@ extends Control
 
 const PLACE_KANA := {
 	"canal": "ネオン運河", "market": "市場の桟橋", "drain": "第七排水口", "rui": "ルイの屋台", "hex": "ヘックス修理店",
+	"arcade": "水没ゲームセンター", "floodgate": "水門", "estuary": "河口灯台",
+	"saltlight": "塩光区", "washline": "物干し水路", "halcyon": "ハルシオン河口",
 }
 
 var prompt_bar: PromptBar
@@ -97,24 +99,26 @@ func _draw() -> void:
 	for f in FishDb.all():
 		if f.kind == "fish":
 			fish_list.append(f)
-	var cell := 18.0
+	var cell := 18.0 if fish_list.size() <= 10 else 13.0
+	var gap := 6.0 if fish_list.size() <= 10 else 4.0
 	var right := size.x - 34.0
-	var cx := right - fish_list.size() * (cell + 6)
+	var cx := right - fish_list.size() * (cell + gap)
 	draw_string(mono, Vector2(cx, 44), "FISH LOG  %02d/%02d" % [GameState.species_caught(), GameState.species_total()], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
 	for i in fish_list.size():
-		var r := Rect2(cx + i * (cell + 6), 56, cell, cell)
+		var r := Rect2(cx + i * (cell + gap), 56 + (18.0 - cell) * 0.5, cell, cell)
 		if GameState.caught.has(fish_list[i].id):
 			var c: Array = fish_list[i].color
 			draw_rect(r, Color(c[0], c[1], c[2]))
 		else:
 			draw_rect(r, UiKit.FAINT, false, 2.0)
 	var shard_x := cx
-	for i in 3:
-		var id := "shard_%d" % (i + 1)
+	var shards := FishDb.shard_ids()
+	for i in shards.size():
+		var id: String = shards[i]
 		var r := Rect2(shard_x + i * 26, 84, 20, 8)
 		var col := UiKit.GREEN if GameState.decoded.has(id) else (UiKit.AMBER if GameState.caught.has(id) else UiKit.FAINT)
 		draw_rect(r, col, GameState.caught.has(id))
-	draw_string(mono, Vector2(shard_x + 84, 93), "DATA", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.FAINT)
+	draw_string(mono, Vector2(shard_x + shards.size() * 26 + 6, 93), "DATA", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.FAINT)
 	# --- Toast: a comms strip that drops in from the top ---
 	if _toast_t < _toast_len + 0.3:
 		var t_in := clampf(_toast_t / 0.2, 0.0, 1.0)

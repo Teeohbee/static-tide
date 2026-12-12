@@ -152,7 +152,7 @@ func buy_reel_upgrade() -> bool:
 
 func undecoded_shards() -> Array:
 	var result := []
-	for id in ["shard_1", "shard_2", "shard_3"]:
+	for id in FishDb.shard_ids():
 		if caught.has(id) and not decoded.has(id):
 			result.append(id)
 	return result

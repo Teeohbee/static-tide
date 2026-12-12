@@ -63,7 +63,7 @@ func open() -> void:
 	entries = FishDb.all()
 	selected = clampi(selected, 0, entries.size() - 1)
 	var pct := int(100.0 * GameState.species_caught() / maxf(GameState.species_total(), 1))
-	progress_label.text = "SPECIES %02d/%02d   DATA %d/3   %d%%" % [GameState.species_caught(), GameState.species_total(), GameState.decoded.size(), pct]
+	progress_label.text = "SPECIES %02d/%02d   DATA %d/%d   %d%%" % [GameState.species_caught(), GameState.species_total(), GameState.decoded.size(), FishDb.shard_ids().size(), pct]
 	visible = true
 	_time = 0.0
 
@@ -78,17 +78,26 @@ func _process(delta: float) -> void:
 		list_view.queue_redraw()
 		detail_view.queue_redraw()
 
+const LIST_ROWS := 11  # Rows on screen; the list scrolls to keep the selection in view
+
 func _draw_list() -> void:
-	var row_h := list_view.size.y / maxf(entries.size(), 1)
-	for i in entries.size():
+	var rows := mini(entries.size(), LIST_ROWS)
+	var row_h := list_view.size.y / maxf(rows, 1)
+	var first := clampi(selected - rows / 2, 0, entries.size() - rows)
+	var fish_count := entries.filter(func(f): return f.kind == "fish").size()
+	if first > 0:
+		list_view.draw_string(UiKit.MONO_FONT, Vector2(list_view.size.x - 40, -6), "^", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
+	if first + rows < entries.size():
+		list_view.draw_string(UiKit.MONO_FONT, Vector2(list_view.size.x - 40, list_view.size.y + 16), "v", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
+	for i in range(first, first + rows):
 		var fish: Dictionary = entries[i]
 		var known := GameState.caught.has(fish.id)
-		var y := i * row_h
+		var y := (i - first) * row_h
 		var is_sel := i == selected
 		if is_sel:
 			list_view.draw_rect(Rect2(0, y + 2, list_view.size.x, row_h - 4), UiKit.RED)
 		var ink := UiKit.INK if is_sel else (UiKit.BONE if known else UiKit.FAINT)
-		var num := ("D%d" % (i - 7)) if fish.kind == "data" else ("%02d" % (i + 1))
+		var num := ("D%d" % (i - fish_count + 1)) if fish.kind == "data" else ("%02d" % (i + 1))
 		list_view.draw_string(UiKit.MONO_FONT, Vector2(12, y + row_h * 0.66), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.INK if is_sel else UiKit.FAINT)
 		var name: String = fish.name.to_upper() if known else "? ? ?"
 		list_view.draw_string(UiKit.BOLD_FONT, Vector2(56, y + row_h * 0.7), name, HORIZONTAL_ALIGNMENT_LEFT, list_view.size.x - 100, 26, ink)
