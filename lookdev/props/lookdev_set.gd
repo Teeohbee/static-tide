@@ -23,6 +23,9 @@ const WALLS := [
 const ROOM_LIGHTS := [Color(1.0, 0.62, 0.32), Color(1.0, 0.7, 0.45), Color(1.0, 0.55, 0.3), Color(1.0, 0.62, 0.32), Color(0.5, 0.75, 1.0), Color(1.0, 0.4, 0.7)]
 
 @export var seed := 7
+## Use the Kenney CC0 kits (assets/kenney) for buildings, boats and props.
+## Off falls back to the procedural buildings and barge.
+@export var use_kenney := true
 @export var rebuild := false:
 	set(v):
 		if v and is_inside_tree():
@@ -59,13 +62,23 @@ func _build() -> void:
 	var blocks := _node(self, "Buildings")
 	var lights := _node(self, "Lights")
 	for side: float in [-1.0, 1.0]:
-		_bank(side, blocks, lights)
-	_skyline(blocks)
+		if use_kenney:
+			_kenney_bank(side, blocks, lights)
+		else:
+			_bank(side, blocks, lights)
+	if use_kenney:
+		_kenney_skyline(blocks)
+		_kenney_water_props()
+	else:
+		_skyline(blocks)
 	_cables(lights)
 	_lamps()
 	_bridge()
 	_signs()
-	_barge()
+	if use_kenney:
+		_kenney_barge()
+	else:
+		_barge()
 	_probe()
 	M.commit(_node(self, "Detail"), "Detail")
 	G.commit(_node(self, "Glow"), "Glow", false)
@@ -635,3 +648,124 @@ func _probe() -> void:
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	add_child(probe)
+
+
+# --- Kenney CC0 kits -----------------------------------------------------------
+
+const K_SCALE := 7.5 # city kit storey (~0.4 units) to ~3 m
+const K_NEAR := ["building-a", "building-b", "building-c", "building-d", "building-e", "building-f", "building-g",
+		"building-h", "building-i", "building-j", "building-k", "building-l", "building-m", "building-n"]
+const K_TALL := ["building-skyscraper-a", "building-skyscraper-b", "building-skyscraper-c", "building-skyscraper-d", "building-skyscraper-e"]
+const K_TINTS := [Color(0.62, 0.62, 0.72), Color(0.75, 0.6, 0.55), Color(0.52, 0.66, 0.7), Color(0.7, 0.68, 0.6),
+		Color(0.58, 0.54, 0.7), Color(0.45, 0.47, 0.52)]
+
+
+## Place a Kenney model with its front (+Z) facing the canal and its face on |x| = facade.
+func _kenney_front(kit: String, model: String, side: float, cz: float, scale: float, facade := 9.0, tint := Color(0.45, 0.45, 0.5)) -> Node3D:
+	var ab := KenneyKit.bounds(kit, model)
+	var n := KenneyKit.spawn(kit, model, tint)
+	n.scale = Vector3.ONE * scale
+	n.rotation.y = PI * 0.5 if side < 0.0 else -PI * 0.5
+	var cx := ab.get_center().x
+	n.position = Vector3(side * (facade + ab.end.z * scale), 0.0, cz + (cx * scale if side < 0.0 else -cx * scale))
+	add_child(n)
+	return n
+
+
+func _kenney_bank(side: float, blocks: Node3D, lights: Node3D) -> void:
+	var z := 20.0
+	while z > -100.0:
+		var near := z > -60.0
+		var model: String = _pick(K_NEAR) if near else _pick(K_TALL)
+		var ab := KenneyKit.bounds("city-commercial", model)
+		var w := ab.size.x * K_SCALE
+		var cz := z - w * 0.5
+		_kenney_front("city-commercial", model, side, cz, K_SCALE, 9.0, _pick(K_TINTS))
+		if near:
+			var h := ab.size.y * K_SCALE
+			_drainpipe(side, cz + w * 0.5 - 0.4, h)
+			for k in rng.randi_range(0, 3):
+				_ac_unit(side, Vector3(_fx(side, 0.3), rng.randf_range(4.0, h - 1.5), cz + rng.randf_range(-w * 0.4, w * 0.4)))
+			_omni(lights, Vector3(_fx(side, 1.2), 1.8, cz), Color(1.0, 0.62, 0.35), 1.2, 5.0, 0.6).name = "Shop"
+			_kenney_street_props(side, cz, w)
+		z -= w + (rng.randf_range(0.8, 2.0) if rng.randf() < 0.3 else 0.0)
+
+
+func _kenney_street_props(side: float, cz: float, w: float) -> void:
+	var roll := rng.randf()
+	var x := _fx(side, rng.randf_range(0.6, 1.6))
+	var z := cz + rng.randf_range(-w * 0.35, w * 0.35)
+	var face := PI * 0.5 if side < 0.0 else -PI * 0.5
+	var item := ""
+	if roll < 0.25:
+		item = "detail-dumpster-closed" if rng.randf() < 0.5 else "detail-dumpster-open"
+	elif roll < 0.45:
+		item = "detail-bench"
+	elif roll < 0.6:
+		item = "pallet"
+	elif roll < 0.7:
+		item = "detail-barrier-type-a"
+	if item == "":
+		return
+	var n := KenneyKit.spawn("retro-urban", item, Color(0.55, 0.55, 0.58), false)
+	n.scale = Vector3.ONE * 3.0
+	n.rotation.y = face + rng.randf_range(-0.2, 0.2)
+	n.position = Vector3(x, 0.0, z)
+	add_child(n)
+
+
+func _kenney_skyline(blocks: Node3D) -> void:
+	# a back row of towers above the canal-front buildings
+	for side: float in [-1.0, 1.0]:
+		var z := 10.0
+		while z > -110.0:
+			var model: String = _pick(K_TALL)
+			var s := rng.randf_range(8.0, 11.0)
+			var n := _kenney_front("city-commercial", model, side, z, s, rng.randf_range(20.0, 28.0), _pick(K_TINTS) * 0.8)
+			z -= KenneyKit.bounds("city-commercial", model).size.x * s + rng.randf_range(2.0, 8.0)
+	for t in [[Vector3(-4, 0, -125), 14.0], [Vector3(14, 0, -118), 12.0], [Vector3(-18, 0, -112), 11.0]]:
+		var n := KenneyKit.spawn("city-commercial", _pick(K_TALL), Color(0.35, 0.35, 0.42))
+		n.scale = Vector3.ONE * t[1]
+		n.position = t[0]
+		add_child(n)
+	G.add_box(Vector3(10, 5, 0.2), Vector3(-4, 40, -115.5), glow, Color(1.0, 0.15, 0.5, 0.8), 0.1)
+
+
+func _kenney_water_props() -> void:
+	# moored rowing boats and a small fishing boat along the walls, buoys mid-canal
+	for b in [[-1.0, -7.0, "boat-row-small"], [1.0, -19.0, "boat-row-large"], [-1.0, -26.0, "boat-fishing-small"], [1.0, -41.0, "boat-row-small"]]:
+		var n := KenneyKit.spawn("watercraft", b[2], Color(0.7, 0.65, 0.6), false)
+		var ab := KenneyKit.bounds("watercraft", b[2])
+		var sc := 1.0
+		n.scale = Vector3.ONE * sc
+		n.rotation.y = rng.randf_range(-0.08, 0.08)
+		n.position = Vector3(b[0] * (3.9 - ab.size.x * 0.5 * sc), -0.75, b[1])
+		add_child(n)
+	for z in [-14.0, -33.0, -52.0]:
+		var n := KenneyKit.spawn("watercraft", "buoy", Color(0.8, 0.7, 0.65), false)
+		n.scale = Vector3.ONE * 0.6
+		n.position = Vector3(rng.randf_range(-1.5, 1.5), -0.6, z)
+		add_child(n)
+
+
+func _kenney_barge() -> void:
+	var root := _node(self, "Barge")
+	var p := Vector3(0, -0.72, 2.0)
+	var n := KenneyKit.spawn("watercraft", "boat-house-a", Color(0.85, 0.8, 0.75), false)
+	n.scale = Vector3.ONE * 1.1
+	n.position = p
+	root.add_child(n)
+	var ab := KenneyKit.bounds("watercraft", "boat-house-a")
+	var top := ab.end.y * 1.1
+	# lantern on the bow and string lights to the stern, for the cosy glow
+	var bow := p + Vector3(0, top * 0.55, -2.3)
+	var stern := p + Vector3(0, top + 0.1, 1.6)
+	G.add(_sphere(0.1, 8), _at(bow), glow, Color(1.0, 0.65, 0.3, 1.6))
+	var string := ProcMesh.catenary(bow + Vector3(0, 0.1, 0), stern, 0.3, 12)
+	M.add(ProcMesh.tube(string, 0.006, 3), Transform3D.IDENTITY, metal, Color(0.02, 0.02, 0.02))
+	for k in range(1, string.size() - 1):
+		var bc: Color = [Color(1.0, 0.7, 0.35), Color(1.0, 0.35, 0.3), Color(0.5, 0.9, 0.8)][k % 3]
+		G.add(_sphere(0.045, 6), _at(string[k] + Vector3(0, -0.05, 0)), glow, Color(bc.r, bc.g, bc.b, 1.2))
+	var lantern := _omni(root, bow, Color(1.0, 0.62, 0.3), 1.8, 5.0, 1.5)
+	lantern.shadow_enabled = true
+	_omni(root, p + Vector3(1.2, 3.6, 3.4), Color(1.0, 0.72, 0.5), 1.4, 5.5, 0.3).name = "Fill"
