@@ -445,33 +445,31 @@ func _build_spot_markers() -> void:
 		marker.add_child(ring)
 		spot_markers[spot] = marker
 
-func _make_person(parent: Node3D, pos: Vector3, coat: Color, skin: Color) -> Node3D:
-	var person := Node3D.new()
-	person.position = pos
-	parent.add_child(person)
-	var body := CapsuleMesh.new()
-	body.radius = 0.34
-	body.height = 1.3
-	var body_mi := MeshInstance3D.new()
-	body_mi.mesh = body
-	body_mi.material_override = flat_material(coat, 0.6)
-	body_mi.position.y = 0.65
-	person.add_child(body_mi)
-	sphere(person, 0.24, Vector3(0, 1.5, 0), flat_material(skin, 0.7))
-	return person
+# The named locals are FigureKit figures, turned to face the canal (+Z)
+func _place_figure(parent: Node3D, pos: Vector3, spec: Dictionary) -> Node3D:
+	var figure := FigureKit.make(spec)
+	figure.position = pos
+	figure.rotation.y = PI
+	parent.add_child(figure)
+	return figure
 
+# Auntie Rui: grey bun, oxblood coat and a noodle-stall apron, arms folded while she sizes up your catch
 func _make_rui(parent: Node3D, pos: Vector3) -> Node3D:
-	var rui := _make_person(parent, pos, Color(0.55, 0.15, 0.18), Color(0.85, 0.65, 0.5))
-	box(rui, Vector3(0.55, 0.8, 0.05), Vector3(0, 0.6, 0.33), flat_material(Color(0.9, 0.88, 0.8), 0.8))  # Apron
-	sphere(rui, 0.2, Vector3(0, 1.72, -0.08), flat_material(Color(0.75, 0.75, 0.78), 0.9))  # Bun of grey hair
-	return rui
+	return _place_figure(parent, pos, {
+		"pose": FigureKit.Pose.ARMS_CROSSED, "height": 0.94, "build": 0.95,
+		"skin": Color(0.72, 0.54, 0.42), "coat": Color(0.42, 0.1, 0.12), "coat_len": 0.62,
+		"trousers": Color(0.08, 0.06, 0.06), "hair": Color(0.7, 0.7, 0.72), "hair_style": "bun",
+		"apron": Color(0.82, 0.8, 0.72), "scarf": Color(0.5, 0.36, 0.08),
+	})
 
+# Hex: short tech jacket with the collar up, a green fin of hair and a glowing visor
 func _make_hex(parent: Node3D, pos: Vector3) -> Node3D:
-	var hex := _make_person(parent, pos, Color(0.12, 0.14, 0.16), Color(0.6, 0.45, 0.35))
-	hex.rotation.y = 0.0
-	box(hex, Vector3(0.42, 0.08, 0.1), Vector3(0, 1.55, 0.2), glow_material(NEON.green, 3.0))  # Visor
-	box(hex, Vector3(0.5, 0.25, 0.5), Vector3(0, 1.8, -0.05), flat_material(Color(0.3, 0.9, 0.6), 0.6))  # Dyed hair
-	return hex
+	return _place_figure(parent, pos, {
+		"pose": FigureKit.Pose.STAND, "height": 1.02, "build": 0.92,
+		"skin": Color(0.5, 0.36, 0.28), "coat": Color(0.1, 0.12, 0.14), "coat_len": 0.15, "collar": true,
+		"trousers": Color(0.05, 0.06, 0.07), "hair": Color(0.25, 0.85, 0.5), "hair_style": "fin",
+		"eyes": "visor", "eye_color": NEON.green, "bag": Color(0.15, 0.15, 0.16),
+	})
 
 func _add_steam(parent: Node3D, pos: Vector3) -> void:
 	var steam := CPUParticles3D.new()
