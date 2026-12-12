@@ -55,7 +55,7 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 
 | Folder | What |
 |---|---|
-| `core/` | `GameState` (everything saved), `FishDb` (which fish bite where), `Ambience` (rain and chimes, made in code) |
+| `core/` | `GameState` (everything saved), `FishDb` (which fish bite where), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices) |
 | `data/fish.json` | Every fish and data shard |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
 | `story/` | `Story`: what Rui and Hex say as the story moves on |
