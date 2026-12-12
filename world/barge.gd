@@ -178,7 +178,7 @@ func _build_boat() -> void:
 	M.add_box(Vector3(1.5, 0.04, 1.6), Vector3(0.1, r + 0.02, 0.8), paint, Color(0.12, 0.2, 0.22), 0.02, Vector3(0, 0.05, 0.02))
 	for c in [[Vector3(-0.55, 0, 1.3), Color(0.35, 0.22, 0.12)], [Vector3(-0.55, 0.4, 1.3), Color(0.4, 0.26, 0.14)], [Vector3(0.5, 0, 0.9), Color(0.12, 0.3, 0.45)]]:
 		M.add_box(Vector3(0.45, 0.38, 0.45), Vector3(c[0].x, r + 0.21 + c[0].y, c[0].z), paint, c[1], 0.03, Vector3(0, kit.rng.randf() * 0.5, 0))
-	for pp in [Vector3(0.6, 0, 1.6), Vector3(0.65, 0, 0.2), Vector3(-0.65, 0, -0.1)]:
+	for pp in [Vector3(0.62, 0, 1.6), Vector3(0.68, 0, 1.25)]:  # The front of the roof is kept for the tank
 		var pot := Vector3(pp.x, r + 0.14, pp.z)
 		M.add(DistrictKit.cyl(0.15, 0.11, 0.26, 8), DistrictKit.at(pot), paint, Color(0.5, 0.22, 0.1))
 		M.add(DistrictKit.ball(0.24, 6), DistrictKit.at(pot + Vector3(0, 0.28, 0), Vector3.ZERO, Vector3(1, 0.8, 1)), paint, Color(0.1, 0.28, 0.12))
@@ -187,7 +187,7 @@ func _build_boat() -> void:
 	rope.outer_radius = 0.2
 	rope.rings = 10
 	rope.ring_segments = 5
-	M.add(rope, DistrictKit.at(Vector3(-0.3, r + 0.05, 0.5)), paint, Color(0.55, 0.45, 0.3))
+	M.add(rope, DistrictKit.at(Vector3(-0.1, r + 0.05, 0.98)), paint, Color(0.55, 0.45, 0.3))
 	var lamp_p := Vector3(-0.65, r, 0.9)
 	M.add(DistrictKit.cyl(0.015, 0.02, 0.6, 5), DistrictKit.at(lamp_p + Vector3(0, 0.3, 0)), metal, Color(0.1, 0.1, 0.1))
 	G.add(DistrictKit.cyl(0.07, 0.09, 0.16, 8), DistrictKit.at(lamp_p + Vector3(0, 0.66, 0)), glow, Color(1.0, 0.7, 0.4, 1.0))

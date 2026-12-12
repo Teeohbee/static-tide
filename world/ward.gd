@@ -47,6 +47,7 @@ var _act_was_down := false
 var camera_yaw := 0.0
 var _last_daylight := -1.0
 var _dressed := ""  # The upgrades and tank the barge was last dressed for
+var camera_hold := false  # Tools that place the camera themselves set this
 
 func _ready() -> void:
 	rng.randomize()
@@ -248,6 +249,8 @@ func _snap_camera() -> void:
 	camera.global_transform = _camera_target()
 
 func _update_camera(delta: float) -> void:
+	if camera_hold:
+		return
 	camera_yaw = lerp_angle(camera_yaw, barge.heading, clampf(delta * CAMERA_TURN, 0.0, 1.0))
 	var target := _camera_target()
 	var w := clampf(delta * 3.0, 0.0, 1.0)
@@ -552,7 +555,7 @@ func _shop_value(shop: String) -> String:
 	for row in Upgrades.offers(GameState.upgrades, shop, GameState.credits):
 		if row.id.begins_with("buy:"):
 			left += 1
-	return "%d NEW" % left if left > 0 else "ALL BOUGHT"
+	return "%d LEFT" % left if left > 0 else "ALL BOUGHT"
 
 const SHOP_TITLES := {"rui": ["Tackle and gear", "AUNTIE RUI'S STALL"], "hex": ["Barge work", "HEX'S WORKSHOP"],
 	"catalogue": ["Junk and Joy", "CABIN TERMINAL  //  DRONE DELIVERY"]}
@@ -560,13 +563,13 @@ const SHOP_TITLES := {"rui": ["Tackle and gear", "AUNTIE RUI'S STALL"], "hex": [
 func _open_shop(shop: String, keep := 0) -> void:
 	_menu_kind = "shop_" + shop
 	var options := Upgrades.offers(GameState.upgrades, shop, GameState.credits)
-	if shop == "catalogue":
-		options.insert(0, {"id": "comfort", "text": "Comfort", "value": "%d/%d" % [Upgrades.comfort(GameState.upgrades), Upgrades.comfort_total()],
-			"enabled": false, "desc": "A cosy cabin means you go out rested: bites come %d%% sooner." % roundi((1.0 - maxf(Upgrades.COMFORT_FLOOR, 1.0 - Upgrades.COMFORT_STEP * Upgrades.comfort(GameState.upgrades))) * 100)})
 	options.append({"id": "back", "text": "Back"})
 	var accent := UiKit.TEAL if shop == "hex" else (UiKit.PINK if shop == "catalogue" else UiKit.AMBER)
 	var t: Array = SHOP_TITLES[shop]
-	menu.open(t[0], options, accent, "%s  //  YOU HAVE %d CR" % [t[1], GameState.credits])
+	var sub := "%s  //  YOU HAVE %d CR" % [t[1], GameState.credits]
+	if shop == "catalogue":
+		sub = "JUNK AND JOY DRONES  //  COMFORT %d/%d  //  %d CR" % [Upgrades.comfort(GameState.upgrades), Upgrades.comfort_total(), GameState.credits]
+	menu.open(t[0], options, accent, sub)
 	if keep > 0:
 		menu.select(keep)
 	_set_mode(Mode.MENU)
@@ -591,11 +594,11 @@ func _open_cabin(keep := 0) -> void:
 	var to := GameState.rest_target()
 	var options := [
 		{"id": "rest", "text": "Rest until " + ("morning" if to.hour == 7 else "evening"), "value": "%02d:00" % to.hour,
-			"desc": "Nap in the cabin. Different hours, different fish."},
+			"desc": "Nap in the cabin. Different hours, different fish." + _cosy_note()},
 	]
 	if GameState.owns("tank"):
-		options.append({"id": "tips", "text": "Empty the tip jar", "value": "+%d CR" % GameState.tip_jar, "enabled": GameState.tip_jar > 0,
-			"desc": "People on the quay stop to look at your tank and leave coins. It fills overnight."})
+		options.append({"id": "tips", "text": "Empty the tip jar", "value": "+%d CR" % GameState.tips_waiting(), "enabled": GameState.tips_waiting() > 0,
+			"desc": "People on the quay stop to look at your tank and leave coins while you're out on the water."})
 		options.append({"id": "tank", "text": "Aquarium", "value": "%d/%d" % [GameState.tank.size(), GameState.tank_slots()],
 			"desc": "Move fish from the cooler into the tank, or let them go. The more they'd sell for, the bigger the tips."})
 	options.append({"id": "catalogue", "text": "Order for the barge", "value": _shop_value("catalogue"),
@@ -614,7 +617,7 @@ func _open_tank(keep := 0) -> void:
 		var item: Dictionary = GameState.cooler[i]
 		var fish := FishDb.get_fish(item.id)
 		options.append({"id": "stock:%d" % i, "text": "Add " + fish.name, "value": "%.1f KG" % item.weight, "enabled": room,
-			"desc": "Earns about %d CR a morning in the tank." % Upgrades.tank_tips([item]) if room else "The tank is full. Let something go first."})
+			"desc": "Earns about %d CR a day in the tank." % Upgrades.tank_tips([item]) if room else "The tank is full. Let something go first."})
 	for i in GameState.tank.size():
 		var item: Dictionary = GameState.tank[i]
 		options.append({"id": "free:%d" % i, "text": "Let go: " + FishDb.get_fish(item.id).name, "value": "%.1f KG" % item.weight,
@@ -622,10 +625,14 @@ func _open_tank(keep := 0) -> void:
 	if options.is_empty():
 		options.append({"id": "none", "text": "Nothing in the cooler", "enabled": false, "desc": "Catch something to put in the tank."})
 	options.append({"id": "back", "text": "Back"})
-	menu.open("Aquarium", options, UiKit.TEAL, "%d/%d FISH  //  ABOUT %d CR A MORNING" % [GameState.tank.size(), GameState.tank_slots(), Upgrades.tank_tips(GameState.tank)])
+	menu.open("Aquarium", options, UiKit.TEAL, "%d/%d FISH  //  ABOUT %d CR A DAY" % [GameState.tank.size(), GameState.tank_slots(), Upgrades.tank_tips(GameState.tank)])
 	if keep > 0:
 		menu.select(keep)
 	_set_mode(Mode.MENU)
+
+func _cosy_note() -> String:
+	var sooner := roundi((1.0 - maxf(Upgrades.COMFORT_FLOOR, 1.0 - Upgrades.COMFORT_STEP * Upgrades.comfort(GameState.upgrades))) * 100)
+	return "  Your cosy cabin means bites come %d%% sooner." % sooner if sooner > 0 else ""
 
 # Deep sonar: what's biting at a spot right now
 func sonar_report(spot: String) -> String:

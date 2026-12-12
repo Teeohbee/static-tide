@@ -54,24 +54,24 @@ func test_a_full_cooler_lets_the_catch_go() -> void:
 	GameState.buy("cooler")
 	assert_bool(GameState.cooler_full()).is_false()
 
-func test_tank_fish_earn_tips_overnight() -> void:
+func test_tank_fish_earn_tips_while_you_are_out() -> void:
 	GameState.record_catch("static_eel", 2.2)
 	assert_bool(GameState.stock_tank(0)).is_false()  # No tank yet
 	GameState.credits = 300
 	assert_bool(GameState.buy("tank")).is_true()
 	assert_bool(GameState.stock_tank(0)).is_true()
 	assert_array(GameState.cooler).is_empty()
-	GameState.hour = 21.0
-	GameState.rest()
 	var tips := Upgrades.tank_tips(GameState.tank)
-	assert_int(tips).is_equal(20)  # A top-weight eel sells for 80; the tank earns a quarter
-	assert_int(GameState.tip_jar).is_equal(tips)
-	GameState.rest()  # Morning to evening is the same day: no new tips
-	assert_int(GameState.tip_jar).is_equal(tips)
-	GameState.advance_time(GameState.SECONDS_PER_HOUR * 24)
-	assert_int(GameState.tip_jar).is_equal(tips * 2)
-	assert_int(GameState.empty_tip_jar()).is_equal(tips * 2)
-	assert_int(GameState.credits).is_equal(tips * 2)
+	assert_int(tips).is_equal(20)  # A top-weight eel sells for 80; a day in the tank earns a quarter
+	GameState.hour = 21.0
+	GameState.rest()  # Sleeping earns nothing, so resting over and over can't fill the jar
+	assert_int(GameState.tips_waiting()).is_equal(0)
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 12)
+	assert_int(GameState.tips_waiting()).is_equal(tips / 2)
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 12.01)
+	assert_int(GameState.empty_tip_jar()).is_equal(tips)
+	assert_int(GameState.credits).is_equal(tips)
+	assert_int(GameState.tips_waiting()).is_equal(0)
 	assert_bool(GameState.release_from_tank(0)).is_true()
 	assert_array(GameState.tank).is_empty()
 
@@ -109,7 +109,7 @@ func test_a_save_comes_back_the_same() -> void:
 	GameState.buy("tank")
 	GameState.buy("hammock")
 	GameState.stock_tank(0)
-	GameState.tip_jar = 12
+	GameState.tip_jar = 12.5
 	GameState.set_flag("koi_released")
 	GameState.hour = 3.25
 	GameState.save()

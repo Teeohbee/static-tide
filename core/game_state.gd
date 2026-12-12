@@ -17,7 +17,7 @@ var reel_tier: int:  # 1 is the starter reel; heavy fish need 2 or more
 	set(value):
 		upgrades["reel"] = maxi(value - 1, 0)
 var tank: Array = []  # [{id, weight}] fish living in the aquarium tank
-var tip_jar := 0  # Credits passers-by have left for the tank, waiting to be collected
+var tip_jar := 0.0  # Credits passers-by have left for the tank, waiting to be collected
 var released_last := false  # The last catch went back in the water because the cooler was full
 var hour := DAY_START_HOUR
 var day := 1
@@ -35,7 +35,7 @@ func reset() -> void:
 	credits = 0
 	upgrades = {}
 	tank = []
-	tip_jar = 0
+	tip_jar = 0.0
 	released_last = false
 	hour = DAY_START_HOUR
 	day = 1
@@ -77,7 +77,7 @@ func load_from_disk() -> void:
 	if not upgrades.has("reel"):
 		reel_tier = int(data.get("reel_tier", 1))  # Saves from before upgrades kept only the reel
 	tank = data.get("tank", [])
-	tip_jar = int(data.get("tip_jar", 0))
+	tip_jar = float(data.get("tip_jar", 0.0))
 	hour = float(data.get("hour", DAY_START_HOUR))
 	day = int(data.get("day", 1))
 	cooler = data.get("cooler", [])
@@ -100,11 +100,9 @@ func advance_time(seconds: float) -> void:
 	while hour >= 24.0:
 		hour -= 24.0
 		day += 1
-		_new_day()
-
-# Overnight, people walking the quay stop at the tank and drop coins in the jar
-func _new_day() -> void:
-	tip_jar += Upgrades.tank_tips(tank)
+	# While you're out, people walking the quay stop at the tank and drop coins in the jar. Resting earns nothing.
+	if not tank.is_empty():
+		tip_jar += Upgrades.tank_tips(tank) * seconds / (SECONDS_PER_HOUR * 24.0)
 
 func is_night() -> bool:
 	return FishDb.is_night(hour)
@@ -119,8 +117,6 @@ func rest_target() -> Dictionary:
 func rest() -> String:
 	var to := rest_target()
 	hour = float(to.hour)
-	if int(to.day) > day:
-		_new_day()
 	day = int(to.day)
 	changed.emit()
 	return "morning" if to.hour == 7 else "evening"
@@ -212,10 +208,13 @@ func release_from_tank(index: int) -> bool:
 	changed.emit()
 	return true
 
+func tips_waiting() -> int:
+	return int(tip_jar)
+
 func empty_tip_jar() -> int:
-	var total := tip_jar
+	var total := tips_waiting()
 	credits += total
-	tip_jar = 0
+	tip_jar -= total
 	changed.emit()
 	return total
 

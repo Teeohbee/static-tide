@@ -4,7 +4,7 @@ A cosy cyberpunk fishing story. Live on a little barge in the Saltlight Ward, a 
 never stops raining. Fish the canals, fill your fish log, sell your catch to Auntie Rui at her noodle stall, and
 reel up drives and packets that Hex, a retired netrunner, decodes into the story of why the ward flooded.
 
-This is the vertical slice: one district, eight fish, three data shards, two locals, one gear upgrade and a short
+This is the vertical slice: one district, eight fish, three data shards, two locals, gear and barge upgrades and a short
 story with an ending, about 20 to 30 minutes of play. Everything you see and hear is made in code. Built with
 Godot 4.7 for SteamOS (controller first).
 
@@ -19,7 +19,7 @@ Godot 4.7 for SteamOS (controller first).
 | Reel | Hold RT (or A) | Hold Shift (or Space) |
 | Fight the fish | Stick against its run | A/D against its run |
 | Back / stop fishing | B | Backspace or B |
-| Rest until morning or evening | X | R |
+| Cabin: rest, tip jar, aquarium, decor | X | R |
 | Fish log | Y | Tab or L |
 | Pause | Menu (Start) | Escape |
 
@@ -32,6 +32,15 @@ Godot 4.7 for SteamOS (controller first).
   line, and push the stick against the run (the arrows) to ease it. Let go too long and the fish slips away.
 - **Heavy fish** (Cablejaw Pike, Rustback Catfish) snap the starter reel. Rui sells the carbon-weave reel for
   250 credits.
+- **Upgrades** (`data/upgrades.json`). Rui's stall sells reels, rods and coolers; Hex's workshop does the engine,
+  sonar and aquarium tank; the cabin terminal (X) orders decor by drone. Each shows on the barge.
+  - Reel: line strength and wind speed (three tiers). Rod: longer to hook a bite, and bites come sooner.
+  - Cooler: how many fish you carry (10, 16, 26). A full cooler lets the catch go, though it still goes in the log.
+  - Engine: top speed and acceleration. Sonar: names the fish on the line, then what's biting at a spot.
+  - Aquarium tank: move fish in from the cooler; people on the quay leave tips in the jar while you're out
+    (a quarter of each fish's price over a day; resting earns nothing).
+  - Decor: lanterns, planters, a deck chair, a neon koi, a radio, wind chimes and a roof hammock. Each adds
+    comfort, and a cosy cabin makes bites come sooner (up to 22%).
 - **Data shards** come up at the canal, then the market, then the drain, in that order. Hex decodes one a visit.
   After all three, tell Rui.
 
@@ -55,11 +64,12 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 
 | Folder | What |
 |---|---|
-| `core/` | `GameState` (everything saved), `FishDb` (which fish bite where), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices) |
+| `core/` | `GameState` (everything saved), `FishDb` (which fish bite where), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices) |
 | `data/fish.json` | Every fish and data shard |
+| `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
 | `story/` | `Story`: what Rui and Hex say as the story moves on |
-| `world/` | The ward (`ward.gd` runs the game, `ward_builder.gd` lays out the district, `district_kit.gd` dresses it), the barge |
+| `world/` | The ward (`ward.gd` runs the game, `ward_builder.gd` lays out the district, `district_kit.gd` dresses it), the barge and `barge_dressing.gd` (what the upgrades look like) |
 | `world/look/` | The rain and neon look: night environment, rain, wet surfaces, canal water, neon signs, the bevelled mesh kit, Kenney loader and shaders |
 | `assets/kenney/` | CC0 Kenney model kits (city, retro urban, watercraft) |
 | `lookdev/` | The look-dev test scene for trying the look on its own |

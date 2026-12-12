@@ -59,7 +59,7 @@
 		"id": "sonar",
 		"kind": "barge",
 		"shop": "hex",
-		"base": {"name": "No sonar", "reveal": 0},
+		"base": {"name": "No sonar", "none": true, "reveal": 0},
 		"tiers": [
 			{"name": "Ping sonar", "cost": 350, "reveal": 1,
 				"desc": "A dish on the cabin roof. Once a fish is hooked, the reel readout names it and its weight class.",
@@ -73,10 +73,10 @@
 		"id": "tank",
 		"kind": "barge",
 		"shop": "hex",
-		"base": {"name": "No tank", "slots": 0},
+		"base": {"name": "No tank", "none": true, "slots": 0},
 		"tiers": [
 			{"name": "Salvage tank", "cost": 300, "slots": 3,
-				"desc": "A glowing tank on the cabin roof for three fish from your cooler. Passers-by drop tips in the jar every morning.",
+				"desc": "A glowing tank on the cabin roof for three fish from your cooler. People on the quay drop tips in the jar while you're out on the water.",
 				"says": "An old shop tank. I fixed the light. Put something pretty in it and people pay to look."},
 			{"name": "Reef tank", "cost": 650, "slots": 5,
 				"desc": "Room for five fish, with a filter that hums and plants that sway.",
