@@ -309,14 +309,18 @@ func _build_estuary() -> void:
 	_build_estuary_light(bay)
 	_build_boom(bay)
 	# Ships at anchor beyond the boom, decks lit, and a ferry crossing back and forth in front of the city
+	# Drawn as hazed silhouettes like the skyline behind them: in the scene's fog they took the sky's colour
 	var ship := kit.boat(bay, "ship-cargo-a", Vector3(270, -0.6, -50), PI * 0.42, 6.0)
 	ship.name = "CargoShip"
+	_silhouette(ship)
 	_ship_lights(Vector3(270, 0, -50), PI * 0.42, 60.0, 14.0)
 	var tanker := kit.boat(bay, "ship-cargo-a", Vector3(292, -0.6, 70), PI * 0.55, 5.0)
 	tanker.name = "Tanker"
+	_silhouette(tanker)
 	_ship_lights(Vector3(292, 0, 70), PI * 0.55, 50.0, 12.0)
 	var ferry := kit.boat(bay, "ship-ocean-liner-small", Vector3(256, -0.3, -120), 0.0, 3.0)
 	ferry.name = "Ferry"
+	_silhouette(ferry)
 	var ferry_glow := DistrictKit.ball(1.0, 6)
 	var lit := MeshInstance3D.new()
 	lit.mesh = ferry_glow
@@ -497,6 +501,17 @@ func _ship_lights(p: Vector3, yaw: float, length: float, height: float) -> void:
 
 # --- Upper Halcyon ---
 
+var silhouette_material: ShaderMaterial
+
+func _silhouette(model: Node3D) -> void:
+	if silhouette_material == null:
+		silhouette_material = ShaderMaterial.new()
+		silhouette_material.shader = load("res://world/look/skyline/far_light.gdshader")
+		silhouette_material.set_shader_parameter("solid", true)
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = silhouette_material
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 var _far := ProcMesh.Merger.new()
 
 func _far_lights() -> ShaderMaterial:
@@ -548,13 +563,15 @@ func _build_skyline() -> void:
 	city.custom_aabb = AABB(Vector3(300, -10, -320), Vector3(240, 300, 620))
 	root.add_child(city)
 	# Big signs on the spires, facing the ward
-	var sign_spec := [["HALCYON", WardBuilder.NEON.pink, Vector3(326.5, 160, -24), 16.0], ["SUN LAMPS FOR ALL", WardBuilder.NEON.amber, Vector3(353.5, 120, 34), 7.0],
-		["H-CORP", WardBuilder.NEON.cyan, Vector3(341.5, 140, -84), 10.0]]
+	var sign_spec := [["HALCYON", WardBuilder.NEON.pink, Vector3(326.0, 165, -24)], ["SUN LAMPS FOR ALL", WardBuilder.NEON.amber, Vector3(353.0, 125, 34)],
+		["H-CORP", WardBuilder.NEON.cyan, Vector3(341.0, 140, -84)]]
 	for spec in sign_spec:
-		var s := b.neon_text(city, spec[0], spec[1], spec[2], -PI / 2, spec[3])
+		# TextMesh tops out at font size 256, so the letters are scaled up instead, to read across the water
+		var s := b.neon_text(city, spec[0], spec[1], spec[2], -PI / 2, 4.0)
 		s.cast_light = false
 		s.show_backboard = false
-		s.fog_halo = 0.0
+		s.glow_energy = 14.0
+		s.scale = Vector3.ONE * 5.0
 	# The Halcyon Bridge, low across the far side of the water: a deck, three pylons, and lights strung along it
 	var bx := 300.0
 	var deck_y := 22.0

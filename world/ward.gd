@@ -216,6 +216,7 @@ func _apply_time_of_day(instant := false) -> void:
 		kit.glow.set_shader_parameter("energy", 4.0 * lerpf(1.0, 0.5, daylight))
 		builder.outer.skyline_material.set_shader_parameter("day", daylight)
 		builder.outer.far_light_material.set_shader_parameter("day", daylight)
+		builder.outer.silhouette_material.set_shader_parameter("day", daylight)
 		for l in builder.sign_lights:
 			if not l.has_meta("night_energy"):
 				l.set_meta("night_energy", l.light_energy)
