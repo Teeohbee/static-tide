@@ -44,6 +44,21 @@ Godot 4.7 for SteamOS (controller first).
 - **Data shards** come up at the canal, then the market, then the drain, in that order. Hex decodes one a visit.
   After all three, tell Rui.
 
+- **Seasons and weather.** The year is four seasons of seven days (Bloom Rain, Typhoon, Smog Season, Sleet),
+  and every day has its own weather: drizzle, downpour, sea fog or a neon storm. Some fish only come in one season
+  or one kind of weather; downpours and storms make fish bite sooner. The last day of each season is Lantern Night,
+  when Rui pays a quarter more.
+- **Bait.** Gutter worms are free. Rui sells neon shrimp (big fish, bigger sizes), ghost roe (rare fish) and the
+  Spark Lure (glitchy fish and data, never used up). Switch bait with left and right before you cast.
+- **Quality and records.** Every fish gets up to three stars from its size, and stars add to its price. Beating
+  your best weight for a kind stamps a RECORD on the catch card.
+- **Angler rank.** XP for every catch, more for new, big and valuable ones. Six ranks, each with a small perk: a
+  longer window to hook, a calmer line, better prices. Your rank is in the pause menu.
+- **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
+  bait, credits and lines only friends hear; Rui gives a family discount on bait from the first heart.
+- **Rui's orders.** Rui posts an order for a kind of fish, sometimes of a minimum quality, with three days to fill
+  it. It pays well over market and counts toward her friendship.
+
 The game saves after every catch, sale and conversation, to `user://save.json`
 (`~/.local/share/godot/app_userdata/Static Tide/` on Linux).
 
@@ -64,7 +79,7 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 
 | Folder | What |
 |---|---|
-| `core/` | `GameState` (everything saved), `FishDb` (which fish bite where), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices) |
+| `core/` | `GameState` (everything saved), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Angler` (rank and perks), `Locals` (friendship and gifts), `Orders` (Rui's order board), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices) |
 | `data/fish.json` | Every fish and data shard |
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |

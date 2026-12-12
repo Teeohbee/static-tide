@@ -62,7 +62,7 @@ func test_tank_fish_earn_tips_while_you_are_out() -> void:
 	assert_bool(GameState.stock_tank(0)).is_true()
 	assert_array(GameState.cooler).is_empty()
 	var tips := Upgrades.tank_tips(GameState.tank)
-	assert_int(tips).is_equal(20)  # A top-weight eel sells for 80; a day in the tank earns a quarter
+	assert_int(tips).is_equal(26)  # A top-weight eel sells for 104 with its three stars; a day in the tank earns a quarter
 	GameState.hour = 21.0
 	GameState.rest()  # Sleeping earns nothing, so resting over and over can't fill the jar
 	assert_int(GameState.tips_waiting()).is_equal(0)

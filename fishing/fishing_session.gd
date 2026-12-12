@@ -19,8 +19,8 @@ const TENSION_EASE := 0.7  # Per second while not reeling
 var state := State.CHARGING
 var fish: Dictionary
 var reel_tier := 1
-var bite_window := BITE_WINDOW  # Seconds to hook a bite: a better rod gives you longer
-var wait_scale := 1.0  # Multiplies how long the float sits: a better rod and a cosy cabin bring bites sooner
+var bite_window := BITE_WINDOW  # Seconds to hook a bite: a better rod and a higher rank give you longer
+var wait_scale := 1.0  # Multiplies how long the float sits: a better rod, a cosy cabin and the weather
 var rng: RandomNumberGenerator
 
 var power := 0.0
@@ -34,6 +34,8 @@ var fish_dir := 0  # -1 runs left, 1 runs right, 0 resting
 var _dir_left := 0.0
 var lost_reason := ""  # too_early, missed, snapped, slipped
 var time_reeling := 0.0
+# Set after construction by the ward from the angler rank's perks and the weather
+var tension_scale := 1.0  # Multiplies how quickly tension builds while reeling
 
 func _init(p_fish: Dictionary, p_reel_tier: int, p_rng: RandomNumberGenerator) -> void:
 	fish = p_fish
@@ -113,7 +115,7 @@ func _reel(delta: float, reel: float, steer: float) -> void:
 		counter = clampf(-steer * fish_dir, 0.0, 1.0)
 	var strength := effective_strength() * (1.0 - 0.5 * counter)
 	if reel > 0.05:
-		tension += (0.25 + 0.9 * strength * surge) * reel * delta
+		tension += (0.25 + 0.9 * strength * surge) * reel * delta * tension_scale
 		distance -= reel_speed() * (1.0 - 0.5 * surge * minf(strength, 1.0)) * reel * delta
 	else:
 		tension -= TENSION_EASE * delta
