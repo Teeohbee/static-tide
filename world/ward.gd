@@ -730,7 +730,7 @@ func enter_shop() -> void:
 	_set_weather_indoors(true)
 	walker.place(builder.shop.map, RuiShop.at(RuiShop.DOOR), 0.0)
 	builder.locals.rui.global_position = RuiShop.at(RuiShop.RUI_SPOT)
-	builder.locals.rui.rotation.y = 0.0
+	builder.locals.rui.rotation.y = PI  # Facing the door
 	camera_yaw = 0.0
 	_snap_camera()
 	hud.show_place("rui_shop", "Auntie Rui's")
@@ -740,7 +740,7 @@ func leave_shop() -> void:
 	_set_weather_indoors(false)
 	walker.place(builder.walk_map, WardBuilder.RUI_DOOR + Vector3(0, 0, 1.2), PI)
 	builder.locals.rui.global_position = _rui_stall
-	builder.locals.rui.rotation.y = 0.0
+	builder.locals.rui.rotation.y = PI  # Facing the canal
 	camera_yaw = 0.0
 	_snap_camera()
 
@@ -786,7 +786,7 @@ func talk_on_foot(id: String) -> void:
 		walker.heading = atan2(-d.x, -d.z)
 		walker.velocity = Vector3.ZERO
 		if id in ["rui", "hex"]:
-			builder.locals[id].rotation.y = atan2(-d.x, -d.z)  # People face +z, so this turns them back toward the fisher
+			builder.locals[id].rotation.y = atan2(d.x, d.z)  # Figures face -z, so this turns them back toward the fisher
 	if id in ["rui", "hex"]:
 		talk_to(id)
 	else:

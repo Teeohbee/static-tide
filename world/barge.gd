@@ -15,7 +15,7 @@ var heading := 0.0  # Radians about Y; 0 faces -z (north)
 var bob_time := 0.0
 
 var hull: Node3D
-var fisher: Node3D  # A FisherFigure; hidden while the fisher is ashore
+var fisher: Node3D  # Hidden while the fisher is ashore (the Walker carries them then)
 var rod_tip: Node3D
 var bobber: MeshInstance3D
 var line_mesh: ImmediateMesh
@@ -30,14 +30,14 @@ func _build() -> void:
 	add_child(hull)
 	var b := WardBuilder.new(self)
 	_build_boat()
-	# The fisher, in a yellow raincoat, on the fishing platform at the bow
-	fisher = FisherFigure.new()
+	# The fisher (FigureKit), in a mustard raincoat with the hood up, on the fishing platform at the bow
+	fisher = Node3D.new()
 	fisher.position = BOW_DECK
 	hull.add_child(fisher)
-	fisher.arms[1].rotation.x = 1.0  # Holding the rod out
+	fisher.add_child(FigureKit.make(FisherFigure.spec(FigureKit.Pose.FISH)))
 	# The rod, angled out over the bow
 	var rod := Node3D.new()
-	rod.position = Vector3(0.3, 0.9, -0.2)
+	rod.position = Vector3(0.22, 0.98, -0.3)  # In the fisher's hands
 	rod.rotation.x = -0.9
 	fisher.add_child(rod)
 	b.cylinder(rod, 0.025, 2.6, Vector3(0, 1.3, 0), WardBuilder.flat_material(Color(0.1, 0.1, 0.1), 0.4, 0.6))

@@ -1,0 +1,389 @@
+class_name FigureKit
+extends RefCounted
+# People, built as low-poly sculptures: every part is a short loft of 3 to 8 sided rings, flat-shaded, so heads
+# have a nose ridge and a hard jaw, coats are chunky octagons and limbs are angular prisms. The figure shader
+# (world/shaders/figure.gdshader) lights them in hard bands with a neon rim, so they read as drawn, not as toys.
+#
+# A figure is described by a spec Dictionary (see DEFAULTS) and built facing -Z with its feet at the origin,
+# about 1.8 m tall. emit() pours the parts into ProcMesh mergers, so a crowd costs a handful of meshes;
+# make() builds one figure into its own node, for the named locals and the fisher.
+
+enum Pose { STAND, WALK, LEAN, SIT, FISH, WORK, ARMS_CROSSED }
+
+const DEFAULTS := {
+	"pose": Pose.STAND,
+	"height": 1.0,
+	"build": 1.0,                       # Shoulder width
+	"skin": Color(0.55, 0.38, 0.28),
+	"coat": Color(0.1, 0.1, 0.12),
+	"coat_len": 0.5,                    # 0 is a jacket to the waist, 1 reaches the ankles
+	"collar": false,                    # Turned up against the rain
+	"trousers": Color(0.05, 0.05, 0.06),
+	"flares": false,
+	"shoes": Color(0.03, 0.03, 0.03),
+	"hair": Color(0.06, 0.05, 0.05),
+	"hair_style": "crop",               # crop, bun, long, afro, fin, bald
+	"hat": "",                          # cap, brim, beanie, hood
+	"hat_color": Color(0.06, 0.06, 0.07),
+	"eyes": "",                         # shades, visor
+	"eye_color": Color(0.3, 1.0, 0.45),
+	"sideburns": false,
+	"moustache": false,
+	"scarf": Color(0, 0, 0, 0),         # Alpha 0: none
+	"apron": Color(0, 0, 0, 0),
+	"bag": Color(0, 0, 0, 0),
+	"umbrella": 0,                      # 0 none, 1 plain, 2 with a glowing shaft and rim
+	"umbrella_color": Color(0.05, 0.05, 0.07),
+	"glow_color": Color(0.15, 0.85, 1.0),
+	"lift": 0.0,                        # Extra self light (make() only), for the fisher
+}
+
+# Muted coats: mostly near-black, with some 70s rust, mustard, olive and teal
+const COATS := [
+	Color(0.08, 0.08, 0.1), Color(0.15, 0.1, 0.08), Color(0.06, 0.1, 0.12), Color(0.2, 0.05, 0.06),
+	Color(0.12, 0.12, 0.1), Color(0.35, 0.16, 0.08), Color(0.4, 0.3, 0.1), Color(0.18, 0.2, 0.1), Color(0.08, 0.22, 0.24),
+]
+const SKINS := [Color(0.55, 0.38, 0.28), Color(0.4, 0.27, 0.2), Color(0.7, 0.52, 0.4), Color(0.28, 0.18, 0.13), Color(0.62, 0.45, 0.34)]
+const HAIRS := [Color(0.05, 0.04, 0.04), Color(0.05, 0.04, 0.04), Color(0.2, 0.12, 0.07), Color(0.55, 0.55, 0.58), Color(0.35, 0.12, 0.06)]
+
+static var _material: ShaderMaterial
+static var _glow: ShaderMaterial
+
+static func material() -> ShaderMaterial:
+	if _material == null:
+		_material = ShaderMaterial.new()
+		_material.shader = load("res://world/shaders/figure.gdshader")
+	return _material
+
+static func glow_material() -> ShaderMaterial:
+	if _glow == null:
+		_glow = ShaderMaterial.new()
+		_glow.shader = load("res://world/look/props/glow_vcol.gdshader")
+	return _glow
+
+# One figure in its own node, at the origin facing -Z
+static func make(spec: Dictionary) -> Node3D:
+	var node := Node3D.new()
+	node.name = "Figure"
+	var m := ProcMesh.Merger.new()
+	var g := ProcMesh.Merger.new()
+	emit(m, g, glow_material(), Transform3D.IDENTITY, spec)
+	m.commit(node, "Body")
+	g.commit(node, "Glow", false)
+	var lift: float = spec.get("lift", 0.0)
+	if lift > 0.0:
+		for child in node.get_children():
+			if child is GeometryInstance3D and child.name.begins_with("Body"):
+				(child as GeometryInstance3D).set_instance_shader_parameter("lift", lift)
+	return node
+
+# A random passer-by
+static func random_spec(rng: RandomNumberGenerator, pose: int, coat: Color, umbrella: bool) -> Dictionary:
+	var hat_roll := rng.randf()
+	var styles := ["crop", "crop", "bun", "long", "afro", "bald"]
+	var spec := {
+		"pose": pose,
+		"height": rng.randf_range(0.92, 1.06),
+		"build": rng.randf_range(0.85, 1.1),
+		"skin": SKINS[rng.randi() % SKINS.size()],
+		"coat": coat if rng.randf() < 0.6 else COATS[rng.randi() % COATS.size()],
+		"coat_len": rng.randf_range(0.0, 0.9),
+		"collar": rng.randf() < 0.4,
+		"trousers": Color(0.04, 0.04, 0.05) if rng.randf() < 0.7 else Color(0.18, 0.12, 0.08),
+		"flares": rng.randf() < 0.3,
+		"hair": HAIRS[rng.randi() % HAIRS.size()],
+		"hair_style": styles[rng.randi() % styles.size()],
+		"hat": "brim" if hat_roll < 0.2 else ("cap" if hat_roll < 0.32 else ("hood" if hat_roll < 0.5 else ("beanie" if hat_roll < 0.6 else ""))),
+		"eyes": "shades" if rng.randf() < 0.18 else "",
+		"sideburns": rng.randf() < 0.25,
+		"moustache": rng.randf() < 0.12,
+		"umbrella": (2 if rng.randf() < 0.4 else 1) if umbrella else 0,
+		"glow_color": Color(0.15, 0.85, 1.0) if rng.randf() < 0.5 else Color(1.0, 0.18, 0.62),
+	}
+	var umbrellas := [Color(0.05, 0.05, 0.07), Color(0.05, 0.05, 0.07), Color(0.3, 0.04, 0.08), Color(0.55, 0.55, 0.6)]
+	spec["umbrella_color"] = umbrellas[rng.randi() % umbrellas.size()]
+	spec["hat_color"] = spec.coat * 0.8 if rng.randf() < 0.5 else Color(0.06, 0.06, 0.07)
+	if rng.randf() < 0.3:
+		var scarves := [Color(0.5, 0.08, 0.1), Color(0.08, 0.3, 0.32), Color(0.45, 0.4, 0.3), Color(0.5, 0.35, 0.08)]
+		spec["scarf"] = scarves[rng.randi() % scarves.size()]
+	if not umbrella and pose != Pose.SIT and rng.randf() < 0.35:
+		var bags := [Color(0.3, 0.18, 0.1), Color(0.08, 0.08, 0.08), Color(0.5, 0.45, 0.4)]
+		spec["bag"] = bags[rng.randi() % bags.size()]
+	return spec
+
+# Pours one figure into the mergers: solid parts into m (figure material), glowing parts into g
+static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Transform3D, p_spec: Dictionary) -> void:
+	var s := DEFAULTS.duplicate()
+	s.merge(p_spec, true)
+	var mat := material()
+	var pose: int = s.pose
+	var place := xf * Transform3D(Basis().scaled(Vector3.ONE * float(s.height)), Vector3.ZERO)
+	var add := func(mesh: Mesh, c: Color) -> void: m.add(mesh, place, mat, c)
+	var add_glow := func(mesh: Mesh, c: Color, energy: float) -> void: g.add(mesh, place, glow, Color(c.r, c.g, c.b, energy))
+
+	var hip_y := 0.5 if pose == Pose.SIT else 0.92
+	var pivot := Vector3(0, hip_y, 0)
+	var tilt := Basis(Vector3.RIGHT, -0.28) if pose == Pose.LEAN else Basis.IDENTITY
+	var up := func(v: Vector3) -> Vector3: return pivot + tilt * (v - pivot)
+	var build: float = s.build
+
+	# Legs: hip, knee, ankle for each side
+	for side: float in [-1.0, 1.0]:
+		var hip := Vector3(side * 0.095, hip_y, 0)
+		var knee: Vector3
+		var ankle: Vector3
+		match pose:
+			Pose.WALK:
+				ankle = Vector3(side * 0.1, 0.08 + maxf(side, 0.0) * 0.05, side * 0.24)
+				knee = Vector3(side * 0.1, 0.5, side * 0.06 - 0.06)
+			Pose.SIT:
+				knee = Vector3(side * 0.11, 0.52, -0.44)
+				ankle = Vector3(side * 0.12, 0.08, -0.5)
+			Pose.FISH:
+				knee = Vector3(side * 0.14, 0.5, -0.03)
+				ankle = Vector3(side * 0.17, 0.08, side * 0.06)
+			_:
+				knee = Vector3(side * 0.1, 0.5, -0.025)
+				ankle = Vector3(side * 0.11, 0.08, 0.0)
+		var flare := 0.085 if s.flares else 0.048
+		add.call(loft([[hip, 0.09, 0.09], [knee, 0.062, 0.064], [ankle, flare, flare]], 5, PI * 0.5), s.trousers)
+		add.call(block(ankle + Vector3(0, -0.045, -0.05), Vector3(0.1, 0.075, 0.25)), s.shoes)
+
+	# Torso: an octagon from the hips to the shoulders, with a flat front
+	var coat: Color = s.coat
+	add.call(loft([
+		[up.call(Vector3(0, hip_y - 0.03, 0)), 0.17, 0.115],
+		[up.call(Vector3(0, hip_y + 0.1, 0)), 0.15, 0.105],
+		[up.call(Vector3(0, hip_y + 0.36, -0.01)), 0.2 * build, 0.135],
+		[up.call(Vector3(0, hip_y + 0.5, 0)), 0.26 * build, 0.125],
+		[up.call(Vector3(0, hip_y + 0.56, 0.01)), 0.13, 0.085],
+	], 8, PI / 8.0), coat)
+	# Coat skirt, flaring to the hem
+	var coat_len: float = minf(s.coat_len, 0.25) if pose == Pose.SIT else float(s.coat_len)
+	if coat_len > 0.05:
+		var hem_y := lerpf(hip_y - 0.05, 0.3, coat_len)
+		var hem_z := -0.12 if pose == Pose.SIT else 0.0
+		add.call(loft([
+			[Vector3(0, hip_y + 0.1, 0), 0.155, 0.11],
+			[Vector3(0, hip_y - 0.03, 0.0), 0.19, 0.135],
+			[Vector3(0, hem_y, hem_z), 0.2 + 0.11 * coat_len, 0.15 + 0.07 * coat_len],
+		], 8, PI / 8.0), coat * 0.92)
+	if s.apron.a > 0.0:
+		add.call(block(Vector3(0, hip_y - 0.16, -0.165), Vector3(0.3, 0.62, 0.02), Basis(Vector3.RIGHT, 0.12)), s.apron)
+		add.call(block(up.call(Vector3(0, hip_y + 0.3, -0.14)), Vector3(0.2, 0.26, 0.02)), s.apron)
+	if s.bag.a > 0.0:
+		add.call(block(up.call(Vector3(-0.27 * build, hip_y - 0.04, 0.02)), Vector3(0.08, 0.26, 0.3)), s.bag)
+		add.call(loft([[up.call(Vector3(-0.27 * build, hip_y + 0.08, 0.02)), 0.012, 0.012], [up.call(Vector3(0.14, hip_y + 0.53, 0)), 0.012, 0.012]], 3), s.bag * 0.7)
+
+	# Arms: shoulder, elbow, hand, bending outward and back
+	var shoulder_y := hip_y + 0.48
+	for side: float in [-1.0, 1.0]:
+		var sh := Vector3(side * 0.245 * build, shoulder_y, 0.0)
+		var hand: Vector3
+		match pose:
+			Pose.WALK:
+				hand = Vector3(side * 0.28, hip_y - 0.03, -side * 0.17)
+			Pose.LEAN:
+				hand = Vector3(side * 0.22, hip_y + 0.1, -0.42)
+			Pose.SIT:
+				hand = Vector3(side * 0.17, hip_y + 0.07, -0.32)
+			Pose.FISH:
+				hand = Vector3(0.22, 0.99, -0.3) if side > 0.0 else Vector3(0.14, 1.13, -0.45)
+			Pose.WORK:
+				hand = Vector3(side * 0.18, hip_y + 0.13, -0.36)
+			Pose.ARMS_CROSSED:
+				hand = Vector3(-side * 0.1, hip_y + 0.32, -0.19)
+			_:
+				hand = Vector3(side * 0.29, hip_y - 0.07, 0.03)
+		if int(s.umbrella) > 0 and side > 0.0:
+			hand = Vector3(0.12, shoulder_y + 0.04, -0.24)
+		var elbow := _elbow(sh, hand, Vector3(side * 0.5, -0.2, 0.7), 0.31)
+		if pose == Pose.ARMS_CROSSED:
+			elbow = Vector3(side * 0.24, hip_y + 0.24, -0.08)
+		sh = up.call(sh)
+		elbow = up.call(elbow)
+		hand = up.call(hand)
+		add.call(loft([[sh, 0.075, 0.07], [elbow, 0.058, 0.058], [hand, 0.045, 0.045]], 5, PI * 0.5), coat * 0.86)
+		add.call(block(hand + (hand - elbow).normalized() * 0.04, Vector3(0.06, 0.085, 0.06)), s.skin)
+
+	# Neck and head: a hexagonal skull with a ridge down the face, a hard jaw and a nose
+	var hb := hip_y + 0.64
+	var skin: Color = s.skin
+	add.call(loft([[up.call(Vector3(0, hip_y + 0.54, 0.0)), 0.055, 0.055], [up.call(Vector3(0, hb + 0.04, -0.005)), 0.05, 0.05]], 5), skin * 0.85)
+	add.call(loft([
+		[up.call(Vector3(0, hb, -0.025)), 0.062, 0.068],
+		[up.call(Vector3(0, hb + 0.09, -0.01)), 0.09, 0.098],
+		[up.call(Vector3(0, hb + 0.17, 0.0)), 0.095, 0.102],
+		[up.call(Vector3(0, hb + 0.245, 0.01)), 0.068, 0.078],
+	], 6, PI * 0.5), skin)
+	add.call(loft([[up.call(Vector3(0, hb + 0.155, -0.098)), 0.017, 0.017], [up.call(Vector3(0, hb + 0.1, -0.124)), 0.004, 0.004]], 3, PI * 0.5), skin)
+	# Eyes, or shades, or a glowing visor, as a pair of panels set on the two front faces
+	match s.eyes:
+		"shades":
+			for side: float in [-1.0, 1.0]:
+				add.call(_face_panel(up, side, hb + 0.145, Vector3(0.075, 0.03, 0.012)), Color(0.02, 0.02, 0.03))
+		"visor":
+			for side: float in [-1.0, 1.0]:
+				add_glow.call(_face_panel(up, side, hb + 0.145, Vector3(0.09, 0.026, 0.014)), s.eye_color, 2.5)
+		_:
+			for side: float in [-1.0, 1.0]:
+				add.call(_face_panel(up, side, hb + 0.142, Vector3(0.026, 0.012, 0.008), 0.035), Color(0.03, 0.025, 0.025))
+				add.call(_face_panel(up, side, hb + 0.168, Vector3(0.05, 0.014, 0.012), 0.04), s.hair * 0.9)
+	if s.moustache:
+		add.call(block(up.call(Vector3(0, hb + 0.07, -0.098)), Vector3(0.07, 0.018, 0.02)), s.hair)
+	if s.sideburns:
+		for side: float in [-1.0, 1.0]:
+			add.call(block(up.call(Vector3(side * 0.09, hb + 0.11, 0.0)), Vector3(0.018, 0.08, 0.045)), s.hair)
+
+	# Hair, unless a hood or a beanie covers it all
+	var hair: Color = s.hair
+	var hat: String = s.hat
+	if hat != "hood" and hat != "beanie":
+		match s.hair_style:
+			"afro":
+				add.call(loft([
+					[up.call(Vector3(0, hb + 0.1, 0.07)), 0.12, 0.12],
+					[up.call(Vector3(0, hb + 0.22, 0.06)), 0.16, 0.16],
+					[up.call(Vector3(0, hb + 0.34, 0.05)), 0.1, 0.1],
+				], 7), hair)
+			"bald":
+				pass
+			_:
+				add.call(loft([
+					[up.call(Vector3(0, hb + 0.16, 0.012)), 0.103, 0.11],
+					[up.call(Vector3(0, hb + 0.235, 0.015)), 0.088, 0.097],
+					[up.call(Vector3(0, hb + 0.28, 0.02)), 0.04, 0.05],
+				], 6, PI * 0.5), hair)
+				add.call(block(up.call(Vector3(0, hb + 0.13, 0.07)), Vector3(0.17, 0.17, 0.06)), hair)
+		match s.hair_style:
+			"bun":
+				add.call(loft([[up.call(Vector3(0, hb + 0.22, 0.1)), 0.05, 0.05], [up.call(Vector3(0, hb + 0.29, 0.13)), 0.06, 0.06], [up.call(Vector3(0, hb + 0.35, 0.15)), 0.03, 0.03]], 6), hair)
+			"long":
+				add.call(block(up.call(Vector3(0, hb + 0.03, 0.075)), Vector3(0.2, 0.3, 0.07), Basis(Vector3.RIGHT, 0.1)), hair)
+			"fin":
+				add.call(block(up.call(Vector3(0, hb + 0.27, 0.01)), Vector3(0.05, 0.12, 0.24)), hair)
+
+	# Hats
+	var hat_color: Color = s.hat_color
+	match hat:
+		"cap":
+			add.call(loft([[up.call(Vector3(0, hb + 0.19, 0.01)), 0.11, 0.115], [up.call(Vector3(0, hb + 0.27, 0.0)), 0.1, 0.11]], 6, PI * 0.5), hat_color)
+			add.call(block(up.call(Vector3(0, hb + 0.2, -0.115)), Vector3(0.15, 0.016, 0.08)), hat_color * 0.85)
+		"brim":
+			add.call(loft([[up.call(Vector3(0, hb + 0.19, 0.01)), 0.21, 0.21], [up.call(Vector3(0, hb + 0.205, 0.01)), 0.2, 0.2]], 8, PI / 8.0), hat_color)
+			add.call(loft([[up.call(Vector3(0, hb + 0.2, 0.01)), 0.098, 0.104], [up.call(Vector3(0, hb + 0.3, 0.01)), 0.08, 0.09]], 6, PI * 0.5), hat_color * 1.2)
+		"beanie":
+			add.call(loft([[up.call(Vector3(0, hb + 0.15, 0.012)), 0.106, 0.112], [up.call(Vector3(0, hb + 0.25, 0.01)), 0.096, 0.102], [up.call(Vector3(0, hb + 0.31, 0.01)), 0.04, 0.04]], 6, PI * 0.5), hat_color)
+		"hood":
+			add.call(loft([
+				[up.call(Vector3(0, hb - 0.05, 0.06)), 0.125, 0.11],
+				[up.call(Vector3(0, hb + 0.14, 0.045)), 0.137, 0.13],
+				[up.call(Vector3(0, hb + 0.25, 0.03)), 0.115, 0.12],
+				[up.call(Vector3(0, hb + 0.3, 0.025)), 0.05, 0.06],
+			], 6, PI * 0.5), hat_color)
+
+	if s.collar:
+		add.call(block(up.call(Vector3(0, hb + 0.0, 0.085)), Vector3(0.24, 0.17, 0.03), Basis(Vector3.RIGHT, 0.15)), coat * 0.8)
+		for side: float in [-1.0, 1.0]:
+			add.call(block(up.call(Vector3(side * 0.13, hb - 0.04, 0.01)), Vector3(0.025, 0.11, 0.12), Basis(Vector3.UP, side * 0.35) * Basis(Vector3.FORWARD, side * 0.25)), coat * 0.8)
+	var scarf: Color = s.scarf
+	if scarf.a > 0.0:
+		add.call(loft([[up.call(Vector3(0, hip_y + 0.53, 0.0)), 0.13, 0.105], [up.call(Vector3(0, hip_y + 0.63, -0.005)), 0.085, 0.08]], 6, PI * 0.5), scarf)
+
+	# Umbrella, held in the right hand
+	var umbrella: int = s.umbrella
+	if umbrella > 0:
+		var grip: Vector3 = up.call(Vector3(0.12, shoulder_y + 0.04, -0.24))
+		var top := grip + Vector3(0, 0.78, 0)
+		add.call(loft([[top + Vector3(0, 0.04, 0), 0.02, 0.02], [top, 0.08, 0.08], [top + Vector3(0, -0.22, 0), 0.62, 0.62]], 8, PI / 8.0), s.umbrella_color)
+		var gc: Color = s.glow_color
+		if umbrella == 2:
+			add_glow.call(loft([[grip, 0.016, 0.016], [top, 0.016, 0.016]], 4), gc, 1.4)
+			add_glow.call(loft([[top + Vector3(0, -0.215, 0), 0.625, 0.625], [top + Vector3(0, -0.235, 0), 0.625, 0.625]], 8, PI / 8.0, false, false), gc, 0.6)
+		else:
+			add.call(loft([[grip, 0.012, 0.012], [top, 0.012, 0.012]], 4), Color(0.1, 0.1, 0.1))
+
+# Where the elbow goes for a two-bone arm of bone length l, bending toward hint
+static func _elbow(sh: Vector3, hand: Vector3, hint: Vector3, l: float) -> Vector3:
+	var mid := (sh + hand) * 0.5
+	var d := sh.distance_to(hand)
+	if d >= 2.0 * l:
+		return mid
+	var axis := (hand - sh).normalized()
+	var bend := (hint - axis * hint.dot(axis)).normalized()
+	return mid + bend * sqrt(l * l - d * d * 0.25)
+
+# A small panel lying on one of the two front faces of the hexagonal head (eyes, brows, shades)
+static func _face_panel(up: Callable, side: float, y: float, size: Vector3, x := 0.04) -> Mesh:
+	var z := -0.104 + 0.049 * x / 0.08 - size.z * 0.35
+	var center: Vector3 = up.call(Vector3(side * x, y, z))
+	return block(center, size, Basis(Vector3.UP, -side * 0.55))
+
+# A box of size at center, turned by basis, as a 4-sided loft
+static func block(center: Vector3, size: Vector3, basis := Basis.IDENTITY) -> Mesh:
+	var half := basis * Vector3(0, size.y * 0.5, 0)
+	var fwd := basis * Vector3(0, 0, -1)
+	return loft([[center - half, size.x * 0.7071, size.z * 0.7071], [center + half, size.x * 0.7071, size.z * 0.7071]], 4, PI * 0.25, true, true, fwd)
+
+# A flat-shaded loft through rings [center, rx, rz]. Each ring lies across the path; rx runs along the body's
+# right (fwd x path) and rz along fwd. phase turns the polygon: PI/2 puts a corner at the front.
+static func loft(rings: Array, sides: int, phase := 0.0, cap_start := true, cap_end := true, fwd := Vector3(0, 0, -1)) -> ArrayMesh:
+	var pts: Array[PackedVector3Array] = []
+	var centers: Array[Vector3] = []
+	var n := rings.size()
+	for i in n:
+		var c: Vector3 = rings[i][0]
+		var prev: Vector3 = rings[maxi(i - 1, 0)][0]
+		var next: Vector3 = rings[mini(i + 1, n - 1)][0]
+		var axis := (next - prev).normalized()
+		var f := fwd
+		if absf(axis.dot(f)) > 0.95:
+			f = Vector3.UP if absf(axis.y) < 0.95 else Vector3(0, 0, -1)
+		var right := f.cross(axis).normalized()
+		var front := axis.cross(right).normalized()
+		var ring := PackedVector3Array()
+		for k in sides:
+			var a := phase + TAU * k / sides
+			ring.append(c + right * cos(a) * float(rings[i][1]) + front * sin(a) * float(rings[i][2]))
+		pts.append(ring)
+		centers.append(c)
+	var v := PackedVector3Array()
+	var nm := PackedVector3Array()
+	for i in n - 1:
+		var mid := (centers[i] + centers[i + 1]) * 0.5
+		for k in sides:
+			var k2 := (k + 1) % sides
+			var a := pts[i][k]
+			var b := pts[i][k2]
+			var c := pts[i + 1][k2]
+			var d := pts[i + 1][k]
+			_tri(v, nm, a, b, c, (a + b + c) / 3.0 - mid)
+			_tri(v, nm, a, c, d, (a + c + d) / 3.0 - mid)
+	if cap_start:
+		var out := centers[0] - centers[1]
+		for k in sides:
+			_tri(v, nm, centers[0], pts[0][k], pts[0][(k + 1) % sides], out)
+	if cap_end:
+		var out := centers[n - 1] - centers[n - 2]
+		for k in sides:
+			_tri(v, nm, centers[n - 1], pts[n - 1][k], pts[n - 1][(k + 1) % sides], out)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nm
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
+
+# Godot's front faces wind clockwise: order the triangle so it faces along out, with a flat normal
+static func _tri(v: PackedVector3Array, nm: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, out: Vector3) -> void:
+	var cr := (b - a).cross(c - a)
+	if cr.length_squared() < 1e-14:
+		return
+	var normal := cr.normalized()
+	if cr.dot(out) > 0.0:
+		v.append_array(PackedVector3Array([a, c, b]))
+	else:
+		v.append_array(PackedVector3Array([a, b, c]))
+		normal = -normal
+	nm.append_array(PackedVector3Array([normal, normal, normal]))
