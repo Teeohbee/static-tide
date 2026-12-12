@@ -55,6 +55,8 @@ func build() -> void:
 	_build_signs()
 	_build_spot_markers()
 	_build_koi()
+	_build_crowd()
+	_build_canal_life()
 	_build_reflection_probes()
 	kit.commit(root)
 	sign_lights.append_array(kit.lights)
@@ -275,28 +277,34 @@ func _railing_with_gaps(a: Vector3, b: Vector3, gaps: Array) -> void:
 	for i in range(0, cuts.size(), 2):
 		kit.railing(cuts[i], cuts[i + 1])
 
-# A row of towers whose fronts sit on the line z = front, built away from the water. Near ones are detailed.
+# A row of street-front buildings whose fronts sit on the line z = front, facing the water: Kenney shop blocks
+# dressed with neon and clutter, a bevelled concrete tower to fill any gap at the end, and a second row of tall
+# Kenney towers set back behind them
 func _tower_row(parent: Node3D, x_from: float, x_to: float, front: float) -> void:
 	var normal := Vector3(0, 0, -signf(front))
-	var x := x_from
-	while x < x_to:
-		var w := minf(rng.randf_range(6, 11), x_to - x)
-		if w < 3:
-			break
-		var h := rng.randf_range(10, 26) if rng.randf() < 0.75 else rng.randf_range(28, 40)
-		kit.building(parent, facade_frame(Vector3(x + w / 2, QUAY_HEIGHT, front), normal), w - 0.2, h, rng.randf_range(7, 12), true)
-		x += w
+	_street_front(parent, Vector3(x_from, QUAY_HEIGHT, front), Vector3(1, 0, 0), x_to - x_from, normal)
 
-# A column of towers whose fronts sit on the line x = front, beside the side canal
+# A column of them whose fronts sit on the line x = front, beside the side canal
 func _tower_column(parent: Node3D, front: float, z_from: float, z_to: float) -> void:
 	var normal := Vector3(-1, 0, 0) if front > 27 else Vector3(1, 0, 0)
-	var z := z_from
-	while z < z_to:
-		var d := minf(rng.randf_range(6, 11), z_to - z)
-		if d < 3:
+	_street_front(parent, Vector3(front, QUAY_HEIGHT, z_from), Vector3(0, 0, 1), z_to - z_from, normal)
+
+func _street_front(parent: Node3D, start: Vector3, along: Vector3, length: float, normal: Vector3) -> void:
+	var d := 0.0
+	while d < length:
+		var model: String = kit.pick(DistrictKit.K_NEAR)
+		var w := kit.kenney_width(model)
+		if d + w > length:
+			var rest := length - d
+			if rest >= 3.0:
+				kit.building(parent, facade_frame(start + along * (d + rest / 2), normal), rest - 0.2, rng.randf_range(12, 26), rng.randf_range(7, 12), true)
 			break
-		kit.building(parent, facade_frame(Vector3(front, QUAY_HEIGHT, z + d / 2), normal), d - 0.2, rng.randf_range(12, 30), rng.randf_range(7, 12), true)
-		z += d
+		kit.kenney_building(parent, facade_frame(start + along * (d + w / 2), normal), model, 0.0)
+		d += w + (rng.randf_range(0.3, 1.2) if rng.randf() < 0.3 else 0.1)
+	d = rng.randf_range(0.0, 6.0)
+	while d < length:
+		var w := kit.kenney_tower(parent, facade_frame(start + along * d, normal), 0.0, rng.randf_range(16.0, 22.0))
+		d += w + rng.randf_range(2.0, 8.0)
 
 # --- Places ---
 
@@ -484,3 +492,72 @@ func _build_koi() -> void:
 		var koi := sphere(koi_lights, 0.25, Vector3(cos(i * TAU / 3) * 2.5, -0.15, sin(i * TAU / 3) * 2.5),
 			glow_material(Color(0.9, 0.95, 1.0), 2.5))
 		koi.scale = Vector3(1, 0.4, 2.2)
+
+# --- Life ---
+
+# People out in the rain along the main quays: standing, walking, some under umbrellas, a few leaning on the
+# railings to look at the water. Rui's stall and the shrine steps are left clear.
+func _build_crowd() -> void:
+	for k in 34:
+		var north := k % 2 == 0
+		var x := rng.randf_range(-56, 56)
+		if north and (x > -51 and x < -36 or x > -9 and x < 1 or x > 19 and x < 35):
+			continue
+		var z := rng.randf_range(-11.4, -8.0) if north else rng.randf_range(8.0, 11.4)
+		var pose: int = kit.pick([DistrictKit.Pose.STAND, DistrictKit.Pose.WALK, DistrictKit.Pose.WALK, DistrictKit.Pose.STAND])
+		var yaw := rng.randf() * TAU if pose == DistrictKit.Pose.STAND else (PI * 0.5 if rng.randf() < 0.5 else -PI * 0.5)
+		kit.person(Vector3(x, QUAY_HEIGHT, z), yaw, kit.pick(DistrictKit.COATS), rng.randf() < 0.5, pose)
+	for spec in [[Vector3(-22, QUAY_HEIGHT, -7.2), PI], [Vector3(14, QUAY_HEIGHT, -7.2), PI], [Vector3(-30, QUAY_HEIGHT, 7.2), 0.0],
+			[Vector3(5, QUAY_HEIGHT, 7.2), 0.0], [Vector3(44, QUAY_HEIGHT, 7.2), 0.0], [Vector3(22.2, QUAY_HEIGHT, -30), -PI * 0.5]]:
+		kit.person(spec[0], spec[1], kit.pick(DistrictKit.COATS), false, DistrictKit.Pose.LEAN)
+	# Steam from street vents along the quays
+	for p in [Vector3(-26, QUAY_HEIGHT, -9.5), Vector3(8, QUAY_HEIGHT, 10.0), Vector3(40, QUAY_HEIGHT, -10.0), Vector3(-12, QUAY_HEIGHT, 9.5), Vector3(34.5, QUAY_HEIGHT, -40)]:
+		kit.steam(root, p + Vector3(0, 0.05, 0), 1.0)
+
+# Things on the water: rubbish caught along the walls, glow sticks, candle lanterns drifting past the shrine,
+# boats moored at the quiet ends, and a rowing boat with two people and a lamp
+func _build_canal_life() -> void:
+	var life := Node3D.new()
+	life.name = "CanalLife"
+	root.add_child(life)
+	var wy := 0.01
+	var placed := 0
+	while placed < 70:
+		var p := Vector3(rng.randf_range(-56, 56), wy, rng.randf_range(-6.2, 6.2)) if rng.randf() < 0.75 \
+			else Vector3(rng.randf_range(21.8, 32.2), wy, rng.randf_range(-48, -7))
+		if not _clear_of_spots(p, 2.6):
+			continue
+		var near_wall := absf(p.z) > 4.6 if p.z >= -6.5 else (p.x < 23.5 or p.x > 30.5)
+		if not near_wall and rng.randf() < 0.6:
+			continue
+		kit.debris(p)
+		placed += 1
+	for k in 14:
+		var p := Vector3(rng.randf_range(-54, 54), wy + 0.01, rng.randf_range(-5.5, 5.5))
+		if _clear_of_spots(p, 2.4):
+			kit.glow_stick(p)
+	for k in 7:
+		var p := Vector3(-4.0 + rng.randf_range(-9.0, 9.0), wy + 0.02, rng.randf_range(-4.5, 4.5))
+		if _clear_of_spots(p, 2.2):
+			kit.candle_lantern(p)
+	kit.omni(life, Vector3(-4, 0.4, 1.5), Color(1.0, 0.6, 0.3), 0.8, 6.0, 0.8).name = "CandleGlow"
+	kit.boat(life, "boat-row-small", Vector3(50, -0.15, 5.1), PI * 0.5 + 0.06, 0.85)
+	kit.boat(life, "boat-fishing-small", Vector3(54, -0.15, -5.0), -PI * 0.5, 0.9)
+	kit.boat(life, "boat-row-large", Vector3(-55, -0.15, 5.0), PI * 0.5 - 0.05, 0.85)
+	kit.boat(life, "buoy", Vector3(46, -0.1, -5.4), 0.0, 0.6)
+	kit.boat(life, "buoy", Vector3(31.6, -0.1, -20), 0.0, 0.6)
+	# The rowing boat, tied up along the south wall west of the shrine
+	var bp := Vector3(-24, -0.15, 5.0)
+	kit.boat(life, "boat-row-large", bp, PI * 0.5 + 0.08, 0.85)
+	kit.person(bp + Vector3(0.5, 0.3, 0.0), PI * 0.5, Color(0.08, 0.1, 0.12), false, DistrictKit.Pose.SIT)
+	kit.person(bp + Vector3(-0.5, 0.3, 0.0), -PI * 0.5, Color(0.2, 0.06, 0.06), true, DistrictKit.Pose.SIT)
+	var pole := bp + Vector3(0.9, 0.35, 0.6)
+	kit.M.add(DistrictKit.cyl(0.02, 0.025, 1.4, 5), DistrictKit.at(pole + Vector3(0, 0.7, 0)), kit.metal, Color(0.1, 0.1, 0.1))
+	kit.G.add(DistrictKit.ball(0.08, 8), DistrictKit.at(pole + Vector3(0, 1.45, 0)), kit.glow, Color(0.6, 0.95, 1.0, 1.4))
+	kit.omni(life, pole + Vector3(0, 1.4, 0), Color(0.55, 0.9, 1.0), 1.5, 6.0, 1.5).name = "BoatLamp"
+
+func _clear_of_spots(p: Vector3, r: float) -> bool:
+	for spot in SPOTS:
+		if Vector2(p.x, p.z).distance_to(Vector2(SPOTS[spot].x, SPOTS[spot].z)) < r:
+			return false
+	return Vector2(p.x, p.z).distance_to(Vector2(BARGE_START.x, BARGE_START.z)) > 3.5
