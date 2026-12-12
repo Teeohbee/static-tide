@@ -105,3 +105,18 @@ func test_every_spot_has_something_to_catch_day_and_night() -> void:
 	for spot in FishDb.SPOTS:
 		for hour in [DAY, NIGHT]:
 			assert_array(FishDb.candidates(spot, hour, {}, {})).is_not_empty()
+
+func test_the_new_spots_have_their_own_fish() -> void:
+	assert_array(ids(FishDb.candidates("arcade", NIGHT, {}, {}))).contains(["token_tetra", "crane_crab"])
+	assert_array(ids(FishDb.candidates("floodgate", NIGHT, {}, {}))).contains(["sluice_bream", "rivet_sturgeon", "lantern_jelly"])
+	assert_array(ids(FishDb.candidates("estuary", DAY, {}, {}))).contains(["skyline_mackerel", "old_halcyon"])
+	assert_array(ids(FishDb.candidates("estuary", NIGHT, {}, {}))).contains(["beacon_ray", "lantern_jelly"])
+
+func test_every_spot_has_a_place_in_the_ward() -> void:
+	for spot in FishDb.SPOTS:
+		assert_bool(WardBuilder.SPOTS.has(spot)).override_failure_message(spot).is_true()
+		assert_bool(FishDb.SPOT_NAMES.has(spot)).override_failure_message(spot).is_true()
+
+func test_shards_are_listed_in_story_order() -> void:
+	assert_array(FishDb.shard_ids()).is_equal(["shard_1", "shard_2", "shard_3", "shard_4", "shard_5", "shard_6"])
+	assert_bool(Story.SHARD_LOGS.has("shard_6")).is_true()

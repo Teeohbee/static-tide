@@ -1,10 +1,11 @@
 extends Node
 # Saves screenshots of the ward for checking the look without a controller.
 #   xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21 [--only=rpg|barge|foot]
-# Takes one picture each of the title, roaming at the start, the market dock, the storm drain, and a cast, then
-# the barge with every upgrade, the cabin and Hex's workshop, then the RPG layer. --only=barge or --only=rpg
-# skips straight to those. --only=foot (or --set=foot) takes only the on-foot pictures: the jetty, Rui's door,
-# inside her shop, Hex's, a local.
+# Takes one picture each of the title, roaming at the start, the market dock, the storm drain, the Washline Cut,
+# the Sunken Arcade, the Floodgate, the estuary and Upper Halcyon by night and day, and a cast, then the barge with
+# every upgrade, the cabin and Hex's workshop, then the RPG layer. --only=barge or --only=rpg skips straight to
+# those. --only=foot (or --set=foot) takes only the on-foot pictures: the jetty, Rui's door, inside her shop,
+# Hex's, a local.
 
 var out_dir := "/tmp/shots"
 var hour := 21.0
@@ -69,6 +70,12 @@ func _run() -> void:
 	ward.barge.heading = 0
 	ward._snap_camera()
 	await _shot("drain")
+	for spec in [["washline", Vector3(-17, 0, 14), PI], ["arcade", Vector3(-19, 0, 62), PI], ["floodgate", Vector3(64, 0, 1), -PI / 2],
+			["estuary", Vector3(120, 0, 0), -PI / 2]]:
+		ward.barge.position = spec[1]
+		ward.barge.heading = spec[2]
+		ward._snap_camera()
+		await _shot(spec[0])
 	ward.barge.position = Vector3(-4, 0, -1.5)
 	ward.barge.heading = PI / 2
 	ward.start_fishing("canal")
@@ -117,6 +124,10 @@ func _run() -> void:
 	ward.barge.heading = PI / 2
 	ward._snap_camera()
 	await _shot("day")
+	ward.barge.position = Vector3(120, 0, 0)
+	ward.barge.heading = -PI / 2
+	ward._snap_camera()
+	await _shot("estuary_day")
 	game_state.hour = hour
 	await _barge(ward)
 	ward._close_menu()
@@ -139,8 +150,8 @@ func _foot_shots(ward: Ward) -> void:
 	ward.go_ashore("jetty")
 	ward.hud.toast("", 0.0)
 	await _shot("foot_jetty")
-	_walk(ward, Vector2(-40.0, -6.8))
-	_walk(ward, Vector2(-42.4, -9.6))
+	_walk(ward, Vector2(-40.0, -9.3))
+	_walk(ward, Vector2(-42.4, -12.1))
 	ward.walker.heading = 0.0
 	ward.camera_yaw = 0.35
 	ward._snap_camera()
@@ -166,7 +177,7 @@ func _foot_shots(ward: Ward) -> void:
 	await _shot("foot_hex")
 	ward.board()
 	ward.go_ashore("home")
-	_walk(ward, Vector2(6.0, 8.4))
+	_walk(ward, Vector2(6.0, 10.9))
 	ward.camera_yaw = PI * 1.25
 	ward._snap_camera()
 	ward.talk_on_foot("bo")
@@ -174,7 +185,7 @@ func _foot_shots(ward: Ward) -> void:
 	ward.dialogue.visible = false
 	ward._resume_free()
 	GameState.hour = 13.0
-	_walk(ward, Vector2(-6.0, 9.0))
+	_walk(ward, Vector2(-6.0, 11.5))
 	ward.camera_yaw = -PI * 0.5
 	ward._snap_camera()
 	await _shot("foot_day")

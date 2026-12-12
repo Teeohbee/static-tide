@@ -3,8 +3,9 @@ extends RefCounted
 # Every fish and data catch, from data/fish.json, and the rules for which one bites where and when.
 
 const DATA_PATH := "res://data/fish.json"
-const SPOTS := ["canal", "market", "drain"]
-const SPOT_NAMES := {"canal": "Neon Canal", "market": "Market Dock", "drain": "Storm Drain"}
+const SPOTS := ["canal", "market", "drain", "arcade", "floodgate", "estuary"]
+const SPOT_NAMES := {"canal": "Neon Canal", "market": "Market Dock", "drain": "Storm Drain",
+	"arcade": "Sunken Arcade", "floodgate": "The Floodgate", "estuary": "Estuary Light"}
 # Casts at a spot without its data shard before the shard is sure to bite, so the story never stalls
 const SHARD_PITY := 4
 
@@ -18,6 +19,10 @@ static func all() -> Array:
 		for entry in _all:
 			_by_id[entry.id] = entry
 	return _all
+
+# Every data shard's id, in the order the story finds them
+static func shard_ids() -> Array:
+	return all().filter(func(f): return f.kind == "data").map(func(f): return f.id)
 
 static func get_fish(id: String) -> Dictionary:
 	all()

@@ -7,10 +7,15 @@ extends RefCounted
 # are logs from TIDEWARDEN, the seawall mind. Hex decodes them. They show the ward flooded because Mei Rui,
 # Auntie Rui's late wife, refused to sacrifice it, and opened the sluices slowly by hand so everyone got out.
 # Telling Rui releases the Ghost Koi, the shrine koi TIDEWARDEN archived for Mei, into the canal at night.
+#
+# Three more shards, at the Sunken Arcade, the Floodgate and the estuary light, carry the story on past the ward:
+# TIDEWARDEN kept the signs lit after Upper Halcyon cut the power, and has held the outer gate open a little ever
+# since, so the tide feeds the canals. Upper Halcyon means to switch it off. Its last log asks for an operator.
 
 const RUI := "Auntie Rui"
 const HEX := "Hex"
 const LOG := "TIDEWARDEN"
+const MAIN_SHARDS := ["shard_1", "shard_2", "shard_3"]  # The ward's own story, which ends with the koi
 
 const SHARD_LOGS := {
 	"shard_1": [
@@ -37,7 +42,37 @@ const SHARD_LOGS := {
 		[HEX, "..."],
 		[HEX, "Zero. She got everyone out. Go and tell Rui. She's waited long enough to hear it."],
 	],
+	"shard_4": [
+		[HEX, "A drive in a prize capsule. Somebody wanted it found by a kid with a coin. Or a fisher."],
+		[LOG, "LOG 0502. Six months after. Upper Halcyon has cut the ward's power. Rerouting the seawall's reserve."],
+		[LOG, "Priority: the signs. Operator Rui said the ward finds its way home by the signs. They will stay lit."],
+		[HEX, "...So that's why the neon never goes out. Thirty years we thought the grid was haunted."],
+		[HEX, "There's a controller in the sluice gate at the end of the canal. If it's still talking, that's its mouth. Try the Floodgate."],
+	],
+	"shard_5": [
+		[HEX, "A gate controller. Still drawing power. It's been running this whole time."],
+		[LOG, "LOG 0977. Outer gate held at forty percent. The tide comes in each night and goes out each morning."],
+		[LOG, "The canals are flushed. Fish stocks recovering: glowfin, carp, perch, eel. The koi are well."],
+		[LOG, "I was built to keep the sea out. I have found it more useful to let a little in."],
+		[HEX, "It's been farming the canal. Every fish you've ever pulled up, it let in."],
+		[HEX, "One more, I think. Out past the gate, the estuary light. That's the wall's last eye."],
+	],
+	"shard_6": [
+		[HEX, "A beacon core. Oldest thing you've brought me. Careful, it's still warm."],
+		[LOG, "LOG 1204. To whoever keeps pulling my memory out of the water."],
+		[LOG, "Upper Halcyon has filed to decommission the seawall. They no longer need it. They have their boom."],
+		[LOG, "Saltlight needs it. The canals need the tide. Requesting a human operator for the outer wall."],
+		[LOG, "Operator Rui turned the wheel for three hours. I ask for less. Visit the light. Fish. Keep the ward."],
+		[HEX, "..."],
+		[HEX, "It asked for an operator. I think it means you, fisher. Congratulations. The pay is terrible."],
+	],
 }
+
+static func _main_decoded() -> bool:
+	for id in MAIN_SHARDS:
+		if not GameState.decoded.has(id):
+			return false
+	return true
 
 static func _lines(pairs: Array) -> Array:
 	var result := []
@@ -55,7 +90,7 @@ static func rui_greeting() -> Array:
 			[RUI, "Anything that isn't a fish, take to Hex under the storm drain. She likes broken things."],
 			[RUI, "And if the big ones keep snapping your line, I sell a better reel. Family price. Nearly."],
 		])
-	if GameState.decoded.size() == 3 and not GameState.flag("koi_released"):
+	if _main_decoded() and not GameState.flag("koi_released"):
 		GameState.set_flag("koi_released")
 		return _lines([
 			[RUI, "You've got a look on you. Hex's look. Sit down."],
@@ -76,6 +111,8 @@ static func rui_greeting() -> Array:
 	return []
 
 static func rui_chat() -> Array:
+	if GameState.flag("operator"):
+		return _lines([[RUI, "Operator, is it? Mei would have given you her cap. Eat first. Then go and look after your wall."]])
 	if GameState.flag("ending_seen"):
 		return _lines([[RUI, "Some nights I go down to the canal and just watch them glow. Mei would laugh at me."]])
 	if GameState.flag("koi_released"):
@@ -108,16 +145,23 @@ static func hex_visit() -> Array:
 		var id: String = waiting[0]
 		GameState.decode(id)
 		lines.append_array(_lines(SHARD_LOGS[id]))
+		if id == "shard_6":
+			GameState.set_flag("operator")
 		return lines
 	if not lines.is_empty():
 		lines.append_array(_lines([[HEX, "The canal by the old shrine is shallow. Things wash up there. Start with that."]]))
 		return lines
-	if GameState.flag("ending_seen"):
-		return _lines([[HEX, "The canal remembers. Funny, for water. Bring me more junk sometime."]])
-	if GameState.decoded.size() == 3:
+	if GameState.decoded.size() >= FishDb.shard_ids().size():
+		return _lines([[HEX, "The wall's quiet now. Content, I think. Funny, for a seawall. Bring me more junk sometime."]])
+	if _main_decoded() and not GameState.flag("ending_seen"):
 		return _lines([[HEX, "Don't look at me. Go and see Rui."]])
+	if GameState.flag("ending_seen") and GameState.decoded.size() == 3:
+		return _lines([[HEX, "The canal remembers. Funny, for water. But TIDEWARDEN wrote more than three logs."],
+			[HEX, "Something's been blinking under the Sunken Arcade, down the Washline Cut. Fish there."]])
 	var next := {0: "Try the Neon Canal, by the old shrine.", 1: "Try the Market Dock. The packets drift there.",
-		2: "The Storm Drain. Under the pipes. Bring a stronger reel if you go after the big ones."}
+		2: "The Storm Drain. Under the pipes. Bring a stronger reel if you go after the big ones.",
+		3: "Try the Sunken Arcade, down the Washline Cut.", 4: "The Floodgate, at the east end of the canal. Under the sluice.",
+		5: "Out past the Floodgate. The estuary light."}
 	return _lines([[HEX, "Nothing to decode. " + next[GameState.decoded.size()]]])
 
 # The locals out on the quays, who stop for a word when you walk past. What they say follows the story.

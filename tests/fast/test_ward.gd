@@ -18,7 +18,7 @@ func test_the_barge_stays_on_the_water() -> void:
 	for i in 600:
 		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
 	assert_bool(WardBuilder.in_water(ward.barge.position)).is_true()
-	assert_float(ward.barge.position.z).is_greater(-7.0)
+	assert_float(ward.barge.position.z).is_greater(-WardBuilder.CANAL_HALF)
 
 func test_every_spot_and_local_is_reachable_from_the_water() -> void:
 	for spot in WardBuilder.SPOTS:
@@ -120,6 +120,51 @@ func test_signs_and_windows_turn_down_by_day() -> void:
 	assert_float(ward.builder.kit.glow.get_shader_parameter("energy")).is_less(night)
 	assert_float(ward._neon_signs[0].dim).is_less(1.0)
 
+func test_the_barge_can_sail_down_the_washline_cut_to_the_arcade() -> void:
+	ward._start_game(true)
+	ward.barge.position = Vector3(-17, 0, 0)
+	for i in 900:
+		ward.barge.drive(Vector2(0, 1), 1.0 / 60.0)
+	assert_float(ward.barge.position.z).is_greater(60.0)
+	assert_str(WardBuilder.region_at(ward.barge.position)).is_equal("washline")
+	ward.barge.position = WardBuilder.SPOTS.arcade
+	assert_str(ward.nearest_spot()).is_equal("arcade")
+
+func test_the_barge_can_sail_out_through_the_floodgate_into_the_estuary() -> void:
+	ward._start_game(true)
+	ward.barge.position = Vector3(60, 0, 0)
+	for i in 900:
+		ward.barge.drive(Vector2(1, 0), 1.0 / 60.0)
+	assert_float(ward.barge.position.x).is_greater(WardBuilder.SEAWALL_X + 20.0)
+	assert_str(WardBuilder.region_at(ward.barge.position)).is_equal("halcyon")
+	# And no further than Upper Halcyon's harbour boom
+	for i in 3000:
+		ward.barge.drive(Vector2(1, 0), 1.0 / 60.0)
+	assert_float(ward.barge.position.x).is_less(OuterWard.BOOM_X)
+
+func test_the_seawall_holds_either_side_of_the_floodgate() -> void:
+	for z in [-30.0, -12.0, 12.0, 40.0]:
+		assert_bool(WardBuilder.in_water(Vector3(WardBuilder.SEAWALL_X + 4.0, 0, z))).override_failure_message(str(z)).is_false()
+	assert_bool(WardBuilder.in_water(Vector3(WardBuilder.SEAWALL_X + 4.0, 0, 0))).is_true()
+
+func test_the_estuary_light_blocks_the_barge() -> void:
+	var light: Vector3 = WardBuilder.OBSTACLES[0][0]
+	assert_bool(WardBuilder.in_water(light)).is_false()
+	assert_bool(WardBuilder.in_water(WardBuilder.SPOTS.estuary)).is_true()
+
+func test_sailing_into_a_new_part_of_the_map_names_it() -> void:
+	ward._start_game(true)
+	ward.barge.position = Vector3(140, 0, 30)
+	ward._roam(1.0 / 60.0, false)
+	assert_str(ward.hud.place_name).is_equal("Halcyon Estuary")
+
+func test_the_skyline_dims_its_windows_by_day() -> void:
+	GameState.hour = 23.0
+	ward._apply_time_of_day(true)
+	assert_float(ward.builder.outer.skyline_material.get_shader_parameter("day")).is_less(0.05)
+	GameState.hour = 13.0
+	ward._apply_time_of_day(true)
+	assert_float(ward.builder.outer.skyline_material.get_shader_parameter("day")).is_greater(0.9)
 # --- Ashore ---
 
 func _walk_to(target: Vector2, frames := 900) -> void:
@@ -145,7 +190,7 @@ func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	assert_bool(ward.barge.fisher.visible).is_false()
 	assert_bool(ward.at_gangplank()).is_true()
 	# Off the jetty, round the stall, to Rui's door
-	for p in [Vector2(-40.0, -6.8), Vector2(-42.4, -9.4), Vector2(-42.4, -11.6)]:
+	for p in [Vector2(-40.0, -9.3), Vector2(-42.4, -11.9), Vector2(-42.4, -14.1)]:
 		_walk_to(p)
 	assert_bool(ward.at_door()).override_failure_message("stuck at %s" % ward.walker.position).is_true()
 	ward.enter_shop()
@@ -169,7 +214,7 @@ func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	assert_bool(ward.weather.get_node("Rain").visible).is_true()
 	assert_float(ward.builder.locals.rui.global_position.distance_to(ward._rui_stall)).is_less(0.01)
 	var step: Vector3 = WardBuilder.DOCKS.jetty.step
-	for p in [Vector2(-42.4, -9.4), Vector2(-40.0, -6.8), Vector2(step.x, step.z)]:
+	for p in [Vector2(-42.4, -11.9), Vector2(-40.0, -9.3), Vector2(step.x, step.z)]:
 		_walk_to(p)
 	assert_bool(ward.at_gangplank()).is_true()
 	ward.board()
@@ -185,8 +230,8 @@ func test_the_fisher_stays_on_the_quay() -> void:
 			ward.walker.walk(dir, 1.0 / 60.0)
 		var p := Vector2(ward.walker.position.x, ward.walker.position.z)
 		assert_bool(ward.builder.walk_map.can_stand(p, Walker.RADIUS)).override_failure_message(str(p)).is_true()
-		assert_float(p.y).is_greater(6.5)  # Never into the canal
-		assert_float(p.y).is_less(12.5)  # Never into the towers
+		assert_float(p.y).is_greater(WardBuilder.CANAL_HALF)  # Never into the canal
+		assert_float(p.y).is_less(WardBuilder.FRONT)  # Never into the towers
 
 func test_hex_and_the_locals_talk_on_foot() -> void:
 	ward._start_game(true)
@@ -202,7 +247,7 @@ func test_hex_and_the_locals_talk_on_foot() -> void:
 	assert_bool(GameState.talked_to.get("hex", false)).is_true()
 	ward.board()
 	ward.go_ashore("home")
-	_walk_to(Vector2(5.0, 8.3))
+	_walk_to(Vector2(5.0, 10.8))
 	assert_str(ward.nearest_talker()).is_equal("bo")
 	ward.talk_on_foot("bo")
 	_talk_through()
