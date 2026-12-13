@@ -333,7 +333,6 @@ func _set_mode(new_mode: Mode) -> void:
 	mode = new_mode
 	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.FISHING, Mode.CARD, Mode.DIALOGUE, Mode.MENU]
 	title.visible = mode == Mode.TITLE
-	terminal_view.visible = mode == Mode.TERMINAL
 	overlay.visible = mode == Mode.FISHING
 	dim.visible = mode in [Mode.MENU, Mode.LOG, Mode.CARD]
 	if mode != Mode.ROAM:
@@ -511,7 +510,7 @@ func _on_menu_chosen(id: String) -> void:
 		current_menu.choose(id)
 
 # Save and go to the title: the fisher comes back aboard and the barge goes home
-# Hands the controls to the barge's terminal (walking up to it with the camera push is plan row L3)
+# Steps aft to the barge's terminal: the camera pushes into the screen and the controls hand over (TerminalMode)
 func open_terminal() -> void:
 	Audio.play_cue("ui_select")
 	_set_mode(Mode.TERMINAL)

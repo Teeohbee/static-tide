@@ -3,6 +3,7 @@ extends WardMode
 # Sailing the barge: the stick steers, the HUD names where you are, and act does whatever's nearest (step ashore,
 # talk, fish). X opens the cabin, Y the fish log, and pause the pause menu.
 
+const TERMINAL_SPEED := 0.5  # Slower than this (m/s) the barge is near enough stopped to step aft to the terminal
 const LOCAL_PLACE_NAMES := {"rui": "Auntie Rui's", "hex": "Hex // Repair"}
 
 var last_place := ""  # The dock, local or spot last named, so each is named once as you arrive
@@ -32,6 +33,8 @@ func process(delta: float, input: WardInput) -> void:
 			ward.start_night(spot)
 		elif spot != "":
 			ward.fishing.start(spot)
+		elif _can_step_aft():
+			ward.open_terminal()
 	elif input.just_pressed("rest"):
 		Audio.play_cue("ui_select")
 		ward.open_menu(CabinMenu.new(ward))
@@ -41,6 +44,11 @@ func process(delta: float, input: WardInput) -> void:
 		ward._set_mode(Ward.Mode.LOG)
 	elif input.just_pressed("pause"):
 		ward.open_menu(PauseMenu.new(ward))
+
+# Only with the barge near enough stopped, so a stray A at speed doesn't hand the controls away. The cabin's
+# "Use the terminal" row works anywhere.
+func _can_step_aft() -> bool:
+	return ward.barge.velocity.length() < TERMINAL_SPEED
 
 func _announce_dusk(phase: Clock.Phase) -> void:
 	if phase == Clock.Phase.DUSK and last_phase == Clock.Phase.DAY:
@@ -57,6 +65,8 @@ func _show_prompts(dock: String, local: String, spot: String, phase: Clock.Phase
 		prompts.append(["A", "Spend the night here"])
 	elif spot != "":
 		prompts.append(["A", "Fish here"])
+	elif _can_step_aft():
+		prompts.append(["A", "Use the terminal"])  # Nothing else in reach and the barge stopped: step aft to it
 	prompts.append(["X", "Cabin"])
 	prompts.append(["Y", "Fish log"])
 	ward.hud.set_prompts(prompts)

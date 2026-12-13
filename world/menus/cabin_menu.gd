@@ -14,7 +14,7 @@ func open(keep_row := 0) -> void:
 			"desc": "Move fish from the cooler into the tank, or let them go. The more they'd sell for, the bigger the tips."})
 	rows.append({"id": "catalogue", "text": "Order for the barge", "value": shop_value("catalogue"),
 		"desc": "Junk and Joy delivers anything to anywhere, even a barge. Decor makes the cabin cosy."})
-	rows.append({"id": "terminal", "text": "Use the terminal", "desc": "The aft terminal. Most of its apps are still offline."})
+	rows.append({"id": "terminal", "text": "Use the terminal", "desc": "The aft terminal, from anywhere: moored, at a quay or at a spot."})
 	rows.append({"id": "close", "text": "Back outside"})
 	show_rows("Cabin", rows, UiKit.AMBER, "YOUR BARGE  //  %d CR  //  COMFORT %d" % [GameState.credits, Upgrades.comfort(GameState.upgrades)], keep_row)
 
