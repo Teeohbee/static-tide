@@ -13,7 +13,7 @@ extends RefCounted
 
 signal landed  # A fish went in the log; whoever owns the save saves
 
-const IGNORE_PRESSES_SECONDS := 0.4  # On the catch, so a tap meant for the reel doesn't skip it (as CardMode did)
+const IGNORE_PRESSES_SECONDS := 0.4  # On the catch, so a tap meant for the reel doesn't skip it (as the old catch card did)
 
 enum Screen { NO_SPOT, CASTING, LANDED }
 
