@@ -100,6 +100,25 @@ func test_the_title_starts_a_new_game_and_continues_a_saved_one() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 	assert_int(GameState.credits).is_equal(77)
 
+func test_an_old_save_offers_a_new_game_and_keeps_a_copy() -> void:
+	var file := FileAccess.open(GameState.save_file_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": 2, "credits": 5, "day": 9}))
+	file.close()
+	GameState.load_from_disk()
+	ward.go_to_title()
+	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["new", "quit"])
+	assert_str(ward.title.note).is_equal(Ward.OLD_SAVE_NOTE)
+	await _start_new_game()
+	var backup := GameState.old_save_path()
+	assert_bool(FileAccess.file_exists(backup)).is_true()
+	assert_int(int(JSON.parse_string(FileAccess.get_file_as_string(backup)).day)).is_equal(9)
+	assert_int(GameState.day).is_equal(1)
+	# Back at the title, the new save continues and the note has gone
+	ward.go_to_title()
+	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["continue", "new", "quit"])
+	assert_str(ward.title.note).is_empty()
+	DirAccess.remove_absolute(backup)
+
 func test_going_to_the_title_from_ashore_brings_the_fisher_back_aboard() -> void:
 	await _start_new_game()
 	ward.go_ashore("jetty")
