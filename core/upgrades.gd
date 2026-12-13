@@ -15,7 +15,6 @@ const DATA_PATH := "res://data/upgrades.json"
 const SHOPS := ["rui", "hex", "catalogue"]
 const COMFORT_STEP := 0.025  # Bites come this much sooner per point of comfort...
 const COMFORT_FLOOR := 0.78  # ...down to this share of the usual wait
-const TIP_SHARE := 0.25  # Over a day out on the water, a fish in the tank earns this share of what Rui would pay for it
 
 static var _all: Array = []
 static var _by_id: Dictionary = {}
@@ -103,13 +102,6 @@ static func reel_speed(tier: int) -> float:
 
 static func _reel_tier(tier: int) -> Dictionary:
 	return current({"reel": clampi(tier - 1, 0, max_level("reel"))}, "reel")
-
-# Tips the tank earns over a whole day out on the water: [{id, weight}] in the tank
-static func tank_tips(tank: Array) -> int:
-	var total := 0
-	for fish in tank:
-		total += maxi(1, roundi(FishDb.price(FishDb.get_fish(fish.id), fish.weight) * TIP_SHARE))
-	return total
 
 # --- Shops ---
 

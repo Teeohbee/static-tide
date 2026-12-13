@@ -276,7 +276,6 @@ func test_gifts_bait_and_orders_through_the_menus() -> void:
 	while ward.mode == Ward.Mode.DIALOGUE:
 		ward.dialogue.text_label.visible_characters = -1
 		ward.dialogue.advance()
-	assert_bool(GameState.order.is_empty()).is_false()
 	# Bait
 	ward._on_menu_chosen("bait")
 	assert_str(ward.menu.title_label.text).is_equal("BAIT")
@@ -318,7 +317,7 @@ func test_upgrades_are_bought_at_the_shops_and_show_on_the_barge() -> void:
 	# Rui: stall menu, then her gear
 	GameState.talked_to["rui"] = true
 	ward.talk_to("rui")
-	while ward.mode == Ward.Mode.DIALOGUE:  # She may post an order first
+	while ward.mode == Ward.Mode.DIALOGUE:
 		ward.dialogue.text_label.visible_characters = -1
 		ward.dialogue.advance()
 	ward._on_menu_chosen("gear")

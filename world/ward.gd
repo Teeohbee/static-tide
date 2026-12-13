@@ -419,8 +419,6 @@ func talk_to(local: String) -> void:
 		var greeting := Story.rui_greeting()
 		GameState.apply_story_effects(greeting.effects)
 		var lines := greeting.lines
-		if GameState.talked_to.get("rui", false) and GameState.refresh_order() and lines.is_empty():
-			lines = [{"who": Story.RUI, "text": "New order on the board. " + GameState.order.note}]
 		GameState.save()
 		if lines.is_empty():
 			open_menu(RuiMenu.new(self))

@@ -36,11 +36,9 @@ func choose(id: String) -> void:
 			Lifecycle.write("quit from the pause menu")  # quit() sends no close request, so say where it came from
 			ward.get_tree().quit()
 
-# Your angler card: rank, XP to the next, friendships and Rui's order
+# Your angler card: rank, XP to the next and friendships
 func _angler_row() -> Dictionary:
 	var progress := Angler.progress(GameState.xp)
 	var next := "Top rank." if Angler.is_max(GameState.xp) else "%d XP to %s." % [progress.y - progress.x, Angler.RANKS[Angler.rank(GameState.xp) + 1].name]
 	var description := "%s  Rui %s  Hex %s." % [next, Locals.heart_text(GameState.friendship.get("rui", 0)), Locals.heart_text(GameState.friendship.get("hex", 0))]
-	if not GameState.order.is_empty():
-		description += "  Rui's order: %s by day %d." % [Orders.describe(GameState.order), int(GameState.order.due)]
 	return {"id": "angler", "text": Angler.rank_name(GameState.xp), "value": "%d XP" % GameState.xp, "desc": description}

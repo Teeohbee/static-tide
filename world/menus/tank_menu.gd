@@ -9,7 +9,7 @@ func open(keep_row := 0) -> void:
 		var item: Dictionary = GameState.cooler[i]
 		var fish := FishDb.get_fish(item.id)
 		rows.append({"id": "stock:%d" % i, "text": "Add " + fish.name, "value": "%.1f KG" % item.weight, "enabled": room,
-			"desc": "Earns about %d CR a day in the tank." % Upgrades.tank_tips([item]) if room else "The tank is full. Let something go first."})
+			"desc": "Into the tank, where you can watch it." if room else "The tank is full. Let something go first."})
 	for i in GameState.tank.size():
 		var item: Dictionary = GameState.tank[i]
 		rows.append({"id": "free:%d" % i, "text": "Let go: " + FishDb.get_fish(item.id).name, "value": "%.1f KG" % item.weight,
@@ -17,7 +17,7 @@ func open(keep_row := 0) -> void:
 	if rows.is_empty():
 		rows.append({"id": "none", "text": "Nothing in the cooler", "enabled": false, "desc": "Catch something to put in the tank."})
 	rows.append({"id": "back", "text": "Back"})
-	show_rows("Aquarium", rows, UiKit.TEAL, "%d/%d FISH  //  ABOUT %d CR A DAY" % [GameState.tank.size(), GameState.tank_slots(), Upgrades.tank_tips(GameState.tank)], keep_row)
+	show_rows("Aquarium", rows, UiKit.TEAL, "%d/%d FISH" % [GameState.tank.size(), GameState.tank_slots()], keep_row)
 
 func choose(id: String) -> void:
 	if id.begins_with("stock:") or id.begins_with("free:"):
@@ -31,7 +31,7 @@ func choose(id: String) -> void:
 		Audio.play_cue("ui_select")
 		open(row)
 	elif id == "back":
-		ward.open_menu(CabinMenu.new(ward), 2)
+		ward.open_menu(CabinMenu.new(ward), 1)  # The aquarium row
 
 func back() -> void:
 	choose("back")

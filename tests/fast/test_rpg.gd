@@ -101,43 +101,6 @@ func test_a_friend_of_rui_gets_the_family_price() -> void:
 	GameState.add_friendship("rui", 100)
 	assert_int(GameState.bait_price("shrimp")).is_less(full)
 
-func test_orders_go_up_get_filled_and_lapse() -> void:
-	GameState.day = 2
-	assert_bool(GameState.refresh_order()).is_true()
-	var order := GameState.order.duplicate()
-	assert_bool(GameState.refresh_order()).is_false()
-	assert_dict(GameState.order).is_equal(order)
-	assert_bool(GameState.can_fill_order()).is_false()
-	var fish := FishDb.get_fish(order.fish)
-	GameState.record_catch(order.fish, fish.weight[1])
-	assert_bool(GameState.can_fill_order()).is_true()
-	var result := GameState.fill_order()
-	assert_int(result.reward).is_equal(int(order.reward))
-	assert_int(GameState.credits).is_equal(int(order.reward))
-	assert_int(GameState.friendship.rui).is_equal(Orders.FRIENDSHIP)
-	assert_dict(GameState.order).is_empty()
-	# Nothing new until tomorrow, then a new order; an unfilled one lapses after its due day
-	assert_bool(GameState.refresh_order()).is_false()
-	GameState.day = 3
-	assert_bool(GameState.refresh_order()).is_true()
-	GameState.day = int(GameState.order.due) + 1
-	GameState.refresh_order()
-	assert_int(int(GameState.order.due)).is_equal(GameState.day + Orders.DAYS_TO_FILL)
-
-func test_orders_only_ask_for_fish_you_can_catch() -> void:
-	for day in range(1, 60):
-		var order := Orders.make(day, 1)
-		var fish := FishDb.get_fish(order.fish)
-		assert_bool(fish.get("heavy", false)).is_false()
-		assert_int(int(fish.value)).is_greater(0)
-		if fish.has("seasons"):
-			assert_array(fish.seasons).contains([Calendar.season(day)])
-
-func test_an_order_wanting_quality_turns_down_a_small_one() -> void:
-	var order := {"fish": "chrome_carp", "min_stars": 1, "due": 5, "reward": 80}
-	assert_int(Orders.match_in([{"id": "chrome_carp", "weight": 1.6}], order)).is_equal(-1)
-	assert_int(Orders.match_in([{"id": "chrome_carp", "weight": 1.6}, {"id": "chrome_carp", "weight": 3.5}], order)).is_equal(1)
-
 func test_the_new_systems_survive_a_save() -> void:
 	GameState.credits = 200
 	GameState.buy_bait("roe")
@@ -146,7 +109,6 @@ func test_the_new_systems_survive_a_save() -> void:
 	GameState.add_friendship("rui", 150)
 	GameState.gifted_day["rui"] = 1
 	GameState.day = 4
-	GameState.refresh_order()
 	GameState.save()
 	var saved := GameState.to_dict()
 	GameState.reset()

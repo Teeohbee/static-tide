@@ -1,6 +1,6 @@
 class_name CabinMenu
 extends WardMenu
-# The cabin: rest, empty the tip jar, look after the tank and order things for the barge
+# The cabin: rest, look after the tank and order things for the barge
 
 func open(keep_row := 0) -> void:
 	var rest_until := GameState.rest_target()
@@ -8,10 +8,8 @@ func open(keep_row := 0) -> void:
 		{"id": "rest", "text": _rest_text(), "value": "%02d:00" % rest_until.hour, "desc": _rest_description() + _cosy_note()},
 	]
 	if GameState.owns("tank"):
-		rows.append({"id": "tips", "text": "Empty the tip jar", "value": "+%d CR" % GameState.tips_waiting(), "enabled": GameState.tips_waiting() > 0,
-			"desc": "People on the quay stop to look at your tank and leave coins while you're out on the water."})
 		rows.append({"id": "tank", "text": "Aquarium", "value": "%d/%d" % [GameState.tank.size(), GameState.tank_slots()],
-			"desc": "Move fish from the cooler into the tank, or let them go. The more they'd sell for, the bigger the tips."})
+			"desc": "Move fish from the cooler into the tank, or let them go."})
 	rows.append({"id": "catalogue", "text": "Order for the barge", "value": shop_value("catalogue"),
 		"desc": "Junk and Joy delivers anything to anywhere, even a barge. Decor makes the cabin cosy."})
 	rows.append({"id": "terminal", "text": "Use the terminal", "desc": "The aft terminal, from anywhere: moored, at a quay or at a spot."})
@@ -23,12 +21,6 @@ func choose(id: String) -> void:
 		"rest":
 			back()
 			ward.rest()
-		"tips":
-			var tips := GameState.empty_tip_jar()
-			GameState.save()
-			Audio.play_cue("catch_fish")
-			ward.hud.toast("%d credits in the tip jar. Somebody left a button, too." % tips)
-			open(1)
 		"tank":
 			ward.open_menu(TankMenu.new(ward))
 		"catalogue":

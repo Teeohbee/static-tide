@@ -2,7 +2,7 @@ class_name Locals
 extends RefCounted
 # Friendship with the ward's locals. Give one fish a day from your cooler: a fish they love counts for a lot, one
 # they like for less, anything else for a little. Every HEART points is a heart, up to MAX_HEARTS. Hearts unlock
-# a gift back and a few lines that only friends hear. Filling Rui's orders counts too.
+# a gift back and a few lines that only friends hear.
 
 const HEART := 100
 const MAX_HEARTS := 5
