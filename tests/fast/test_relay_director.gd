@@ -5,6 +5,12 @@ extends GdUnitTestSuite
 
 const OPENING_SCRIPTS: Array[String] = ["marta_first_call", "axiom_mortgage_notice", "marta_after_dive_one"]
 
+func before() -> void:
+	RelayScripts.use_file(RelayScripts.DEADCAST_DATA_PATH)
+
+func after() -> void:
+	RelayScripts.use_file(RelayScripts.GAME_DATA_PATH)
+
 var state: FakeRelayState
 var director: RelayDirector
 

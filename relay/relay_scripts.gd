@@ -13,8 +13,10 @@ extends RefCounted
 #             been heard to the end
 #   steps     the lines
 
-# Deadcast's lines, kept as placeholder data until Static Tide's own relay lines arrive (plan row C2).
-const DATA_PATH := "res://data/relay/deadcast_scripts.json"
+# The game plays Static Tide's own lines, empty until they're written (plan row C2). Deadcast's lines stay as data
+# for the relay rules' tests: they're another game's cast, so they never play in this one.
+const GAME_DATA_PATH := "res://data/relay/static_tide_scripts.json"
+const DEADCAST_DATA_PATH := "res://data/relay/deadcast_scripts.json"
 
 const CHANNEL_CALL := "call"
 const CHANNEL_TEXT := "text"
@@ -33,6 +35,8 @@ const ACTIONS: Array[String] = []
 const FLAG_LAST_DIVE_SNAPPED := "last_dive_snapped"
 const FLAGS: Array[String] = [FLAG_LAST_DIVE_SNAPPED]
 
+static var data_path := GAME_DATA_PATH
+static var _loaded := false
 static var _scripts: Array[Dictionary] = []
 static var _contacts: Dictionary = {}
 
@@ -64,13 +68,21 @@ static func find(script_id: String) -> Dictionary:
 static func is_forced(relay_script: Dictionary) -> bool:
 	return relay_script.get("forced", false)
 
+# Switches to another script file (tests use Deadcast's or a fixture), loaded on next use
+static func use_file(path: String) -> void:
+	data_path = path
+	_loaded = false
+	_scripts = []
+	_contacts = {}
+
 static func _load_once() -> void:
-	if not _scripts.is_empty():
+	if _loaded:
 		return
-	var text := FileAccess.get_file_as_string(DATA_PATH)
+	_loaded = true
+	var text := FileAccess.get_file_as_string(data_path)
 	var parsed: Variant = JSON.parse_string(text)
 	if not parsed is Dictionary:
-		push_error("RelayScripts: %s isn't a JSON object" % DATA_PATH)
+		push_error("RelayScripts: %s isn't a JSON object" % data_path)
 		return
 	var data: Dictionary = parsed
 	_contacts = data.get("contacts", {})

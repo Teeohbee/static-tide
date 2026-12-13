@@ -1,0 +1,5 @@
+{
+	"about": "Static Tide's own relay lines: calls and texts over the barge's terminal. Empty until plan row C2 writes them. Step format: relay/relay_runner.gd. Script fields: relay/relay_scripts.gd.",
+	"contacts": {},
+	"scripts": []
+}

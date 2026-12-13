@@ -5,6 +5,12 @@ extends GdUnitTestSuite
 
 const MAX_EVENTS_PER_PATH := 200
 
+func before() -> void:
+	RelayScripts.use_file(RelayScripts.DEADCAST_DATA_PATH)
+
+func after() -> void:
+	RelayScripts.use_file(RelayScripts.GAME_DATA_PATH)
+
 func test_the_data_file_loads_scripts_and_contacts() -> void:
 	assert_array(RelayScripts.all_scripts()).is_not_empty()
 	assert_array(RelayScripts.contact_ids()).is_not_empty()
