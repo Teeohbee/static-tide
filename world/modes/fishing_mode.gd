@@ -68,6 +68,10 @@ func process(delta: float, input: WardInput) -> void:
 		Audio.play_cue("bite")
 		ward.fx.glitch(0.25)
 		Input.start_joy_vibration(0, 0.3, 0.6, 0.25)
+	if session.state == FishingSession.State.REELING:
+		# Holding act reels at full, as the session reads it
+		var reel_effort := maxf(reel, 1.0 if input.act_down else 0.0)
+		Audio.reel_winch(reel_effort, session.tension)
 	if session.state == FishingSession.State.REELING and session.is_surging():
 		Input.start_joy_vibration(0, 0.0, 0.15 + session.tension * 0.3, 0.05)
 	if session.is_over():

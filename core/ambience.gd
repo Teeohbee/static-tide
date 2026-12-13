@@ -248,7 +248,8 @@ func _play_lead(semitones: int) -> void:
 
 # --- Indoors ---
 
-# Under a roof the rain drops to a patter
+# Under a roof the rain drops to a patter, and the barge and the canal (in Audio) drop away
 func set_indoors(on: bool) -> void:
+	Audio.set_indoors(on)
 	if rain_player:
 		create_tween().tween_property(rain_player, "volume_db", -22.0 if on else -10.0, 0.6)
