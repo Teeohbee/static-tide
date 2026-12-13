@@ -118,7 +118,7 @@ func test_the_pause_menu_rows_and_where_each_one_goes() -> void:
 	await _press("pause")
 	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
 	assert_str(_menu_heading()).is_equal("PAUSED")
-	assert_array(_option_ids()).is_equal(["resume", "log", "angler", "retro", "title", "quit"])
+	assert_array(_option_ids()).is_equal(["resume", "log", "angler", "settings", "title", "quit"])
 	assert_bool(ward.dim.visible).is_true()
 	assert_bool(ward.hud.visible).is_true()
 	# Resume goes back to the water
@@ -130,14 +130,12 @@ func test_the_pause_menu_rows_and_where_each_one_goes() -> void:
 	await _press("pause")
 	await _choose("angler")
 	assert_str(_menu_heading()).is_equal("PAUSED")
-	# The retro filter toggles and keeps its row. It's remembered outside the save, so start from whatever it is
-	var retro_at_start := ward.retro_filter
-	await _choose("retro")
-	assert_bool(ward.retro_filter).is_equal(not retro_at_start)
-	assert_str(_option("retro").value).is_equal("OFF" if retro_at_start else "ON")
-	assert_int(ward.menu.selected).is_equal(3)
-	await _choose("retro")
-	assert_bool(ward.retro_filter).is_equal(retro_at_start)
+	# Settings opens its own menu, and back returns to the pause menu on the settings row
+	await _choose("settings")
+	assert_str(_menu_heading()).is_equal("SETTINGS")
+	await _press("back")
+	assert_str(_menu_heading()).is_equal("PAUSED")
+	assert_int(ward.menu.selected).is_equal(PauseMenu.SETTINGS_ROW)
 	# The fish log, and back out of it to the water
 	await _choose("log")
 	assert_int(ward.mode).is_equal(Ward.Mode.LOG)
@@ -493,4 +491,37 @@ func test_the_terminal_takes_the_controls_from_the_cabin_and_b_hands_them_back()
 func test_the_barge_carries_the_terminal_screen() -> void:
 	var screen_material: ShaderMaterial = ward.barge.terminal_screen.material_override
 	assert_object(screen_material.get_shader_parameter("screen_texture")).is_same(ward.terminal.get_texture())
+
+
+
+func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
+	await _start_new_game()
+	await _press("pause")
+	await _choose("settings")
+	assert_array(_option_ids()).is_equal(["music", "effects", "ambience", "quality", "retro", "crt", "back"])
+	# Music steps round from full to off, keeping its row
+	await _choose("music")
+	assert_int(ward.settings.music).is_equal(0)
+	assert_float(Ambience.music_volume_db).is_less_equal(-60.0)
+	assert_str(_menu_heading()).is_equal("SETTINGS")
+	assert_int(ward.menu.selected).is_equal(0)
+	# Sound effects turn the Sfx bus down
+	await _choose("effects")
+	assert_float(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(Audio.SFX_BUS))).is_less_equal(-60.0)
+	# Quality can force the Deck preset, live
+	await _choose("quality")
+	assert_str(ward.settings.quality).is_equal(GameSettings.QUALITY_DECK)
+	assert_int(ward.weather.quality).is_equal(NightRainEnvironment.Quality.STEAM_DECK)
+	# The retro filter and the terminal's CRT
+	await _choose("retro")
+	assert_bool(ward.retro_filter).is_true()
+	await _choose("crt")
+	assert_float(ward.terminal_view.crt_material.get_shader_parameter("scan_alpha")).is_equal(GameSettings.CRT_SCAN_ALPHAS[2])
+	# All of it is saved for next time
+	var saved := GameSettings.load_from(Ward.settings_path)
+	assert_int(saved.music).is_equal(0)
+	assert_int(saved.effects).is_equal(0)
+	assert_str(saved.quality).is_equal(GameSettings.QUALITY_DECK)
+	assert_bool(saved.retro_filter).is_true()
+	assert_int(saved.crt).is_equal(2)
 

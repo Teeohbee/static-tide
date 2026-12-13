@@ -20,6 +20,7 @@ var rng := RandomNumberGenerator.new()
 # --- Music ---
 const MUSIC_BUS := "Music"
 const LEAD_BUS := "MusicLead"
+const RAIN_DB := -10.0  # The rain, as mixed; the ambience setting turns it down from here
 const MUSIC_DB := -4.0  # the whole score, under the rain
 const PAD_DB := -12.0
 const BASS_DB := -13.0
@@ -57,7 +58,7 @@ func _ready() -> void:
 	stream.mix_rate = MIX_RATE
 	stream.buffer_length = 0.25
 	rain_player.stream = stream
-	rain_player.volume_db = -10.0
+	rain_player.volume_db = RAIN_DB
 	add_child(rain_player)
 	rain_player.play()
 	playback = rain_player.get_stream_playback()
