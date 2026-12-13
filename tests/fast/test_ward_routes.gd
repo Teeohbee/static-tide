@@ -512,6 +512,33 @@ func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
 		await runner.simulate_frames(1)
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 
+func test_the_relay_plays_what_is_due_and_remembers_it() -> void:
+	RelayScripts.use_file("res://tests/fixtures/relay_app_scripts.json")
+	await _start_new_game()
+	ward.open_terminal()
+	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
+	await _press("move_down")  # RELAY
+	await _press("act")
+	assert_bool(ward.terminal.relay_view.visible).is_true()
+	var relay := ward.terminal.relay_app
+	assert_str(relay.current_script_id()).is_equal("harbour_hello")
+	# A forced call can't be put down
+	await _press("back")
+	assert_bool(ward.terminal.app_open()).is_true()
+	# Read on to the replies, pick the second, and read to the end of the call and the text after it
+	await _press("act")
+	assert_int(relay.screen).is_equal(RelayApp.Screen.REPLYING)
+	await _press("move_down")
+	await _press("act")
+	assert_str(relay.lines[-1].text).is_equal("the ones that matter.")
+	for press in 3:
+		await _press("act")
+	assert_int(relay.screen).is_equal(RelayApp.Screen.NOTHING_NEW)
+	assert_array(GameState.relay_played).is_equal(["harbour_hello", "buoy_tide"])
+	await _press("back")
+	assert_bool(ward.terminal.app_open()).is_false()
+	RelayScripts.use_file(RelayScripts.GAME_DATA_PATH)
+
 func test_by_day_the_signal_trace_has_no_dive() -> void:
 	await _start_new_game()
 	GameState.hour = 12.0
