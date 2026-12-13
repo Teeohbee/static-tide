@@ -5,7 +5,7 @@ extends Node
 #
 # Full-resolution 3D at 4K is about eight times the Deck's pixels, so the 3D is drawn at no more than 1440 lines and
 # scaled up with FSR, which Forward+ supports and which keeps the neon edges sharper than a plain bilinear stretch.
-# UI is 2D and isn't affected. On the Deck the scale is 1.0, so this stacks with the Deck quality preset (fewer
+# UI is 2D and isn't affected. On the Deck the scale is 1.0 and nothing is rescaled, so this stacks with the Deck quality preset (fewer
 # shadows and lighter fog, see Ward._tune_lights and NightRainEnvironment) without changing it. Ported from
 # Deadcast's DisplayScaling.
 
@@ -24,5 +24,13 @@ static func render_scale_3d_for_window_height(window_height: int) -> float:
 
 func apply_3d_render_scale() -> void:
 	var root_viewport := get_viewport()
-	root_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
-	root_viewport.scaling_3d_scale = render_scale_3d_for_window_height(DisplayServer.window_get_size().y)
+	var render_scale := render_scale_3d_for_window_height(DisplayServer.window_get_size().y)
+	root_viewport.scaling_3d_mode = scaling_mode_for_render_scale(render_scale)
+	root_viewport.scaling_3d_scale = render_scale
+
+# FSR only when it's scaling up. At full resolution bilinear does nothing, where FSR would still sharpen, and the
+# Deck's look was signed off without that.
+static func scaling_mode_for_render_scale(render_scale: float) -> Viewport.Scaling3DMode:
+	if render_scale < 1.0:
+		return Viewport.SCALING_3D_MODE_FSR
+	return Viewport.SCALING_3D_MODE_BILINEAR
