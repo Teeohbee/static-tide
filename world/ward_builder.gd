@@ -80,6 +80,7 @@ const PASSERSBY := {
 	"courier": [Vector3(-31, QUAY_HEIGHT, -FRONT + 1.9), PI, DistrictKit.Pose.STAND],
 	"watcher": [Vector3(14, QUAY_HEIGHT, -CANAL_HALF - 0.75), PI, DistrictKit.Pose.LEAN],
 	"bo": [Vector3(5, QUAY_HEIGHT, CANAL_HALF + 0.75), 0.0, DistrictKit.Pose.LEAN],
+	"yuki": [Vector3(-10.4, QUAY_HEIGHT, CANAL_HALF + 0.75), 0.0, DistrictKit.Pose.LEAN],  # At the mouth of the Washline Cut (job 1)
 }
 # The walkable quays, for the fisher on foot: x, z, width, depth. They stop at the railings and the facades.
 const WALK_DEPTH := FRONT - CANAL_HALF - 0.75  # A quay less the railing at the water and the step at the facades
@@ -646,7 +647,8 @@ func kit_step_material() -> Material:
 func _build_passersby() -> void:
 	for id in PASSERSBY:
 		var spec: Array = PASSERSBY[id]
-		var coat: Color = {"courier": Color(0.1, 0.1, 0.14), "watcher": Color(0.2, 0.05, 0.06), "bo": Color(0.15, 0.1, 0.08)}[id]
+		var coat: Color = {"courier": Color(0.1, 0.1, 0.14), "watcher": Color(0.2, 0.05, 0.06), "bo": Color(0.15, 0.1, 0.08),
+			"yuki": Color(0.08, 0.14, 0.13)}[id]
 		kit.person(spec[0], spec[1], coat, id == "courier", spec[2])
 		walk_map.add_circle(Vector2(spec[0].x, spec[0].z), 0.4)
 

@@ -15,6 +15,9 @@ extends RefCounted
 const RUI := "Auntie Rui"
 const HEX := "Hex"
 const LOG := "TIDEWARDEN"
+const YUKI := "Yuki"
+const YUKI_READ_THE_LETTER := "yuki_read_the_letter"  # Job 1's letter has reached her
+const HEX_ON_THE_LETTER := "hex_on_the_letter"  # Hex has had his last word on job 1
 const MAIN_SHARDS := ["shard_1", "shard_2", "shard_3"]  # The ward's own story, which ends with the koi
 
 const SHARD_LOGS := {
@@ -128,9 +131,36 @@ static func rui_chat() -> Array:
 	return _lines(chats[(GameState.day + GameState.species_caught()) % chats.size()])
 
 # Hex decodes one waiting shard per visit, or gives a hint about where to look next
+# Yuki Sato, at the mouth of the Washline Cut on her way to the koi under the arcade (job 1). Curt until job 1 is
+# told; then she reads her sister's letter, once; after that she's better company
+static func yuki_visit() -> StoryBeat:
+	if not GameState.flag("job_1_told"):
+		return StoryBeat.new(_lines([[YUKI, "If you're selling something, I'm not buying. If you're from up the hill, keep walking."]]))
+	if not GameState.flag(YUKI_READ_THE_LETTER):
+		return StoryBeat.new(_lines([
+			[YUKI, "If you're selling something, I'm not buying. If you're from up the hill, keep walking."],
+			[YUKI, "...Where did you get this."],
+			[YUKI, "..."],
+			[YUKI, "\"Bring mum's koi. Don't argue.\" That's her. That's exactly how she talked."],
+			[YUKI, "She knew. I always said she knew. I was right about that."],
+			[YUKI, "She was coming down. On the last one. For me."],
+			[YUKI, "Thirty years I've been telling people my sister sat up there with dry feet and let us drown."],
+			[YUKI, "She died in January. They sent word. I didn't go."],
+			[YUKI, "...I did bring the koi, in the end. Just not to the pier."],
+			[YUKI, "Leave me the letter. Please. I'll be all right. Come back another day and I'll be better company."],
+		]), [StoryEffect.set_flag(YUKI_READ_THE_LETTER)])
+	return StoryBeat.new(_lines([[YUKI, "Mum's koi are fat as anything. Have you been up the hill yet? I keep meaning to."]]))
+
 static func hex_visit() -> StoryBeat:
 	var lines := []
 	var effects := []
+	if GameState.flag(YUKI_READ_THE_LETTER) and not GameState.flag(HEX_ON_THE_LETTER):
+		effects.append(StoryEffect.set_flag(HEX_ON_THE_LETTER))
+		lines.append_array(_lines([
+			[HEX, "Twelve hundred and four letters held that night. Somebody up the hill wanted the ward asleep, and somebody up the hill tried to wake it."],
+			[HEX, "Your cut came over the wire already. Don't spend it on bait."],
+		]))
+		return StoryBeat.new(lines, effects)  # His last word on the letter is the whole visit
 	if not GameState.talked_to.get("hex", false):
 		effects.append(StoryEffect.meet("hex"))
 		lines.append_array(_lines([
@@ -163,7 +193,8 @@ static func hex_visit() -> StoryBeat:
 	return StoryBeat.new(_lines([[HEX, "Nothing to decode. " + next[GameState.decoded.size()]]]))
 
 # The locals out on the quays, who stop for a word when you walk past. What they say follows the story.
-const PASSERBY_NAMES := {"courier": "Courier", "watcher": "Canal Watcher", "bo": "Old Bo", "regular": "Dock Worker"}
+const PASSERBY_NAMES := {"courier": "Courier", "watcher": "Canal Watcher", "bo": "Old Bo", "regular": "Dock Worker",
+	"yuki": YUKI}
 
 static func passerby(id: String) -> Array:
 	var who: String = PASSERBY_NAMES.get(id, "Local")
