@@ -1,0 +1,126 @@
+# Static Tide glossary
+
+The words the game, the code and the plans use for its world and its loop. One word per thing; the words to avoid are listed so they don't creep back in.
+
+## The world
+
+**Ward**:
+Saltlight Ward, the flooded neon district at the bottom of the hill, where the game takes place.
+_Avoid_: Sump, city
+
+**Upper Halcyon**:
+The dry district up the hill, where Axiom runs things and the flood was decided.
+_Avoid_: the hill (fine in dialogue, not in docs)
+
+**Axiom**:
+The corporation behind Upper Halcyon. It ordered the flood.
+
+**Barge**:
+The player's boat and home: where they sleep, keep the terminal and fit upgrades.
+_Avoid_: trawler, rig (a rig is the winch and line gear on the barge)
+
+**Regular**:
+A named local the player sees again and again, with a role and a small arc of their own: Rui, Hex, Marta.
+_Avoid_: NPC, villager
+
+**Passerby**:
+A local on the quays who isn't a regular. Passersby can become clients and gain lines as jobs progress.
+
+## The rhythm
+
+**Day**:
+The roamed half of the calendar day: sail and walk the ward, fish, sell, talk, buy.
+
+**Dusk**:
+The moment between day and night when the player chooses tonight's site by sailing the barge there.
+
+**Night**:
+The half of the day spent at one site, at the terminal, diving.
+
+**Rest**:
+Sleeping on the barge, which ends the night and starts the next day with its messages.
+
+## The terminal
+
+**Terminal**:
+The screen on the barge where both trades happen: a fishing interface by day, the Signal trace by night.
+_Avoid_: computer, OS, console
+
+**Relay**:
+The terminal's messaging app: calls and messages from regulars and clients.
+
+**Signal trace**:
+The night interface for hauling: the line, the load, the timing.
+
+## Fishing (by day)
+
+**Fish**:
+A living catch, sold to Rui or kept in the tank. Each kind has a fish log entry.
+
+**Fish log**:
+The record of every kind of fish caught, with sizes and stars.
+_Avoid_: collection, bestiary
+
+**Shard**:
+One of six data fragments of TIDEWARDEN that tell why the ward flooded.
+
+## Diving (by night)
+
+**Site**:
+A place under the water where records lie. A night is spent at one site.
+_Avoid_: spot (a spot is a day fishing place, though sites sit under spots), level, zone
+
+**Dive**:
+A night's work at one site: two or three hauls.
+_Avoid_: run (nothing resets)
+
+**Haul**:
+One pull of data up the line during a dive. It lands one record, cleanly or messily.
+_Avoid_: catch (that's fish), cast
+
+**Record**:
+A piece of old data a haul lands: a letter, a log, a ticket. Its underlined words go to the bank.
+_Avoid_: clue, file, document
+
+**Messy haul**:
+A haul that lands its record with some underlined words redacted, until a later haul at that site.
+
+**Salvage**:
+A record with no story value that Hex buys: the night's income.
+
+**Lore**:
+A record about ward life. Some of its words go to the bank and act as decoys on later boards.
+
+**Junk**:
+A corrupt record worth nothing, or scrap.
+
+## Solving
+
+**Job**:
+One small mystery someone asks the player to solve. It spans two to four nights and at least two sites.
+_Avoid_: case, quest, contract
+
+**Client**:
+The person a job is for, and whose reaction is its reward.
+
+**Word**:
+An underlined word from a landed record, tagged by kind (name, place, status, thing).
+_Avoid_: clue, keyword, token
+
+**Bank**:
+Every word the player has collected, shared across jobs.
+_Avoid_: inventory, word list
+
+**Decoy**:
+A word in the bank that fits a board line's kind but is the wrong answer.
+
+**Board**:
+A job's fill-in sentences, answered with words from the bank and checked as a batch.
+_Avoid_: deduce screen, puzzle
+
+**Job book**:
+The list of open jobs, their blanks and the sites their records have opened.
+_Avoid_: quest log, journal
+
+**Telling**:
+Taking a solved job's answer to the client. The player always tells.

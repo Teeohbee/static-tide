@@ -74,6 +74,9 @@ The game saves after every catch, sale and conversation, to `user://save.json`
 
 ## Development
 
+Where the game is heading: [docs/spec.md](docs/spec.md). Its words: [docs/GLOSSARY.md](docs/GLOSSARY.md).
+Decisions and why: [docs/adr/](docs/adr/).
+
     godot --headless -s plug.gd install     # installs gdUnit4 (gd-plug exits 255 even when it works)
     tests/run.sh                            # all tests, headless
     godot --headless --path . -s res://tools/reel_balance.gd    # how hard each fish is to land
