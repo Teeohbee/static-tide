@@ -25,7 +25,7 @@ runs:
     - name: Put Godot on the path
       shell: bash
       run: echo "$HOME/godot" >> "$GITHUB_PATH"
-    # A fresh clone has no class cache, so the autoloads can't find class_names like Synth until it's imported
+    # A fresh clone has no class cache, so the autoloads can't find class_names like FishDb until it's imported
     - name: Import the project
       shell: bash
       run: godot --headless --path . --import

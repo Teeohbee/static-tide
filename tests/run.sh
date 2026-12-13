@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the gdUnit4 suites headless, failing fast: gdUnit stops at the first failing test.
-#   tests/run.sh          fast suites, then the slow Hills playthroughs if those passed
+#   tests/run.sh          fast suites, then the slow suites if those passed
 #   tests/run.sh fast     just tests/fast
 #   tests/run.sh slow     just tests/slow
 #   tests/run.sh res://tests/fast/test_mixing.gd   one suite (or folder)
