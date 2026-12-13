@@ -580,7 +580,9 @@ func stop_fishing() -> void:
 
 func talk_to(local: String) -> void:
 	if local == "rui":
-		var lines := Story.rui_greeting()
+		var greeting := Story.rui_greeting()
+		GameState.apply_story_effects(greeting.effects)
+		var lines := greeting.lines
 		if GameState.talked_to.get("rui", false) and GameState.refresh_order() and lines.is_empty():
 			lines = [{"who": Story.RUI, "text": "New order on the board. " + GameState.order.note}]
 		GameState.save()
@@ -589,9 +591,10 @@ func talk_to(local: String) -> void:
 		else:
 			_play(lines, _open_rui_menu)
 	else:
-		var lines := Story.hex_visit()
+		var visit := Story.hex_visit()
+		GameState.apply_story_effects(visit.effects)
 		GameState.save()
-		_play(lines, _open_hex_menu)
+		_play(visit.lines, _open_hex_menu)
 
 func _play(lines: Array, then: Callable) -> void:
 	_after_dialogue = then

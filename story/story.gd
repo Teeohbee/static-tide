@@ -81,34 +81,31 @@ static func _lines(pairs: Array) -> Array:
 	return result
 
 # Said before Rui's stall menu opens. Empty when there's nothing special to say.
-static func rui_greeting() -> Array:
+static func rui_greeting() -> StoryBeat:
 	if not GameState.talked_to.get("rui", false):
-		GameState.talked_to["rui"] = true
-		return _lines([
+		return StoryBeat.new(_lines([
 			[RUI, "You're the new one on the old barge? Sit, sit. The rain won't stop tonight, or tomorrow."],
 			[RUI, "Bring me fish and I'll pay fair. Whatever's in that canal, I've cooked it."],
 			[RUI, "Anything that isn't a fish, take to Hex under the storm drain. She likes broken things."],
 			[RUI, "And if the big ones keep snapping your line, I sell a better reel. Family price. Nearly."],
-		])
+		]), [StoryEffect.meet("rui")])
 	if _main_decoded() and not GameState.flag("koi_released"):
-		GameState.set_flag("koi_released")
-		return _lines([
+		return StoryBeat.new(_lines([
 			[RUI, "You've got a look on you. Hex's look. Sit down."],
 			[RUI, "...Mei rang the bell. I always thought the bell was the alarm. It was her."],
 			[RUI, "Everyone said she should have run. She didn't run, because she was turning the wheel slow, so nobody drowned."],
 			[RUI, "She fed the shrine koi every morning before her shift. Every morning, rain or not."],
 			[RUI, "If that machine kept them... they'd come out at night. By the canal, where the shrine was."],
 			[RUI, "Go and look. I'll keep the broth warm."],
-		])
+		]), [StoryEffect.set_flag("koi_released")])
 	if GameState.caught.has("ghost_koi") and not GameState.flag("ending_seen"):
-		GameState.set_flag("ending_seen")
-		return _lines([
+		return StoryBeat.new(_lines([
 			[RUI, "You saw one. I can tell."],
 			[RUI, "Don't bring it here. Let it swim. It's hers, and the canal's."],
 			[RUI, "Thirty years I've been angry at the water. Maybe I'll be something else now."],
 			[RUI, "Eat. Then go fishing. The ward's still full of stories, you just have to pull them up."],
-		])
-	return []
+		]), [StoryEffect.set_flag("ending_seen")])
+	return StoryBeat.new()
 
 static func rui_chat() -> Array:
 	if GameState.flag("operator"):
@@ -131,10 +128,11 @@ static func rui_chat() -> Array:
 	return _lines(chats[(GameState.day + GameState.species_caught()) % chats.size()])
 
 # Hex decodes one waiting shard per visit, or gives a hint about where to look next
-static func hex_visit() -> Array:
+static func hex_visit() -> StoryBeat:
 	var lines := []
+	var effects := []
 	if not GameState.talked_to.get("hex", false):
-		GameState.talked_to["hex"] = true
+		effects.append(StoryEffect.meet("hex"))
 		lines.append_array(_lines([
 			[HEX, "Mm. A fisher. Don't drip on the hardware."],
 			[HEX, "When the sluices opened, the ward's memory went into the canal with everything else."],
@@ -143,26 +141,26 @@ static func hex_visit() -> Array:
 	var waiting := GameState.undecoded_shards()
 	if not waiting.is_empty():
 		var id: String = waiting[0]
-		GameState.decode(id)
+		effects.append(StoryEffect.decode(id))
 		lines.append_array(_lines(SHARD_LOGS[id]))
 		if id == "shard_6":
-			GameState.set_flag("operator")
-		return lines
+			effects.append(StoryEffect.set_flag("operator"))
+		return StoryBeat.new(lines, effects)
 	if not lines.is_empty():
 		lines.append_array(_lines([[HEX, "The canal by the old shrine is shallow. Things wash up there. Start with that."]]))
-		return lines
+		return StoryBeat.new(lines, effects)
 	if GameState.decoded.size() >= FishDb.shard_ids().size():
-		return _lines([[HEX, "The wall's quiet now. Content, I think. Funny, for a seawall. Bring me more junk sometime."]])
+		return StoryBeat.new(_lines([[HEX, "The wall's quiet now. Content, I think. Funny, for a seawall. Bring me more junk sometime."]]))
 	if _main_decoded() and not GameState.flag("ending_seen"):
-		return _lines([[HEX, "Don't look at me. Go and see Rui."]])
+		return StoryBeat.new(_lines([[HEX, "Don't look at me. Go and see Rui."]]))
 	if GameState.flag("ending_seen") and GameState.decoded.size() == 3:
-		return _lines([[HEX, "The canal remembers. Funny, for water. But TIDEWARDEN wrote more than three logs."],
-			[HEX, "Something's been blinking under the Sunken Arcade, down the Washline Cut. Fish there."]])
+		return StoryBeat.new(_lines([[HEX, "The canal remembers. Funny, for water. But TIDEWARDEN wrote more than three logs."],
+			[HEX, "Something's been blinking under the Sunken Arcade, down the Washline Cut. Fish there."]]))
 	var next := {0: "Try the Neon Canal, by the old shrine.", 1: "Try the Market Dock. The packets drift there.",
 		2: "The Storm Drain. Under the pipes. Bring a stronger reel if you go after the big ones.",
 		3: "Try the Sunken Arcade, down the Washline Cut.", 4: "The Floodgate, at the east end of the canal. Under the sluice.",
 		5: "Out past the Floodgate. The estuary light."}
-	return _lines([[HEX, "Nothing to decode. " + next[GameState.decoded.size()]]])
+	return StoryBeat.new(_lines([[HEX, "Nothing to decode. " + next[GameState.decoded.size()]]]))
 
 # The locals out on the quays, who stop for a word when you walk past. What they say follows the story.
 const PASSERBY_NAMES := {"courier": "Courier", "watcher": "Canal Watcher", "bo": "Old Bo", "regular": "Dock Worker"}
