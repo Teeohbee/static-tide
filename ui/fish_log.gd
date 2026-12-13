@@ -76,7 +76,7 @@ func _fish_count() -> int:
 
 func move(step: int) -> void:
 	selected = wrapi(selected + signi(step), 0, entries.size())
-	Ambience.ui_move()
+	Audio.play_cue("ui_move")
 	_time = 0.0
 
 func _process(delta: float) -> void:

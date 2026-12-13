@@ -246,37 +246,9 @@ func _play_lead(semitones: int) -> void:
 			p.play()
 			return
 
-# The chimes are cues in the Audio autoload now; these names stay until every caller asks Audio directly
-func bite() -> void:
-	Audio.play_cue("bite")
-
-func catch_fish() -> void:
-	Audio.play_cue("catch_fish")
-
-func data_catch() -> void:
-	Audio.play_cue("data_catch")
-
-func lose() -> void:
-	Audio.play_cue("lose")
-
-func blip() -> void:
-	Audio.play_cue("blip")
-
-# --- Interface sounds ---
+# --- Indoors ---
 
 # Under a roof the rain drops to a patter
 func set_indoors(on: bool) -> void:
 	if rain_player:
 		create_tween().tween_property(rain_player, "volume_db", -22.0 if on else -10.0, 0.6)
-
-func ui_move() -> void:
-	Audio.play_cue("ui_move")
-
-func ui_select() -> void:
-	Audio.play_cue("ui_select")
-
-func ui_deny() -> void:
-	Audio.play_cue("ui_deny")
-
-func voice(pitch: float) -> void:
-	Audio.play_voice(pitch)
