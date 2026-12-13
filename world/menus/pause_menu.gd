@@ -1,6 +1,6 @@
 class_name PauseMenu
 extends WardMenu
-# The pause menu: the fish log, your angler card, settings, the title and quitting
+# The pause menu: the fish log, your friends, settings, the title and quitting
 
 const SETTINGS_ROW := 3
 
@@ -8,7 +8,7 @@ func open(keep_row := 0) -> void:
 	show_rows("Paused", [
 		{"id": "resume", "text": "Back to the water"},
 		{"id": "log", "text": "Fish log", "value": "%d/%d" % [GameState.species_caught(), GameState.species_total()]},
-		_angler_row(),
+		_friends_row(),
 		{"id": "settings", "text": "Settings", "desc": "Volumes, quality, the retro filter and the terminal's CRT."},
 		{"id": "title", "text": "Save and go to title"},
 		{"id": "quit", "text": "Save and quit"},
@@ -18,7 +18,7 @@ func choose(id: String) -> void:
 	match id:
 		"resume":
 			back()
-		"angler":
+		"friends":
 			open()
 		"log":
 			ward.menu.close()
@@ -36,9 +36,7 @@ func choose(id: String) -> void:
 			Lifecycle.write("quit from the pause menu")  # quit() sends no close request, so say where it came from
 			ward.get_tree().quit()
 
-# Your angler card: rank, XP to the next and friendships
-func _angler_row() -> Dictionary:
-	var progress := Angler.progress(GameState.xp)
-	var next := "Top rank." if Angler.is_max(GameState.xp) else "%d XP to %s." % [progress.y - progress.x, Angler.RANKS[Angler.rank(GameState.xp) + 1].name]
-	var description := "%s  Rui %s  Hex %s." % [next, Locals.heart_text(GameState.friendship.get("rui", 0)), Locals.heart_text(GameState.friendship.get("hex", 0))]
-	return {"id": "angler", "text": Angler.rank_name(GameState.xp), "value": "%d XP" % GameState.xp, "desc": description}
+# How you stand with the locals
+func _friends_row() -> Dictionary:
+	var description := "Rui %s  Hex %s." % [Locals.heart_text(GameState.friendship.get("rui", 0)), Locals.heart_text(GameState.friendship.get("hex", 0))]
+	return {"id": "friends", "text": "Friends", "desc": description}

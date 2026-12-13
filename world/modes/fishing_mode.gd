@@ -27,8 +27,8 @@ func stop() -> void:
 
 func new_cast() -> void:
 	session = FishingSession.new({}, GameState.reel_tier, ward.rng)
-	session.bite_window = Upgrades.bite_window(GameState.upgrades) + (Angler.bite_window(GameState.xp) - FishingSession.BITE_WINDOW)
-	session.tension_scale = Angler.tension_scale(GameState.xp)
+	session.bite_window = Upgrades.bite_window(GameState.upgrades)
+	session.tension_scale = Upgrades.tension_scale(GameState.upgrades)
 	session.wait_scale = Upgrades.wait_scale(GameState.upgrades) * Calendar.BITE_WAIT[GameState.weather()]
 	ward.overlay.session = session
 	ward.overlay.sonar = Upgrades.sonar(GameState.upgrades)
@@ -100,8 +100,6 @@ func land(fish: Dictionary, bait := Bait.DEFAULT) -> void:
 	else:
 		Audio.play_cue("catch_fish")
 	ward.card.show_catch(fish, weight, result.is_new, result)
-	if result.rank_up:
-		ward.hud.toast("Angler rank up: %s. %s" % [Angler.rank_name(GameState.xp), Angler.RANKS[Angler.rank(GameState.xp)].perk], 6.0)
 	ward._set_mode(Ward.Mode.CARD)
 	if GameState.released_last:
 		ward.hud.toast("The cooler's full, so it goes back in the canal. Sell to Rui, or buy a bigger cooler.", 4.5)

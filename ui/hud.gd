@@ -100,11 +100,6 @@ func _draw() -> void:
 	var cooler := GameState.cooler.size()
 	var cooler_col := UiKit.RED if GameState.cooler_full() else (UiKit.BONE if cooler > 0 else UiKit.FAINT)
 	draw_string(bold, Vector2(x + 130, y + 104), "COOLER %d/%d" % [cooler, GameState.cooler_slots()], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, cooler_col)
-	# Rank and its progress bar
-	var p := Angler.progress(GameState.xp)
-	draw_string(mono, Vector2(x, y + 132), Angler.rank_name(GameState.xp).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.DIM)
-	draw_rect(Rect2(x + 170, y + 122, 120, 6), UiKit.FAINT)
-	draw_rect(Rect2(x + 170, y + 122, 120.0 * p.x / maxf(p.y, 1), 6), UiKit.TEAL)
 	# --- Fish log cells, top right ---
 	var fish_list := []
 	for f in FishDb.all():
