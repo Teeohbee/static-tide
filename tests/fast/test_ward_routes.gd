@@ -130,13 +130,14 @@ func test_the_pause_menu_rows_and_where_each_one_goes() -> void:
 	await _press("pause")
 	await _choose("angler")
 	assert_str(_menu_heading()).is_equal("PAUSED")
-	# The retro filter toggles and keeps its row
+	# The retro filter toggles and keeps its row. It's remembered outside the save, so start from whatever it is
+	var retro_at_start := ward.retro_filter
 	await _choose("retro")
-	assert_bool(ward.retro_filter).is_true()
-	assert_str(_option("retro").value).is_equal("ON")
+	assert_bool(ward.retro_filter).is_equal(not retro_at_start)
+	assert_str(_option("retro").value).is_equal("OFF" if retro_at_start else "ON")
 	assert_int(ward.menu.selected).is_equal(3)
 	await _choose("retro")
-	assert_bool(ward.retro_filter).is_false()
+	assert_bool(ward.retro_filter).is_equal(retro_at_start)
 	# The fish log, and back out of it to the water
 	await _choose("log")
 	assert_int(ward.mode).is_equal(Ward.Mode.LOG)
