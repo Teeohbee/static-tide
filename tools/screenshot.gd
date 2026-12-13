@@ -108,7 +108,7 @@ func _run() -> void:
 	ward.talk_to("rui")
 	await _shot("dialogue", 150)
 	ward.dialogue.visible = false
-	ward._open_rui_menu()
+	ward.open_menu(RuiMenu.new(ward))
 	ward.menu.move(1)
 	await _shot("shop", 30)
 	ward._close_menu()
@@ -166,7 +166,7 @@ func _foot_shots(ward: Ward) -> void:
 	ward.snap_camera()
 	await _shot("foot_shop_talk", 150)
 	ward.dialogue.visible = false
-	ward._open_rui_menu()
+	ward.open_menu(RuiMenu.new(ward))
 	await _shot("foot_shop_menu", 30)
 	ward._close_menu()
 	ward.board()
@@ -214,7 +214,7 @@ func _barge(ward: Ward) -> void:
 	await _shot("barge_upgraded_stern")
 	ward.camera_rig.hold = false
 	ward.snap_camera()
-	ward._open_cabin()
+	ward.open_menu(CabinMenu.new(ward))
 	await _shot("cabin", 30)
 	ward._on_menu_chosen("tank")
 	await _shot("tank", 30)
@@ -222,13 +222,13 @@ func _barge(ward: Ward) -> void:
 	ward._close_menu()
 	game_state.upgrades = {"reel": 1}
 	game_state.credits = 640
-	ward._open_hex_menu()
+	ward.open_menu(HexMenu.new(ward))
 	ward._on_menu_chosen("work")
 	await _shot("shop_hex", 30)
 	ward._close_menu()
 	ward._close_menu()
 	game_state.upgrades = {"lanterns": 1, "radio": 1}
-	ward._open_cabin()
+	ward.open_menu(CabinMenu.new(ward))
 	ward._on_menu_chosen("catalogue")
 	await _shot("shop_catalogue", 30)
 
@@ -268,16 +268,16 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	var order_fish := FishDb.get_fish(game_state.order.fish)
 	game_state.record_catch(order_fish.id, order_fish.weight[1])
 	game_state.record_catch("petal_ray", 2.2)
-	ward._open_rui_menu()
+	ward.open_menu(RuiMenu.new(ward))
 	await _shot("rpg_rui", 30)
-	ward._open_bait_menu()
+	ward.open_menu(BaitMenu.new(ward))
 	ward.menu.move(1)
 	await _shot("rpg_bait_shop", 30)
-	ward._open_gift_menu("rui")
+	ward.open_menu(GiftMenu.new(ward, "rui"))
 	await _shot("rpg_gift", 30)
 	ward._close_menu()
 	ward._close_menu()
-	ward._open_pause()
+	ward.open_menu(PauseMenu.new(ward))
 	ward.menu.move(2)
 	await _shot("rpg_pause", 30)
 	ward._close_menu()
