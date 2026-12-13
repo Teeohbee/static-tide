@@ -1,0 +1,63 @@
+extends GdUnitTestSuite
+# The player's settings: volumes, quality, the retro filter and the terminal's CRT, kept outside the save
+
+const SCRATCH_PATH := "user://test_settings.cfg"
+
+func before_test() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_PATH))
+
+func after_test() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_PATH))
+
+func test_a_first_launch_has_full_volumes_auto_quality_and_a_faint_crt() -> void:
+	var settings := GameSettings.load_from(SCRATCH_PATH)
+	assert_int(settings.music).is_equal(GameSettings.VOLUME_STEPS)
+	assert_int(settings.effects).is_equal(GameSettings.VOLUME_STEPS)
+	assert_int(settings.ambience).is_equal(GameSettings.VOLUME_STEPS)
+	assert_str(settings.quality).is_equal(GameSettings.QUALITY_AUTO)
+	assert_bool(settings.retro_filter).is_false()
+	assert_int(settings.crt).is_equal(1)
+
+func test_settings_come_back_the_same_after_saving() -> void:
+	var settings := GameSettings.load_from(SCRATCH_PATH)
+	settings.music = 2
+	settings.effects = 0
+	settings.ambience = 4
+	settings.quality = GameSettings.QUALITY_DECK
+	settings.retro_filter = true
+	settings.crt = 3
+	settings.save()
+	var loaded := GameSettings.load_from(SCRATCH_PATH)
+	assert_int(loaded.music).is_equal(2)
+	assert_int(loaded.effects).is_equal(0)
+	assert_int(loaded.ambience).is_equal(4)
+	assert_str(loaded.quality).is_equal(GameSettings.QUALITY_DECK)
+	assert_bool(loaded.retro_filter).is_true()
+	assert_int(loaded.crt).is_equal(3)
+
+func test_the_retro_filter_saved_before_this_menu_existed_is_kept() -> void:
+	var old_file := ConfigFile.new()
+	old_file.set_value("display", "retro_filter", true)
+	old_file.save(SCRATCH_PATH)
+	assert_bool(GameSettings.load_from(SCRATCH_PATH).retro_filter).is_true()
+
+func test_a_volume_step_is_a_level_in_decibels_and_zero_is_silent() -> void:
+	assert_float(GameSettings.volume_offset_db(GameSettings.VOLUME_STEPS)).is_equal_approx(0.0, 0.001)
+	assert_float(GameSettings.volume_offset_db(0)).is_less_equal(-60.0)
+	assert_float(GameSettings.volume_offset_db(2)).is_less(GameSettings.volume_offset_db(3))
+
+func test_stepping_a_setting_goes_round() -> void:
+	assert_int(GameSettings.next_volume(GameSettings.VOLUME_STEPS)).is_equal(0)
+	assert_int(GameSettings.next_volume(2)).is_equal(3)
+	assert_str(GameSettings.next_quality(GameSettings.QUALITY_AUTO)).is_equal(GameSettings.QUALITY_DECK)
+	assert_str(GameSettings.next_quality(GameSettings.QUALITY_HIGH)).is_equal(GameSettings.QUALITY_AUTO)
+	assert_int(GameSettings.next_crt(GameSettings.CRT_SCAN_ALPHAS.size() - 1)).is_equal(0)
+
+func test_auto_quality_follows_the_screen_and_a_choice_overrides_it() -> void:
+	assert_bool(GameSettings.uses_deck_preset(GameSettings.QUALITY_AUTO, true)).is_true()
+	assert_bool(GameSettings.uses_deck_preset(GameSettings.QUALITY_AUTO, false)).is_false()
+	assert_bool(GameSettings.uses_deck_preset(GameSettings.QUALITY_DECK, false)).is_true()
+	assert_bool(GameSettings.uses_deck_preset(GameSettings.QUALITY_HIGH, true)).is_false()
+
+func test_a_crt_step_off_is_no_scanlines() -> void:
+	assert_float(GameSettings.CRT_SCAN_ALPHAS[0]).is_equal(0.0)
