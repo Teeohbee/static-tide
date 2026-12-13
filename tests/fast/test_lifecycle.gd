@@ -59,3 +59,8 @@ func test_a_heartbeat_is_logged_every_thirty_seconds() -> void:
 	assert_str(read_scratch_log()).not_contains("alive")
 	lifecycle._process(1.0)
 	assert_str(read_scratch_log()).contains("alive")
+
+func test_the_game_runs_lifecycle_as_an_autoload() -> void:
+	var autoloaded_lifecycle := get_tree().root.get_node_or_null("Lifecycle")
+	assert_object(autoloaded_lifecycle).is_not_null()
+	assert_str(autoloaded_lifecycle.get_script().resource_path).is_equal(LIFECYCLE_SCRIPT_PATH)
