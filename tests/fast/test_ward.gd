@@ -39,14 +39,14 @@ func test_fish_land_sell_and_decode() -> void:
 	ward._start_game(true)
 	ward.barge.position = WardBuilder.SPOTS.canal
 	assert_str(ward.nearest_spot()).is_equal("canal")
-	ward.start_fishing("canal")
+	ward.fishing.start("canal")
 	assert_int(ward.mode).is_equal(Ward.Mode.FISHING)
-	ward.land(FishDb.get_fish("glowfin_minnow"))
+	ward.fishing.land(FishDb.get_fish("glowfin_minnow"))
 	assert_int(ward.mode).is_equal(Ward.Mode.CARD)
 	assert_bool(ward.card.visible).is_true()
-	ward._resume_fishing()
-	ward.land(FishDb.get_fish("shard_1"))
-	ward.stop_fishing()
+	ward.fishing.resume()
+	ward.fishing.land(FishDb.get_fish("shard_1"))
+	ward.fishing.stop()
 	assert_int(GameState.cooler.size()).is_equal(1)
 	# Rui: the first visit is her introduction, then the stall menu
 	ward.talk_to("rui")
@@ -188,19 +188,19 @@ func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
 	assert_bool(ward.walker.visible).is_true()
 	assert_bool(ward.barge.fisher.visible).is_false()
-	assert_bool(ward.at_gangplank()).is_true()
+	assert_bool(ward.walking.at_gangplank()).is_true()
 	# Off the jetty, round the stall, to Rui's door
 	for p in [Vector2(-40.0, -9.3), Vector2(-42.4, -11.9), Vector2(-42.4, -14.1)]:
 		_walk_to(p)
-	assert_bool(ward.at_door()).override_failure_message("stuck at %s" % ward.walker.position).is_true()
+	assert_bool(ward.walking.at_door()).override_failure_message("stuck at %s" % ward.walker.position).is_true()
 	ward.enter_shop()
 	assert_bool(ward.inside).is_true()
 	assert_bool(ward.weather.get_node("Rain").visible).is_false()
 	# Up to the counter, where Rui is now
 	var counter := RuiShop.at(Vector3(0.9, 0, -1.0))
 	_walk_to(Vector2(counter.x, counter.z))
-	assert_str(ward.nearest_talker()).is_equal("rui")
-	ward.talk_on_foot("rui")
+	assert_str(ward.walking.nearest_talker()).is_equal("rui")
+	ward.walking.talk_on_foot("rui")
 	_talk_through()
 	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
 	ward._on_menu_chosen("leave")
@@ -208,7 +208,7 @@ func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	# Out, back down the jetty and aboard
 	var door := RuiShop.at(RuiShop.DOOR)
 	_walk_to(Vector2(door.x, door.z))
-	assert_bool(ward.at_door()).is_true()
+	assert_bool(ward.walking.at_door()).is_true()
 	ward.leave_shop()
 	assert_bool(ward.inside).is_false()
 	assert_bool(ward.weather.get_node("Rain").visible).is_true()
@@ -216,7 +216,7 @@ func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	var step: Vector3 = WardBuilder.DOCKS.jetty.step
 	for p in [Vector2(-42.4, -11.9), Vector2(-40.0, -9.3), Vector2(step.x, step.z)]:
 		_walk_to(p)
-	assert_bool(ward.at_gangplank()).is_true()
+	assert_bool(ward.walking.at_gangplank()).is_true()
 	ward.board()
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 	assert_bool(ward.barge.can_move).is_true()
@@ -237,8 +237,8 @@ func test_hex_and_the_locals_talk_on_foot() -> void:
 	ward._start_game(true)
 	ward.go_ashore("drain")
 	_walk_to(Vector2(30.0, -51.4))
-	assert_str(ward.nearest_talker()).is_equal("hex")
-	ward.talk_on_foot("hex")
+	assert_str(ward.walking.nearest_talker()).is_equal("hex")
+	ward.walking.talk_on_foot("hex")
 	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
 	_talk_through()
 	assert_str(ward.menu.title_label.text).is_equal("HEX // REPAIR")  # Her workshop menu, then back to walking
@@ -248,8 +248,8 @@ func test_hex_and_the_locals_talk_on_foot() -> void:
 	ward.board()
 	ward.go_ashore("home")
 	_walk_to(Vector2(5.0, 10.8))
-	assert_str(ward.nearest_talker()).is_equal("bo")
-	ward.talk_on_foot("bo")
+	assert_str(ward.walking.nearest_talker()).is_equal("bo")
+	ward.walking.talk_on_foot("bo")
 	_talk_through()
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
 	# The fish log comes back to walking too
@@ -298,14 +298,14 @@ func test_the_bait_is_chosen_while_charging_and_used_by_the_cast() -> void:
 	GameState.current_bait = "shrimp"
 	ward.barge.position = WardBuilder.SPOTS.canal
 	GameState.current_bait = "worm"
-	ward.start_fishing("canal")
-	assert_bool(ward.session.fish.is_empty()).is_false()
+	ward.fishing.start("canal")
+	assert_bool(ward.fishing.session.fish.is_empty()).is_false()
 	GameState.cycle_bait(1)
 	# Charge, then let go: the cast picks again for the shrimp and uses one
-	ward._fish(0.3, true, true)
-	ward._fish(1.0 / 60.0, false, false)
-	assert_int(ward.session.state).is_equal(FishingSession.State.WAITING)
-	assert_str(ward._cast_bait).is_equal("shrimp")
+	ward.fishing.process(0.3, WardInput.for_frame(true, false))
+	ward.fishing.process(1.0 / 60.0, WardInput.for_frame(false, false))
+	assert_int(ward.fishing.session.state).is_equal(FishingSession.State.WAITING)
+	assert_str(ward.fishing.cast_bait).is_equal("shrimp")
 	assert_int(GameState.bait.shrimp).is_equal(1)
 
 func test_the_weather_sets_the_rain() -> void:
@@ -368,9 +368,9 @@ func test_upgrades_are_bought_at_the_shops_and_show_on_the_barge() -> void:
 func test_the_fishing_session_gets_the_rod_and_sonar() -> void:
 	ward._start_game(true)
 	GameState.upgrades = {"rod": 2, "sonar": 1, "hammock": 1}
-	ward.start_fishing("canal")
-	assert_float(ward.session.bite_window).is_equal(Upgrades.bite_window(GameState.upgrades))
-	assert_float(ward.session.wait_scale).is_less(0.75)
+	ward.fishing.start("canal")
+	assert_float(ward.fishing.session.bite_window).is_equal(Upgrades.bite_window(GameState.upgrades))
+	assert_float(ward.fishing.session.wait_scale).is_less(0.75)
 	assert_int(ward.overlay.sonar).is_equal(1)
 	assert_str(ward.sonar_report("market")).starts_with("SONAR")
 
