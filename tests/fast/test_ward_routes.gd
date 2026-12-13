@@ -173,7 +173,7 @@ func test_the_cabin_without_a_tank_rests_and_orders_decor() -> void:
 	await _start_new_game()
 	await _press("rest")
 	assert_str(_menu_heading()).is_equal("CABIN")
-	assert_array(_option_ids()).is_equal(["rest", "catalogue", "terminal", "close"])
+	assert_array(_option_ids()).is_equal(["rest", "catalogue", "close"])
 	# The catalogue, a piece of decor delivered by drone, and back to the cabin
 	GameState.credits = 100
 	await _choose("catalogue")
@@ -251,7 +251,7 @@ func test_the_cabin_with_a_tank_empties_the_tip_jar_and_stocks_the_tank() -> voi
 	GameState.record_catch("chrome_carp", 2.0)
 	GameState.tip_jar = 12.0
 	await _press("rest")
-	assert_array(_option_ids()).is_equal(["rest", "tips", "tank", "catalogue", "terminal", "close"])
+	assert_array(_option_ids()).is_equal(["rest", "tips", "tank", "catalogue", "close"])
 	await _choose("tips")
 	assert_int(GameState.credits).is_equal(12)
 	assert_str(_menu_heading()).is_equal("CABIN")
@@ -471,22 +471,50 @@ func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
 	await await_idle_frame()
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
 
-func test_the_terminal_takes_the_controls_from_the_cabin_and_b_hands_them_back() -> void:
+func _wait_for_terminal_step(wanted_step: TerminalMode.Step) -> void:
+	var terminal_mode: TerminalMode = ward.mode_controllers[Ward.Mode.TERMINAL]
+	for frame in MAX_CUT_FRAMES:
+		if terminal_mode.step == wanted_step:
+			return
+		await runner.simulate_frames(1)
+
+func test_walk_to_the_terminal_push_in_and_back_out() -> void:
 	await _start_new_game()
-	await _press("rest")
-	await _choose("terminal")
+	# Out on the water with nothing else in reach, A steps aft to the terminal
+	await runner.simulate_frames(1)
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Use the terminal"])
+	await _press("act")
 	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
+	assert_bool(ward.camera_rig.hold).is_true()
+	assert_bool(ward.terminal_view.visible).is_false()  # Not until the screen fills the frame
+	# The camera pushes in until it's square on to the screen, then the terminal takes over the screen
+	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
 	assert_bool(ward.terminal_view.visible).is_true()
+	var screen_position: Vector3 = ward.barge.terminal_screen.global_position
+	assert_float(ward.camera.global_position.distance_to(screen_position)).is_less(TerminalMode.SCREEN_DISTANCE + 0.05)
 	assert_bool(ward.hud.visible).is_false()
 	# The stick moves the terminal's focus, not the barge
 	var barge_was_at := ward.barge.position
 	await _press("move_down")
 	assert_int(ward.terminal.selected).is_equal(1)
 	assert_that(ward.barge.position).is_equal(barge_was_at)
-	# B backs out to the barge
+	# B backs out: the screen goes, the camera pulls back, then the barge has the controls
 	await _press("back")
-	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 	assert_bool(ward.terminal_view.visible).is_false()
+	for frame in MAX_CUT_FRAMES:
+		if ward.mode == Ward.Mode.ROAM:
+			break
+		await runner.simulate_frames(1)
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_bool(ward.camera_rig.hold).is_false()
+	assert_float(ward.camera.global_position.distance_to(screen_position)).is_greater(2.0)
+
+func test_at_a_fishing_spot_a_fishes_rather_than_using_the_terminal() -> void:
+	await _start_new_game()
+	GameState.hour = 12.0
+	ward.barge.position = WardBuilder.SPOTS.canal
+	await runner.simulate_frames(1)
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
 
 func test_the_barge_carries_the_terminal_screen() -> void:
 	var screen_material: ShaderMaterial = ward.barge.terminal_screen.material_override

@@ -32,6 +32,8 @@ func process(delta: float, input: WardInput) -> void:
 			ward.start_night(spot)
 		elif spot != "":
 			ward.fishing.start(spot)
+		else:
+			ward.open_terminal()
 	elif input.just_pressed("rest"):
 		Audio.play_cue("ui_select")
 		ward.open_menu(CabinMenu.new(ward))
@@ -57,6 +59,8 @@ func _show_prompts(dock: String, local: String, spot: String, phase: Clock.Phase
 		prompts.append(["A", "Spend the night here"])
 	elif spot != "":
 		prompts.append(["A", "Fish here"])
+	else:
+		prompts.append(["A", "Use the terminal"])  # Nothing else in reach: step aft to it
 	prompts.append(["X", "Cabin"])
 	prompts.append(["Y", "Fish log"])
 	ward.hud.set_prompts(prompts)
