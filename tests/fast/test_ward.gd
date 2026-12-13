@@ -69,7 +69,7 @@ func test_fish_land_sell_and_decode() -> void:
 func test_the_retro_filter_toggles_from_the_pause_menu() -> void:
 	ward._start_game(true)
 	var start: bool = ward.retro_filter
-	ward._open_pause()
+	ward.open_menu(PauseMenu.new(ward))
 	ward._on_menu_chosen("retro")
 	assert_bool(ward.retro_filter).is_equal(not start)
 	assert_int(int((ward.grade.material as ShaderMaterial).get_shader_parameter("mode"))).is_equal(1 if not start else 0)
@@ -241,7 +241,7 @@ func test_hex_and_the_locals_talk_on_foot() -> void:
 	ward.talk_on_foot("hex")
 	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
 	_talk_through()
-	assert_str(ward._menu_kind).is_equal("hex")  # Her workshop menu, then back to walking
+	assert_str(ward.menu.title_label.text).is_equal("HEX // REPAIR")  # Her workshop menu, then back to walking
 	ward._on_menu_chosen("leave")
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
 	assert_bool(GameState.talked_to.get("hex", false)).is_true()
@@ -279,15 +279,15 @@ func test_gifts_bait_and_orders_through_the_menus() -> void:
 	assert_bool(GameState.order.is_empty()).is_false()
 	# Bait
 	ward._on_menu_chosen("bait")
-	assert_str(ward._menu_kind).is_equal("bait")
+	assert_str(ward.menu.title_label.text).is_equal("BAIT")
 	ward._on_menu_chosen("buy_shrimp")
 	assert_int(GameState.bait.shrimp).is_equal(10)
 	assert_str(GameState.current_bait).is_equal("shrimp")
 	ward._close_menu()
-	assert_str(ward._menu_kind).is_equal("rui")
+	assert_str(ward.menu.title_label.text).is_equal("BAIT & NOODLES")
 	# A gift
 	ward._on_menu_chosen("gift")
-	assert_str(ward._menu_kind).is_equal("gift_rui")
+	assert_str(ward.menu.title_label.text).is_equal("GIVE A GIFT")
 	ward._on_menu_chosen("give_0")
 	assert_int(GameState.friendship.rui).is_equal(Locals.LOVE)
 	assert_int(GameState.cooler.size()).is_equal(0)
@@ -322,23 +322,23 @@ func test_upgrades_are_bought_at_the_shops_and_show_on_the_barge() -> void:
 		ward.dialogue.text_label.visible_characters = -1
 		ward.dialogue.advance()
 	ward._on_menu_chosen("gear")
-	assert_str(ward._menu_kind).is_equal("shop_rui")
+	assert_str(ward.menu.title_label.text).is_equal("TACKLE AND GEAR")
 	ward._on_menu_chosen("buy:reel")
 	assert_int(GameState.reel_tier).is_equal(2)
 	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)  # Rui says something about it
 	while ward.mode == Ward.Mode.DIALOGUE:
 		ward.dialogue.text_label.visible_characters = -1
 		ward.dialogue.advance()
-	assert_str(ward._menu_kind).is_equal("shop_rui")
+	assert_str(ward.menu.title_label.text).is_equal("TACKLE AND GEAR")
 	ward._close_menu()  # Back goes to Rui's stall, not the water
-	assert_str(ward._menu_kind).is_equal("rui")
+	assert_str(ward.menu.title_label.text).is_equal("BAIT & NOODLES")
 	# Hex: her lines, then the workshop
 	ward._close_menu()
 	ward.talk_to("hex")
 	while ward.mode == Ward.Mode.DIALOGUE:
 		ward.dialogue.text_label.visible_characters = -1
 		ward.dialogue.advance()
-	assert_str(ward._menu_kind).is_equal("hex")
+	assert_str(ward.menu.title_label.text).is_equal("HEX // REPAIR")
 	ward._on_menu_chosen("work")
 	ward._on_menu_chosen("buy:engine")
 	ward._on_menu_chosen("buy:tank")
@@ -348,8 +348,8 @@ func test_upgrades_are_bought_at_the_shops_and_show_on_the_barge() -> void:
 	# The cabin: stock the tank from the cooler, and order decor
 	ward._close_menu()
 	GameState.record_catch("chrome_carp", 3.0)
-	ward._open_cabin()
-	assert_str(ward._menu_kind).is_equal("cabin")
+	ward.open_menu(CabinMenu.new(ward))
+	assert_str(ward.menu.title_label.text).is_equal("CABIN")
 	ward._on_menu_chosen("tank")
 	ward._on_menu_chosen("stock:0")
 	assert_int(GameState.tank.size()).is_equal(1)
@@ -359,7 +359,7 @@ func test_upgrades_are_bought_at_the_shops_and_show_on_the_barge() -> void:
 	ward._on_menu_chosen("buy:koi_sign")
 	assert_bool(GameState.owns("koi_sign")).is_true()
 	ward._close_menu()
-	assert_str(ward._menu_kind).is_equal("cabin")
+	assert_str(ward.menu.title_label.text).is_equal("CABIN")
 	ward._on_menu_chosen("rest")
 	GameState.load_from_disk()
 	assert_bool(GameState.owns("koi_sign")).is_true()

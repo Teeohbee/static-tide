@@ -1,0 +1,37 @@
+class_name TankMenu
+extends WardMenu
+# The aquarium: move fish in from the cooler, or let them go
+
+func open(keep_row := 0) -> void:
+	var rows := []
+	var room := GameState.tank.size() < GameState.tank_slots()
+	for i in GameState.cooler.size():
+		var item: Dictionary = GameState.cooler[i]
+		var fish := FishDb.get_fish(item.id)
+		rows.append({"id": "stock:%d" % i, "text": "Add " + fish.name, "value": "%.1f KG" % item.weight, "enabled": room,
+			"desc": "Earns about %d CR a day in the tank." % Upgrades.tank_tips([item]) if room else "The tank is full. Let something go first."})
+	for i in GameState.tank.size():
+		var item: Dictionary = GameState.tank[i]
+		rows.append({"id": "free:%d" % i, "text": "Let go: " + FishDb.get_fish(item.id).name, "value": "%.1f KG" % item.weight,
+			"desc": "Back into the canal it goes."})
+	if rows.is_empty():
+		rows.append({"id": "none", "text": "Nothing in the cooler", "enabled": false, "desc": "Catch something to put in the tank."})
+	rows.append({"id": "back", "text": "Back"})
+	show_rows("Aquarium", rows, UiKit.TEAL, "%d/%d FISH  //  ABOUT %d CR A DAY" % [GameState.tank.size(), GameState.tank_slots(), Upgrades.tank_tips(GameState.tank)], keep_row)
+
+func choose(id: String) -> void:
+	if id.begins_with("stock:") or id.begins_with("free:"):
+		var row := ward.menu.selected
+		var index := int(id.get_slice(":", 1))
+		if id.begins_with("stock:"):
+			GameState.stock_tank(index)
+		else:
+			GameState.release_from_tank(index)
+		GameState.save()
+		Ambience.ui_select()
+		open(row)
+	elif id == "back":
+		ward.open_menu(CabinMenu.new(ward), 2)
+
+func back() -> void:
+	choose("back")
