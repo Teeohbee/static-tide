@@ -13,6 +13,16 @@ func before_test() -> void:
 func after_test() -> void:
 	Audio.clear_cue_history()
 
+# Leave nothing sounding when the suite ends (see AudioSettle)
+func after() -> void:
+	await AudioSettle.silence_and_settle(get_tree())
+
+func test_silence_stops_every_cue() -> void:
+	Audio.play_cue("bite")
+	Audio.silence()
+	for player in Audio.cue_players:
+		assert_bool(player.playing).is_false()
+
 func test_every_cue_has_a_rendered_sound() -> void:
 	for cue_name: String in Audio.CUES:
 		var variations: Array = Audio.streams_for_cue(cue_name)
@@ -70,13 +80,21 @@ func test_pitch_jitter_stays_inside_the_cue_variation() -> void:
 	var lowest_allowed: float = cue.pitch - cue.pitch_variation
 	var highest_allowed: float = cue.pitch + cue.pitch_variation
 	var pitches_heard := {}
-	for attempt in 20:
+	# No more plays than the pool holds, so none is cut off (see _take_next_cue_player)
+	for attempt in Audio.CUE_PLAYER_COUNT:
 		Audio.clear_cue_history()
 		Audio.play_cue("voice")
 		var pitch := Audio.last_cue_player.pitch_scale
 		assert_float(pitch).is_between(lowest_allowed, highest_allowed)
 		pitches_heard[snappedf(pitch, 0.0001)] = true
 	assert_int(pitches_heard.size()).is_greater(1)
+
+func test_a_new_cue_takes_a_free_player_rather_than_cutting_one_off() -> void:
+	Audio.play_cue("ui_move")
+	var first_player := Audio.last_cue_player
+	Audio.play_cue("ui_select")
+	assert_object(Audio.last_cue_player).is_not_same(first_player)
+	assert_bool(first_player.playing).is_true()
 
 func test_a_voice_plays_at_the_speakers_pitch() -> void:
 	var cue: Dictionary = Audio.CUES["voice"]

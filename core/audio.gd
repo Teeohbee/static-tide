@@ -90,6 +90,13 @@ func play_cue(cue_name: String, pitch_multiplier: float = 1.0) -> void:
 func play_voice(speaker_pitch_hz: float) -> void:
 	play_cue("voice", speaker_pitch_hz / VOICE_BASE_HZ)
 
+# Stops every cue at once, for the end of a test suite (and one day a clean quit). A stopped sound is only tidied
+# away by the audio server a moment later, so anything quitting straight after should give it a few frames first
+# (see tests/audio_settle.gd).
+func silence() -> void:
+	for player in cue_players:
+		player.stop()
+
 func streams_for_cue(cue_name: String) -> Array:
 	return _streams_by_cue.get(cue_name, [])
 
@@ -154,7 +161,15 @@ func _remember_cue(cue_name: String) -> void:
 	if cue_history.size() > CUE_HISTORY_LIMIT:
 		cue_history.remove_at(0)
 
+# Players are taken in turn, skipping any still sounding, so a new cue only cuts one off when all eight are busy
+# (and then it cuts off the one started longest ago). Cutting a sound off also leaves its playback for the audio
+# server to tidy up, which it can't do if the game quits first.
 func _take_next_cue_player() -> AudioStreamPlayer:
-	var player := cue_players[_next_cue_player_index]
-	_next_cue_player_index = (_next_cue_player_index + 1) % cue_players.size()
-	return player
+	var chosen_index := _next_cue_player_index
+	for offset in cue_players.size():
+		var candidate_index := (_next_cue_player_index + offset) % cue_players.size()
+		if not cue_players[candidate_index].playing:
+			chosen_index = candidate_index
+			break
+	_next_cue_player_index = (chosen_index + 1) % cue_players.size()
+	return cue_players[chosen_index]
