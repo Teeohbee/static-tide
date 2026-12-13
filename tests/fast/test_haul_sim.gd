@@ -8,10 +8,30 @@ const STEP_SECONDS := 1.0 / 60.0
 const STEP_LIMIT := 3600
 
 var golden: Dictionary
+# Each case's time, peak load and depth exactly as the JS wrote them, in case order. Godot 4.7's text-to-float
+# can land one unit in the last place off for 17-digit literals, so parsing the fixture can't prove exact
+# parity. Its float-to-text gives the shortest form that round-trips, as JS does, so the tests compare text.
+var float_literals: Array[Dictionary] = []
 
 
 func before() -> void:
-	golden = JSON.parse_string(FileAccess.get_file_as_string(GOLDEN_PATH))
+	var fixture_text := FileAccess.get_file_as_string(GOLDEN_PATH)
+	golden = JSON.parse_string(fixture_text)
+	var float_field := RegEx.create_from_string("\"(t|peak|depth)\": (-?[0-9][0-9.eE+-]*)")
+	var current: Dictionary = {}
+	for found in float_field.search_all(fixture_text):
+		current[found.get_string(1)] = found.get_string(2)
+		if current.size() == 3:
+			float_literals.append(current)
+			current = {}
+
+
+# The text JS's JSON.stringify would give for this float: shortest round-trip form, with no ".0" on whole numbers.
+func as_js_text(value: float) -> String:
+	var text := var_to_str(value)
+	if text.ends_with(".0"):
+		text = text.left(text.length() - 2)
+	return text
 
 
 func steady_dials() -> Dictionary:
@@ -59,7 +79,10 @@ func case_label(golden_case: Dictionary) -> String:
 
 func test_every_golden_run_matches_the_prototype_exactly() -> void:
 	assert_int(golden.cases.size()).is_equal(36)
-	for golden_case in golden.cases:
+	assert_int(float_literals.size()).is_equal(36)
+	for case_index in golden.cases.size():
+		var golden_case: Dictionary = golden.cases[case_index]
+		var literals: Dictionary = float_literals[case_index]
 		var label := case_label(golden_case)
 		var result := play_case(golden_case)
 		var haul: HaulSim = result.haul
@@ -67,10 +90,10 @@ func test_every_golden_run_matches_the_prototype_exactly() -> void:
 		assert_int(result.steps).override_failure_message(label + " steps").is_equal(int(golden_case.steps))
 		assert_int(haul.hits).override_failure_message(label + " hits").is_equal(int(golden_case.hits))
 		assert_int(haul.absorbed).override_failure_message(label + " absorbed").is_equal(int(golden_case.absorbed))
-		# Exact equality, not a tolerance: the port does the same float sums in the same order as the JS
-		assert_float(haul.elapsed).override_failure_message(label + " time").is_equal(float(golden_case.t))
-		assert_float(haul.peak_load).override_failure_message(label + " peak load").is_equal(float(golden_case.peak))
-		assert_float(haul.depth).override_failure_message(label + " depth").is_equal(float(golden_case.depth))
+		# Exact to the last bit, not a tolerance: the port does the same float sums in the same order as the JS
+		assert_str(as_js_text(haul.elapsed)).override_failure_message(label + " time").is_equal(literals.t)
+		assert_str(as_js_text(haul.peak_load)).override_failure_message(label + " peak load").is_equal(literals.peak)
+		assert_str(as_js_text(haul.depth)).override_failure_message(label + " depth").is_equal(literals.depth)
 		var expected_events: Dictionary = golden_case.events
 		assert_int(result.events.size()).override_failure_message(label + " kinds of event").is_equal(expected_events.size())
 		for event_name in expected_events:
