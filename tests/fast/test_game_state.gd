@@ -125,3 +125,21 @@ func test_a_broken_save_starts_fresh() -> void:
 	GameState.load_from_disk()
 	assert_int(GameState.credits).is_equal(0)
 	assert_dict(GameState.caught).is_empty()
+
+# --- Story effects ---
+
+func test_story_effects_meet_set_flags_and_decode() -> void:
+	GameState.apply_story_effects([
+		StoryEffect.meet("rui"),
+		StoryEffect.set_flag("koi_released"),
+		StoryEffect.decode("shard_1"),
+	])
+	assert_bool(GameState.talked_to.get("rui", false)).is_true()
+	assert_bool(GameState.flag("koi_released")).is_true()
+	assert_array(GameState.decoded).is_equal(["shard_1"])
+
+func test_an_empty_list_of_story_effects_changes_nothing() -> void:
+	GameState.apply_story_effects([])
+	assert_dict(GameState.talked_to).is_empty()
+	assert_dict(GameState.flags).is_empty()
+	assert_array(GameState.decoded).is_empty()
