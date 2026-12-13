@@ -7,3 +7,7 @@ func test_the_build_carries_a_semantic_version_string() -> void:
 	assert_object(semantic_version_pattern.search(version_string)) \
 		.override_failure_message("application/config/version is '%s', expected MAJOR.MINOR.PATCH" % version_string) \
 		.is_not_null()
+
+# Godot 4.7.2 drops packed arrays from .tres files when the export converts them to binary
+func test_the_export_keeps_text_resources_as_text() -> void:
+	assert_bool(ProjectSettings.get_setting("editor/export/convert_text_resources_to_binary", true)).is_false()

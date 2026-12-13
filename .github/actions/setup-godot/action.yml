@@ -2,7 +2,7 @@ name: Set up Godot and the test addons
 description: Installs a cached headless Godot, installs gdUnit4 with gd-plug, and imports the project.
 inputs:
   version:
-    description: Godot version, like 4.7.1
+    description: Godot version, like 4.7.2
     required: true
 runs:
   using: composite
