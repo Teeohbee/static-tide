@@ -230,7 +230,7 @@ func test_a_day_ends_at_dusk_with_a_night_moored_at_a_spot_then_sleep() -> void:
 	assert_float(GameState.hour).is_greater_equal(Clock.NIGHT_START)
 	assert_bool(ward.barge.can_move).is_false()
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Dive from the terminal"])
 	# Going ashore and back aboard in the night doesn't let the mooring go
 	ward.go_ashore("jetty")
 	ward.board()
@@ -469,7 +469,56 @@ func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Step ashore"])  # At dusk the quay comes first
 	GameState.start_night("drain")
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Dive from the terminal"])
+
+func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
+	await _start_new_game()
+	ward.barge.position = WardBuilder.SPOTS.drain
+	ward.barge.velocity = Vector3.ZERO
+	GameState.start_night("drain")
+	await await_idle_frame()
+	await _press("act")
+	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
+	# SIGNAL TRACE is the first app: picking it opens tonight's dive, ready to haul
+	await _press("act")
+	assert_bool(ward.terminal.app_open()).is_true()
+	assert_int(ward.terminal.trace_app.screen).is_equal(TraceApp.Screen.READY)
+	assert_bool(ward.terminal.trace_view.visible).is_true()
+	# A fresh press starts the winch; mid-haul B doesn't leave
+	await _press("act")
+	assert_int(ward.terminal.trace_app.screen).is_equal(TraceApp.Screen.HAULING)
+	await _press("back")
+	assert_bool(ward.terminal.app_open()).is_true()
+	# The record comes up clean: the landing card shows and salvage pays
+	var credits_before := GameState.credits
+	var dive := GameState.night_dive
+	dive.haul.outcome = HaulSim.CLEAN
+	dive.haul.phase = HaulSim.DONE
+	await runner.simulate_frames(2)
+	assert_int(ward.terminal.trace_app.screen).is_equal(TraceApp.Screen.LANDED)
+	assert_int(dive.landings.size()).is_equal(1)
+	assert_int(GameState.credits).is_equal(credits_before + int(dive.landings[0].credits))
+	assert_bool(GameState.dive_found.has("drain")).is_true()
+	# Press on to the next haul, then B back to the home screen and B again out to the barge
+	await _press("act")
+	assert_int(ward.terminal.trace_app.screen).is_equal(TraceApp.Screen.READY)
+	await _press("back")
+	assert_bool(ward.terminal.app_open()).is_false()
+	await _press("back")
+	for frame in MAX_CUT_FRAMES:
+		if ward.mode == Ward.Mode.ROAM:
+			break
+		await runner.simulate_frames(1)
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+
+func test_by_day_the_signal_trace_has_no_dive() -> void:
+	await _start_new_game()
+	GameState.hour = 12.0
+	ward.open_terminal()
+	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
+	await _press("act")
+	assert_bool(ward.terminal.app_open()).is_false()
+	assert_str(ward.terminal.status_label.text).contains("No dive tonight")
 
 func _wait_for_terminal_step(wanted_step: TerminalMode.Step) -> void:
 	var terminal_mode: TerminalMode = ward.mode_controllers[Ward.Mode.TERMINAL]

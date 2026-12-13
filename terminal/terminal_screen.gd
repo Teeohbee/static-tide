@@ -1,14 +1,15 @@
 class_name TerminalScreen
 extends SubViewport
 # The barge's terminal, drawn in its own viewport so the same picture can sit on the console in the 3D world and
-# fill the screen when you're using it (TerminalView). For now it shows the home screen: the apps the terminal will
-# run, each offline until its plan row lands. Focus is the terminal's own: the ward's TerminalMode hands it
-# move(), pick() and nothing else, so the pad drives it exactly as it drives the ward's menus.
+# fill the screen when you're using it (TerminalView). It opens on the home screen: the apps the terminal runs, some
+# offline until their plan rows land. Picking SIGNAL TRACE on a night moored at a site opens tonight's dive
+# (TraceApp, drawn by TraceView). Focus is the terminal's own: the ward's TerminalMode hands it move(), pick(),
+# tick_app() and close_app(), so the pad drives it exactly as it drives the ward's menus.
 
 const SCREEN_SIZE := Vector2i(1280, 800)  # The Deck's screen, so the terminal is drawn 1:1 there
 const HEADER := "BARGE_OS  //  AFT TERMINAL"
 const APPS := [
-	{"id": "trace", "name": "SIGNAL TRACE", "about": "Haul records off the canal floor, by night."},
+	{"id": "trace", "name": "SIGNAL TRACE", "about": "Haul records off the canal floor, by night.", "online": true},
 	{"id": "relay", "name": "RELAY", "about": "Calls and messages from the ward."},
 	{"id": "reel", "name": "REEL", "about": "Day fishing, with a camera on the float."},
 ]
@@ -16,6 +17,9 @@ const APPS := [
 var selected := 0
 var app_rows: Array[Label] = []
 var status_label: Label
+var home_screen: Control
+var trace_view: TraceView
+var trace_app: TraceApp  # Tonight's dive while the app is open, or null on the home screen
 
 func _init() -> void:
 	size = SCREEN_SIZE
@@ -39,8 +43,43 @@ func move(step: int) -> void:
 
 func pick() -> void:
 	var app: Dictionary = APPS[selected]
-	status_label.text = "%s is offline. It comes online in a later update." % app.name
+	if not app.get("online", false):
+		status_label.text = "%s is offline. It comes online in a later update." % app.name
+	elif GameState.night_dive == null:
+		status_label.text = "No dive tonight. Moor at a fishing spot at dusk to dive it."
+	else:
+		_open_trace(GameState.night_dive)
 	_redraw()
+
+func app_open() -> bool:
+	return trace_app != null
+
+# Feeds the open app the act button
+func tick_app(delta: float, act_down: bool, act_pressed: bool) -> void:
+	if trace_app == null:
+		return
+	trace_app.tick(delta, act_down, act_pressed)
+	trace_view.advance(delta)
+
+# Back to the home screen, if the app can be left now
+func close_app() -> bool:
+	if trace_app != null and not trace_app.can_leave():
+		return false
+	trace_app = null
+	trace_view.app = null
+	trace_view.visible = false
+	home_screen.visible = true
+	status_label.text = ""
+	_redraw()
+	return true
+
+func _open_trace(tonight: DiveSession) -> void:
+	trace_app = TraceApp.new(tonight)
+	trace_app.landed.connect(GameState.record_landing)
+	trace_view.app = trace_app
+	trace_view.visible = true
+	trace_view.queue_redraw()
+	home_screen.visible = false
 
 # While asleep the picture only changes when asked to: one more frame
 func _redraw() -> void:
@@ -55,6 +94,7 @@ func _build_home_screen() -> void:
 	background.size = SCREEN_SIZE
 	background.theme = TerminalStyle.get_theme()
 	add_child(background)
+	home_screen = background
 	var column := VBoxContainer.new()
 	column.position = Vector2(64, 56)
 	column.size = Vector2(SCREEN_SIZE.x - 128, SCREEN_SIZE.y - 112)
@@ -66,7 +106,7 @@ func _build_home_screen() -> void:
 	column.add_child(header)
 	for app in APPS:
 		var row := Label.new()
-		row.text = "%-14s %s   OFFLINE" % [app.name, app.about]
+		row.text = "%-14s %s   %s" % [app.name, app.about, "READY" if app.get("online", false) else "OFFLINE"]
 		row.custom_minimum_size = Vector2(0, 44)
 		row.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		TerminalStyle.apply_label(row, TerminalStyle.DIM, TerminalStyle.SIZE_BODY)
@@ -76,6 +116,9 @@ func _build_home_screen() -> void:
 	TerminalStyle.apply_label(status_label, TerminalStyle.AMBER, TerminalStyle.SIZE_BODY)
 	column.add_child(status_label)
 	_show_focus()
+	trace_view = TraceView.new()
+	trace_view.visible = false
+	add_child(trace_view)
 
 func _show_focus() -> void:
 	for index in app_rows.size():

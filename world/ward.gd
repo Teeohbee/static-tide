@@ -372,7 +372,7 @@ func start_night(site: String) -> void:
 		GameState.save()
 		_apply_time_of_day(true)
 	, "NIGHT %02d" % GameState.day, FishDb.SPOT_NAMES.get(site, site).to_upper(), 1.0)
-	hud.toast("Moored for the night. Fish here, then sleep in the cabin when you're done.", 5.0)
+	hud.toast("Moored for the night. Dive the site from the terminal's Signal trace, then sleep in the cabin.", 5.0)
 
 func nearest_spot() -> String:
 	for spot in WardBuilder.SPOTS:
