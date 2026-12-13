@@ -521,6 +521,12 @@ func apply_story_effects(effects: Array) -> void:
 				set_flag(effect.flag)
 			StoryEffect.DECODE:
 				decode(effect.shard)
+			StoryEffect.PAY:
+				credits += int(effect.credits)
+				changed.emit()
+			StoryEffect.CLOSE_JOB:
+				JobBook.close_job(jobs, effect.job)
+				changed.emit()
 			_:
 				push_error("Unknown story effect: %s" % effect)
 
