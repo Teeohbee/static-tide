@@ -53,6 +53,11 @@ func test_a_save_with_no_version_counts_as_old() -> void:
 	GameState.load_from_disk()
 	assert_bool(GameState.old_save_found).is_true()
 
+func test_a_landed_record_puts_its_words_in_the_bank() -> void:
+	GameState.record_landing({"record_id": "drain_crew_chat", "kind": "lore", "outcome": HaulSim.MESSY,
+		"words": ["NIGHT VALVE"], "redacted": ["OVERTIME"], "credits": 0, "lost": false})
+	assert_array(GameState.word_bank).is_equal([{"word": "NIGHT VALVE", "kind": "thing", "source": "drain_crew_chat"}])
+
 func test_version_3_keeps_the_night_jobs_and_words() -> void:
 	GameState.credits = 70
 	GameState.dive_found = {"drain": {"drain_crew_chat": ["OVERTIME"]}}
