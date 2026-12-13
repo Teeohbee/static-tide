@@ -3,14 +3,15 @@ extends SubViewport
 # The barge's terminal, drawn in its own viewport so the same picture can sit on the console in the 3D world and
 # fill the screen when you're using it (TerminalView). It opens on the home screen: the apps the terminal runs, some
 # offline until their plan rows land. Picking SIGNAL TRACE on a night moored at a site opens tonight's dive
-# (TraceApp, drawn by TraceView). Focus is the terminal's own: the ward's TerminalMode hands it move(), pick(),
-# tick_app() and close_app(), so the pad drives it exactly as it drives the ward's menus.
+# (TraceApp, drawn by TraceView); RELAY plays the calls and texts due (RelayApp, drawn by RelayView). Focus is the
+# terminal's own: the ward's TerminalMode hands it move(), pick(), tick_app() and close_app(), so the pad drives it
+# exactly as it drives the ward's menus.
 
 const SCREEN_SIZE := Vector2i(1280, 800)  # The Deck's screen, so the terminal is drawn 1:1 there
 const HEADER := "BARGE_OS  //  AFT TERMINAL"
 const APPS := [
 	{"id": "trace", "name": "SIGNAL TRACE", "about": "Haul records off the canal floor, by night.", "online": true},
-	{"id": "relay", "name": "RELAY", "about": "Calls and messages from the ward."},
+	{"id": "relay", "name": "RELAY", "about": "Calls and messages from the ward.", "online": true},
 	{"id": "reel", "name": "REEL", "about": "Day fishing, with a camera on the float."},
 ]
 
@@ -19,7 +20,9 @@ var app_rows: Array[Label] = []
 var status_label: Label
 var home_screen: Control
 var trace_view: TraceView
-var trace_app: TraceApp  # Tonight's dive while the app is open, or null on the home screen
+var trace_app: TraceApp  # Tonight's dive while the app is open, or null
+var relay_view: RelayView
+var relay_app: RelayApp  # The relay while its app is open, or null
 
 func _init() -> void:
 	size = SCREEN_SIZE
@@ -37,6 +40,13 @@ func sleep() -> void:
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func move(step: int) -> void:
+	if relay_app != null:
+		relay_app.move(step)
+		relay_view.queue_redraw()
+		_redraw()
+		return
+	if trace_app != null:
+		return
 	selected = posmod(selected + step, APPS.size())
 	_show_focus()
 	_redraw()
@@ -45,6 +55,8 @@ func pick() -> void:
 	var app: Dictionary = APPS[selected]
 	if not app.get("online", false):
 		status_label.text = "%s is offline. It comes online in a later update." % app.name
+	elif app.id == "relay":
+		_open_relay()
 	elif GameState.night_dive == null:
 		status_label.text = "No dive tonight. Moor at a fishing spot at dusk to dive it."
 	else:
@@ -52,26 +64,44 @@ func pick() -> void:
 	_redraw()
 
 func app_open() -> bool:
-	return trace_app != null
+	return trace_app != null or relay_app != null
 
 # Feeds the open app the act button
 func tick_app(delta: float, act_down: bool, act_pressed: bool) -> void:
-	if trace_app == null:
-		return
-	trace_app.tick(delta, act_down, act_pressed)
-	trace_view.advance(delta)
+	if trace_app != null:
+		trace_app.tick(delta, act_down, act_pressed)
+		trace_view.advance(delta)
+	elif relay_app != null and act_pressed:
+		relay_app.press_act()
+		relay_view.queue_redraw()
+		_redraw()
 
 # Back to the home screen, if the app can be left now
 func close_app() -> bool:
 	if trace_app != null and not trace_app.can_leave():
 		return false
+	if relay_app != null:
+		if not relay_app.can_leave():
+			return false
+		relay_app.leave()
 	trace_app = null
 	trace_view.app = null
 	trace_view.visible = false
+	relay_app = null
+	relay_view.app = null
+	relay_view.visible = false
 	home_screen.visible = true
 	status_label.text = ""
 	_redraw()
 	return true
+
+func _open_relay() -> void:
+	relay_app = RelayApp.new(GameRelayState.new(), RelayScripts.all_scripts())
+	relay_app.played.connect(GameState.mark_relay_played)
+	relay_view.app = relay_app
+	relay_view.visible = true
+	relay_view.queue_redraw()
+	home_screen.visible = false
 
 func _open_trace(tonight: DiveSession) -> void:
 	trace_app = TraceApp.new(tonight)
@@ -119,6 +149,9 @@ func _build_home_screen() -> void:
 	trace_view = TraceView.new()
 	trace_view.visible = false
 	add_child(trace_view)
+	relay_view = RelayView.new()
+	relay_view.visible = false
+	add_child(relay_view)
 
 func _show_focus() -> void:
 	for index in app_rows.size():

@@ -67,12 +67,19 @@ func _use_the_terminal(delta: float, input: WardInput) -> void:
 
 # In an app: act drives it; back returns to the home screen when the app can be left (not mid-haul)
 func _use_the_app(delta: float, input: WardInput) -> void:
+	if input.just_pressed("move_up"):
+		ward.terminal.move(-1)
+	elif input.just_pressed("move_down"):
+		ward.terminal.move(1)
 	ward.terminal.tick_app(delta, input.act_down, input.act_pressed)
-	var events := ward.terminal.trace_app.last_events
-	if "land" in events:
-		Audio.play_cue("ui_select")
-	elif "snap" in events or "hit" in events:
-		Audio.play_cue("ui_deny")
+	if ward.terminal.trace_app != null:
+		var events := ward.terminal.trace_app.last_events
+		if "land" in events:
+			Audio.play_cue("ui_select")
+		elif "snap" in events or "hit" in events:
+			Audio.play_cue("ui_deny")
+	elif input.act_pressed:
+		Audio.play_cue("ui_move")
 	if input.just_pressed("back") or input.just_pressed("pause"):
 		if ward.terminal.close_app():
 			Audio.play_cue("ui_move")

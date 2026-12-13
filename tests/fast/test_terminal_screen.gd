@@ -22,7 +22,7 @@ func test_focus_moves_through_the_apps_and_wraps() -> void:
 	assert_int(screen.selected).is_equal(TerminalScreen.APPS.size() - 1)
 
 func test_an_app_that_isnt_installed_yet_says_so() -> void:
-	screen.move(1)  # RELAY: SIGNAL TRACE, first, is online
+	screen.move(2)  # REEL: SIGNAL TRACE and RELAY are online
 	screen.pick()
 	assert_str(screen.status_label.text).contains("offline")
 
