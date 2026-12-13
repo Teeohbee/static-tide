@@ -18,8 +18,10 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(0, 40)
 
-func _ready() -> void:
-	InputGlyphs.device_changed.connect(_on_device_changed)
+# Connected each time the bar enters the tree, because it disconnects each time it leaves
+func _enter_tree() -> void:
+	if not InputGlyphs.device_changed.is_connected(_on_device_changed):
+		InputGlyphs.device_changed.connect(_on_device_changed)
 
 func _exit_tree() -> void:
 	if InputGlyphs.device_changed.is_connected(_on_device_changed):

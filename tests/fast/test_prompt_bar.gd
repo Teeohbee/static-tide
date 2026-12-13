@@ -42,3 +42,10 @@ func test_every_glyph_kind_has_a_width() -> void:
 	assert_float(keyboard_width).is_greater(0.0)
 	assert_float(pad_width).is_greater(0.0)
 	assert_float(keyboard_width).is_not_equal(pad_width)
+
+func test_a_prompt_bar_that_leaves_and_comes_back_still_follows_the_device() -> void:
+	var bar: PromptBar = auto_free(PromptBar.new())
+	add_child(bar)
+	remove_child(bar)
+	add_child(bar)
+	assert_bool(InputGlyphs.device_changed.is_connected(bar._on_device_changed)).is_true()
