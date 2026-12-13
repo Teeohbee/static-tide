@@ -21,12 +21,6 @@ func test_focus_moves_through_the_apps_and_wraps() -> void:
 	screen.move(-2)
 	assert_int(screen.selected).is_equal(TerminalScreen.APPS.size() - 1)
 
-func test_an_app_that_isnt_installed_yet_says_so() -> void:
-	var first_offline := TerminalScreen.APPS.find_custom(func(app: Dictionary) -> bool: return not app.get("online", false))
-	screen.move(first_offline)  # REEL, until K2 moves the reel onto the terminal
-	screen.pick()
-	assert_str(screen.status_label.text).contains("offline")
-
 func test_the_screen_only_redraws_every_frame_while_in_use() -> void:
 	screen.sleep()
 	assert_int(screen.render_target_update_mode).is_not_equal(SubViewport.UPDATE_ALWAYS)

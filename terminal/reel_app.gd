@@ -1,0 +1,112 @@
+class_name ReelApp
+extends RefCounted
+# The terminal's REEL app: day fishing at the spot the barge is at (docs/spec.md, Q5: fish by day, data by night,
+# both at the terminal). Each cast is a FishingSession, the same reel rules the old overlay played. Rules only, no
+# nodes: ReelView draws it and TerminalMode feeds tick() the pad.
+#
+#   NO_SPOT   the barge isn't at a fishing spot
+#   CASTING   a cast in progress: charge with act, let go to cast, hook the bite with act, reel with RT or act
+#   LANDED    a catch, shown until act; then the next cast
+#
+# A cast only charges after a fresh press, so the press that opened the app can't throw one by accident. You can
+# leave while charging or waiting, but not with a fish biting or on the line.
+
+signal landed  # A fish went in the log; whoever owns the save saves
+
+const IGNORE_PRESSES_SECONDS := 0.4  # On the catch, so a tap meant for the reel doesn't skip it (as CardMode did)
+
+enum Screen { NO_SPOT, CASTING, LANDED }
+
+var spot := ""
+var rng: RandomNumberGenerator
+var screen := Screen.NO_SPOT
+var session: FishingSession  # This cast, or null at no spot
+var cast_bait := Bait.DEFAULT  # The bait on the hook for this cast
+var last_catch: Dictionary = {}  # {fish, weight, result} for the LANDED screen
+var message := ""  # Why the last fish got away, until the next cast goes out
+var last_events: Array[String] = []  # What happened on the last tick (cast, bite, catch, lose), for sounds
+var _armed := false  # A fresh act press has been seen since this cast was set up
+var _landed_for := 0.0  # Seconds the catch has been on screen
+
+func _init(fishing_spot: String, p_rng: RandomNumberGenerator) -> void:
+	spot = fishing_spot
+	rng = p_rng
+	if spot != "":
+		_new_cast()
+
+# A fresh cast with the upgrades and the weather applied, and a fish chosen for the bait on the hook
+static func new_session(cast_rng: RandomNumberGenerator) -> FishingSession:
+	var fresh := FishingSession.new({}, GameState.reel_tier, cast_rng)
+	fresh.bite_window = Upgrades.bite_window(GameState.upgrades)
+	fresh.tension_scale = Upgrades.tension_scale(GameState.upgrades)
+	fresh.wait_scale = Upgrades.wait_scale(GameState.upgrades) * Calendar.BITE_WAIT[GameState.weather()]
+	return fresh
+
+static func pick_fish(fishing_spot: String, bait: String, cast_rng: RandomNumberGenerator) -> Dictionary:
+	return FishDb.pick(fishing_spot, GameState.hour, GameState.caught, GameState.flags, cast_rng,
+		GameState.conditions(), bait)
+
+func can_leave() -> bool:
+	if screen != Screen.CASTING:
+		return true
+	return session.state == FishingSession.State.CHARGING or session.state == FishingSession.State.WAITING
+
+# Left and right change bait while charging. True if the bait changed.
+func move_sideways(step: int) -> bool:
+	if screen != Screen.CASTING or session.state != FishingSession.State.CHARGING:
+		return false
+	if GameState.owned_baits().size() <= 1:
+		return false
+	GameState.cycle_bait(step)
+	return true
+
+func tick(delta: float, act_down: bool, act_pressed: bool, reel := 0.0, steer := 0.0) -> void:
+	last_events = []
+	match screen:
+		Screen.CASTING:
+			_tick_cast(delta, act_down, act_pressed, reel, steer)
+		Screen.LANDED:
+			_landed_for += delta
+			if act_pressed and _landed_for >= IGNORE_PRESSES_SECONDS:
+				_new_cast()
+
+func _tick_cast(delta: float, act_down: bool, act_pressed: bool, reel: float, steer: float) -> void:
+	if act_pressed:
+		_armed = true
+	if session.state == FishingSession.State.CHARGING and not _armed:
+		return
+	var before := session.state
+	session.update(delta, act_down, act_pressed, reel, steer)
+	if before == FishingSession.State.CHARGING and session.state == FishingSession.State.WAITING:
+		if GameState.current_bait != cast_bait:
+			cast_bait = GameState.current_bait
+			session.fish = pick_fish(spot, cast_bait, rng)
+		GameState.use_bait()
+		message = ""
+		last_events.append("cast")
+	if before == FishingSession.State.WAITING and session.state == FishingSession.State.BITE:
+		last_events.append("bite")
+	if session.state == FishingSession.State.CAUGHT:
+		_land()
+	elif session.state == FishingSession.State.LOST:
+		var heavy: bool = session.fish.get("heavy", false) and GameState.reel_tier < 2
+		message = FishingSession.lost_message(session.lost_reason, heavy)
+		last_events.append("lose")
+		_new_cast()
+
+func _land() -> void:
+	var fish := session.fish
+	var weight := FishDb.roll_weight(fish, rng, Bait.size_bias(cast_bait))
+	var result := GameState.land_catch(fish.id, weight)
+	last_catch = {"fish": fish, "weight": weight, "result": result, "released": GameState.released_last}
+	screen = Screen.LANDED
+	_landed_for = 0.0
+	last_events.append("catch")
+	landed.emit()
+
+func _new_cast() -> void:
+	session = new_session(rng)
+	cast_bait = GameState.current_bait
+	session.fish = pick_fish(spot, cast_bait, rng)
+	screen = Screen.CASTING
+	_armed = false

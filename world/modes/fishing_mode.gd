@@ -25,10 +25,7 @@ func stop() -> void:
 	ward._set_mode(Ward.Mode.ROAM)
 
 func new_cast() -> void:
-	session = FishingSession.new({}, GameState.reel_tier, ward.rng)
-	session.bite_window = Upgrades.bite_window(GameState.upgrades)
-	session.tension_scale = Upgrades.tension_scale(GameState.upgrades)
-	session.wait_scale = Upgrades.wait_scale(GameState.upgrades) * Calendar.BITE_WAIT[GameState.weather()]
+	session = ReelApp.new_session(ward.rng)
 	ward.overlay.session = session
 	ward.overlay.sonar = Upgrades.sonar(GameState.upgrades)
 	ward.barge.hide_line()
@@ -36,10 +33,8 @@ func new_cast() -> void:
 
 # What bites depends on the bait on the hook, so it's picked again if the bait changes while charging
 func choose_fish() -> void:
-	var conditions := GameState.conditions()
 	cast_bait = GameState.current_bait
-	session.fish = FishDb.pick(spot, GameState.hour, GameState.caught, GameState.flags, ward.rng, conditions,
-		cast_bait)
+	session.fish = ReelApp.pick_fish(spot, cast_bait, ward.rng)
 
 func process(delta: float, input: WardInput) -> void:
 	GameState.advance_time(delta)

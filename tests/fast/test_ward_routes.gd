@@ -249,7 +249,7 @@ func test_a_day_ends_at_dusk_with_a_night_moored_at_a_spot_then_sleep() -> void:
 	assert_float(GameState.hour).is_greater_equal(Clock.NIGHT_START)
 	assert_bool(ward.barge.can_move).is_false()
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Use the terminal"])  # Data by night
 	# Going ashore and back aboard in the night doesn't let the mooring go
 	ward.go_ashore("jetty")
 	ward.board()
@@ -433,7 +433,8 @@ func test_fishing_shows_the_overlay_and_a_catch_card_until_dismissed() -> void:
 	GameState.hour = 12.0  # By day: at dusk, act at a spot moors for the night instead
 	ward.barge.position = WardBuilder.SPOTS.canal
 	await runner.simulate_frames(1)
-	await _press("act")
+	ward.fishing.start("canal")  # The old overlay, no longer on A (that opens REEL); K2b retires it
+	await runner.simulate_frames(1)
 	assert_int(ward.mode).is_equal(Ward.Mode.FISHING)
 	assert_bool(ward.overlay.visible).is_true()
 	assert_bool(ward.hud.visible).is_true()
@@ -457,7 +458,7 @@ func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Step ashore"])  # At dusk the quay comes first
 	GameState.start_night("drain")
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Use the terminal"])
 
 func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
 	await _start_new_game()
@@ -466,7 +467,7 @@ func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
 	GameState.start_night("drain")
 	await await_idle_frame()
 	await _press("rest")
-	await _choose("terminal")  # Moored at the spot A fishes; the cabin's terminal row is the way to the dive
+	await _choose("terminal")  # The cabin's terminal row reaches the dive too (A does as well, moored)
 	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
 	# SIGNAL TRACE is the first app: picking it opens tonight's dive, ready to haul
 	await _press("act")
@@ -616,12 +617,19 @@ func test_walk_to_the_terminal_push_in_and_back_out() -> void:
 	assert_bool(ward.camera_rig.hold).is_false()
 	assert_float(ward.camera.global_position.distance_to(screen_position)).is_greater(2.0)
 
-func test_at_a_fishing_spot_a_fishes_rather_than_using_the_terminal() -> void:
+func test_at_a_fishing_spot_a_fishes_on_the_terminals_reel() -> void:
 	await _start_new_game()
 	GameState.hour = 12.0
 	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.velocity = Vector3.ZERO
 	await runner.simulate_frames(1)
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	await _press("act")
+	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
+	assert_object(ward.terminal.reel_app).is_not_null()
+	assert_str(ward.terminal.reel_app.spot).is_equal("canal")
+	ward.terminal.close_app()
+	ward._set_mode(Ward.Mode.ROAM)
 	# The cabin's row reaches the terminal from anywhere, here at a spot
 	await _press("rest")
 	await _choose("terminal")
