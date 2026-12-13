@@ -97,7 +97,7 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 | `data/fish.json` | Every fish and data shard |
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
-| `dive/` | `HaulSim`: the rules of one haul by night (load, hits, snap), with no nodes; its dials are in `data/haul_dials.json`, and `tools/haul_balance.gd` prints how simulated players fare |
+| `dive/` | `DiveSession`: one night's dive at one site, a state machine over its hauls (which record comes up, the pity rule, clean/messy/snap landings, what stays redacted); `HaulSim`: the rules of one haul by night (load, hits, snap), with no nodes; its dials are in `data/haul_dials.json`, and `tools/haul_balance.gd` prints how simulated players fare |
 | `relay/` | The relay's rules, with no nodes: `RelayRunner` steps through one call or text, `RelayDirector` decides which are due, reading the game through a `RelayState`; `RelayScripts` loads the lines from `data/relay/` (Deadcast's lines for now, as placeholder data) |
 | `deduce/` | `DeduceBoard`: a job's board, the fill-in lines answered from the bank and checked as a batch (a wrong check says only "one of these is wrong"), with no nodes; boards are in `data/boards/` |
 | `terminal/` | The barge's terminal, in its own green look (IBM Plex Mono, OFL, licence beside it): `TerminalScreen` draws it in a SubViewport shown on the cabin's aft wall and, while in use, fullscreen through `TerminalView` with the CRT over it; `TerminalStyle` is its palette. Its apps arrive in later updates |
