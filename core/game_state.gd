@@ -31,6 +31,7 @@ var night_dive: DiveSession = null  # Tonight's dive at night_site, or null (not
 var dives_done := 0  # Nights whose dive was hauled to the end
 var last_dive_snapped := false  # A line snapped on the last night dived to the end
 var word_bank: Array = []  # [{word, kind, source}] words landed for the deduce boards (plan row X1)
+var _word_kinds: Dictionary = {}  # word -> kind, read from data/word_kinds.json on the first landing
 var jobs: Dictionary = {}  # job id -> its progress (plan row X4)
 var old_save_found := false  # The save on disk is from before SAVE_VERSION, so it wasn't loaded
 var relay_played: Array = []  # Relay script ids heard to the end, so they aren't offered again
@@ -204,9 +205,13 @@ func start_night(site: String) -> void:
 	hour = Clock.NIGHT_START
 	changed.emit()
 
-# What a haul tonight brought up: salvage pays (Hex buys it over the wire), and the site remembers what's been found
+# What a haul tonight brought up: salvage pays (Hex buys it over the wire), the site remembers what's been found,
+# and the record's underlined words go in the word bank
 func record_landing(landing: Dictionary) -> void:
 	credits += int(landing.get("credits", 0))
+	if _word_kinds.is_empty():
+		_word_kinds = WordBank.load_kinds()
+	WordBank.add_landing(word_bank, landing, _word_kinds)
 	if night_dive != null:
 		dive_found[night_dive.site] = night_dive.found.duplicate(true)
 		if night_dive.is_over():
