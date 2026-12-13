@@ -14,7 +14,7 @@ enum Step { BEFORE_HAUL, HAULING, OVER }
 
 const PITY_HAUL := 2  # From this haul on, a site with an unfound job record brings one up until one lands
 const DEFAULT_PROFILE := "steady"
-const STATIC := {"id": "static", "kind": "junk", "words": []}  # What comes up once a site has nothing left
+const STATIC := {"id": "static", "kind": "junk", "title": "Static", "words": []}  # What comes up once a site has nothing left
 
 var site: String
 var pool: Array  # The site's records: {id, kind (job, salvage, lore, junk), words, credits, profile}
@@ -37,6 +37,16 @@ func _init(site_id: String, site_pool: Array, found_before: Dictionary, haul_cou
 	hauls_tonight = haul_count
 	difficulty = difficulty_name
 	random = seeded_random
+
+const SITES_PATH := "res://data/dive_sites.json"
+
+# The records a site holds (data/dive_sites.json), or [] for a site with none
+static func site_pool(site_id: String) -> Array:
+	var sites: Variant = JSON.parse_string(FileAccess.get_file_as_string(SITES_PATH))
+	if not sites is Dictionary:
+		push_error("DiveSession: %s is missing or broken" % SITES_PATH)
+		return []
+	return sites.get(site_id, [])
 
 func hauls_left() -> int:
 	return hauls_tonight - _hauls_done

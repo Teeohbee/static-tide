@@ -1,0 +1,33 @@
+{
+	"_note": "Placeholder pools, one per fishing spot, until job 1's records land (plan row X6). Record kinds: job, salvage, lore, junk (docs/spec.md, Diving by night). profile names a dial set in data/haul_dials.json.",
+	"canal": [
+		{"id": "canal_ferry_log", "kind": "salvage", "title": "Water-bus fare log", "words": [], "credits": 30, "profile": "steady"},
+		{"id": "canal_noodle_board", "kind": "lore", "title": "Noodle stall menu board", "words": ["BROTH", "LATE SHIFT"], "profile": "steady"},
+		{"id": "canal_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
+	],
+	"market": [
+		{"id": "market_stall_ledger", "kind": "salvage", "title": "Stall rent ledger", "words": [], "credits": 40, "profile": "heavy"},
+		{"id": "market_lost_notice", "kind": "lore", "title": "Lost cat notice", "words": ["GINGER", "BRIDGE ROW"], "profile": "skittish"},
+		{"id": "market_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
+	],
+	"drain": [
+		{"id": "drain_pump_telemetry", "kind": "salvage", "title": "Pump house telemetry", "words": [], "credits": 45, "profile": "heavy"},
+		{"id": "drain_crew_chat", "kind": "lore", "title": "Maintenance crew chat log", "words": ["NIGHT VALVE", "OVERTIME"], "profile": "steady"},
+		{"id": "drain_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
+	],
+	"arcade": [
+		{"id": "arcade_token_cache", "kind": "salvage", "title": "Token machine cache", "words": [], "credits": 50, "profile": "skittish"},
+		{"id": "arcade_high_scores", "kind": "lore", "title": "High score table", "words": ["KESTREL", "NINE LIVES"], "profile": "skittish"},
+		{"id": "arcade_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
+	],
+	"floodgate": [
+		{"id": "floodgate_gate_log", "kind": "salvage", "title": "Gate cycle log", "words": [], "credits": 55, "profile": "heavy"},
+		{"id": "floodgate_shift_notice", "kind": "lore", "title": "Shift change notice", "words": ["SECOND BELL", "EAST LOCK"], "profile": "steady"},
+		{"id": "floodgate_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
+	],
+	"estuary": [
+		{"id": "estuary_buoy_telemetry", "kind": "salvage", "title": "Tide buoy telemetry", "words": [], "credits": 60, "profile": "skittish"},
+		{"id": "estuary_harbour_board", "kind": "lore", "title": "Harbour noticeboard", "words": ["SALT WIND", "PILOT"], "profile": "heavy"},
+		{"id": "estuary_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
+	]
+}
