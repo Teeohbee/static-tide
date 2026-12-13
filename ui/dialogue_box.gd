@@ -1,6 +1,6 @@
 class_name DialogueBox
 extends PanelContainer
-# A lower third: the speaker's mark and a voice meter on the left, their name and kana above the line, the line
+# A lower third: the speaker's portrait (PortraitKit's film look) or their mark, and a voice meter on the left, their name and kana above the line, the line
 # typing out with soft voice blips. TIDEWARDEN's logs read like a terminal. Act finishes typing, then moves on.
 
 signal finished
@@ -16,6 +16,7 @@ var hint_label: Label
 var portrait: Control
 var _shown := 0.0
 var _speaker := {}
+var portrait_id := ""  # The current speaker's PortraitKit face, or "" to draw their mark
 var _blip_left := 0.0
 var _time := 0.0
 var _enter := 1.0
@@ -69,6 +70,7 @@ func _show_line() -> void:
 	var line: Dictionary = lines[index]
 	_speaker = UiKit.SPEAKERS.get(line.who, {"color": UiKit.BONE, "kana": "", "pitch": 600.0, "mark": line.who.left(1)})
 	var color: Color = _speaker.color
+	portrait_id = UiKit.portrait_for(line.who)
 	speaker_label.text = line.who.to_upper()
 	speaker_label.add_theme_color_override("font_color", color)
 	kana_label.text = _speaker.kana
@@ -112,6 +114,8 @@ func _draw_portrait() -> void:
 	var color: Color = _speaker.get("color", UiKit.BONE)
 	var r := Rect2(0, 0, s.x, s.x)
 	portrait.draw_rect(r, Color(color.r, color.g, color.b, 0.1))
+	if portrait_id != "":
+		PortraitKit.draw(portrait, PortraitKit.commands(portrait_id, PortraitKit.Look.FILM, color, r, _time, is_typing()))
 	portrait.draw_rect(r, color, false, 2.0)
 	# Corner ticks
 	for corner in [Vector2(0, 0), Vector2(s.x, 0), Vector2(0, s.x), Vector2(s.x, s.x)]:
@@ -119,10 +123,11 @@ func _draw_portrait() -> void:
 		var dy := 12.0 if corner.y == 0 else -12.0
 		portrait.draw_line(corner, corner + Vector2(dx, 0), color, 4.0)
 		portrait.draw_line(corner, corner + Vector2(0, dy), color, 4.0)
-	var mark: String = _speaker.get("mark", "?")
-	var fs := 72
-	var w := UiKit.DISPLAY_FONT.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	portrait.draw_string(UiKit.DISPLAY_FONT, Vector2((s.x - w) / 2.0, s.x * 0.66), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
+	if portrait_id == "":
+		var mark: String = _speaker.get("mark", "?")
+		var fs := 72
+		var w := UiKit.DISPLAY_FONT.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		portrait.draw_string(UiKit.DISPLAY_FONT, Vector2((s.x - w) / 2.0, s.x * 0.66), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
 	# Voice meter: bars that dance while the line is typing
 	var bars := 11
 	var bw := s.x / bars
