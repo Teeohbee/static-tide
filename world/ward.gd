@@ -555,7 +555,7 @@ func board() -> void:
 	walker.visible = false
 	gangplank.visible = false
 	barge.fisher.visible = true
-	barge.can_move = true
+	barge.can_move = GameState.phase() != Clock.Phase.NIGHT  # Still moored at tonight's spot
 	ashore = ""
 	_set_mode(Mode.ROAM)
 	snap_camera()

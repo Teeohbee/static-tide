@@ -233,6 +233,10 @@ func test_a_day_ends_at_dusk_with_a_night_moored_at_a_spot_then_sleep() -> void:
 	assert_bool(ward.barge.can_move).is_false()
 	await await_idle_frame()
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	# Going ashore and back aboard in the night doesn't let the mooring go
+	ward.go_ashore("jetty")
+	ward.board()
+	assert_bool(ward.barge.can_move).is_false()
 	# Sleeping ends the night and lets the mooring go
 	await _press("rest")
 	assert_str(_option("rest").text).is_equal("Sleep until morning")
@@ -459,3 +463,12 @@ func test_fishing_shows_the_overlay_and_a_catch_card_until_dismissed() -> void:
 	ward.fishing.stop()
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 	assert_bool(ward.overlay.visible).is_false()
+
+func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
+	await _start_new_game()
+	ward.barge.position = Vector3(27, 0, -44.5)  # The Storm Drain spot, within reach of the Drain Steps mooring
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Step ashore"])  # At dusk the quay comes first
+	GameState.start_night("drain")
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])

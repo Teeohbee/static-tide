@@ -16,6 +16,8 @@ func process(delta: float, input: WardInput) -> void:
 	var spot := ward.nearest_spot()
 	var local := ward.nearest_local()
 	var dock := ward.nearest_dock()
+	if GameState.phase() == Clock.Phase.NIGHT:
+		dock = ""  # Moored at tonight's spot: no stepping ashore until morning
 	var phase := GameState.phase()
 	_announce_dusk(phase)
 	_show_prompts(dock, local, spot, phase)
