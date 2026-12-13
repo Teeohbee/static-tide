@@ -1,0 +1,87 @@
+class_name JobBook
+extends RefCounted
+# The job book (docs/spec.md, "Jobs"): who asked, which records answer the job, its deduce board and what it
+# pays. The rules only, with no nodes. Jobs are data, one file per job in data/jobs/; a job's records live in the
+# dive site pools (data/dive_sites.json) with kind "job", so the dive brings them up like anything else.
+#
+# The player's progress is a plain Dictionary, job id -> {"state": OPEN or SOLVED, "picks": [word per blank]},
+# kept in GameState.jobs and saved with it (plan Q3: one persistent save). A job not in it hasn't been offered.
+# What happens when a solved job is told is plan row X5.
+
+const JOBS_DIR := "res://data/jobs/"
+
+# A job's state
+const NOT_OFFERED := ""
+const OPEN := "open"
+const SOLVED := "solved"  # The board is answered; the telling is still to come
+
+
+## Every job's id, from the files in data/jobs/, sorted.
+static func job_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for file_name in DirAccess.get_files_at(JOBS_DIR):
+		if file_name.ends_with(".json"):
+			ids.append(file_name.get_basename())
+	ids.sort()
+	return ids
+
+
+## A job's data: {id, title, client, records, board (a res:// path), pay}. {} if there's no such job.
+static func load_job(job_id: String) -> Dictionary:
+	var path := JOBS_DIR + job_id + ".json"
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		push_error("JobBook: %s isn't a job" % path)
+		return {}
+	return parsed
+
+
+static func state(progress: Dictionary, job_id: String) -> String:
+	if not progress.has(job_id):
+		return NOT_OFFERED
+	return progress[job_id].get("state", OPEN)
+
+
+## Puts a job in the book with an empty board. A job already in the book is left as it is.
+static func open_job(progress: Dictionary, job_id: String) -> void:
+	if progress.has(job_id):
+		return
+	progress[job_id] = {"state": OPEN, "picks": []}
+
+
+## The job's board with the player's answers so far, or null if there's no such job. A solved job's board comes
+## back solved, so it stays locked.
+static func board(progress: Dictionary, job_id: String) -> DeduceBoard:
+	var job := load_job(job_id)
+	if job.is_empty():
+		return null
+	var job_board := DeduceBoard.load_board(job.board)
+	if job_board == null:
+		return null
+	var saved_picks: Array = progress.get(job_id, {}).get("picks", [])
+	for blank_index in mini(saved_picks.size(), job_board.blank_count()):
+		job_board.picked_words[blank_index] = str(saved_picks[blank_index])
+	job_board.solved = state(progress, job_id) == SOLVED
+	return job_board
+
+
+## Keeps the board's answers in the book, and marks the job solved once its board is.
+static func keep_board(progress: Dictionary, job_id: String, job_board: DeduceBoard) -> void:
+	open_job(progress, job_id)
+	progress[job_id].picks = Array(job_board.picked_words)
+	if job_board.solved:
+		progress[job_id].state = SOLVED
+
+
+## The job's records that have come up at any site, in the job's order. A messy landing counts: its record is in
+## the book, even with words still redacted.
+static func records_found(job: Dictionary, dive_found: Dictionary) -> Array[String]:
+	var found_ids: Array[String] = []
+	for record_id: String in job.get("records", []):
+		for site_id: String in dive_found:
+			if dive_found[site_id].has(record_id):
+				found_ids.append(record_id)
+				break
+	return found_ids
