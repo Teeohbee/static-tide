@@ -100,6 +100,8 @@ static func yuki_visit() -> StoryBeat:
 			[YUKI, "...I did bring the koi, in the end. Just not to the pier."],
 			[YUKI, "Leave me the letter. Please. I'll be all right. Come back another day and I'll be better company."],
 		]), [StoryEffect.set_flag(YUKI_READ_THE_LETTER)])
+	if GameState.flag(JOB_7_TOLD):
+		return StoryBeat.new(_lines([[YUKI, "I went up the hill today. Mira's stone has a koi cut into it. Of course it does."]]))
 	return StoryBeat.new(_lines([[YUKI, "Mum's koi are fat as anything. Have you been up the hill yet? I keep meaning to."]]))
 
 # Hex has the last word on job 1, meets you, offers the jobs that are hers to offer, or says what's next
@@ -139,38 +141,61 @@ static func hex_visit() -> StoryBeat:
 	var saying: String = HEX_SAYINGS[GameState.day % HEX_SAYINGS.size()]
 	return StoryBeat.new(_lines([[HEX, "Nothing on the bench. " + nudge], [HEX, saying]]))
 
-# The locals out on the quays, who stop for a word when you walk past. What they say follows the story.
-const PASSERBY_NAMES := {"courier": "Courier", "watcher": "Canal Watcher", "bo": "Old Bo", "regular": "Dock Worker",
-	"yuki": YUKI}
+# The dock regulars, who stop for a word when you walk past (ids are their spots on the quays). Each has a job of
+# their own coming in Phase 8 (2026-12-13-spec-plot-outline.md); what they say follows the story, latest news first:
+# the ending, the koi, the finale told, the finale opened, their own job told, then everyday talk.
+const PASSERBY_NAMES := {"courier": "Pell", "watcher": "Ines", "bo": "Old Bo", "regular": "Sefa", "yuki": YUKI}
+const REGULAR_JOBS := {"regular": "job_2", "watcher": "job_3", "courier": "job_4", "bo": "job_6"}
 
 static func passerby(id: String) -> Array:
 	var who: String = PASSERBY_NAMES.get(id, "Local")
 	var koi := GameState.flag("koi_released")
+	var ending := GameState.flag("ending_seen")
+	var finale_told := GameState.flag(JOB_7_TOLD)
 	var finale_open := JobBook.state(GameState.jobs, "job_7") != JobBook.NOT_OFFERED
+	var own_job_told := JobBook.state(GameState.jobs, REGULAR_JOBS.get(id, "")) == JobBook.TOLD
 	match id:
 		"courier":
 			if koi:
 				return _lines([[who, "Took the long way round tonight, past the shrine. Lights in the water. Nearly dropped a whole order."]])
+			if finale_told:
+				return _lines([[who, "Every door on my round today, the same name. Mei Rui. Like they'd all been waiting to say it."]])
+			if own_job_told:
+				return _lines([[who, "Took the shrine flowers down with a note back this year. First time in thirty that anyone's answered the sender."]])
 			return _lines([[who, "Thirty drops tonight and every lift in Upper Halcyon is out. They never take the stairs down here, you know."],
 				[who, "Rui's broth, though. I'd climb for that."]])
 		"watcher":
 			if koi:
 				return _lines([[who, "I've watched this canal every night since the flood. Tonight it watched me back."]])
+			if finale_told:
+				return _lines([[who, "Thirty years they called it an accident. The water knew better. So did Joon."]])
 			if finale_open:
 				return _lines([[who, "Hex has the lights on all night now. Whatever you're fishing up, it's keeping her busy."]])
+			if own_job_told:
+				return _lines([[who, "Joon saw it coming, four hours early. I might stop checking the water every night. Every other, maybe."]])
 			return _lines([[who, "The water's higher than yesterday. It's always higher than yesterday."],
 				[who, "Don't mind me. I just like to know where it is."]])
 		"bo":
-			if GameState.flag("ending_seen"):
+			if ending:
 				return _lines([[who, "Mei Rui rang the bell. I was eight. I walked uphill holding my sister's hand the whole way."],
 					[who, "Glad somebody finally said it out loud."]])
+			if finale_told:
+				return _lines([[who, "Folk keep stopping at the old shrine today. Haven't seen that since I was a boy."]])
+			if own_job_told:
+				return _lines([[who, "Mariana read the tides again last night. Rui says she hates it. She hums along."]])
 			if GameState.species_caught() >= 5:
 				return _lines([[who, "Five kinds already? I've been fishing off this quay forty years and I've only met three."]])
 			return _lines([[who, "That barge yours? Mind the drain end, the current pulls."],
 				[who, "Day fish and night fish. Never the same. Like people."]])
 		"regular":
-			if GameState.flag(JOB_7_TOLD) and not koi:
+			if ending:
+				return _lines([[who, "Third bowl, and Rui gave me the fourth for nothing. Something's lifted off her."]])
+			if koi:
+				return _lines([[who, "Rui shut the stall for an hour last night and just stood by the canal. Never seen her do that."]])
+			if finale_told:
 				return _lines([[who, "Rui's been quiet all evening. Go on. She's waiting on something, and I think it's you."]])
+			if own_job_told:
+				return _lines([[who, "Dad won that scooter. Twenty-two fifty-eight, the log says. I'm having it framed for Rui's stall."]])
 			return _lines([[who, "Third bowl. Don't tell my foreman."],
 				[who, "The cat's called Sluice. Don't wake her, she bites."]])
 	return _lines([[who, "Rain again."]])

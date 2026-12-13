@@ -80,7 +80,7 @@ Mostly roles, each with a small personal arc:
 - **Hex** upgrades the rig, reads data and buys salvage. Gives job 1.
 - **Marta** brings paying jobs over the **relay**, from job 2.
 
-The four passersby on the quays become dock regulars and clients, with lines keyed to job progress.
+The four passersby on the quays are dock regulars now: Pell the courier, Ines the canal watcher, Old Bo and Sefa the dock worker. Each is the client of a later job, and their lines follow the story: their own job told, the finale, the koi, the ending.
 
 ## The story
 
