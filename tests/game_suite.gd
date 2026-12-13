@@ -5,14 +5,19 @@ extends GdUnitTestSuite
 
 var scratch_path := "user://test_save_%d.json" % OS.get_process_id()
 var real_path: String
+const SCRATCH_SETTINGS_PATH := "user://test_settings_ward.cfg"
 
 func before_test() -> void:
 	real_path = GameState.save_file_path
+	Ward.settings_path = SCRATCH_SETTINGS_PATH  # So a test that changes a setting never touches the player's
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_SETTINGS_PATH))
 	GameState.save_file_path = scratch_path
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch_path))
 	GameState.reset()
 
 func after_test() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_SETTINGS_PATH))
+	Ward.settings_path = GameSettings.DEFAULT_PATH
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch_path))
 	GameState.save_file_path = real_path
 	GameState.reset()

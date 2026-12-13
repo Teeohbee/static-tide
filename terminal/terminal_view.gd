@@ -6,6 +6,8 @@ extends Control
 
 const CRT_SHADER := preload("res://terminal/terminal_crt.gdshader")
 
+var crt_material: ShaderMaterial  # Its scan_alpha is the CRT setting
+
 func _init(screen_texture: Texture2D) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -25,7 +27,7 @@ func _init(screen_texture: Texture2D) -> void:
 	var crt := ColorRect.new()
 	crt.set_anchors_preset(Control.PRESET_FULL_RECT)
 	crt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var crt_material := ShaderMaterial.new()
+	crt_material = ShaderMaterial.new()
 	crt_material.shader = CRT_SHADER
 	crt.material = crt_material
 	add_child(crt)

@@ -1,0 +1,54 @@
+class_name SettingsMenu
+extends WardMenu
+# Settings, from the pause menu. Act steps the chosen setting round to its next value, puts it into effect at once
+# and saves it; back returns to the pause menu.
+
+const VOLUME_ROWS := {
+	"music": "Music",
+	"effects": "Sound effects",
+	"ambience": "Ambience",
+}
+
+func open(keep_row := 0) -> void:
+	var settings := ward.settings
+	var rows := []
+	for id in VOLUME_ROWS:
+		rows.append({"id": id, "text": VOLUME_ROWS[id], "value": _volume_text(settings.get(id)),
+			"desc": "Rain, the engine and the water." if id == "ambience" else ""})
+	rows.append({"id": "quality", "text": "Quality", "value": _quality_text(),
+		"desc": "Auto uses the lighter Steam Deck preset on an 800-line screen. Fewer shadows and lighter fog."})
+	rows.append({"id": "retro", "text": "Retro filter", "value": "ON" if settings.retro_filter else "OFF"})
+	rows.append({"id": "crt", "text": "Terminal CRT", "value": GameSettings.CRT_NAMES[settings.crt],
+		"desc": "Scanlines on the barge's terminal."})
+	rows.append({"id": "back", "text": "Back"})
+	show_rows("Settings", rows, UiKit.TEAL, "A  CHANGE", keep_row)
+
+func choose(id: String) -> void:
+	var settings := ward.settings
+	match id:
+		"music", "effects", "ambience":
+			settings.set(id, GameSettings.next_volume(settings.get(id)))
+		"quality":
+			settings.quality = GameSettings.next_quality(settings.quality)
+		"retro":
+			settings.retro_filter = not settings.retro_filter
+		"crt":
+			settings.crt = GameSettings.next_crt(settings.crt)
+		"back":
+			back()
+			return
+	ward.apply_settings()
+	settings.save()
+	open(ward.menu.selected)
+
+func back() -> void:
+	ward.open_menu(PauseMenu.new(ward), PauseMenu.SETTINGS_ROW)
+
+func _volume_text(level: int) -> String:
+	return "OFF" if level == 0 else "%d / %d" % [level, GameSettings.VOLUME_STEPS]
+
+func _quality_text() -> String:
+	var settings := ward.settings
+	if settings.quality == GameSettings.QUALITY_AUTO:
+		return "AUTO (%s)" % ("DECK" if ward.on_a_deck_screen else "HIGH")
+	return "STEAM DECK" if settings.quality == GameSettings.QUALITY_DECK else "HIGH"

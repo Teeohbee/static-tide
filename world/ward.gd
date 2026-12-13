@@ -38,7 +38,9 @@ var grade: ColorRect  # The colour grade over the 3D world, under the UI; also t
 var retro_filter := false
 var _neon_signs: Array[NeonSign] = []
 
-const SETTINGS_PATH := "user://settings.cfg"
+static var settings_path := GameSettings.DEFAULT_PATH  # Tests point it at a scratch file
+var settings: GameSettings
+var on_a_deck_screen := false
 
 var current_menu: WardMenu  # The menu that's open (see world/menus/), or null
 var _after_dialogue: Callable
@@ -58,6 +60,7 @@ var _rui_stall: Vector3
 
 func _ready() -> void:
 	rng.randomize()
+	settings = GameSettings.load_from(settings_path)
 	_build_environment()
 	builder = WardBuilder.new(self)
 	builder.build()
@@ -74,6 +77,7 @@ func _ready() -> void:
 	camera_rig = CameraRig.new(camera, barge, walker, builder.walk_map)
 	_build_rain()
 	_build_ui()
+	apply_settings()
 	_build_mode_controllers()
 	GameState.changed.connect(_redress)
 	_redress()
@@ -89,8 +93,8 @@ func _build_environment() -> void:
 	weather = load("res://world/look/environment/night_rain_environment.tscn").instantiate()
 	# The Deck's own screen is 800 lines tall: give it the lighter preset
 	# Steam sets SteamDeck=1 on the Deck; the screen height catches it running outside Steam
-	var deck := OS.get_environment("SteamDeck") == "1" or (DisplayServer.screen_get_size().y <= 800 and not OS.has_feature("editor"))
-	weather.quality = NightRainEnvironment.Quality.STEAM_DECK if deck else NightRainEnvironment.Quality.HIGH
+	on_a_deck_screen = OS.get_environment("SteamDeck") == "1" or (DisplayServer.screen_get_size().y <= 800 and not OS.has_feature("editor"))
+	weather.quality = _chosen_quality()
 	add_child(weather)
 	var world_env: WorldEnvironment = weather.get_node("WorldEnvironment")
 	environment = world_env.environment.duplicate()
@@ -126,18 +130,37 @@ func _build_grade() -> void:
 	m.set_shader_parameter("grain", 0.0)
 	grade.material = m
 	layer.add_child(grade)
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS_PATH)
-	set_retro_filter(settings.get_value("display", "retro_filter", false), false)
+	set_retro_filter(settings.retro_filter, false)
 
 func set_retro_filter(on: bool, remember := true) -> void:
 	retro_filter = on
+	settings.retro_filter = on
 	(grade.material as ShaderMaterial).set_shader_parameter("mode", 1 if on else 0)
 	if remember:
-		var settings := ConfigFile.new()
-		settings.load(SETTINGS_PATH)
-		settings.set_value("display", "retro_filter", on)
-		settings.save(SETTINGS_PATH)
+		settings.save()
+
+func _chosen_quality() -> NightRainEnvironment.Quality:
+	if GameSettings.uses_deck_preset(settings.quality, on_a_deck_screen):
+		return NightRainEnvironment.Quality.STEAM_DECK
+	return NightRainEnvironment.Quality.HIGH
+
+# Puts the settings into effect: the three volumes, the quality preset (live), the retro filter and the CRT
+func apply_settings() -> void:
+	Ambience.music_volume_db = Ambience.MUSIC_DB + GameSettings.volume_offset_db(settings.music)
+	_set_bus_volume(Audio.SFX_BUS, GameSettings.volume_offset_db(settings.effects))
+	_set_bus_volume(Audio.AMBIENT_BUS, GameSettings.volume_offset_db(settings.ambience))
+	Ambience.rain_offset_db = GameSettings.volume_offset_db(settings.ambience)
+	# Setting the quality rebuilds the rain and the fog, so only when it actually changes
+	if weather.quality != _chosen_quality():
+		weather.quality = _chosen_quality()
+		_apply_light_quality()
+	set_retro_filter(settings.retro_filter, false)
+	terminal_view.crt_material.set_shader_parameter("scan_alpha", GameSettings.CRT_SCAN_ALPHAS[settings.crt])
+
+func _set_bus_volume(bus_name: String, volume_db: float) -> void:
+	var bus_index := AudioServer.get_bus_index(bus_name)
+	if bus_index >= 0:
+		AudioServer.set_bus_volume_db(bus_index, volume_db)
 
 func _build_rain() -> void:
 	# The rain follows the camera on its own; the weather node also wets every material it finds. The game camera
@@ -187,16 +210,21 @@ func _build_ui() -> void:
 # Lights far from the camera fade out, so only the street around the barge pays for its lamps and shop lights.
 # The Deck preset also drops the lamps' shadows.
 func _tune_lights() -> void:
-	var deck := weather.quality == NightRainEnvironment.Quality.STEAM_DECK
 	for l in builder.sign_lights:
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 35.0
 		l.distance_fade_length = 10.0
-		if deck:
-			l.shadow_enabled = false
+		l.set_meta("casts_shadow_at_high", l.shadow_enabled)
+	_apply_light_quality()
 	for n in find_children("*", "Node3D", true, false):
 		if n is NeonSign:
 			_neon_signs.append(n)
+
+# The Deck preset drops the sign lights' shadows; high puts back the ones that had them
+func _apply_light_quality() -> void:
+	var deck := weather.quality == NightRainEnvironment.Quality.STEAM_DECK
+	for l in builder.sign_lights:
+		l.shadow_enabled = l.get_meta("casts_shadow_at_high", false) and not deck
 
 # --- Time of day ---
 

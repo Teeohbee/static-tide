@@ -63,7 +63,7 @@ Godot 4.7 for SteamOS (controller first).
 - **Quality and records.** Every fish gets up to three stars from its size, and stars add to its price. Beating
   your best weight for a kind stamps a RECORD on the catch card.
 - **Angler rank.** XP for every catch, more for new, big and valuable ones. Six ranks, each with a small perk: a
-  longer window to hook, a calmer line, better prices. Your rank is in the pause menu.
+  longer window to hook, a calmer line, better prices. Your rank is in the pause menu, and so are the settings (volumes, quality, the retro filter, the terminal's CRT).
 - **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
   bait, credits and lines only friends hear; Rui gives a family discount on bait from the first heart.
 - **Rui's orders.** Rui posts an order for a kind of fish, sometimes of a minimum quality, with three days to fill
@@ -102,7 +102,7 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 | `deduce/` | `DeduceBoard`: a job's board, the fill-in lines answered from the bank and checked as a batch (a wrong check says only "one of these is wrong"), with no nodes; boards are in `data/boards/` |
 | `terminal/` | The barge's terminal, in its own green look (IBM Plex Mono, OFL, licence beside it): `TerminalScreen` draws it in a SubViewport shown on the cabin's aft wall and, while in use, fullscreen through `TerminalView` with the CRT over it; `TerminalStyle` is its palette. Its apps arrive in later updates |
 | `story/` | `Story`: what Rui and Hex say as the story moves on, as `StoryBeat`s whose `StoryEffect`s `GameState.apply_story_effects` performs |
-| `world/` | The ward (`ward.gd` runs the game, `camera_rig.gd` points the camera for each kind of shot, `menus/` one object per menu (Rui, Hex, gifts, bait, shops, cabin, tank, pause), `modes/` one controller per mode (title, roam, fishing, walk, dialogue, menu, log, catch card), `ward_builder.gd` lays out the map and the canals, `outer_ward.gd` builds the Washline Cut, the arcade, the Floodgate and the estuary, `district_kit.gd` dresses it all), the barge and `barge_dressing.gd` (what the upgrades look like), walking ashore (`walk_map.gd` the rules, `walker.gd` the fisher on foot, `fisher_figure.gd` the model and its `animate` hook), and Rui's shop (`rui_shop.gd`) |
+| `world/` | The ward (`ward.gd` runs the game, `camera_rig.gd` points the camera for each kind of shot, `menus/` one object per menu (Rui, Hex, gifts, bait, shops, cabin, tank, pause, settings), `modes/` one controller per mode (title, roam, fishing, walk, dialogue, menu, log, catch card, terminal), `ward_builder.gd` lays out the map and the canals, `outer_ward.gd` builds the Washline Cut, the arcade, the Floodgate and the estuary, `district_kit.gd` dresses it all), the barge and `barge_dressing.gd` (what the upgrades look like), walking ashore (`walk_map.gd` the rules, `walker.gd` the fisher on foot, `fisher_figure.gd` the model and its `animate` hook), and Rui's shop (`rui_shop.gd`) |
 | `world/look/` | The rain and neon look: night environment, rain, wet surfaces, canal water, neon signs, the bevelled mesh kit, Kenney loader and shaders, and the Upper Halcyon skyline (`skyline/`) |
 | `assets/kenney/` | CC0 Kenney model kits (city, retro urban, watercraft) and Steam Deck input glyphs |
 | `lookdev/` | The look-dev test scene for trying the look on its own |

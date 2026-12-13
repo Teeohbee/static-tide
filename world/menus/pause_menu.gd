@@ -1,13 +1,15 @@
 class_name PauseMenu
 extends WardMenu
-# The pause menu: the fish log, your angler card, the retro filter, the title and quitting
+# The pause menu: the fish log, your angler card, settings, the title and quitting
+
+const SETTINGS_ROW := 3
 
 func open(keep_row := 0) -> void:
 	show_rows("Paused", [
 		{"id": "resume", "text": "Back to the water"},
 		{"id": "log", "text": "Fish log", "value": "%d/%d" % [GameState.species_caught(), GameState.species_total()]},
 		_angler_row(),
-		{"id": "retro", "text": "Retro filter", "value": "ON" if ward.retro_filter else "OFF"},
+		{"id": "settings", "text": "Settings", "desc": "Volumes, quality, the retro filter and the terminal's CRT."},
 		{"id": "title", "text": "Save and go to title"},
 		{"id": "quit", "text": "Save and quit"},
 	], UiKit.TEAL, "%s  //  %d CR" % [GameState.clock_text().to_upper(), GameState.credits], keep_row)
@@ -23,10 +25,8 @@ func choose(id: String) -> void:
 			ward.current_menu = null
 			ward.fish_log.open()
 			ward._set_mode(Ward.Mode.LOG)
-		"retro":
-			ward.set_retro_filter(not ward.retro_filter)
-			open()
-			ward.menu.move(3)
+		"settings":
+			ward.open_menu(SettingsMenu.new(ward))
 		"title":
 			GameState.save()
 			ward.menu.close()
