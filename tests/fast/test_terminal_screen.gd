@@ -22,7 +22,8 @@ func test_focus_moves_through_the_apps_and_wraps() -> void:
 	assert_int(screen.selected).is_equal(TerminalScreen.APPS.size() - 1)
 
 func test_an_app_that_isnt_installed_yet_says_so() -> void:
-	screen.move(2)  # REEL: SIGNAL TRACE and RELAY are online
+	var first_offline := TerminalScreen.APPS.find_custom(func(app: Dictionary) -> bool: return not app.get("online", false))
+	screen.move(first_offline)  # REEL, until K2 moves the reel onto the terminal
 	screen.pick()
 	assert_str(screen.status_label.text).contains("offline")
 

@@ -71,6 +71,12 @@ func _use_the_app(delta: float, input: WardInput) -> void:
 		ward.terminal.move(-1)
 	elif input.just_pressed("move_down"):
 		ward.terminal.move(1)
+	elif input.just_pressed("move_left"):
+		ward.terminal.move_sideways(-1)
+		Audio.play_cue("ui_move")
+	elif input.just_pressed("move_right"):
+		ward.terminal.move_sideways(1)
+		Audio.play_cue("ui_move")
 	ward.terminal.tick_app(delta, input.act_down, input.act_pressed)
 	if ward.terminal.trace_app != null:
 		var events := ward.terminal.trace_app.last_events
