@@ -1,10 +1,10 @@
 class_name Ward
 extends Node3D
 # The game: the Saltlight Ward with your barge in it. Builds the district, owns the camera (CameraRig), rain and sky, and
-# runs the modes: the title, roaming on the barge, walking ashore, fishing, talking, the shop, the fish log and
-# the pause menu.
+# runs the modes: the title, roaming on the barge, walking ashore, the terminal (where you fish, by day), talking,
+# the shop, the fish log and the pause menu.
 
-enum Mode { TITLE, ROAM, FISHING, CARD, DIALOGUE, MENU, LOG, WALK, TERMINAL }
+enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL }
 
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
@@ -13,7 +13,6 @@ const DOCK_RADIUS := 3.0  # How close the barge has to be to a mooring to tie up
 var terminal_app_to_open := ""  # The app the next open_terminal() asked for, read by TerminalMode
 var mode := Mode.TITLE
 var mode_controllers: Dictionary = {}  # Ward.Mode -> WardMode (see world/modes/)
-var fishing: FishingMode  # The fishing mode, which holds the cast in progress
 var walking: WalkMode  # The walking mode, which knows who and what is in reach ashore
 var builder: WardBuilder
 var barge: Barge
@@ -28,11 +27,11 @@ var hud: Hud
 var dialogue: DialogueBox
 var menu: ChoiceMenu
 var fish_log: FishLog
-var card: CatchCard
-var overlay: FishingOverlay
 var title: TitleScreen
 var terminal: TerminalScreen  # The barge's terminal, drawn in its own viewport
 var terminal_view: TerminalView  # The terminal filling the screen while it's in use
+var feed: SubViewport  # REEL's camera on the float (Q5c), rendering only while REEL is open
+var feed_camera: Camera3D
 var fx: ScreenFx
 var dim: ColorRect
 var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
@@ -184,8 +183,6 @@ func _build_ui() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.visible = false
 	ui.add_child(hud)
-	overlay = FishingOverlay.new()
-	ui.add_child(overlay)
 	ui.add_child(dim)
 	dialogue = DialogueBox.new()
 	dialogue.finished.connect(_on_dialogue_finished)
@@ -195,18 +192,35 @@ func _build_ui() -> void:
 	ui.add_child(menu)
 	fish_log = FishLog.new()
 	ui.add_child(fish_log)
-	card = CatchCard.new()
-	ui.add_child(card)
 	terminal = TerminalScreen.new()
 	add_child(terminal)
 	barge.mount_terminal(terminal.get_texture())
 	terminal_view = TerminalView.new(terminal.get_texture())
 	ui.add_child(terminal_view)
+	_build_feed()
 	title = TitleScreen.new()
 	title.chosen.connect(_on_title_chosen)
 	ui.add_child(title)
 	fx = ScreenFx.new()
 	add_child(fx)
+
+# REEL's camera on the float: a small viewport onto the same world, watching from the fishing shot (open water side)
+func _build_feed() -> void:
+	feed = SubViewport.new()
+	feed.size = ReelView.FEED_SIZE
+	feed.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(feed)
+	feed_camera = Camera3D.new()
+	feed_camera.fov = 50.0
+	feed.add_child(feed_camera)
+	terminal.reel_view.feed = feed.get_texture()
+
+# The feed renders only while REEL is open, so it costs nothing the rest of the time
+func _update_feed(reel: ReelApp) -> void:
+	var live := reel != null and mode == Mode.TERMINAL
+	feed.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_DISABLED
+	if live:
+		feed_camera.global_transform = camera_rig.target(CameraRig.Shot.FISHING)
 
 # Lights far from the camera fade out, so only the street around the barge pays for its lamps and shop lights.
 # The Deck preset also drops the lamps' shadows.
@@ -293,8 +307,6 @@ func camera_shot() -> CameraRig.Shot:
 		if camera_rig.talk_focus != Vector3.INF and mode in [Mode.DIALOGUE, Mode.MENU]:
 			return CameraRig.Shot.TALK
 		return CameraRig.Shot.WALK
-	if mode == Mode.FISHING:
-		return CameraRig.Shot.FISHING
 	return CameraRig.Shot.SAIL
 
 func snap_camera() -> void:
@@ -315,13 +327,10 @@ func _process(delta: float) -> void:
 	_animate_world(delta)
 
 func _build_mode_controllers() -> void:
-	fishing = FishingMode.new(self)
 	walking = WalkMode.new(self)
 	mode_controllers = {
 		Mode.TITLE: TitleMode.new(self),
 		Mode.ROAM: RoamMode.new(self),
-		Mode.FISHING: fishing,
-		Mode.CARD: CardMode.new(self),
 		Mode.DIALOGUE: DialogueMode.new(self),
 		Mode.MENU: MenuMode.new(self),
 		Mode.LOG: LogMode.new(self),
@@ -332,10 +341,9 @@ func _build_mode_controllers() -> void:
 func _set_mode(new_mode: Mode) -> void:
 	mode_controllers[mode].exit()
 	mode = new_mode
-	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.FISHING, Mode.CARD, Mode.DIALOGUE, Mode.MENU]
+	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.DIALOGUE, Mode.MENU]
 	title.visible = mode == Mode.TITLE
-	overlay.visible = mode == Mode.FISHING
-	dim.visible = mode in [Mode.MENU, Mode.LOG, Mode.CARD]
+	dim.visible = mode in [Mode.MENU, Mode.LOG]
 	if mode != Mode.ROAM:
 		hud.set_prompt("")
 	mode_controllers[mode].enter()
@@ -391,14 +399,16 @@ func nearest_local() -> String:
 
 func _animate_world(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
+	var reel := terminal.reel_app
+	_update_feed(reel)
 	for spot in builder.spot_markers:
 		var marker: Node3D = builder.spot_markers[spot]
-		marker.visible = mode != Mode.FISHING or spot != fishing.spot
+		marker.visible = reel == null or spot != reel.spot  # The ring makes way for the float
 		marker.scale = Vector3.ONE * (1.0 + sin(t * 2.0) * 0.06)
 	if builder.koi_lights.visible:
 		builder.koi_lights.rotation.y += delta * 0.4
 	# The float bobs, dips hard on a bite and darts about with the fish while reeling
-	var session := fishing.session
+	var session := reel.session if reel != null else null
 	if session and barge.line_out:
 		var base := barge.bobber_target
 		var y := sin(t * 2.5) * 0.04
