@@ -12,7 +12,7 @@ extends RefCounted
 
 enum Step { BEFORE_HAUL, HAULING, OVER }
 
-const PITY_HAUL := 2  # A site with an unfound job record brings one up by this haul
+const PITY_HAUL := 2  # From this haul on, a site with an unfound job record brings one up until one lands
 const DEFAULT_PROFILE := "steady"
 const STATIC := {"id": "static", "kind": "junk", "words": []}  # What comes up once a site has nothing left
 
@@ -27,7 +27,7 @@ var haul: HaulSim  # The haul under way, or the last one
 var landings: Array[Dictionary] = []  # Tonight's, in order
 var _coming_up: Dictionary = {}
 var _hauls_done := 0
-var _job_record_came_up_tonight := false
+var _job_record_landed_tonight := false
 
 func _init(site_id: String, site_pool: Array, found_before: Dictionary, haul_count: int, difficulty_name: String,
 		seeded_random: HaulSim.ParkMiller) -> void:
@@ -57,8 +57,6 @@ func begin_haul() -> void:
 	if step != Step.BEFORE_HAUL:
 		return
 	_coming_up = _choose_record()
-	if _coming_up.kind == "job":
-		_job_record_came_up_tonight = true
 	haul = HaulSim.new(HaulSim.profile(_coming_up.get("profile", DEFAULT_PROFILE)), difficulty, random)
 	step = Step.HAULING
 
@@ -67,7 +65,11 @@ func finish_haul() -> Dictionary:
 	if step != Step.HAULING or haul.phase != HaulSim.DONE:
 		return {}
 	var landing := landing_for(_coming_up, haul.outcome, random)
-	merge_landing(found, landing)
+	if _coming_up.id != STATIC.id:  # Static isn't a record, so it isn't kept
+		merge_landing(found, landing)
+		_show_only_what_is_still_unknown(landing)
+	if landing.kind == "job" and not landing.lost:
+		_job_record_landed_tonight = true
 	landings.append(landing)
 	_hauls_done += 1
 	step = Step.OVER if hauls_left() <= 0 else Step.BEFORE_HAUL
@@ -102,6 +104,14 @@ static func merge_landing(found_records: Dictionary, landing: Dictionary) -> voi
 			else:
 				found_records[record_id] = landing.redacted.duplicate()
 
+# A messy landing hides only the words that are still redacted after it, never words revealed on an earlier haul
+func _show_only_what_is_still_unknown(landing: Dictionary) -> void:
+	if landing.outcome != HaulSim.MESSY:
+		return
+	var still_redacted: Array = found[landing.record_id]
+	landing.redacted = still_redacted.duplicate()
+	landing.words = _coming_up.get("words", []).filter(func(word): return not word in still_redacted)
+
 func _landed_whole(record: Dictionary) -> bool:
 	return found.has(record.id) and found[record.id].is_empty()
 
@@ -109,7 +119,7 @@ func _choose_record() -> Dictionary:
 	var waiting: Array = pool.filter(func(record): return not _landed_whole(record))
 	if waiting.is_empty():
 		return STATIC
-	var pity_due := _hauls_done + 1 >= PITY_HAUL and not _job_record_came_up_tonight
+	var pity_due := _hauls_done + 1 >= PITY_HAUL and not _job_record_landed_tonight
 	if pity_due:
 		var job_records: Array = waiting.filter(func(record): return record.kind == "job")
 		if not job_records.is_empty():

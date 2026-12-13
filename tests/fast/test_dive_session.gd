@@ -53,16 +53,51 @@ func test_the_haul_takes_its_dials_from_the_record_coming_up() -> void:
 	dive.begin_haul()
 	assert_dict(dive.haul.dials).is_equal(HaulSim.profile(dive.record_coming_up().profile))
 
+func snap_the_haul(dive: DiveSession) -> void:
+	dive.haul.outcome = HaulSim.SNAP
+	dive.haul.phase = HaulSim.DONE
+
 func test_the_pity_rule_lands_the_unfound_job_record_by_the_second_haul() -> void:
 	for seed_value in range(1, 60):
 		var dive := new_dive(seed_value)
-		var job_record_up := false
 		for haul_index in 2:
 			dive.begin_haul()
-			job_record_up = job_record_up or dive.record_coming_up().kind == "job"
 			play_haul(dive, HaulSim.expert_play)
 			dive.finish_haul()
-		assert_bool(job_record_up).override_failure_message("seed %d" % seed_value).is_true()
+		var job_landed := dive.landings.any(func(landing): return landing.kind == "job" and not landing.lost)
+		var job_snapped := dive.landings.any(func(landing): return landing.kind == "job" and landing.lost)
+		assert_bool(job_landed or job_snapped).override_failure_message("seed %d" % seed_value).is_true()
+
+func test_a_snapped_job_record_keeps_the_pity_rule_working() -> void:
+	for seed_value in range(1, 40):
+		var dive := new_dive(seed_value)
+		dive.begin_haul()
+		snap_the_haul(dive)  # Whatever came up first is lost
+		dive.finish_haul()
+		dive.begin_haul()
+		assert_str(dive.record_coming_up().kind).override_failure_message("seed %d" % seed_value).is_equal("job")
+
+func test_an_emptied_site_brings_up_static_that_isnt_kept_as_a_record() -> void:
+	var everything_found := {"letter": [], "ledger": [], "notice": [], "block": []}
+	var dive := new_dive(4, everything_found)
+	dive.begin_haul()
+	assert_str(dive.record_coming_up().id).is_equal(DiveSession.STATIC.id)
+	play_haul(dive, HaulSim.expert_play)
+	dive.finish_haul()
+	assert_bool(dive.found.has(DiveSession.STATIC.id)).is_false()
+
+func test_a_messy_haul_never_hides_words_already_revealed() -> void:
+	for seed_value in range(1, 30):
+		var dive := new_dive(seed_value, {"letter": ["YUKI"], "ledger": [], "notice": [], "block": []})  # Only YUKI unknown
+		dive.begin_haul()
+		dive.haul.outcome = HaulSim.MESSY
+		dive.haul.phase = HaulSim.DONE
+		var landing := dive.finish_haul()
+		# Only YUKI can still be hidden; this haul may happen to reveal it too
+		for word in landing.redacted:
+			assert_str(word).override_failure_message("seed %d" % seed_value).is_equal("YUKI")
+		assert_array(landing.words).contains(["MIRA", "FLOODGATE OPS", "PIER 4"])
+		assert_int(landing.words.size() + landing.redacted.size()).is_equal(4)
 
 func test_a_clean_haul_lands_the_whole_record() -> void:
 	var landing := DiveSession.landing_for(POOL[0], HaulSim.CLEAN, HaulSim.ParkMiller.new(3))
