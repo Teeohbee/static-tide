@@ -1,0 +1,63 @@
+class_name RoamMode
+extends WardMode
+# Sailing the barge: the stick steers, the HUD names where you are, and act does whatever's nearest (step ashore,
+# talk, fish). X opens the cabin, Y the fish log, and pause the pause menu.
+
+const LOCAL_PLACE_NAMES := {"rui": "Auntie Rui's", "hex": "Hex // Repair"}
+
+var last_place := ""  # The dock, local or spot last named, so each is named once as you arrive
+var last_region := ""
+
+func process(delta: float, input: WardInput) -> void:
+	GameState.advance_time(delta)
+	# The stick steers relative to the camera, which follows the barge: up goes forward, left turns left
+	ward.barge.drive(input.stick().rotated(-ward.camera_rig.yaw), delta)
+	var spot := ward.nearest_spot()
+	var local := ward.nearest_local()
+	var dock := ward.nearest_dock()
+	_show_prompts(dock, local, spot)
+	_name_where_you_are(dock, local, spot)
+	if input.act_pressed:
+		if dock != "":
+			Ambience.ui_select()
+			ward.fx.cut(ward.go_ashore.bind(dock))
+		elif local != "":
+			ward.talk_to(local)
+		elif spot != "":
+			ward.start_fishing(spot)
+	elif input.just_pressed("rest"):
+		Ambience.ui_select()
+		ward.open_menu(CabinMenu.new(ward))
+	elif input.just_pressed("fish_log"):
+		Ambience.ui_select()
+		ward.fish_log.open()
+		ward._set_mode(Ward.Mode.LOG)
+	elif input.just_pressed("pause"):
+		ward.open_menu(PauseMenu.new(ward))
+
+func _show_prompts(dock: String, local: String, spot: String) -> void:
+	var prompts := []
+	if dock != "":
+		prompts.append(["A", "Step ashore"])
+	elif local != "":
+		prompts.append(["A", "Talk to " + ("Auntie Rui" if local == "rui" else "Hex")])
+	elif spot != "":
+		prompts.append(["A", "Fish here"])
+	prompts.append(["X", "Cabin"])
+	prompts.append(["Y", "Fish log"])
+	ward.hud.set_prompts(prompts)
+
+# Names the place as you arrive, and the larger parts of the map as you sail between them
+func _name_where_you_are(dock: String, local: String, spot: String) -> void:
+	var place := dock if dock != "" else (local if local != "" else spot)
+	if dock != "" and place != last_place:
+		ward.hud.show_place(dock, WardBuilder.DOCKS[dock].name)
+	elif place != last_place and place != "":
+		ward.hud.show_place(place, LOCAL_PLACE_NAMES.get(place, FishDb.SPOT_NAMES.get(place, "")))
+		if spot != "" and local == "" and Upgrades.sonar(GameState.upgrades) >= 2:
+			ward.hud.toast(ward.sonar_report(spot), 5.0)
+	last_place = place
+	var region := WardBuilder.region_at(ward.barge.position)
+	if region != last_region and place == "":
+		last_region = region
+		ward.hud.show_place(region, WardBuilder.REGION_NAMES[region])
