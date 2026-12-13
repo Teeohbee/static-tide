@@ -230,7 +230,7 @@ func test_a_day_ends_at_dusk_with_a_night_moored_at_a_spot_then_sleep() -> void:
 	assert_float(GameState.hour).is_greater_equal(Clock.NIGHT_START)
 	assert_bool(ward.barge.can_move).is_false()
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Dive from the terminal"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
 	# Going ashore and back aboard in the night doesn't let the mooring go
 	ward.go_ashore("jetty")
 	ward.board()
@@ -469,7 +469,7 @@ func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Step ashore"])  # At dusk the quay comes first
 	GameState.start_night("drain")
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Dive from the terminal"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
 
 func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
 	await _start_new_game()
@@ -477,7 +477,8 @@ func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
 	ward.barge.velocity = Vector3.ZERO
 	GameState.start_night("drain")
 	await await_idle_frame()
-	await _press("act")
+	await _press("rest")
+	await _choose("terminal")  # Moored at the spot A fishes; the cabin's terminal row is the way to the dive
 	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
 	# SIGNAL TRACE is the first app: picking it opens tonight's dive, ready to haul
 	await _press("act")

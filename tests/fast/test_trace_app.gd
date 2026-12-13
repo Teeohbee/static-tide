@@ -106,3 +106,42 @@ func test_a_landing_pays_its_salvage_and_is_remembered_for_the_site() -> void:
 	GameState.start_night("drain")
 	assert_dict(GameState.night_dive.found).is_equal(dive.found)
 	GameState.reset()
+
+func test_a_wrapped_status_line_is_taller_than_one_that_fits() -> void:
+	var view := TraceView.new()
+	var short_height := view.status_line_height("HAUL 1 OF 3")
+	var long_height := view.status_line_height("Press A to start the winch. Hold A to haul, let go on amber. B: back to the terminal.")
+	assert_float(long_height).is_greater(short_height * 1.5)
+	view.free()
+
+func test_a_landing_is_saved_at_once() -> void:
+	GameState.reset()
+	var scratch := "user://test_trace_landing_save.json"
+	var real_path := GameState.save_file_path
+	GameState.save_file_path = scratch
+	GameState.start_night("drain")
+	GameState.credits = 0
+	GameState.record_landing({"record_id": "drain_pump_telemetry", "credits": 45})
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(scratch))
+	assert_int(int(saved.credits)).is_equal(45)
+	DirAccess.remove_absolute(scratch)
+	GameState.save_file_path = real_path
+	GameState.reset()
+
+func test_what_a_site_has_given_up_is_kept_across_a_reload() -> void:
+	GameState.reset()
+	var scratch := "user://test_trace_found_save.json"
+	var real_path := GameState.save_file_path
+	GameState.save_file_path = scratch
+	GameState.start_night("estuary")
+	var dive := GameState.night_dive
+	dive.begin_haul()
+	dive.haul.outcome = HaulSim.CLEAN
+	dive.haul.phase = HaulSim.DONE
+	GameState.record_landing(dive.finish_haul())
+	var found_before := GameState.dive_found.duplicate(true)
+	GameState.load_from_disk()
+	assert_dict(GameState.dive_found).is_equal(found_before)
+	DirAccess.remove_absolute(scratch)
+	GameState.save_file_path = real_path
+	GameState.reset()

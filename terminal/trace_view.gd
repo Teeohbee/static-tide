@@ -14,6 +14,8 @@ const BOTTOM := DESIGN.y - 90.0
 const LEFT := 64.0
 const LEFT_COLUMN_WIDTH := 420.0
 const HIT_FLASH_SECONDS := 0.35
+const STATUS_SIZE := TerminalStyle.SIZE_BODY + 2
+const STATUS_GAP := 16.0
 const OUTCOME_TEXT := {
 	HaulSim.CLEAN: "CLEAN HAUL",
 	HaulSim.MESSY: "MESSY HAUL: SOME WORDS SCRAMBLED",
@@ -80,6 +82,10 @@ func status_lines() -> Array[String]:
 			lines.append("B: back to the terminal.")
 	return lines
 
+# How tall a status line is once wrapped to the left column, so the next one starts below it
+func status_line_height(line: String) -> float:
+	return font.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, LEFT_COLUMN_WIDTH, STATUS_SIZE).y
+
 func _text(text: String, at: Vector2, colour: Color, font_size: int, width := -1.0) -> void:
 	draw_multiline_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, -1, colour)
 
@@ -95,10 +101,11 @@ func _draw() -> void:
 	_text("SIGNAL TRACE  //  " + FishDb.SPOT_NAMES.get(app.dive.site, app.dive.site).to_upper(), Vector2(LEFT, 64),
 		TerminalStyle.GREEN, TerminalStyle.SIZE_VALUE)
 	var baseline := 120.0
+	var first := true
 	for line in status_lines():
-		_text(line, Vector2(LEFT, baseline), TerminalStyle.TEXT if baseline == 120.0 else TerminalStyle.DIM,
-			TerminalStyle.SIZE_BODY + 2, LEFT_COLUMN_WIDTH)
-		baseline += 44.0
+		_text(line, Vector2(LEFT, baseline), TerminalStyle.TEXT if first else TerminalStyle.DIM, STATUS_SIZE, LEFT_COLUMN_WIDTH)
+		baseline += status_line_height(line) + STATUS_GAP
+		first = false
 	if app.screen == TraceApp.Screen.HAULING:
 		var haul := app.dive.haul
 		var held := app.holding
