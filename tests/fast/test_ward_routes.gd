@@ -175,7 +175,7 @@ func test_the_cabin_without_a_tank_rests_and_orders_decor() -> void:
 	await _start_new_game()
 	await _press("rest")
 	assert_str(_menu_heading()).is_equal("CABIN")
-	assert_array(_option_ids()).is_equal(["rest", "catalogue", "close"])
+	assert_array(_option_ids()).is_equal(["rest", "catalogue", "terminal", "close"])
 	# The catalogue, a piece of decor delivered by drone, and back to the cabin
 	GameState.credits = 100
 	await _choose("catalogue")
@@ -253,7 +253,7 @@ func test_the_cabin_with_a_tank_empties_the_tip_jar_and_stocks_the_tank() -> voi
 	GameState.record_catch("chrome_carp", 2.0)
 	GameState.tip_jar = 12.0
 	await _press("rest")
-	assert_array(_option_ids()).is_equal(["rest", "tips", "tank", "catalogue", "close"])
+	assert_array(_option_ids()).is_equal(["rest", "tips", "tank", "catalogue", "terminal", "close"])
 	await _choose("tips")
 	assert_int(GameState.credits).is_equal(12)
 	assert_str(_menu_heading()).is_equal("CABIN")
@@ -472,3 +472,25 @@ func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
 	GameState.start_night("drain")
 	await await_idle_frame()
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+
+func test_the_terminal_takes_the_controls_from_the_cabin_and_b_hands_them_back() -> void:
+	await _start_new_game()
+	await _press("rest")
+	await _choose("terminal")
+	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
+	assert_bool(ward.terminal_view.visible).is_true()
+	assert_bool(ward.hud.visible).is_false()
+	# The stick moves the terminal's focus, not the barge
+	var barge_was_at := ward.barge.position
+	await _press("move_down")
+	assert_int(ward.terminal.selected).is_equal(1)
+	assert_that(ward.barge.position).is_equal(barge_was_at)
+	# B backs out to the barge
+	await _press("back")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_bool(ward.terminal_view.visible).is_false()
+
+func test_the_barge_carries_the_terminal_screen() -> void:
+	var screen_material: ShaderMaterial = ward.barge.terminal_screen.material_override
+	assert_object(screen_material.get_shader_parameter("screen_texture")).is_same(ward.terminal.get_texture())
+
