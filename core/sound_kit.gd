@@ -1,0 +1,172 @@
+class_name SoundKit
+extends RefCounted
+# Every sound effect, made in code (the music has its own maker, Score). Each function renders one sound into a
+# 16-bit AudioStreamWAV. One-shots (chimes, footsteps) end in silence; loops (engine, water lap, winch) are built
+# to loop forever without a click at the seam. The Audio autoload renders these once and plays them.
+
+const MIX_RATE := 22050.0
+const CHIME_TAIL_SECONDS := 0.25  # The last note of a chime rings on this long
+# A noisy loop is rendered this much longer than it plays, and the extra is faded over its start, so the end runs
+# straight back into the beginning
+const LOOP_CROSSFADE_SECONDS := 0.05
+
+const FOOTSTEP_SECONDS := 0.22
+
+const ENGINE_LOOP_SECONDS := 1.0
+const ENGINE_FIRING_HZ := 18.0  # Pops a second at idle pitch; a whole number fit in the loop
+
+const WATER_LAP_LOOP_SECONDS := 4.0
+const WATER_LAP_PLIPS := 5  # Little drops and bubbles against the hull in each loop
+
+const WINCH_LOOP_SECONDS := 0.5
+const WINCH_CLICKS_PER_LOOP := 15  # The ratchet's teeth going past
+
+# A short chime of notes, in Hz, each lasting note_length seconds: the game's first sound, from the old Ambience
+static func chime(notes: Array, note_length: float, volume: float) -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	var frames_per_note := int(note_length * MIX_RATE)
+	var tail_frames := int(CHIME_TAIL_SECONDS * MIX_RATE)
+	for note_index in notes.size():
+		var note_hz: float = notes[note_index]
+		var is_last_note := note_index == notes.size() - 1
+		var note_frames := frames_per_note + (tail_frames if is_last_note else 0)
+		for frame in note_frames:
+			var seconds := frame / MIX_RATE
+			var envelope := exp(-seconds * 7.0)
+			var tone := sin(TAU * note_hz * seconds) * 0.7 + sin(TAU * note_hz * 2.0 * seconds) * 0.2
+			samples.append(tone * envelope * volume)
+	return _to_wav(samples, false)
+
+# One footfall on a wet quay: a soft heel thud, the scuff of a sole, and a small splash. The seed picks the
+# variation, so a walk doesn't repeat the same step.
+static func footstep(variation_seed: int) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = variation_seed
+	var thud_start_hz := rng.randf_range(95.0, 125.0)
+	var scuff_amount := rng.randf_range(0.25, 0.4)
+	var splash_amount := rng.randf_range(0.08, 0.18)
+	var frame_count := int(FOOTSTEP_SECONDS * MIX_RATE)
+	var samples := PackedFloat32Array()
+	var thud_phase := 0.0
+	var slow_noise := 0.0
+	var fast_noise := 0.0
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		var white := rng.randf() * 2.0 - 1.0
+		fast_noise += (white - fast_noise) * 0.35
+		slow_noise += (white - slow_noise) * 0.05
+		# The thud drops in pitch as the heel lands
+		var thud_hz := lerpf(thud_start_hz, thud_start_hz * 0.5, minf(seconds / 0.06, 1.0))
+		thud_phase += thud_hz / MIX_RATE
+		var thud := sin(thud_phase * TAU) * exp(-seconds * 40.0) * 0.7
+		var scuff := (fast_noise - slow_noise) * exp(-seconds * 25.0) * scuff_amount
+		var splash_seconds := maxf(seconds - 0.012, 0.0)
+		var splash := (white - fast_noise) * exp(-splash_seconds * 30.0) * splash_amount
+		# Fade the very end to nothing so the step never stops on a click
+		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
+		samples.append((thud + scuff + splash) * fade_to_end)
+	return _to_wav(samples, false)
+
+# The outboard ticking over: a train of low pops (a thump and a burst of dark noise) over a steady hum. Played
+# faster and louder as the barge picks up speed.
+static func engine_loop() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 18
+	var loop_frames := int(ENGINE_LOOP_SECONDS * MIX_RATE)
+	var frame_count := loop_frames + int(LOOP_CROSSFADE_SECONDS * MIX_RATE)
+	var frames_per_pop := int(MIX_RATE / ENGINE_FIRING_HZ)
+	var pop_seconds := frames_per_pop / MIX_RATE
+	var samples := PackedFloat32Array()
+	var dark_noise := 0.0
+	var pop_loudness := 1.0
+	for frame in frame_count:
+		var frame_in_pop := frame % frames_per_pop
+		if frame_in_pop == 0:
+			pop_loudness = rng.randf_range(0.7, 1.0)  # No two pops quite alike, so it doesn't buzz
+			dark_noise = 0.0
+		var seconds_in_pop := frame_in_pop / MIX_RATE
+		var white := rng.randf() * 2.0 - 1.0
+		dark_noise += (white - dark_noise) * 0.15
+		var pop_envelope := exp(-seconds_in_pop * 45.0) * (1.0 - seconds_in_pop / pop_seconds)
+		var pop := (sin(TAU * 70.0 * seconds_in_pop) * 0.6 + dark_noise * 0.5) * pop_envelope * pop_loudness
+		var seconds := frame / MIX_RATE
+		var hum := sin(TAU * 36.0 * seconds) * 0.15 + sin(TAU * 54.0 * seconds) * 0.08
+		samples.append((pop + hum) * 0.6)
+	return _to_wav(_fold_into_loop(samples, loop_frames), true)
+
+# Canal water slapping the hull: dark, rolling noise that swells and falls in uneven laps, with the odd plip
+static func water_lap_loop() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var loop_frames := int(WATER_LAP_LOOP_SECONDS * MIX_RATE)
+	var frame_count := loop_frames + int(LOOP_CROSSFADE_SECONDS * MIX_RATE)
+	var plip_starts: Array[int] = []
+	for plip in WATER_LAP_PLIPS:
+		plip_starts.append(rng.randi_range(0, loop_frames - 1))
+	var samples := PackedFloat32Array()
+	var brown := 0.0
+	var rolling := 0.0
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		var white := rng.randf() * 2.0 - 1.0
+		brown = clampf(brown + white * 0.03, -1.0, 1.0) * 0.995
+		rolling += (brown - rolling) * 0.08
+		# Two slow swells a whole number of times round the loop, so the laps line up at the seam
+		var big_lap := 0.5 + 0.5 * sin(TAU * 3.0 * seconds / WATER_LAP_LOOP_SECONDS)
+		var small_lap := 0.5 + 0.5 * sin(TAU * 5.0 * seconds / WATER_LAP_LOOP_SECONDS + 1.3)
+		var swell := 0.35 + 0.65 * big_lap * big_lap * (0.6 + 0.4 * small_lap)
+		samples.append(rolling * swell * 2.2)
+	# Each plip is a tiny rising chirp laid over the water
+	var plip_frames := int(0.08 * MIX_RATE)
+	for plip_start in plip_starts:
+		for frame_in_plip in plip_frames:
+			var plip_seconds := frame_in_plip / MIX_RATE
+			var plip_hz := lerpf(600.0, 1400.0, float(frame_in_plip) / plip_frames)
+			samples[plip_start + frame_in_plip] += sin(TAU * plip_hz * plip_seconds) * exp(-plip_seconds * 60.0) * 0.12
+	return _to_wav(_fold_into_loop(samples, loop_frames), true)
+
+# The reel's winch hauling line: ratchet clicks over a thin gear whine and a low rumble. Pitched up as the reel
+# turns faster and the line strains.
+static func winch_loop() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var loop_frames := int(WINCH_LOOP_SECONDS * MIX_RATE)
+	var frame_count := loop_frames + int(LOOP_CROSSFADE_SECONDS * MIX_RATE)
+	var frames_per_click := int(loop_frames / float(WINCH_CLICKS_PER_LOOP))
+	var samples := PackedFloat32Array()
+	var rumble := 0.0
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		var seconds_in_click := (frame % frames_per_click) / MIX_RATE
+		var white := rng.randf() * 2.0 - 1.0
+		rumble += (white - rumble) * 0.04
+		var click := white * exp(-seconds_in_click * 900.0) * 0.6
+		click += sin(TAU * 2400.0 * seconds_in_click) * exp(-seconds_in_click * 300.0) * 0.25
+		var whine := sin(TAU * 440.0 * seconds) * 0.06 + sin(TAU * 660.0 * seconds) * 0.03
+		samples.append(click + whine + rumble * 0.4)
+	return _to_wav(_fold_into_loop(samples, loop_frames), true)
+
+# Folds the extra rendered past loop_frames back over the start, fading one into the other. The loop's first
+# sample is then the one that followed its last, so playing round the seam sounds like playing straight on.
+static func _fold_into_loop(samples: PackedFloat32Array, loop_frames: int) -> PackedFloat32Array:
+	var looped := samples.slice(0, loop_frames)
+	var crossfade_frames := samples.size() - loop_frames
+	for frame in crossfade_frames:
+		var start_weight := float(frame) / crossfade_frames
+		looped[frame] = samples[frame] * start_weight + samples[loop_frames + frame] * (1.0 - start_weight)
+	return looped
+
+static func _to_wav(samples: PackedFloat32Array, loops: bool) -> AudioStreamWAV:
+	var data := PackedByteArray()
+	data.resize(samples.size() * 2)
+	for frame in samples.size():
+		data.encode_s16(frame * 2, int(clampf(samples[frame], -1.0, 1.0) * 32767.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = int(MIX_RATE)
+	wav.data = data
+	if loops:
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		wav.loop_end = samples.size()
+	return wav
