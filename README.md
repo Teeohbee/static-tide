@@ -5,7 +5,7 @@ never stops raining. Fish the canals, fill your fish log, sell your catch to Aun
 reel up drives and packets that Hex, a retired netrunner, decodes into the story of why the ward flooded.
 
 The ward: the Saltlight canals, the Washline Cut and its flooded arcade, the Floodgate and the estuary beyond,
-with sixteen fish, six data shards, two locals and more on the quays, gear and barge upgrades, and a story with an ending and an epilogue. Everything you see and hear is made in code. Built with
+with twenty-one fish, six data shards, two locals and more on the quays, gear and barge upgrades, and a story with an ending and an epilogue. Nearly everything you see and hear is made in code. Built with
 Godot 4.7 for SteamOS (controller first).
 
 ## Controls
