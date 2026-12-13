@@ -71,6 +71,19 @@ func test_a_landing_reads_with_redactions_blacked_out() -> void:
 		"credits": 0, "lost": true}
 	assert_str(TraceApp.landing_words_text(lost, POOL[1])).is_equal("")
 
+func test_a_record_with_text_reads_in_full_with_its_redactions_blacked_out() -> void:
+	var record := {"id": "log", "kind": "job", "title": "Filter log", "words": ["HELD", "PASSED"],
+		"text": ["rule 7: outbound - HELD", "", "msg 4471 - PASSED"]}
+	var landing := {"record_id": "log", "kind": "job", "outcome": HaulSim.MESSY, "words": ["PASSED"],
+		"redacted": ["HELD"], "credits": 0, "lost": false}
+	assert_array(TraceApp.landing_text_lines(landing, record)).is_equal(
+		["rule 7: outbound - " + TraceApp.REDACTED, "msg 4471 - PASSED"])
+
+func test_a_record_without_text_reads_as_its_title_and_words() -> void:
+	var landing := {"record_id": "notice", "kind": "lore", "outcome": HaulSim.CLEAN, "words": ["BELL", "SLUICE"],
+		"redacted": [], "credits": 0, "lost": false}
+	assert_array(TraceApp.landing_text_lines(landing, POOL[1])).is_equal([String(POOL[1].title).to_upper(), "BELL  SLUICE"])
+
 func test_every_site_has_a_pool_of_records() -> void:
 	for site in WardBuilder.SPOTS:
 		var pool := DiveSession.site_pool(site)

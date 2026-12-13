@@ -53,6 +53,26 @@ static func landing_words_text(landing: Dictionary, record: Dictionary) -> Strin
 		shown.append(REDACTED if word in landing.redacted else String(word))
 	return "  ".join(shown)
 
+# What the landed record reads, a line at a time: its text with redacted words blacked out, or for a record with no
+# text its title and words. Nothing for a lost catch
+static func landing_text_lines(landing: Dictionary, record: Dictionary) -> Array[String]:
+	var shown: Array[String] = []
+	if landing.get("lost", false):
+		return shown
+	if not record.has("text"):
+		shown.append(String(record.get("title", "")).to_upper())
+		var words := landing_words_text(landing, record)
+		if words != "":
+			shown.append(words)
+		return shown
+	for line: String in record.text:
+		if line == "":
+			continue
+		for word: String in landing.get("redacted", []):
+			line = line.replace(word, REDACTED)
+		shown.append(line)
+	return shown
+
 # The record the last landing was, from tonight's pool
 func last_record() -> Dictionary:
 	for record in dive.pool:
