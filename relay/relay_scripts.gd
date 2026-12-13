@@ -13,7 +13,7 @@ extends RefCounted
 #             been heard to the end
 #   steps     the lines
 
-# The game plays Static Tide's own lines, empty until they're written (plan row C2). Deadcast's lines stay as data
+# The game plays Static Tide's own lines (data/relay/static_tide_scripts.json). Deadcast's lines stay as data
 # for the relay rules' tests: they're another game's cast, so they never play in this one.
 const GAME_DATA_PATH := "res://data/relay/static_tide_scripts.json"
 const DEADCAST_DATA_PATH := "res://data/relay/deadcast_scripts.json"
@@ -27,9 +27,10 @@ const TRIGGER_HUB_ARRIVAL := "hub_arrival"
 const TRIGGER_TAB_OPENED := "tab_opened"
 const TRIGGERS: Array[String] = [TRIGGER_NEW_GAME, TRIGGER_HUB_ARRIVAL, TRIGGER_TAB_OPENED]
 
-# Game effects a "do" step may ask for, applied by whoever runs the script. Deadcast's only actions accepted and
-# declined condition jobs, which Static Tide doesn't have, so the list starts empty.
-const ACTIONS: Array[String] = []
+# Game effects a "do" step may ask for, applied by whoever runs the script.
+#   open_job   {"do": "open_job", "job": job_id}: the job opens in the job book (Marta's calls bring work)
+const ACTION_OPEN_JOB := "open_job"
+const ACTIONS: Array[String] = [ACTION_OPEN_JOB]
 
 # Flags a step may test with "only_if".
 const FLAG_LAST_DIVE_SNAPPED := "last_dive_snapped"

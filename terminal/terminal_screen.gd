@@ -37,7 +37,23 @@ func _init() -> void:
 
 # Redraws every frame while the terminal is in use
 func wake() -> void:
+	refresh_home_rows()
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+# The RELAY row says how many calls and texts are waiting, so a call isn't missed
+static func relay_row_status(waiting: int) -> String:
+	return "READY" if waiting == 0 else "%d NEW" % waiting
+
+func _home_row_text(app: Dictionary, relay_waiting: int) -> String:
+	var status := "READY" if app.get("online", false) else "OFFLINE"
+	if app.id == "relay":
+		status = relay_row_status(relay_waiting)
+	return "%-14s %s   %s" % [app.name, app.about, status]
+
+func refresh_home_rows() -> void:
+	var relay_waiting := RelayApp.new(GameRelayState.new(), RelayScripts.all_scripts(), GameState.relay_flags()).queue.size()
+	for index in APPS.size():
+		app_rows[index].text = _home_row_text(APPS[index], relay_waiting)
 
 # Holds its last picture while nobody is looking at it closely, so the console costs nothing on the Deck
 func sleep() -> void:
@@ -118,17 +134,24 @@ func close_app() -> bool:
 	board_view.visible = false
 	home_screen.visible = true
 	status_label.text = ""
+	refresh_home_rows()
 	_redraw()
 	return true
 
 func _open_relay() -> void:
 	relay_app = RelayApp.new(GameRelayState.new(), RelayScripts.all_scripts(), GameState.relay_flags())
 	relay_app.played.connect(GameState.mark_relay_played)
+	relay_app.job_offered.connect(offer_job)
 	relay_app.start()
 	relay_view.app = relay_app
 	relay_view.visible = true
 	relay_view.queue_redraw()
 	home_screen.visible = false
+
+# A job offered over the relay opens in the job book and the game saves
+func offer_job(job_id: String) -> void:
+	JobBook.open_job(GameState.jobs, job_id)
+	GameState.save()
 
 func _open_board() -> void:
 	board_app = BoardApp.new(GameState.jobs, GameState.word_bank)
@@ -171,7 +194,7 @@ func _build_home_screen() -> void:
 	column.add_child(header)
 	for app in APPS:
 		var row := Label.new()
-		row.text = "%-14s %s   %s" % [app.name, app.about, "READY" if app.get("online", false) else "OFFLINE"]
+		row.text = _home_row_text(app, 0)
 		row.custom_minimum_size = Vector2(0, 44)
 		row.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		TerminalStyle.apply_label(row, TerminalStyle.DIM, TerminalStyle.SIZE_BODY)

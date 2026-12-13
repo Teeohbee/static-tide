@@ -10,7 +10,8 @@ extends RefCounted
 #   {"attach": "text"}                    a case file or similar, shown as an attachment
 #   {"replies": [{"text", "then"}], "silent": [...]}
 #                                         the player picks a reply; "silent" adds SAY_NOTHING as the last option
-#   {"do": "action_id"}                   a game effect, see RelayScripts.ACTIONS
+#   {"do": "action_id", ...}              a game effect, see RelayScripts.ACTIONS; any other fields go with it
+#                                         (open_job names its "job")
 # Any step may carry "only_if": flag_name and "is": bool, and is skipped unless flags[flag_name] == is.
 
 const EVENT_SAY := "say"
@@ -27,8 +28,9 @@ var script_id: String
 var contact: String
 # Every line said, in order: {"who", "text"}, plus "attachment": true on attachments.
 var transcript: Array[Dictionary] = []
-# Every "do" action reached, in order.
+# Every "do" action reached, in order, and its whole event: {"kind": EVENT_DO, "action", plus the step's fields}.
 var actions_taken: Array[String] = []
+var action_events: Array[Dictionary] = []
 
 var _flags: Dictionary
 var _values: Dictionary
@@ -74,7 +76,13 @@ func next_event() -> Dictionary:
 			return _replies_event(step)
 		if step.has("do"):
 			actions_taken.append(step.do)
-			return {"kind": EVENT_DO, "action": step.do}
+			var action_event := step.duplicate()
+			for test_field in ["do", "only_if", "is"]:
+				action_event.erase(test_field)
+			action_event.kind = EVENT_DO
+			action_event.action = step.do
+			action_events.append(action_event)
+			return action_event
 		push_error("RelayRunner: %s has a step with no known kind: %s" % [script_id, step])
 	return {"kind": EVENT_END}
 
