@@ -130,6 +130,16 @@ static func rui_chat() -> Array:
 	]
 	return _lines(chats[(GameState.day + GameState.species_caught()) % chats.size()])
 
+# Hex trades like she's been doing it forever, and makes her sayings up as she goes (Deadcast's Okeke folds in here)
+const HEX_SAYINGS := [
+	"Old wire and old water. Both find the lowest place.",
+	"A fair price is one we both complain about.",
+	"Never buy a battery from anyone who's smiling.",
+	"Rust is just metal telling you its age.",
+	"The canal gives back what it likes. Mostly bolts.",
+	"Cheap rope, short story.",
+]
+
 # Hex decodes one waiting shard per visit, or gives a hint about where to look next
 # Yuki Sato, at the mouth of the Washline Cut on her way to the koi under the arcade (job 1). Curt until job 1 is
 # told; then she reads her sister's letter, once; after that she's better company
@@ -190,7 +200,8 @@ static func hex_visit() -> StoryBeat:
 		2: "The Storm Drain. Under the pipes. Bring a stronger reel if you go after the big ones.",
 		3: "Try the Sunken Arcade, down the Washline Cut.", 4: "The Floodgate, at the east end of the canal. Under the sluice.",
 		5: "Out past the Floodgate. The estuary light."}
-	return StoryBeat.new(_lines([[HEX, "Nothing to decode. " + next[GameState.decoded.size()]]]))
+	var saying: String = HEX_SAYINGS[GameState.day % HEX_SAYINGS.size()]
+	return StoryBeat.new(_lines([[HEX, "Nothing to decode. " + next[GameState.decoded.size()]], [HEX, saying]]))
 
 # The locals out on the quays, who stop for a word when you walk past. What they say follows the story.
 const PASSERBY_NAMES := {"courier": "Courier", "watcher": "Canal Watcher", "bo": "Old Bo", "regular": "Dock Worker",
