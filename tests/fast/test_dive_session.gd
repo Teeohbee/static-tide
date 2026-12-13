@@ -176,3 +176,38 @@ func test_an_expert_night_lands_clean_more_often_than_a_hold_and_hope_night() ->
 		for landing in play_night(new_dive(seed_value), func(_haul, _memory): return true):
 			hold_clean += 1 if landing.outcome == HaulSim.CLEAN else 0
 	assert_int(expert_clean).is_greater(hold_clean)
+
+# The first-haul record (job 1's letter) and the wider pity rule
+
+const TWO_JOB_POOL := [
+	{"id": "opening", "kind": "job", "words": ["SLUICE", "KOI"], "profile": "steady", "first_haul": true, "always_clean": true},
+	{"id": "log", "kind": "job", "words": ["HELD", "PASSED"], "profile": "steady"},
+	{"id": "ledger", "kind": "salvage", "words": [], "credits": 40, "profile": "heavy"},
+	{"id": "notice", "kind": "lore", "words": ["BELL"], "profile": "skittish"},
+	{"id": "block", "kind": "junk", "words": [], "profile": "snarled"},
+]
+
+func force_haul(dive: DiveSession, outcome: String) -> Dictionary:
+	dive.begin_haul()
+	dive.haul.outcome = outcome
+	dive.haul.phase = HaulSim.DONE
+	return dive.finish_haul()
+
+func test_a_first_haul_record_comes_up_first_and_lands_clean_even_when_messy() -> void:
+	for seed_value in range(1, 30):
+		var dive := DiveSession.new("drain", TWO_JOB_POOL, {}, 3, "normal", HaulSim.ParkMiller.new(seed_value))
+		var landing := force_haul(dive, HaulSim.MESSY)
+		assert_str(landing.record_id).is_equal("opening")
+		assert_str(landing.outcome).is_equal(HaulSim.CLEAN)
+		assert_array(landing.redacted).is_empty()
+
+func test_a_snapped_first_haul_record_comes_up_again_next() -> void:
+	var dive := DiveSession.new("drain", TWO_JOB_POOL, {}, 3, "normal", HaulSim.ParkMiller.new(3))
+	force_haul(dive, HaulSim.SNAP)
+	assert_str(force_haul(dive, HaulSim.CLEAN).record_id).is_equal("opening")
+
+func test_from_the_second_haul_every_unfound_job_record_comes_up_before_anything_else() -> void:
+	for seed_value in range(1, 30):
+		var dive := DiveSession.new("drain", TWO_JOB_POOL, {}, 3, "normal", HaulSim.ParkMiller.new(seed_value))
+		force_haul(dive, HaulSim.CLEAN)  # The opening record
+		assert_str(force_haul(dive, HaulSim.CLEAN).record_id).override_failure_message("seed %d" % seed_value).is_equal("log")
