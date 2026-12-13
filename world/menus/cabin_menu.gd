@@ -5,8 +5,7 @@ extends WardMenu
 func open(keep_row := 0) -> void:
 	var rest_until := GameState.rest_target()
 	var rows := [
-		{"id": "rest", "text": "Rest until " + ("morning" if rest_until.hour == 7 else "evening"), "value": "%02d:00" % rest_until.hour,
-			"desc": "Nap in the cabin. Different hours, different fish." + _cosy_note()},
+		{"id": "rest", "text": _rest_text(), "value": "%02d:00" % rest_until.hour, "desc": _rest_description() + _cosy_note()},
 	]
 	if GameState.owns("tank"):
 		rows.append({"id": "tips", "text": "Empty the tip jar", "value": "+%d CR" % GameState.tips_waiting(), "enabled": GameState.tips_waiting() > 0,
@@ -35,6 +34,22 @@ func choose(id: String) -> void:
 			ward.open_menu(ShopMenu.new(ward, "catalogue"))
 		"close":
 			back()
+
+func _rest_text() -> String:
+	match GameState.phase():
+		Clock.Phase.DAY:
+			return "Rest until dusk"
+		Clock.Phase.DUSK:
+			return "Skip tonight"
+	return "Sleep until morning"
+
+func _rest_description() -> String:
+	match GameState.phase():
+		Clock.Phase.DAY:
+			return "Nap in the cabin until the evening, when it's time to choose tonight's spot."
+		Clock.Phase.DUSK:
+			return "Sleep through to the morning without spending the night anywhere."
+	return "That's the night done. Sleep, and see what tomorrow brings."
 
 func _cosy_note() -> String:
 	var sooner := roundi((1.0 - maxf(Upgrades.COMFORT_FLOOR, 1.0 - Upgrades.COMFORT_STEP * Upgrades.comfort(GameState.upgrades))) * 100)
