@@ -1,6 +1,6 @@
 class_name Ward
 extends Node3D
-# The game: the Saltlight Ward with your barge in it. Builds the district, owns the camera, rain and sky, and
+# The game: the Saltlight Ward with your barge in it. Builds the district, owns the camera (CameraRig), rain and sky, and
 # runs the modes: the title, roaming on the barge, walking ashore, fishing, talking, the shop, the fish log and
 # the pause menu.
 
@@ -8,16 +8,11 @@ enum Mode { TITLE, ROAM, FISHING, CARD, DIALOGUE, MENU, LOG, WALK }
 
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
-const CAMERA_OFFSET := Vector3(0, 4.8, 9.5)  # Behind and above the barge, turned with it: low, to look along the canal
-const FISHING_CAMERA_OFFSET := Vector3(6.5, 3.4, 1.5)  # Off the starboard side, to see the fisher and the line
-const CAMERA_TURN := 1.6  # How quickly the camera swings round behind the barge
 const DOCK_RADIUS := 3.0  # How close the barge has to be to a mooring to tie up
 const BOARD_RADIUS := 1.6  # How close to the gangplank to step back aboard
 const TALK_RADIUS := 2.0
 const DOOR_RADIUS := 1.4
-const WALK_CAMERA_OFFSET := Vector3(0, 2.2, 4.6)  # Behind and a little above the fisher on foot
 const LOOK_SPEED := 2.4  # Radians a second, turning the camera with the right stick
-const CAMERA_WATER := [Rect2(WardBuilder.SIDE.x, -50.6, WardBuilder.SIDE.y - WardBuilder.SIDE.x, 2.7)]  # Open water the barge can't reach, at the head of the side canal
 
 var mode := Mode.TITLE
 var builder: WardBuilder
@@ -51,15 +46,13 @@ var fishing_spot := ""
 var _waiting_shard := false
 var _menu_kind := ""  # rui, hex, shop_rui, shop_hex, shop_catalogue, cabin, tank, pause, title
 var _after_dialogue: Callable
-var _title_time := 0.0
 var _act_was_down := false
-var camera_yaw := 0.0
+var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
 var _last_daylight := -1.0
 var _weather_day := -1  # The day whose weather is showing
 var _cast_bait := Bait.DEFAULT  # The bait on the hook for this cast (the last of a pack is used up as it goes in)
 var _base_fog := -1.0
 var _dressed := ""  # The upgrades and tank the barge was last dressed for
-var camera_hold := false  # Tools that place the camera themselves set this
 
 # Ashore
 var walker: Walker
@@ -67,7 +60,6 @@ var gangplank: MeshInstance3D
 var ashore := ""  # The mooring the barge is tied up at while the fisher walks, or ""
 var inside := false  # In Rui's shop
 var _rui_stall: Vector3
-var _talk_focus := Vector3.INF  # Who the fisher is talking to on the quay, for the conversation camera
 
 func _ready() -> void:
 	rng.randomize()
@@ -84,12 +76,13 @@ func _ready() -> void:
 	camera.fov = 55
 	camera.far = 700  # Upper Halcyon stands across the estuary, 300 to 400 m east of the ward
 	add_child(camera)
+	camera_rig = CameraRig.new(camera, barge, walker, builder.walk_map)
 	_build_rain()
 	_build_ui()
 	GameState.changed.connect(_redress)
 	_redress()
 	_apply_time_of_day(true)
-	_snap_camera()
+	snap_camera()
 	_open_title()
 
 # --- Scene ---
@@ -260,40 +253,22 @@ func _apply_weather() -> void:
 
 # --- Camera ---
 
-func _camera_target() -> Transform3D:
+# Which kind of shot fits what the player is doing right now
+func camera_shot() -> CameraRig.Shot:
 	if mode == Mode.TITLE:
-		# A slow drift along the canal, looking west toward the market lights
-		var t := _title_time * 0.06
-		var eye := Vector3(14.0 + sin(t) * 6.0, 3.5 + sin(t * 0.7) * 0.8, 1.0 + cos(t) * 2.0)
-		return Transform3D(Basis.looking_at(Vector3(-30, 6.5, -2) - eye), eye)
+		return CameraRig.Shot.TITLE
 	if ashore != "":
-		return _walk_camera_target()
-	var turn := Basis(Vector3.UP, camera_yaw)
-	var offset := turn * CAMERA_OFFSET
-	var focus := barge.position + turn * Vector3(0, 1.2, -6.0)
+		if inside:
+			return CameraRig.Shot.SHOP
+		if camera_rig.talk_focus != Vector3.INF and mode in [Mode.DIALOGUE, Mode.MENU]:
+			return CameraRig.Shot.TALK
+		return CameraRig.Shot.WALK
 	if mode == Mode.FISHING:
-		# Watch from whichever side of the barge has open water, so the quay and its clutter stay out of shot
-		offset = barge.basis * FISHING_CAMERA_OFFSET
-		var other := barge.basis * (FISHING_CAMERA_OFFSET * Vector3(-1, 1, 1))
-		if not WardBuilder.in_water(barge.position + offset, 0.5) and WardBuilder.in_water(barge.position + other, 0.5):
-			offset = other
-		focus = barge.cast_point(6.0) + Vector3(0, 0.5, 0)
-	var eye := barge.position + offset
-	return Transform3D(Basis.looking_at(focus - eye), eye)
+		return CameraRig.Shot.FISHING
+	return CameraRig.Shot.SAIL
 
-func _snap_camera() -> void:
-	if ashore == "":
-		camera_yaw = barge.heading
-	camera.global_transform = _camera_target()
-
-func _update_camera(delta: float) -> void:
-	if camera_hold:
-		return
-	if ashore == "":
-		camera_yaw = lerp_angle(camera_yaw, barge.heading, clampf(delta * CAMERA_TURN, 0.0, 1.0))
-	var target := _camera_target()
-	var w := clampf(delta * 3.0, 0.0, 1.0)
-	camera.global_transform = camera.global_transform.interpolate_with(target, w)
+func snap_camera() -> void:
+	camera_rig.snap(camera_shot())
 
 # --- Loop ---
 
@@ -305,14 +280,11 @@ func _process(delta: float) -> void:
 		# Mid-cut: the world keeps moving, but nobody's hands are on anything
 		act_pressed = false
 		_apply_time_of_day()
-		_update_camera(delta)
+		camera_rig.update(delta, camera_shot())
 		_animate_world(delta)
-		if mode == Mode.TITLE:
-			_title_time += delta
 		return
 	match mode:
 		Mode.TITLE:
-			_title_time += delta
 			if Input.is_action_just_pressed("move_up"):
 				title.move(-1)
 			elif Input.is_action_just_pressed("move_down"):
@@ -364,7 +336,7 @@ func _process(delta: float) -> void:
 	if mode != Mode.ROAM:
 		barge.drive(Vector2.ZERO, delta)
 	_apply_time_of_day()
-	_update_camera(delta)
+	camera_rig.update(delta, camera_shot())
 	_animate_world(delta)
 
 func _set_mode(new_mode: Mode) -> void:
@@ -378,7 +350,7 @@ func _set_mode(new_mode: Mode) -> void:
 
 func _roam(delta: float, act_pressed: bool) -> void:
 	# The stick steers relative to the camera, which follows the barge: up goes forward, left turns left
-	var move := Input.get_vector("move_left", "move_right", "move_up", "move_down").rotated(-camera_yaw)
+	var move := Input.get_vector("move_left", "move_right", "move_up", "move_down").rotated(-camera_rig.yaw)
 	barge.drive(move, delta)
 	var spot := nearest_spot()
 	var local := nearest_local()
@@ -1046,7 +1018,7 @@ func _build_ashore() -> void:
 
 # Back to whatever you were doing before a menu, a conversation or the fish log: walking if ashore, else sailing
 func _resume_free() -> void:
-	_talk_focus = Vector3.INF
+	camera_rig.talk_focus = Vector3.INF
 	_set_mode(Mode.WALK if ashore != "" else Mode.ROAM)
 
 func nearest_dock() -> String:
@@ -1076,8 +1048,8 @@ func go_ashore(dock: String) -> void:
 	walker.visible = true
 	walker.place(builder.walk_map, d.step, atan2(-out.x, -out.z))
 	_set_mode(Mode.WALK)
-	camera_yaw = _clear_camera_yaw(walker.heading)
-	_snap_camera()
+	camera_rig.yaw = camera_rig.clear_yaw(walker.heading)
+	snap_camera()
 	hud.show_place(dock, d.name)
 
 func board() -> void:
@@ -1089,7 +1061,7 @@ func board() -> void:
 	barge.can_move = true
 	ashore = ""
 	_set_mode(Mode.ROAM)
-	_snap_camera()
+	snap_camera()
 
 func _reset_ashore() -> void:
 	if ashore != "":
@@ -1101,8 +1073,8 @@ func enter_shop() -> void:
 	walker.place(builder.shop.map, RuiShop.at(RuiShop.DOOR), 0.0)
 	builder.locals.rui.global_position = RuiShop.at(RuiShop.RUI_SPOT)
 	builder.locals.rui.rotation.y = PI  # Facing the door
-	camera_yaw = 0.0
-	_snap_camera()
+	camera_rig.yaw = 0.0
+	snap_camera()
 	hud.show_place("rui_shop", "Auntie Rui's")
 
 func leave_shop() -> void:
@@ -1111,8 +1083,8 @@ func leave_shop() -> void:
 	walker.place(builder.walk_map, WardBuilder.RUI_DOOR + Vector3(0, 0, 1.2), PI)
 	builder.locals.rui.global_position = _rui_stall
 	builder.locals.rui.rotation.y = PI  # Facing the canal
-	camera_yaw = 0.0
-	_snap_camera()
+	camera_rig.yaw = 0.0
+	snap_camera()
 
 # Inside, the rain stops falling past the camera and goes quiet on the roof
 func _set_weather_indoors(on: bool) -> void:
@@ -1150,8 +1122,8 @@ func talker_name(id: String) -> String:
 
 func talk_on_foot(id: String) -> void:
 	# Turn to face each other
-	_talk_focus = _talker_spots()[id]
-	var d: Vector3 = _talk_focus - walker.global_position
+	camera_rig.talk_focus = _talker_spots()[id]
+	var d: Vector3 = camera_rig.talk_focus - walker.global_position
 	if Vector2(d.x, d.z).length() > 0.1:
 		walker.heading = atan2(-d.x, -d.z)
 		walker.velocity = Vector3.ZERO
@@ -1177,15 +1149,15 @@ func at_gangplank() -> bool:
 
 func _walk(delta: float, act_pressed: bool) -> void:
 	# The stick walks relative to the camera; the right stick turns the camera outside
-	var move := Input.get_vector("move_left", "move_right", "move_up", "move_down").rotated(-camera_yaw)
+	var move := Input.get_vector("move_left", "move_right", "move_up", "move_down").rotated(-camera_rig.yaw)
 	walker.walk(move, delta)
 	if not inside:
 		var look := Input.get_axis("look_left", "look_right")
 		if absf(look) > 0.05:
-			camera_yaw -= look * LOOK_SPEED * delta
-		elif walker.speed() > 0.5 and absf(angle_difference(camera_yaw, walker.heading)) < 1.8:
+			camera_rig.yaw -= look * LOOK_SPEED * delta
+		elif walker.speed() > 0.5 and absf(angle_difference(camera_rig.yaw, walker.heading)) < 1.8:
 			# Drift round behind the fisher while walking, but never swing round to face them
-			camera_yaw = lerp_angle(camera_yaw, walker.heading, clampf(delta * 0.8, 0.0, 1.0))
+			camera_rig.yaw = lerp_angle(camera_rig.yaw, walker.heading, clampf(delta * 0.8, 0.0, 1.0))
 	var talker := nearest_talker()
 	var prompts := []
 	if talker != "":
@@ -1211,72 +1183,3 @@ func _walk(delta: float, act_pressed: bool) -> void:
 		_set_mode(Mode.LOG)
 	elif Input.is_action_just_pressed("pause"):
 		_open_pause()
-
-# Outside: behind the fisher, turned by the right stick, pulled in before it would go through a wall. Inside the
-# shop: a fixed view from the door that pans a little to follow.
-func _walk_camera_target() -> Transform3D:
-	var head := walker.global_position + Vector3(0, 1.3, 0)
-	if inside:
-		var eye := RuiShop.at(RuiShop.CAMERA) + Vector3(walker.position.x - RuiShop.ORIGIN.x, 0, 0) * 0.35
-		var focus := head.lerp(RuiShop.at(Vector3(0, 1.2, -1.5)), 0.45)
-		return Transform3D(Basis.looking_at(focus - eye), eye)
-	if _talk_focus != Vector3.INF and mode in [Mode.DIALOGUE, Mode.MENU]:
-		# Side on to the two of them, from whichever side has room
-		var mid := (head + _talk_focus + Vector3(0, 1.3, 0)) / 2.0
-		var across := (_talk_focus - walker.global_position).cross(Vector3.UP)
-		across.y = 0
-		if across.length() > 0.01:
-			across = across.normalized()
-			for side in [1.0, -1.0]:
-				var eye := _pull_in(mid, mid + across * side * 3.4 + Vector3(0, 0.6, 0) - (_talk_focus - walker.global_position).normalized() * 1.2)
-				if eye.distance_to(mid) > 2.4:
-					return Transform3D(Basis.looking_at(mid - eye), eye)
-	var turn := Basis(Vector3.UP, camera_yaw)
-	var eye := _pull_in(walker.global_position + Vector3(0, 1.6, 0), walker.global_position + turn * WALK_CAMERA_OFFSET)
-	# Pulled in close by a wall: rise up and look down over the fisher's shoulder instead
-	var close := 1.0 - clampf(eye.distance_to(head) / WALK_CAMERA_OFFSET.length(), 0.0, 1.0)
-	eye.y += close * 1.0
-	var focus := head + turn * Vector3(0, 0, -1.2 - close)
-	return Transform3D(Basis.looking_at(focus - eye), eye)
-
-# The nearest turn to yaw that gives the follow camera its full distance, so it doesn't start inside the barge
-func _clear_camera_yaw(yaw: float) -> float:
-	var from := walker.global_position + Vector3(0, 1.6, 0)
-	for turn in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
-		var want := walker.global_position + Basis(Vector3.UP, yaw + turn) * WALK_CAMERA_OFFSET
-		if _pull_in(from, want).distance_to(want) < 0.3:
-			return yaw + turn
-	return yaw
-
-# The furthest point toward want that the camera can see from without being inside a wall or a person
-func _pull_in(from: Vector3, want: Vector3) -> Vector3:
-	var eye := from
-	var steps := 24
-	for i in range(1, steps + 1):
-		var p := from.lerp(want, float(i) / steps)
-		if not _camera_open(p):
-			break
-		eye = p
-	return eye
-
-func _camera_open(p: Vector3) -> bool:
-	var q := Vector2(p.x, p.z)
-	for c in builder.walk_map.circles:
-		if q.distance_to(c[0]) < c[1] + 0.35:
-			return false
-	if ashore != "" and p.y < 3.6 and q.distance_to(Vector2(walker.position.x, walker.position.z)) > 1.2:
-		# The barge tied up alongside, about six metres long (but the fisher may be standing right by it)
-		var f := barge.forward()
-		var along := clampf((p - barge.position).dot(f), -2.9, 2.9)
-		var nearest := barge.position + f * along
-		if q.distance_to(Vector2(nearest.x, nearest.z)) < 1.5:
-			return false
-	for r: Rect2 in CAMERA_WATER:
-		if r.has_point(q):
-			return true
-	if builder.walk_map.is_open(q, 0.3):
-		return true
-	for r: Rect2 in WardBuilder.WATER_RECTS:
-		if r.has_point(q):
-			return true
-	return false
