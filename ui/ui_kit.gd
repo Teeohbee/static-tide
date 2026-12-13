@@ -28,12 +28,17 @@ const MONO_FONT := preload("res://ui/fonts/ShareTechMono-Regular.ttf")
 
 # Who's talking: their colour, their name in kana, and the pitch of their voice blips
 const SPEAKERS := {
-	"Auntie Rui": {"color": AMBER, "kana": "ルイおばさん", "pitch": 520.0, "mark": "R"},
-	"Hex": {"color": GREEN, "kana": "ヘックス", "pitch": 780.0, "mark": "H"},
+	"Auntie Rui": {"color": AMBER, "kana": "ルイおばさん", "pitch": 520.0, "mark": "R", "portrait": "rui"},
+	"Hex": {"color": GREEN, "kana": "ヘックス", "pitch": 780.0, "mark": "H", "portrait": "hex"},
+	"Marta": {"color": PINK, "kana": "マルタ", "pitch": 640.0, "mark": "M", "portrait": "marta"},
 	"TIDEWARDEN": {"color": TEAL, "kana": "潮守 // SEAWALL MIND", "pitch": 1400.0, "mark": "◇"},
 }
 
 static var _theme: Theme
+
+# Which of PortraitKit's faces a speaker has, or "" for one drawn as their mark
+static func portrait_for(speaker: String) -> String:
+	return SPEAKERS.get(speaker, {}).get("portrait", "")
 
 static func theme() -> Theme:
 	if _theme:
