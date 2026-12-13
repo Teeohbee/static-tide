@@ -78,22 +78,22 @@ func _run() -> void:
 		await _shot(spec[0])
 	ward.barge.position = Vector3(-4, 0, -1.5)
 	ward.barge.heading = PI / 2
-	ward.fishing.start("canal")
-	ward.fishing.session.power = 0.6
-	ward.fishing.session.cast()
-	ward.barge.show_line(ward.barge.cast_point(ward.fishing.session.cast_distance))
-	ward.fishing.session.state = FishingSession.State.REELING
-	ward.fishing.session.tension = 0.82
-	ward.fishing.session.fish_dir = 1
-	ward.snap_camera()
-	await _shot("fishing")
-	ward.fishing.session.state = FishingSession.State.CHARGING
-	ward.fishing.session.power = 0.7
+	var reel := _open_reel(ward)
+	reel.session.power = 0.6
+	reel.session.cast()
+	ward.barge.show_line(ward.barge.cast_point(reel.session.cast_distance))
+	reel.session.state = FishingSession.State.REELING
+	reel.session.tension = 0.82
+	reel.session.fish_dir = 1
+	await _shot("fishing", 20)
+	reel.session.state = FishingSession.State.CHARGING
+	reel.session.power = 0.7
 	await _shot("casting", 5)
-	ward.fishing.land(FishDb.get_fish("chrome_carp"))
-	await _shot("catch", 50)
-	ward.card.visible = false
-	ward.fishing.stop()
+	reel.session.fish = FishDb.get_fish("chrome_carp")
+	reel.session.state = FishingSession.State.CAUGHT
+	reel.tick(0.016, false, false)
+	await _shot("catch", 10)
+	_close_reel(ward)
 	game_state.record_catch("glowfin_minnow", 0.3)
 	game_state.record_catch("static_eel", 1.4)
 	ward.fish_log.selected = 2
@@ -247,18 +247,16 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	ward._apply_time_of_day(true)
 	ward.barge.position = Vector3(-4, 0, -1.5)
 	ward.barge.heading = PI / 2
-	ward.fishing.start("canal")
 	game_state.add_bait("shrimp", 7)
 	game_state.current_bait = "shrimp"
-	ward.fishing.session.power = 0.0  # Still charging: the bait chip shows under the gauge
-	ward.snap_camera()
+	var reel := _open_reel(ward)  # Still charging: the bait shows in REEL's header
 	await _shot("rpg_bait", 20)
 	game_state.record_catch("chrome_carp", 2.1)
-	ward.fishing.land(FishDb.get_fish("chrome_carp"), "shrimp")
-	ward.card.show_catch(FishDb.get_fish("chrome_carp"), 4.31, false, game_state.land_catch("chrome_carp", 4.31))
-	await _shot("rpg_record", 50)
-	ward.card.visible = false
-	ward.fishing.stop()
+	reel.session.fish = FishDb.get_fish("chrome_carp")
+	reel.session.state = FishingSession.State.CAUGHT
+	reel.tick(0.016, false, false)
+	await _shot("rpg_record", 10)
+	_close_reel(ward)
 	game_state.record_catch("petal_ray", 2.2)
 	ward.open_menu(RuiMenu.new(ward))
 	await _shot("rpg_rui", 30)
@@ -284,3 +282,16 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	ward.barge.heading = PI / 2
 	ward.snap_camera()
 	await _shot("rpg_fog", 60)
+
+# REEL on the terminal at the canal spot, already at the screen (no push-in)
+func _open_reel(ward: Ward) -> ReelApp:
+	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.open_terminal("reel")
+	var terminal_mode: TerminalMode = ward.mode_controllers[Ward.Mode.TERMINAL]
+	terminal_mode.step = TerminalMode.Step.AT_THE_SCREEN
+	ward.terminal_view.visible = true
+	return ward.terminal.reel_app
+
+func _close_reel(ward: Ward) -> void:
+	ward.terminal.close_app()
+	ward._set_mode(Ward.Mode.ROAM)
