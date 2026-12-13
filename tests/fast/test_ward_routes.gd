@@ -1,0 +1,426 @@
+extends GameSuite
+# Characterisation tests: they pin how the ward behaves today, before it is split into a camera rig, mode
+# controllers and one object per menu (migration plan F5-F8). They drive the game the way a player does, by
+# pressing actions and picking menu rows, and check what ends up on screen and in the save, so they keep passing
+# whatever happens to the ward's insides. The quit rows aren't covered: picking one ends the test run.
+
+const MAX_CUT_FRAMES := 600
+
+var runner: GdUnitSceneRunner
+var ward: Ward
+
+func before_test() -> void:
+	super()
+	runner = scene_runner("res://world/ward.tscn")
+	ward = runner.scene()
+
+# --- How the tests play ---
+
+func _press(action: String) -> void:
+	runner.simulate_action_press(action)
+	await runner.simulate_frames(2)
+	runner.simulate_action_release(action)
+	await runner.simulate_frames(2)
+
+func _wait_for_cut() -> void:
+	for frame in MAX_CUT_FRAMES:
+		if not ward.fx.is_busy():
+			break
+		await runner.simulate_frames(1)
+
+# Waits for a cut that is about to start (the shutter starts open, so it isn't busy on its first frame), then for
+# it to open again
+func _wait_for_cut_to_start_and_finish() -> void:
+	for frame in 30:
+		if ward.fx.is_busy():
+			break
+		await runner.simulate_frames(1)
+	await _wait_for_cut()
+
+func _start_new_game() -> void:
+	await _press("act")  # Press start
+	await _press("act")  # New game, the first row with no save
+	await _wait_for_cut_to_start_and_finish()
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+
+func _menu_heading() -> String:
+	return ward.menu.title_label.text if ward.menu.visible else ""
+
+func _option_ids() -> Array:
+	return ward.menu.options.map(func(option): return option.id)
+
+func _option(id: String) -> Dictionary:
+	for option in ward.menu.options:
+		if option.id == id:
+			return option
+	return {}
+
+func _choose(id: String) -> void:
+	var index := _option_ids().find(id)
+	assert_int(index).override_failure_message("no row '%s' in %s %s" % [id, _menu_heading(), _option_ids()]).is_not_equal(-1)
+	ward.menu.select(index)
+	await _press("act")
+
+func _finish_dialogue() -> void:
+	while ward.mode == Ward.Mode.DIALOGUE:
+		ward.dialogue.text_label.visible_characters = -1
+		ward.dialogue.advance()
+	await runner.simulate_frames(1)
+
+func _visit(local: String) -> void:
+	ward.talk_to(local)
+	await _finish_dialogue()
+
+# --- The title ---
+
+func test_the_title_starts_a_new_game_and_continues_a_saved_one() -> void:
+	assert_int(ward.mode).is_equal(Ward.Mode.TITLE)
+	assert_bool(ward.title.visible).is_true()
+	assert_bool(ward.hud.visible).is_false()
+	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["new", "quit"])
+	await _start_new_game()
+	assert_bool(ward.title.visible).is_false()
+	assert_bool(ward.hud.visible).is_true()
+	assert_int(GameState.day).is_equal(1)
+	assert_vector(ward.barge.position).is_equal(WardBuilder.BARGE_START)
+	# Sail away, earn something, then save and go to the title from the pause menu
+	ward.barge.position = WardBuilder.SPOTS.canal
+	GameState.credits = 77
+	await _press("pause")
+	await _choose("title")
+	await _wait_for_cut_to_start_and_finish()
+	assert_int(ward.mode).is_equal(Ward.Mode.TITLE)
+	assert_vector(ward.barge.position).is_equal(WardBuilder.BARGE_START)
+	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["continue", "new", "quit"])
+	# Continue loads the save
+	GameState.credits = 0
+	await _press("act")
+	await _press("act")
+	await _wait_for_cut_to_start_and_finish()
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_int(GameState.credits).is_equal(77)
+
+func test_going_to_the_title_from_ashore_brings_the_fisher_back_aboard() -> void:
+	await _start_new_game()
+	ward.go_ashore("jetty")
+	await _press("pause")
+	assert_str(_menu_heading()).is_equal("PAUSED")
+	await _choose("title")
+	await _wait_for_cut_to_start_and_finish()
+	assert_int(ward.mode).is_equal(Ward.Mode.TITLE)
+	assert_str(ward.ashore).is_equal("")
+	assert_bool(ward.walker.visible).is_false()
+
+# --- The pause menu ---
+
+func test_the_pause_menu_rows_and_where_each_one_goes() -> void:
+	await _start_new_game()
+	await _press("pause")
+	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
+	assert_str(_menu_heading()).is_equal("PAUSED")
+	assert_array(_option_ids()).is_equal(["resume", "log", "angler", "retro", "title", "quit"])
+	assert_bool(ward.dim.visible).is_true()
+	assert_bool(ward.hud.visible).is_true()
+	# Resume goes back to the water
+	await _choose("resume")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_bool(ward.menu.visible).is_false()
+	assert_bool(ward.dim.visible).is_false()
+	# The angler row just reopens the menu
+	await _press("pause")
+	await _choose("angler")
+	assert_str(_menu_heading()).is_equal("PAUSED")
+	# The retro filter toggles and keeps its row
+	await _choose("retro")
+	assert_bool(ward.retro_filter).is_true()
+	assert_str(_option("retro").value).is_equal("ON")
+	assert_int(ward.menu.selected).is_equal(3)
+	await _choose("retro")
+	assert_bool(ward.retro_filter).is_false()
+	# The fish log, and back out of it to the water
+	await _choose("log")
+	assert_int(ward.mode).is_equal(Ward.Mode.LOG)
+	assert_bool(ward.fish_log.visible).is_true()
+	assert_bool(ward.menu.visible).is_false()
+	assert_bool(ward.hud.visible).is_false()
+	await _press("back")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_bool(ward.fish_log.visible).is_false()
+
+func test_back_and_pause_both_close_the_pause_menu() -> void:
+	await _start_new_game()
+	await _press("pause")
+	await _press("back")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_bool(ward.menu.visible).is_false()
+	await _press("pause")
+	await _press("pause")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+
+func test_menus_opened_ashore_go_back_to_walking() -> void:
+	await _start_new_game()
+	ward.go_ashore("home")
+	await _press("pause")
+	await _choose("resume")
+	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
+	await _press("fish_log")
+	assert_int(ward.mode).is_equal(Ward.Mode.LOG)
+	await _press("fish_log")
+	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
+
+# --- The cabin ---
+
+func test_the_cabin_without_a_tank_rests_and_orders_decor() -> void:
+	await _start_new_game()
+	await _press("rest")
+	assert_str(_menu_heading()).is_equal("CABIN")
+	assert_array(_option_ids()).is_equal(["rest", "catalogue", "close"])
+	# The catalogue, a piece of decor delivered by drone, and back to the cabin
+	GameState.credits = 100
+	await _choose("catalogue")
+	assert_str(_menu_heading()).is_equal("JUNK AND JOY")
+	await _choose("buy:lanterns")
+	assert_bool(GameState.owns("lanterns")).is_true()
+	assert_int(GameState.credits).is_equal(60)
+	assert_str(_menu_heading()).is_equal("JUNK AND JOY")
+	await _choose("back")
+	assert_str(_menu_heading()).is_equal("CABIN")
+	assert_int(ward.menu.selected).is_equal(0)
+	# Back outside
+	await _choose("close")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_bool(ward.menu.visible).is_false()
+
+func test_resting_in_the_cabin_turns_the_day_over_and_saves() -> void:
+	await _start_new_game()
+	assert_float(GameState.hour).is_greater_equal(18.0)
+	await _press("rest")
+	assert_str(_option("rest").text).is_equal("Rest until morning")
+	await _choose("rest")
+	assert_bool(ward.menu.visible).is_false()
+	await _wait_for_cut_to_start_and_finish()
+	assert_int(GameState.day).is_equal(2)
+	assert_float(GameState.hour).is_equal(7.0)
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	GameState.day = 0
+	GameState.load_from_disk()
+	assert_int(GameState.day).is_equal(2)
+	# In the day, the cabin offers a rest until the evening
+	await _press("rest")
+	assert_str(_option("rest").text).is_equal("Rest until evening")
+
+func test_the_cabin_with_a_tank_empties_the_tip_jar_and_stocks_the_tank() -> void:
+	await _start_new_game()
+	GameState.upgrades["tank"] = 1
+	GameState.record_catch("chrome_carp", 2.0)
+	GameState.tip_jar = 12.0
+	await _press("rest")
+	assert_array(_option_ids()).is_equal(["rest", "tips", "tank", "catalogue", "close"])
+	await _choose("tips")
+	assert_int(GameState.credits).is_equal(12)
+	assert_str(_menu_heading()).is_equal("CABIN")
+	assert_int(ward.menu.selected).is_equal(1)
+	assert_bool(_option("tips").get("enabled", true)).is_false()
+	# The aquarium: in from the cooler, out into the canal
+	await _choose("tank")
+	assert_str(_menu_heading()).is_equal("AQUARIUM")
+	await _choose("stock:0")
+	assert_int(GameState.tank.size()).is_equal(1)
+	assert_int(GameState.cooler.size()).is_equal(0)
+	await _choose("free:0")
+	assert_int(GameState.tank.size()).is_equal(0)
+	assert_array(_option_ids()).is_equal(["none", "back"])
+	await _choose("back")
+	assert_str(_menu_heading()).is_equal("CABIN")
+	assert_int(ward.menu.selected).is_equal(2)
+	# Back out of the catalogue lands on its row too
+	await _choose("catalogue")
+	await _press("back")
+	assert_str(_menu_heading()).is_equal("CABIN")
+	assert_int(ward.menu.selected).is_equal(2)
+	# And back from the tank with the button
+	await _choose("tank")
+	await _press("back")
+	assert_str(_menu_heading()).is_equal("CABIN")
+
+# --- Auntie Rui ---
+
+func test_rui_introduces_herself_once_then_opens_her_stall() -> void:
+	await _start_new_game()
+	ward.talk_to("rui")
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
+	await _finish_dialogue()
+	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
+	# Her first order goes up during that first visit
+	assert_array(_option_ids()).is_equal(["sell", "gear", "order", "bait", "gift", "chat", "leave"])
+	assert_bool(_option("order").enabled).is_false()
+	assert_bool(_option("sell").enabled).is_false()
+	assert_bool(_option("gift").enabled).is_false()
+	await _choose("leave")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	# The second visit goes straight to the stall
+	ward.talk_to("rui")
+	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
+	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
+
+func test_rui_buys_the_cooler_and_chats() -> void:
+	await _start_new_game()
+	await _visit("rui")
+	await _choose("leave")
+	GameState.record_catch("chrome_carp", 2.0)
+	await _visit("rui")
+	assert_bool(_option("sell").enabled).is_true()
+	await _choose("sell")
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
+	assert_int(GameState.cooler.size()).is_equal(0)
+	assert_int(GameState.credits).is_greater(0)
+	await _finish_dialogue()
+	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
+	await _choose("chat")
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
+	await _finish_dialogue()
+	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
+
+func test_rui_gear_shop_sells_with_a_word_and_backs_out_to_her_stall() -> void:
+	await _start_new_game()
+	await _visit("rui")
+	GameState.credits = 200
+	await _choose("gear")
+	assert_str(_menu_heading()).is_equal("TACKLE AND GEAR")
+	await _choose("buy:rod")
+	assert_bool(GameState.owns("rod")).is_true()
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)  # Rui says something about it
+	await _finish_dialogue()
+	assert_str(_menu_heading()).is_equal("TACKLE AND GEAR")
+	await _choose("back")
+	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
+	assert_int(ward.menu.selected).is_equal(1)
+	await _choose("gear")
+	await _press("back")
+	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
+
+func test_rui_bait_and_gift_menus_back_out_to_her_stall() -> void:
+	await _start_new_game()
+	await _visit("rui")
+	await _choose("bait")
+	assert_str(_menu_heading()).is_equal("BAIT")
+	await _choose("back")
+	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
+	await _choose("bait")
+	await _press("back")
+	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
+	GameState.record_catch("chrome_carp", 2.0)
+	await _choose("leave")
+	await _visit("rui")
+	await _choose("gift")
+	assert_str(_menu_heading()).is_equal("GIVE A GIFT")
+	await _choose("back")
+	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
+	await _choose("gift")
+	await _press("back")
+	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
+
+func test_rui_takes_a_filled_order() -> void:
+	await _start_new_game()
+	GameState.talked_to["rui"] = true
+	GameState.day = 2
+	ward.talk_to("rui")
+	await _finish_dialogue()
+	assert_bool(GameState.order.is_empty()).is_false()
+	assert_bool(_option("order").enabled).is_false()
+	# Catch what she asked for, as big as it comes
+	var wanted: Dictionary = GameState.order
+	GameState.record_catch(wanted.fish, FishDb.get_fish(wanted.fish).weight[1])
+	assert_bool(GameState.can_fill_order()).override_failure_message("order %s" % wanted).is_true()
+	await _choose("leave")
+	ward.talk_to("rui")
+	await _finish_dialogue()
+	var reward := int(wanted.reward)
+	await _choose("order")
+	assert_int(GameState.credits).is_equal(reward)
+	assert_bool(GameState.order.is_empty()).is_true()
+	await _finish_dialogue()
+	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
+	assert_array(_option_ids()).not_contains(["order"])
+
+# --- Hex ---
+
+func test_hex_workshop_rows_and_where_each_one_goes() -> void:
+	await _start_new_game()
+	ward.talk_to("hex")
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
+	await _finish_dialogue()
+	assert_str(_menu_heading()).is_equal("HEX // REPAIR")
+	assert_array(_option_ids()).is_equal(["work", "gift", "chat", "leave"])
+	# Barge work: she has a word about what she fits, then the shop reopens. It means to keep the row, but the
+	# first row isn't kept, so with 100 CR left and nothing affordable the highlight falls to Back
+	GameState.credits = 400
+	await _choose("work")
+	assert_str(_menu_heading()).is_equal("BARGE WORK")
+	assert_int(_option_ids().find("buy:engine")).is_equal(0)
+	await _choose("buy:engine")
+	assert_bool(GameState.owns("engine")).is_true()
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
+	await _finish_dialogue()
+	assert_str(_menu_heading()).is_equal("BARGE WORK")
+	assert_int(ward.menu.selected).is_equal(_option_ids().find("back"))
+	await _choose("back")
+	assert_str(_menu_heading()).is_equal("HEX // REPAIR")
+	await _choose("work")
+	await _press("back")
+	assert_str(_menu_heading()).is_equal("HEX // REPAIR")
+	# Chat, then back to her menu
+	await _choose("chat")
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
+	await _finish_dialogue()
+	assert_str(_menu_heading()).is_equal("HEX // REPAIR")
+	await _choose("leave")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+
+func test_hex_takes_a_gift_and_the_gift_menu_backs_out_to_her() -> void:
+	await _start_new_game()
+	await _visit("hex")
+	await _choose("leave")
+	GameState.record_catch("chrome_carp", 2.0)
+	GameState.record_catch("chrome_carp", 2.5)
+	await _visit("hex")
+	await _choose("gift")
+	assert_str(_menu_heading()).is_equal("GIVE A GIFT")
+	await _choose("back")
+	assert_str(_menu_heading()).is_equal("HEX // REPAIR")
+	await _choose("gift")
+	await _press("back")
+	assert_str(_menu_heading()).is_equal("HEX // REPAIR")
+	# The biggest fish comes first, and two of a kind at the same stars share one row
+	await _choose("gift")
+	assert_array(_option_ids()).is_equal(["give_1", "back"])
+	await _choose("give_1")
+	assert_int(GameState.cooler.size()).is_equal(1)
+	assert_int(GameState.friendship.hex).is_greater(0)
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
+	await _finish_dialogue()
+	assert_str(_menu_heading()).is_equal("HEX // REPAIR")
+	assert_bool(_option("gift").enabled).is_false()  # One gift a day
+
+# --- Fishing ---
+
+func test_fishing_shows_the_overlay_and_a_catch_card_until_dismissed() -> void:
+	await _start_new_game()
+	ward.barge.position = WardBuilder.SPOTS.canal
+	await runner.simulate_frames(1)
+	await _press("act")
+	assert_int(ward.mode).is_equal(Ward.Mode.FISHING)
+	assert_bool(ward.overlay.visible).is_true()
+	assert_bool(ward.hud.visible).is_true()
+	ward.land(FishDb.get_fish("glowfin_minnow"))
+	assert_int(ward.mode).is_equal(Ward.Mode.CARD)
+	assert_bool(ward.card.visible).is_true()
+	assert_bool(ward.dim.visible).is_true()
+	assert_bool(ward.overlay.visible).is_false()
+	await runner.simulate_frames(30)  # The card ignores presses for its first moment
+	await _press("act")
+	assert_int(ward.mode).is_equal(Ward.Mode.FISHING)
+	assert_bool(ward.card.visible).is_false()
+	ward.stop_fishing()
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_bool(ward.overlay.visible).is_false()
