@@ -1,0 +1,252 @@
+{
+	"about": "Deadcast's relay scripts, ported as they were so the relay rules have real data to run. They are another game's cast and tone (Marta, Okeke, Axiom Credit, the debt): Static Tide's own relay lines replace this file with plan row C2. Step format: relay/relay_runner.gd. Script fields: relay/relay_scripts.gd.",
+	"contacts": {
+		"marta": {"caller_id": "M. VOSS", "speaker": "marta", "route": "relay 7 → meridian", "color": "SKY"},
+		"okeke": {"caller_id": "OKEKE", "speaker": "okeke", "route": "barge · east moorings", "color": "AMBER"},
+		"axiom_credit": {"caller_id": "AXIOM CREDIT", "speaker": "axiom", "route": "axiom finance · automated", "color": "RED"}
+	},
+	"scripts": [
+		{
+			"id": "marta_first_call",
+			"contact": "marta",
+			"channel": "call",
+			"trigger": {"moment": "new_game"},
+			"forced": true,
+			"steps": [
+				{"say": "you're on the meridian's terminal. good. the keys worked."},
+				{"say": "i'm marta. i find work for people with boats they can't afford."},
+				{"say": "that's you, by the way."},
+				{"replies": [
+					{"text": "i own this boat.", "then": [
+						{"say": "axiom credit owns this boat. you own the debt."},
+						{"say": "eighty thousand. their notices will find you. they always do."}
+					]},
+					{"text": "what work?", "then": [
+						{"say": "people lost things in the sump. some of them will pay to get them back."},
+						{"say": "i find the people. you find the things."}
+					]}
+				], "silent": [
+					{"say": "quiet type. fine. quiet's cheaper."}
+				]},
+				{"say": "the sump was a city. forty years under. everything that was in it is still down there."},
+				{"say": "ledgers. backups. people who uploaded themselves when the water came."},
+				{"say": "fishers have words for what you'll pull up."},
+				{"say": "a ghost still acts like a person. an echo is a recording that loops. a fragment is a piece of something bigger."},
+				{"say": "don't get sentimental about any of them."},
+				{"say": "first dive's on me. no client. learn the winch, bring something up."},
+				{"say": "haul when the line's quiet. let go when it warns you. snap it and you lose the lot."},
+				{"replies": [
+					{"text": "what's your cut?", "then": [
+						{"say": "thirty percent."},
+						{"say": "it was twenty for the last one. he asked a lot of questions."}
+					]},
+					{"text": "and if i don't?", "then": [
+						{"say": "then axiom takes the boat and you go back to whatever you were doing before."},
+						{"say": "i didn't ask what that was. i'm being polite."}
+					]}
+				], "silent": [
+					{"say": "no questions. we'll get on."}
+				]},
+				{"say": "go fishing. i'll call when you're up."}
+			]
+		},
+		{
+			"id": "axiom_mortgage_notice",
+			"contact": "axiom_credit",
+			"channel": "text",
+			"trigger": {"moment": "new_game"},
+			"steps": [
+				{"say": "AXIOM CREDIT · ACCOUNT NOTICE"},
+				{"say": "vessel MERIDIAN (class IV) has been assigned to your operator profile, together with its outstanding mortgage."},
+				{"say": "balance: 80,000cr. instalments: 10,000cr every 5 dives, collected automatically from your wallet."},
+				{"say": "missed instalments revise your terms. revised terms are not more favourable."},
+				{"say": "thank you for choosing axiom. reply STOP to forfeit vessel."}
+			]
+		},
+		{
+			"id": "marta_after_dive_one",
+			"contact": "marta",
+			"channel": "call",
+			"trigger": {"moment": "hub_arrival", "from_run": 1},
+			"steps": [
+				{"say": "you came back. that's above average.", "only_if": "last_dive_snapped", "is": false},
+				{"say": "you came back without the haul. still above average. the bar's on the floor.", "only_if": "last_dive_snapped", "is": true},
+				{"say": "here's how this goes. people come to me with problems. i turn their problems into jobs."},
+				{"say": "you do the job, i get paid, axiom gets its instalment, everyone sleeps."},
+				{"say": "some jobs are simple. some have conditions. read them."},
+				{"replies": [
+					{"text": "what kind of conditions?", "then": [
+						{"say": "don't touch this. bring up that. keep the line in one piece."},
+						{"say": "clients are fussy. fussy pays."}
+					]},
+					{"text": "who are the clients?", "then": [
+						{"say": "people who can't dive. people who shouldn't be seen diving."},
+						{"say": "that's all you need. it's all i'd tell you anyway."}
+					]}
+				], "silent": [
+					{"say": "good. the less you ask, the more i like you."}
+				]},
+				{"say": "i'll send work to the relay. you take it or you don't."},
+				{"say": "and okeke's barge is open to you now. he'll want to say hello."},
+				{"say": "let him. buy what you need. believe about half of it."}
+			]
+		},
+		{
+			"id": "okeke_intro_call",
+			"contact": "okeke",
+			"channel": "call",
+			"trigger": {"moment": "tab_opened", "tab": "vendors"},
+			"steps": [
+				{"say": "meridian. you're the new one. marta's new one."},
+				{"say": "okeke. supply barge, east moorings. rods, lures, parts that fell off something."},
+				{"say": "if you need it, i can get it. don't ask where from."},
+				{"replies": [
+					{"text": "marta sent you?", "then": [
+						{"say": "marta doesn't send me anywhere."},
+						{"say": "i was on this water before she had a name worth using."}
+					]},
+					{"text": "what's it cost?", "then": [
+						{"say": "less than axiom charges you. more than it's worth."},
+						{"say": "that's trade."}
+					]}
+				], "silent": [
+					{"say": "a quiet customer. i like those. they come back."}
+				]},
+				{"say": "one thing, since nobody told me either when i started."},
+				{"say": "whatever she's paying you, she's getting three times that."},
+				{"say": "i'm not saying don't. i'm saying count."}
+			]
+		},
+		{
+			"id": "marta_recovery_warning",
+			"contact": "marta",
+			"channel": "call",
+			"trigger": {"moment": "hub_arrival", "min_pressure": 4},
+			"steps": [
+				{"say": "they're sending someone. i've seen what they send."},
+				{"replies": [
+					{"text": "can you stop them?", "then": [
+						{"say": "i can stop a lot of things. not axiom's accountants."}
+					]},
+					{"text": "how long have i got?", "then": [
+						{"say": "one more missed payment. then you're a story fishers tell."}
+					]}
+				], "silent": [
+					{"say": "yes. that's the right reaction."}
+				]},
+				{"say": "find the money, or find a way to be somewhere else when they arrive."}
+			]
+		},
+		{
+			"id": "marta_victory_call",
+			"contact": "marta",
+			"channel": "call",
+			"trigger": {"moment": "hub_arrival", "requires_victory": true},
+			"steps": [
+				{"say": "axiom's closed your account. i saw the notice before you did."},
+				{"say": "the meridian's yours. no mortgage, no instalments, no reply STOP."},
+				{"replies": [
+					{"text": "thank you.", "then": [
+						{"say": "don't. it was business. it was mostly business."}
+					]},
+					{"text": "what about your cut?", "then": [
+						{"say": "i was paid. i was always going to be paid."}
+					]}
+				], "silent": [
+					{"say": "yes. it's strange the first time."}
+				]},
+				{"say": "don't make me regret it. call me if you want work. you won't need to, and you'll call anyway."}
+			]
+		},
+		{
+			"id": "marta_beat_exchange_shard",
+			"contact": "marta",
+			"channel": "text",
+			"trigger": {"moment": "hub_arrival", "from_run": 3, "after_fishing_zone": "exchange"},
+			"steps": [
+				{"say": "that shard you pulled from the exchange sub-level."},
+				{"say": "i've seen that serial number before."},
+				{"say": "don't worry about where."}
+			]
+		},
+		{
+			"id": "marta_beat_five_dives",
+			"contact": "marta",
+			"channel": "text",
+			"trigger": {"moment": "hub_arrival", "from_run": 5},
+			"steps": [
+				{"say": "five dives and the rod's still in one piece."},
+				{"say": "most people i stake don't get this far. i'm not saying i'm proud. i'm saying i've noticed."}
+			]
+		},
+		{
+			"id": "marta_beat_archive_moved",
+			"contact": "marta",
+			"channel": "text",
+			"trigger": {"moment": "hub_arrival", "from_run": 6, "after_fishing_zone": "axiom"},
+			"steps": [
+				{"say": "the archive from the axiom sub-basement. the one with the specs in it."},
+				{"say": "good work. it's already moved."},
+				{"say": "you didn't read it. say you didn't read it."}
+			]
+		},
+		{
+			"id": "marta_beat_transponder",
+			"contact": "marta",
+			"channel": "call",
+			"trigger": {"moment": "hub_arrival", "from_run": 8},
+			"steps": [
+				{"say": "something you should hear from me before you hear it from okeke."},
+				{"say": "the meridian has a transponder. it was fitted before you ever touched the keys."},
+				{"say": "axiom's been paying me for your dive coordinates since the first night."},
+				{"replies": [
+					{"text": "you sold me out.", "then": [
+						{"say": "i sold your location. you're still here. that's not the same thing."}
+					]},
+					{"text": "why tell me now?", "then": [
+						{"say": "because okeke counts. and because you'd have found it. you're getting good."}
+					]}
+				], "silent": [
+					{"say": "yes. that's about what i expected."}
+				]},
+				{"say": "it changes nothing. the debt is real. the work is real. my thirty percent is very real."},
+				{"say": "if it helps, they never asked about you. only about where you were."},
+				{"say": "i'll leave you to decide whether that's better."}
+			]
+		},
+		{
+			"id": "marta_beat_okeke_talks",
+			"contact": "marta",
+			"channel": "text",
+			"trigger": {"moment": "hub_arrival", "from_run": 10},
+			"steps": [
+				{"say": "okeke talks too much."},
+				{"say": "he's not wrong often. he's not right often enough."},
+				{"say": "count your money, by all means. count his too."}
+			]
+		},
+		{
+			"id": "marta_beat_the_offer",
+			"contact": "marta",
+			"channel": "call",
+			"trigger": {"moment": "hub_arrival", "from_run": 12},
+			"steps": [
+				{"say": "i've got a proposal. sit down if the boat has anywhere to sit."},
+				{"say": "axiom credit is a department. departments have people. people owe me things."},
+				{"say": "i can make your account go away. not smaller. away."},
+				{"replies": [
+					{"text": "what's the price?", "then": [
+						{"say": "one job. deep. axiom water. i'll tell you more when you need to know it."}
+					]},
+					{"text": "why would you?", "then": [
+						{"say": "because what i need is further down than anyone else i know can reach."}
+					]}
+				], "silent": [
+					{"say": "take your time. you've got until your next instalment."}
+				]},
+				{"say": "don't answer now. answer when i call again."},
+				{"say": "and don't mention this to okeke. not because he'd talk. because he'd try to talk you out of it."}
+			]
+		}
+	]
+}
