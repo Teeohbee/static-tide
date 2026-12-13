@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 		if text_label.visible_characters != before and _blip_left <= 0.0:
 			var ch := text_label.text.substr(maxi(text_label.visible_characters - 1, 0), 1)
 			if ch.strip_edges() != "":
-				Ambience.voice(_speaker.get("pitch", 600.0))
+				Audio.play_voice(_speaker.get("pitch", 600.0))
 				_blip_left = 0.07
 		if text_label.visible_characters >= text_label.text.length():
 			text_label.visible_characters = -1
@@ -142,5 +142,5 @@ func advance() -> void:
 		visible = false
 		finished.emit()
 	else:
-		Ambience.ui_move()
+		Audio.play_cue("ui_move")
 		_show_line()

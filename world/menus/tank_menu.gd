@@ -28,7 +28,7 @@ func choose(id: String) -> void:
 		else:
 			GameState.release_from_tank(index)
 		GameState.save()
-		Ambience.ui_select()
+		Audio.play_cue("ui_select")
 		open(row)
 	elif id == "back":
 		ward.open_menu(CabinMenu.new(ward), 2)

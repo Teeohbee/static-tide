@@ -16,3 +16,7 @@ func after_test() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch_path))
 	GameState.save_file_path = real_path
 	GameState.reset()
+
+# Ward suites play sounds; leave none for the audio server to report as leaked at exit (see AudioSettle)
+func after() -> void:
+	await AudioSettle.silence_and_settle(get_tree())

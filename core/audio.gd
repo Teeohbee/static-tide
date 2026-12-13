@@ -1,0 +1,316 @@
+extends Node
+# The Audio autoload: every sound effect goes through here. Cues are named sounds, rendered once in code by
+# SoundKit (some with a few variations); play_cue picks a variation with a little pitch jitter, so repeats don't
+# sound mechanical, on the next of a small pool of players. Every Button in the game clicks without knowing about
+# Audio, and every Walker's footfall steps. While a Barge is in the tree its engine ticks over (faster and louder
+# with speed) and the canal laps at its hull; the reel's winch turns while the fisher reels. The rain and the
+# music stay in Ambience. Ported from Deadcast's Audio cue manager, with its samples swapped for sounds made in
+# code.
+
+const SFX_BUS := "Sfx"
+const AMBIENT_BUS := "Ambient"  # The engine and the water, under everything
+const BUS_NAMES: Array[String] = [SFX_BUS, AMBIENT_BUS]
+
+# Each cue: the sound SoundKit makes ("chime" with its notes, note length in seconds and loudness, or
+# "footstep"), how many variations to render, the bus, the player's volume, and its pitch with how far either
+# way a play may wander from it.
+const CUES := {
+	# Interface
+	"ui_move": {"sound": "chime", "notes": [1800.0], "note_length": 0.025, "volume": 0.08,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.03},
+	"ui_select": {"sound": "chime", "notes": [988.0, 1480.0], "note_length": 0.05, "volume": 0.16,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.02},
+	"ui_deny": {"sound": "chime", "notes": [220.0, 196.0], "note_length": 0.06, "volume": 0.16,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.02},
+	# One syllable of a voice, played at the speaker's pitch (see play_voice)
+	"voice": {"sound": "chime", "notes": [600.0], "note_length": 0.035, "volume": 0.07,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.11},
+	# Fishing. The tunes stay in tune with the score, so they don't jitter.
+	"blip": {"sound": "chime", "notes": [1200.0], "note_length": 0.04, "volume": 0.15,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.04},
+	"bite": {"sound": "chime", "notes": [880.0, 1320.0], "note_length": 0.08, "volume": 0.4,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"catch_fish": {"sound": "chime", "notes": [523.0, 659.0, 784.0, 1047.0], "note_length": 0.1, "volume": 0.35,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"data_catch": {"sound": "chime", "notes": [1568.0, 1047.0, 1568.0, 2093.0], "note_length": 0.06, "volume": 0.25,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"lose": {"sound": "chime", "notes": [392.0, 294.0], "note_length": 0.14, "volume": 0.3,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+	# Ashore
+	"footstep": {"sound": "footstep", "variations": 4,
+		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
+}
+
+const VOICE_BASE_HZ := 600.0  # The voice cue's note; play_voice pitches it to the speaker
+const CUE_PLAYER_COUNT := 8
+# Ignore a repeat of the same cue inside this window, so two things asking for the same click in one frame
+# (a menu opening as a button is pressed) don't stack into one loud click
+const MINIMUM_SECONDS_BETWEEN_REPEATS := 0.06
+const CUE_HISTORY_LIMIT := 32
+
+const SILENT_DB := -60.0
+# The engine at a standstill and flat out; its loop plays faster as the barge speeds up
+const ENGINE_IDLE_DB := -30.0
+const ENGINE_FULL_DB := -15.0
+const ENGINE_IDLE_PITCH := 0.75
+const ENGINE_FULL_PITCH := 1.5
+const WATER_LAP_DB := -24.0
+const WATER_LAP_SPEED_BOOST_DB := 4.0  # Under way, the water slaps the hull a little harder
+const INDOORS_DUCK_DB := 14.0  # Inside Rui's shop the barge and the canal are out of earshot, nearly
+# The loops glide to where they should be rather than jumping, in decibels and pitch a second
+const LOOP_FADE_DB_PER_SECOND := 40.0
+const LOOP_PITCH_PER_SECOND := 1.5
+const WINCH_QUIET_DB := -24.0
+const WINCH_FULL_DB := -12.0
+# reel_winch is called every frame while reeling; this long after the last call the winch winds down by itself,
+# so a catch, a lost fish or a change of mode never leaves it running
+const WINCH_FEED_SECONDS := 0.15
+
+# The cues played, oldest first, for tests and debugging
+var cue_history: Array[String] = []
+var cue_players: Array[AudioStreamPlayer] = []
+var last_cue_player: AudioStreamPlayer  # The player the last cue went to, for tests
+var tracked_barge: Barge  # The barge whose engine and water we hear, or null when there isn't one
+var engine_player: AudioStreamPlayer
+var water_player: AudioStreamPlayer
+var winch_player: AudioStreamPlayer
+var indoors := false
+
+var _streams_by_cue: Dictionary = {}  # Cue name -> Array of AudioStreamWAV variations
+var _next_cue_player_index := 0
+var _last_played_seconds_by_cue: Dictionary = {}
+# Seconds of frames since Audio started: the repeat guard's clock. It counts frame time rather than the wall
+# clock, so a headless test at a fixed frame rate sees the same timing as the game.
+var _clock_seconds := 0.0
+# The loops are rendered the first time they're needed, not at start-up
+var _engine_stream: AudioStreamWAV
+var _water_stream: AudioStreamWAV
+var _winch_stream: AudioStreamWAV
+var _winch_feed_seconds_left := 0.0
+var _winch_reel_strength := 0.0
+var _winch_line_strain := 0.0
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_create_buses()
+	_create_cue_players()
+	_create_loop_players()
+	_render_cues()
+	get_tree().node_added.connect(_on_node_added)
+
+func _process(delta: float) -> void:
+	_clock_seconds += delta
+	_update_barge_loops(delta)
+	_update_winch(delta)
+
+# --- Public ---
+
+# Plays a named cue. pitch_multiplier moves the whole cue up or down (a voice uses it for the speaker's pitch).
+func play_cue(cue_name: String, pitch_multiplier: float = 1.0) -> void:
+	if not CUES.has(cue_name):
+		push_warning("Audio: unknown cue '%s'" % cue_name)
+		return
+	if _played_too_recently(cue_name):
+		return
+	var cue: Dictionary = CUES[cue_name]
+	var variations: Array = _streams_by_cue[cue_name]
+	var player := _take_next_cue_player()
+	player.stream = variations.pick_random()
+	player.bus = cue.bus
+	player.volume_db = cue.volume_db
+	var pitch_variation: float = cue.pitch_variation
+	var jittered_pitch: float = cue.pitch + randf_range(-pitch_variation, pitch_variation)
+	player.pitch_scale = jittered_pitch * pitch_multiplier
+	player.play()
+	last_cue_player = player
+	_remember_cue(cue_name)
+
+# One syllable of dialogue near the speaker's pitch, in Hz
+func play_voice(speaker_pitch_hz: float) -> void:
+	play_cue("voice", speaker_pitch_hz / VOICE_BASE_HZ)
+
+# Call every frame while reeling. reel_strength: 0..1 how hard the reel turns. line_strain: 0..1 the line's
+# tension. The winch winds down by itself once the calls stop.
+func reel_winch(reel_strength: float, line_strain: float) -> void:
+	_winch_feed_seconds_left = WINCH_FEED_SECONDS
+	_winch_reel_strength = clampf(reel_strength, 0.0, 1.0)
+	_winch_line_strain = clampf(line_strain, 0.0, 1.0)
+	if not winch_player.playing:
+		if _winch_stream == null:
+			_winch_stream = SoundKit.winch_loop()
+		_start_loop(winch_player, _winch_stream)
+
+# Stops every cue and loop at once, for the end of a test suite (and one day a clean quit). The barge's loops
+# start again when a barge next enters the tree. A stopped sound is only tidied away by the audio server a moment
+# later, so anything quitting straight after should give it a few frames first (see tests/audio_settle.gd).
+func silence() -> void:
+	for player in cue_players:
+		player.stop()
+	engine_player.stop()
+	water_player.stop()
+	winch_player.stop()
+
+# Under a roof the barge and the canal drop away
+func set_indoors(on: bool) -> void:
+	indoors = on
+
+# How loud the engine is at speed_ratio (0 standing, 1 flat out); silent while the barge is tied up
+func engine_volume_db(speed_ratio: float, engine_running: bool) -> float:
+	if not engine_running:
+		return SILENT_DB
+	return lerpf(ENGINE_IDLE_DB, ENGINE_FULL_DB, clampf(speed_ratio, 0.0, 1.0))
+
+func engine_pitch(speed_ratio: float) -> float:
+	return lerpf(ENGINE_IDLE_PITCH, ENGINE_FULL_PITCH, clampf(speed_ratio, 0.0, 1.0))
+
+# The ratchet clicks faster the harder you reel, and the whine climbs as the line strains
+func winch_pitch(reel_strength: float, line_strain: float) -> float:
+	return 0.7 + 0.5 * reel_strength + 0.3 * line_strain
+
+func streams_for_cue(cue_name: String) -> Array:
+	return _streams_by_cue.get(cue_name, [])
+
+func clear_cue_history() -> void:
+	cue_history.clear()
+	_last_played_seconds_by_cue.clear()
+
+# --- Setup ---
+
+func _create_buses() -> void:
+	for bus_name in BUS_NAMES:
+		if AudioServer.get_bus_index(bus_name) != -1:
+			continue
+		AudioServer.add_bus()
+		var new_bus_index := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(new_bus_index, bus_name)
+		AudioServer.set_bus_send(new_bus_index, "Master")
+
+func _create_cue_players() -> void:
+	for player_number in CUE_PLAYER_COUNT:
+		var player := AudioStreamPlayer.new()
+		add_child(player)
+		cue_players.append(player)
+
+func _create_loop_players() -> void:
+	engine_player = _make_loop_player(AMBIENT_BUS)
+	water_player = _make_loop_player(AMBIENT_BUS)
+	winch_player = _make_loop_player(SFX_BUS)
+
+func _make_loop_player(bus_name: String) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.bus = bus_name
+	player.volume_db = SILENT_DB
+	add_child(player)
+	return player
+
+func _render_cues() -> void:
+	for cue_name: String in CUES:
+		var cue: Dictionary = CUES[cue_name]
+		var variations: Array[AudioStreamWAV] = []
+		var variation_count: int = cue.get("variations", 1)
+		for variation_number in variation_count:
+			variations.append(_render_cue_variation(cue, variation_number))
+		_streams_by_cue[cue_name] = variations
+
+func _render_cue_variation(cue: Dictionary, variation_number: int) -> AudioStreamWAV:
+	match cue.sound:
+		"footstep":
+			return SoundKit.footstep(variation_number + 1)
+		_:
+			return SoundKit.chime(cue.notes, cue.note_length, cue.volume)
+
+# --- Event handlers ---
+
+# Every Button anywhere in the game clicks when pressed, so menus built in code get sound without knowing about
+# Audio. The Walker (the fisher on foot) and the Barge are found the same way, so the ward needn't know either.
+func _on_node_added(node: Node) -> void:
+	# A node re-enters the tree when it's moved to another parent, so hook each signal only once
+	if node is BaseButton and not (node as BaseButton).pressed.is_connected(_on_button_pressed):
+		(node as BaseButton).pressed.connect(_on_button_pressed)
+	if node is Walker and not (node as Walker).stepped.is_connected(_on_walker_stepped):
+		(node as Walker).stepped.connect(_on_walker_stepped)
+	if node is Barge:
+		_track_barge(node as Barge)
+
+func _on_button_pressed() -> void:
+	play_cue("ui_select")
+
+func _on_walker_stepped() -> void:
+	play_cue("footstep")
+
+func _track_barge(barge: Barge) -> void:
+	tracked_barge = barge
+	# One shot: the barge is hooked again each time it enters, so a barge moved between parents is never hooked twice
+	barge.tree_exiting.connect(_on_barge_leaving.bind(barge), CONNECT_ONE_SHOT)
+	if _engine_stream == null:
+		_engine_stream = SoundKit.engine_loop()
+		_water_stream = SoundKit.water_lap_loop()
+	_start_loop(engine_player, _engine_stream)
+	_start_loop(water_player, _water_stream)
+
+func _on_barge_leaving(barge: Barge) -> void:
+	if barge != tracked_barge:
+		return
+	tracked_barge = null
+	engine_player.stop()
+	water_player.stop()
+
+# --- Loops ---
+
+func _start_loop(player: AudioStreamPlayer, stream: AudioStreamWAV) -> void:
+	player.stream = stream
+	player.volume_db = SILENT_DB
+	player.play()
+
+func _update_barge_loops(delta: float) -> void:
+	if tracked_barge == null:
+		return
+	var speed_ratio := 0.0
+	if tracked_barge.max_speed > 0.0:
+		speed_ratio = clampf(tracked_barge.velocity.length() / tracked_barge.max_speed, 0.0, 1.0)
+	var duck_db := INDOORS_DUCK_DB if indoors else 0.0
+	var engine_target_db := engine_volume_db(speed_ratio, tracked_barge.can_move) - duck_db
+	var water_target_db := WATER_LAP_DB + WATER_LAP_SPEED_BOOST_DB * speed_ratio - duck_db
+	_glide_loop(engine_player, engine_target_db, engine_pitch(speed_ratio), delta)
+	_glide_loop(water_player, water_target_db, 1.0, delta)
+
+func _update_winch(delta: float) -> void:
+	if not winch_player.playing:
+		return
+	_winch_feed_seconds_left -= delta
+	var target_db := SILENT_DB
+	if _winch_feed_seconds_left > 0.0 and _winch_reel_strength > 0.05:
+		target_db = lerpf(WINCH_QUIET_DB, WINCH_FULL_DB, _winch_reel_strength)
+	_glide_loop(winch_player, target_db, winch_pitch(_winch_reel_strength, _winch_line_strain), delta)
+	# Wound down and no longer fed: stop, so a silent loop isn't left playing
+	if _winch_feed_seconds_left <= 0.0 and winch_player.volume_db <= SILENT_DB:
+		winch_player.stop()
+
+func _glide_loop(player: AudioStreamPlayer, target_db: float, target_pitch: float, delta: float) -> void:
+	player.volume_db = move_toward(player.volume_db, maxf(target_db, SILENT_DB), LOOP_FADE_DB_PER_SECOND * delta)
+	player.pitch_scale = move_toward(player.pitch_scale, target_pitch, LOOP_PITCH_PER_SECOND * delta)
+
+# --- Helpers ---
+
+func _played_too_recently(cue_name: String) -> bool:
+	var last_played_seconds: float = _last_played_seconds_by_cue.get(cue_name, -1000.0)
+	return _clock_seconds - last_played_seconds < MINIMUM_SECONDS_BETWEEN_REPEATS
+
+func _remember_cue(cue_name: String) -> void:
+	_last_played_seconds_by_cue[cue_name] = _clock_seconds
+	cue_history.append(cue_name)
+	if cue_history.size() > CUE_HISTORY_LIMIT:
+		cue_history.remove_at(0)
+
+# Players are taken in turn, skipping any still sounding, so a new cue only cuts one off when all eight are busy
+# (and then it cuts off the one started longest ago). Cutting a sound off also leaves its playback for the audio
+# server to tidy up, which it can't do if the game quits first.
+func _take_next_cue_player() -> AudioStreamPlayer:
+	var chosen_index := _next_cue_player_index
+	for offset in cue_players.size():
+		var candidate_index := (_next_cue_player_index + offset) % cue_players.size()
+		if not cue_players[candidate_index].playing:
+			chosen_index = candidate_index
+			break
+	_next_cue_player_index = (chosen_index + 1) % cue_players.size()
+	return cue_players[chosen_index]

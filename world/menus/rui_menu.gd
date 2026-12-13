@@ -30,7 +30,7 @@ func choose(id: String) -> void:
 		"sell":
 			var total := GameState.sell_cooler()
 			GameState.save()
-			Ambience.catch_fish()
+			Audio.play_cue("catch_fish")
 			ward.play_dialogue([{"who": Story.RUI, "text": "%d credits. Don't spend it all on noodles. Well. Do, actually." % total}], ward.open_menu.bind(self))
 		"gear":
 			ward.open_menu(ShopMenu.new(ward, "rui"))
@@ -38,7 +38,7 @@ func choose(id: String) -> void:
 			var result := GameState.fill_order()
 			if not result.is_empty():
 				GameState.save()
-				Ambience.catch_fish()
+				Audio.play_cue("catch_fish")
 				var lines := [{"who": Story.RUI, "text": "Perfect. That's the one. %d credits, and my thanks." % result.reward}]
 				for reward in result.rewards:
 					lines.append({"who": Story.RUI, "text": reward.text})
