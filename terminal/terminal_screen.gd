@@ -96,8 +96,9 @@ func close_app() -> bool:
 	return true
 
 func _open_relay() -> void:
-	relay_app = RelayApp.new(GameRelayState.new(), RelayScripts.all_scripts())
+	relay_app = RelayApp.new(GameRelayState.new(), RelayScripts.all_scripts(), GameState.relay_flags())
 	relay_app.played.connect(GameState.mark_relay_played)
+	relay_app.start()
 	relay_view.app = relay_app
 	relay_view.visible = true
 	relay_view.queue_redraw()

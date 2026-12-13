@@ -21,7 +21,11 @@ var options: Array[String] = []  # Replies on offer while REPLYING
 var selected := 0
 var screen := Screen.NOTHING_NEW
 
-func _init(relay_state: RelayState, relay_scripts: Array[Dictionary]) -> void:
+var flags: Dictionary  # For steps that ask "only_if" (RelayScripts.FLAGS)
+
+# Queues what's due; nothing plays until start(), so whoever listens to played can connect first
+func _init(relay_state: RelayState, relay_scripts: Array[Dictionary], relay_flags: Dictionary = {}) -> void:
+	flags = relay_flags
 	var director := RelayDirector.new(relay_state, relay_scripts)
 	for moment in [RelayScripts.TRIGGER_HUB_ARRIVAL, RelayScripts.TRIGGER_TAB_OPENED]:
 		var call := director.due_call(moment, TAB_ID)
@@ -31,6 +35,8 @@ func _init(relay_state: RelayState, relay_scripts: Array[Dictionary]) -> void:
 		for text in director.due_texts(moment, TAB_ID):
 			if not text in queue:
 				queue.append(text)
+
+func start() -> void:
 	_start_next()
 
 func current_script_id() -> String:
@@ -70,7 +76,7 @@ func _start_next() -> void:
 	if queue.is_empty():
 		screen = Screen.NOTHING_NEW
 		return
-	runner = RelayRunner.new(queue[0])
+	runner = RelayRunner.new(queue[0], flags)
 	screen = Screen.READING
 	_show_next_event()
 

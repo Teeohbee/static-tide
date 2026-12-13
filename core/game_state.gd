@@ -28,6 +28,7 @@ var day := 1
 var night_site := ""  # The site the barge is moored at for tonight, or "" (not saved: a night restarts at dusk)
 var night_dive: DiveSession = null  # Tonight's dive at night_site, or null (not saved, like the night)
 var dives_done := 0  # Nights whose dive was hauled to the end
+var last_dive_snapped := false  # A line snapped on the last night dived to the end
 var relay_played: Array = []  # Relay script ids heard to the end, so they aren't offered again
 var dive_found: Dictionary = {}  # site -> record id -> words still redacted, saved so a landed record stays landed
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
@@ -61,6 +62,7 @@ func reset() -> void:
 	night_dive = null
 	dive_found = {}
 	dives_done = 0
+	last_dive_snapped = false
 	relay_played = []
 	cooler = []
 	caught = {}
@@ -88,7 +90,7 @@ func to_dict() -> Dictionary:
 		"caught": caught, "decoded": decoded, "flags": flags, "casts_without_shard": casts_without_shard,
 		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "xp": xp, "friendship": friendship,
 		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded, "order": order, "order_day": order_day,
-		"orders_filled": orders_filled, "dive_found": dive_found, "dives_done": dives_done, "relay_played": relay_played,
+		"orders_filled": orders_filled, "dive_found": dive_found, "dives_done": dives_done, "last_dive_snapped": last_dive_snapped, "relay_played": relay_played,
 	}
 
 func save() -> void:
@@ -118,6 +120,7 @@ func load_from_disk() -> void:
 	day = int(data.get("day", 1))
 	dive_found = data.get("dive_found", {})  # Saves from before the dive have found nothing
 	dives_done = int(data.get("dives_done", 0))
+	last_dive_snapped = bool(data.get("last_dive_snapped", false))
 	relay_played = data.get("relay_played", [])
 	cooler = data.get("cooler", [])
 	caught = data.get("caught", {})
@@ -179,8 +182,13 @@ func record_landing(landing: Dictionary) -> void:
 		dive_found[night_dive.site] = night_dive.found.duplicate(true)
 		if night_dive.is_over():
 			dives_done += 1
+			last_dive_snapped = night_dive.landings.any(func(tonight: Dictionary) -> bool: return tonight.lost)
 	changed.emit()
 	save()  # Like a catch: what a haul brought up is kept at once
+
+# What the relay's "only_if" steps may ask about the game
+func relay_flags() -> Dictionary:
+	return {RelayScripts.FLAG_LAST_DIVE_SNAPPED: last_dive_snapped}
 
 func mark_relay_played(script_id: String) -> void:
 	if not script_id in relay_played:

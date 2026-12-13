@@ -16,6 +16,13 @@
 			]},
 		{"id": "buoy_tide", "contact": "buoy", "channel": "text", "trigger": {"moment": "new_game"},
 			"steps": [{"say": "tide high at 0400. hold your mooring."}]},
+		{"id": "harbour_snap_check", "contact": "harbour", "channel": "text", "trigger": {"moment": "hub_arrival", "from_run": 2},
+			"steps": [
+				{"say": "lost a line last night?", "only_if": "last_dive_snapped", "is": true},
+				{"say": "clean night. good.", "only_if": "last_dive_snapped", "is": false}
+			]},
+		{"id": "harbour_snap_only", "contact": "harbour", "channel": "text", "trigger": {"moment": "hub_arrival", "from_run": 3},
+			"steps": [{"say": "that snap again.", "only_if": "last_dive_snapped", "is": true}]},
 		{"id": "harbour_after_dive", "contact": "harbour", "channel": "call", "trigger": {"moment": "hub_arrival", "from_run": 1},
 			"steps": [
 				{"say": "heard you were diving."},
