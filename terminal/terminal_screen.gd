@@ -3,15 +3,17 @@ extends SubViewport
 # The barge's terminal, drawn in its own viewport so the same picture can sit on the console in the 3D world and
 # fill the screen when you're using it (TerminalView). It opens on the home screen: the apps the terminal runs, some
 # offline until their plan rows land. Picking SIGNAL TRACE on a night moored at a site opens tonight's dive
-# (TraceApp, drawn by TraceView); RELAY plays the calls and texts due (RelayApp, drawn by RelayView). Focus is the
-# terminal's own: the ward's TerminalMode hands it move(), pick(), tick_app() and close_app(), so the pad drives it
-# exactly as it drives the ward's menus.
+# (TraceApp, drawn by TraceView); RELAY plays the calls and texts due (RelayApp, drawn by RelayView); BOARD is the
+# open job's deduce board (BoardApp, drawn by BoardView). Focus is the terminal's own: the ward's TerminalMode hands
+# it move(), move_sideways(), pick(), tick_app() and close_app(), so the pad drives it exactly as it drives the
+# ward's menus.
 
 const SCREEN_SIZE := Vector2i(1280, 800)  # The Deck's screen, so the terminal is drawn 1:1 there
 const HEADER := "BARGE_OS  //  AFT TERMINAL"
 const APPS := [
 	{"id": "trace", "name": "SIGNAL TRACE", "about": "Haul records off the canal floor, by night.", "online": true},
 	{"id": "relay", "name": "RELAY", "about": "Calls and messages from the ward.", "online": true},
+	{"id": "board", "name": "BOARD", "about": "Piece together what the records say.", "online": true},
 	{"id": "reel", "name": "REEL", "about": "Day fishing, with a camera on the float."},
 ]
 
@@ -23,6 +25,8 @@ var trace_view: TraceView
 var trace_app: TraceApp  # Tonight's dive while the app is open, or null
 var relay_view: RelayView
 var relay_app: RelayApp  # The relay while its app is open, or null
+var board_view: BoardView
+var board_app: BoardApp  # The job's board while its app is open, or null
 
 func _init() -> void:
 	size = SCREEN_SIZE
@@ -45,10 +49,23 @@ func move(step: int) -> void:
 		relay_view.queue_redraw()
 		_redraw()
 		return
+	if board_app != null:
+		board_app.move(step)
+		board_view.queue_redraw()
+		_redraw()
+		return
 	if trace_app != null:
 		return
 	selected = posmod(selected + step, APPS.size())
 	_show_focus()
+	_redraw()
+
+# Left and right: only the board uses them, to change a blank's word
+func move_sideways(step: int) -> void:
+	if board_app == null:
+		return
+	board_app.change_word(step)
+	board_view.queue_redraw()
 	_redraw()
 
 func pick() -> void:
@@ -57,6 +74,8 @@ func pick() -> void:
 		status_label.text = "%s is offline. It comes online in a later update." % app.name
 	elif app.id == "relay":
 		_open_relay()
+	elif app.id == "board":
+		_open_board()
 	elif GameState.night_dive == null:
 		status_label.text = "No dive tonight. Moor at a fishing spot at dusk to dive it."
 	else:
@@ -64,7 +83,7 @@ func pick() -> void:
 	_redraw()
 
 func app_open() -> bool:
-	return trace_app != null or relay_app != null
+	return trace_app != null or relay_app != null or board_app != null
 
 # Feeds the open app the act button
 func tick_app(delta: float, act_down: bool, act_pressed: bool) -> void:
@@ -74,6 +93,10 @@ func tick_app(delta: float, act_down: bool, act_pressed: bool) -> void:
 	elif relay_app != null and act_pressed:
 		relay_app.press_act()
 		relay_view.queue_redraw()
+		_redraw()
+	elif board_app != null and act_pressed:
+		board_app.press_act()
+		board_view.queue_redraw()
 		_redraw()
 
 # Back to the home screen, if the app can be left now
@@ -90,6 +113,9 @@ func close_app() -> bool:
 	relay_app = null
 	relay_view.app = null
 	relay_view.visible = false
+	board_app = null
+	board_view.app = null
+	board_view.visible = false
 	home_screen.visible = true
 	status_label.text = ""
 	_redraw()
@@ -102,6 +128,14 @@ func _open_relay() -> void:
 	relay_view.app = relay_app
 	relay_view.visible = true
 	relay_view.queue_redraw()
+	home_screen.visible = false
+
+func _open_board() -> void:
+	board_app = BoardApp.new(GameState.jobs, GameState.word_bank)
+	board_app.kept.connect(GameState.save)
+	board_view.app = board_app
+	board_view.visible = true
+	board_view.queue_redraw()
 	home_screen.visible = false
 
 func _open_trace(tonight: DiveSession) -> void:
@@ -153,6 +187,9 @@ func _build_home_screen() -> void:
 	relay_view = RelayView.new()
 	relay_view.visible = false
 	add_child(relay_view)
+	board_view = BoardView.new()
+	board_view.visible = false
+	add_child(board_view)
 
 func _show_focus() -> void:
 	for index in app_rows.size():

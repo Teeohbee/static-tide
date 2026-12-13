@@ -558,6 +558,28 @@ func test_the_relay_plays_what_is_due_and_remembers_it() -> void:
 	assert_bool(ward.terminal.app_open()).is_false()
 	RelayScripts.use_file(RelayScripts.GAME_DATA_PATH)
 
+func test_the_board_changes_words_with_the_pad_and_keeps_them() -> void:
+	await _start_new_game()
+	JobBook.open_job(GameState.jobs, "job_1")
+	GameState.word_bank = [{"word": "MEI", "kind": "name", "source": "job1_sluice_roster"},
+		{"word": "MIRA", "kind": "name", "source": "job1_ticket"}]
+	ward.open_terminal()
+	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
+	await _press("move_down")
+	await _press("move_down")  # BOARD
+	await _press("act")
+	assert_bool(ward.terminal.board_view.visible).is_true()
+	var board_app := ward.terminal.board_app
+	await _press("move_right")
+	await _press("move_right")
+	assert_str(board_app.board.picked_word(0)).is_equal("MIRA")
+	await _press("move_left")
+	assert_str(board_app.board.picked_word(0)).is_equal("MEI")
+	await _press("back")
+	assert_bool(ward.terminal.app_open()).is_false()
+	GameState.load_from_disk()
+	assert_array(GameState.jobs.job_1.picks).contains(["MEI"])
+
 func test_by_day_the_signal_trace_has_no_dive() -> void:
 	await _start_new_game()
 	GameState.hour = 12.0
