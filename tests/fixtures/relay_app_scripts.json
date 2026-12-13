@@ -1,0 +1,25 @@
+{
+	"about": "A small relay script set for the RELAY app's tests: one forced call with replies, one text, one call waiting on a dive.",
+	"contacts": {
+		"harbour": {"caller_id": "HARBOUR DESK", "speaker": "harbour", "route": "ward relay · harbour", "color": "AMBER"},
+		"buoy": {"caller_id": "BUOY 9", "speaker": "buoy", "route": "estuary · automated", "color": "GREEN"}
+	},
+	"scripts": [
+		{"id": "harbour_hello", "contact": "harbour", "channel": "call", "trigger": {"moment": "new_game"}, "forced": true,
+			"steps": [
+				{"say": "harbour desk. your barge is on our books now."},
+				{"replies": [
+					{"text": "thanks.", "then": [{"say": "don't thank us. pay the mooring."}]},
+					{"text": "what books?", "then": [{"say": "the ones that matter."}]}
+				]},
+				{"say": "desk out."}
+			]},
+		{"id": "buoy_tide", "contact": "buoy", "channel": "text", "trigger": {"moment": "new_game"},
+			"steps": [{"say": "tide high at 0400. hold your mooring."}]},
+		{"id": "harbour_after_dive", "contact": "harbour", "channel": "call", "trigger": {"moment": "hub_arrival", "from_run": 1},
+			"steps": [
+				{"say": "heard you were diving."},
+				{"replies": [{"text": "just looking.", "then": []}], "silent": [{"say": "suit yourself."}]}
+			]}
+	]
+}
