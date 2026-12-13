@@ -309,18 +309,34 @@ func rest() -> void:
 	var when := ""
 	await fx.cut(func():
 		when = GameState.rest()
+		barge.can_move = ashore == ""  # The night is over: the mooring is let go
 		GameState.save()
 		_apply_time_of_day(true)
 	, "DAY %02d" % to.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(to.day).to_upper(), to.hour, Calendar.WEATHER_NAMES[Calendar.weather(to.day)].to_upper()], 1.0)
 	hud.toast(_wake_line(when))
 
 func _wake_line(when: String) -> String:
-	var line := "You nap in the cabin until the %s. %s today." % [when, Calendar.WEATHER_NAMES[GameState.weather()]]
+	if when == "dusk":
+		return "You nap in the cabin until dusk. Sail to a fishing spot to spend the night there."
+	var line := "You sleep until morning. %s today." % Calendar.WEATHER_NAMES[GameState.weather()]
 	if Calendar.is_festival(GameState.day):
 		line = "Lantern Night! Rui pays a quarter more for fish today."
 	elif Calendar.day_of_season(GameState.day) == 1 and when == "morning":
 		line = "%s has come to the ward. New fish are moving in the canals." % Calendar.SEASON_NAMES[GameState.season()]
 	return line
+
+# Moors the barge at a fishing spot for the night: the choice dusk waits for. Until the dive arrives the night is
+# fishing here; it ends when you sleep in the cabin.
+func start_night(site: String) -> void:
+	Ambience.ui_select()
+	await fx.cut(func():
+		GameState.start_night(site)
+		barge.velocity = Vector3.ZERO
+		barge.can_move = false
+		GameState.save()
+		_apply_time_of_day(true)
+	, "NIGHT %02d" % GameState.day, FishDb.SPOT_NAMES.get(site, site).to_upper(), 1.0)
+	hud.toast("Moored for the night. Fish here, then sleep in the cabin when you're done.", 5.0)
 
 func nearest_spot() -> String:
 	for spot in WardBuilder.SPOTS:
@@ -476,9 +492,10 @@ func _start_game(fresh: bool) -> void:
 	_reset_ashore()
 	barge.position = WardBuilder.BARGE_START
 	barge.heading = 0.0
+	barge.can_move = true
 	_set_mode(Mode.ROAM)
 	if fresh:
-		hud.toast("The Saltlight Ward. Rain again. Auntie Rui's stall is at the west end.", 6.0)
+		hud.toast("The Saltlight Ward, at dusk. Rain again. Sail to a fishing spot to spend the night, or call on Auntie Rui at the west end.", 7.0)
 
 # --- Ashore ---
 
@@ -538,7 +555,7 @@ func board() -> void:
 	walker.visible = false
 	gangplank.visible = false
 	barge.fisher.visible = true
-	barge.can_move = true
+	barge.can_move = GameState.phase() != Clock.Phase.NIGHT  # Still moored at tonight's spot
 	ashore = ""
 	_set_mode(Mode.ROAM)
 	snap_camera()

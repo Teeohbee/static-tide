@@ -33,7 +33,7 @@ Godot 4.7 for SteamOS (controller first).
   Washline Cut runs south under the laundry to the Arcade Basin.
 - **Spots.** Glowing rings on the water: the Neon Canal by the old shrine, the Market Dock by Rui's stall, the
   Storm Drain by Hex's workshop, the Sunken Arcade, the Floodgate and the Estuary Light. Each has its own fish, and
-  some only bite by day or at night. Resting on the barge skips to the next morning or evening.
+  some only bite by day or at night. The clock runs through the day and holds at dusk until you moor at a fishing spot for the night; resting by day skips to dusk, and sleeping after the night (or skipping it) brings the next morning.
 - **The reel.** Reeling raises line tension, faster while the fish runs. Let go before the bar reaches the red
   line, and push the stick against the run (the arrows) to ease it. Let go too long and the fish slips away.
 - **Heavy fish** (Cablejaw Pike, Rustback Catfish, Rivet Sturgeon, Old Halcyon) snap the starter reel. Rui sells the carbon-weave reel for
@@ -93,10 +93,11 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 
 | Folder | What |
 |---|---|
-| `core/` | `GameState` (everything saved), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Angler` (rank and perks), `Locals` (friendship and gifts), `Orders` (Rui's order board), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices), `Lifecycle` (the breadcrumb log in `user://lifecycle.log`: start and version, heartbeat, stalls and every step of shutdown, for chasing hangs) |
+| `core/` | `GameState` (everything saved), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Angler` (rank and perks), `Locals` (friendship and gifts), `Orders` (Rui's order board), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices), `Lifecycle` (the breadcrumb log in `user://lifecycle.log`: start and version, heartbeat, stalls and every step of shutdown, for chasing hangs), `DisplayScaling` (3D drawn at no more than 1440 lines and FSR-scaled above that, so a 4K TV costs no more than 1440p) |
 | `data/fish.json` | Every fish and data shard |
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
+| `dive/` | `HaulSim`: the rules of one haul by night (load, hits, snap), with no nodes; its dials are in `data/haul_dials.json`, and `tools/haul_balance.gd` prints how simulated players fare |
 | `story/` | `Story`: what Rui and Hex say as the story moves on, as `StoryBeat`s whose `StoryEffect`s `GameState.apply_story_effects` performs |
 | `world/` | The ward (`ward.gd` runs the game, `camera_rig.gd` points the camera for each kind of shot, `menus/` one object per menu (Rui, Hex, gifts, bait, shops, cabin, tank, pause), `modes/` one controller per mode (title, roam, fishing, walk, dialogue, menu, log, catch card), `ward_builder.gd` lays out the map and the canals, `outer_ward.gd` builds the Washline Cut, the arcade, the Floodgate and the estuary, `district_kit.gd` dresses it all), the barge and `barge_dressing.gd` (what the upgrades look like), walking ashore (`walk_map.gd` the rules, `walker.gd` the fisher on foot, `fisher_figure.gd` the model and its `animate` hook), and Rui's shop (`rui_shop.gd`) |
 | `world/look/` | The rain and neon look: night environment, rain, wet surfaces, canal water, neon signs, the bevelled mesh kit, Kenney loader and shaders, and the Upper Halcyon skyline (`skyline/`) |

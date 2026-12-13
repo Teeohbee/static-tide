@@ -196,7 +196,7 @@ func test_resting_in_the_cabin_turns_the_day_over_and_saves() -> void:
 	await _start_new_game()
 	assert_float(GameState.hour).is_greater_equal(18.0)
 	await _press("rest")
-	assert_str(_option("rest").text).is_equal("Rest until morning")
+	assert_str(_option("rest").text).is_equal("Skip tonight")  # A new game opens at dusk
 	await _choose("rest")
 	assert_bool(ward.menu.visible).is_false()
 	await _wait_for_cut_to_start_and_finish()
@@ -206,9 +206,46 @@ func test_resting_in_the_cabin_turns_the_day_over_and_saves() -> void:
 	GameState.day = 0
 	GameState.load_from_disk()
 	assert_int(GameState.day).is_equal(2)
-	# In the day, the cabin offers a rest until the evening
+	# In the day, the cabin offers a rest until dusk
 	await _press("rest")
-	assert_str(_option("rest").text).is_equal("Rest until evening")
+	assert_str(_option("rest").text).is_equal("Rest until dusk")
+
+func test_a_day_ends_at_dusk_with_a_night_moored_at_a_spot_then_sleep() -> void:
+	await _start_new_game()
+	await _press("rest")
+	await _choose("rest")  # Skip the first night, to start from a morning
+	await _wait_for_cut_to_start_and_finish()
+	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
+	# By day a spot is for fishing
+	ward.barge.position = WardBuilder.SPOTS.canal
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	# The day runs out and dusk holds
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 20)
+	await await_idle_frame()
+	assert_float(GameState.hour).is_equal(Clock.DUSK_START)
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Spend the night here"])
+	# Choosing the spot moors the barge for the night
+	await _press("act")
+	await _wait_for_cut_to_start_and_finish()
+	assert_str(GameState.night_site).is_equal("canal")
+	assert_float(GameState.hour).is_greater_equal(Clock.NIGHT_START)
+	assert_bool(ward.barge.can_move).is_false()
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	# Going ashore and back aboard in the night doesn't let the mooring go
+	ward.go_ashore("jetty")
+	ward.board()
+	assert_bool(ward.barge.can_move).is_false()
+	# Sleeping ends the night and lets the mooring go
+	await _press("rest")
+	assert_str(_option("rest").text).is_equal("Sleep until morning")
+	await _choose("rest")
+	await _wait_for_cut_to_start_and_finish()
+	assert_int(GameState.day).is_equal(3)
+	assert_float(GameState.hour).is_equal(7.0)
+	assert_str(GameState.night_site).is_empty()
+	assert_bool(ward.barge.can_move).is_true()
 
 func test_the_cabin_with_a_tank_empties_the_tip_jar_and_stocks_the_tank() -> void:
 	await _start_new_game()
@@ -407,6 +444,7 @@ func test_hex_takes_a_gift_and_the_gift_menu_backs_out_to_her() -> void:
 
 func test_fishing_shows_the_overlay_and_a_catch_card_until_dismissed() -> void:
 	await _start_new_game()
+	GameState.hour = 12.0  # By day: at dusk, act at a spot moors for the night instead
 	ward.barge.position = WardBuilder.SPOTS.canal
 	await runner.simulate_frames(1)
 	await _press("act")
@@ -425,3 +463,12 @@ func test_fishing_shows_the_overlay_and_a_catch_card_until_dismissed() -> void:
 	ward.fishing.stop()
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 	assert_bool(ward.overlay.visible).is_false()
+
+func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
+	await _start_new_game()
+	ward.barge.position = Vector3(27, 0, -44.5)  # The Storm Drain spot, within reach of the Drain Steps mooring
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Step ashore"])  # At dusk the quay comes first
+	GameState.start_night("drain")
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])

@@ -7,6 +7,7 @@ const LOCAL_PLACE_NAMES := {"rui": "Auntie Rui's", "hex": "Hex // Repair"}
 
 var last_place := ""  # The dock, local or spot last named, so each is named once as you arrive
 var last_region := ""
+var last_phase := Clock.Phase.DUSK  # So dusk is announced as it falls, not at the start of a new game
 
 func process(delta: float, input: WardInput) -> void:
 	GameState.advance_time(delta)
@@ -15,7 +16,11 @@ func process(delta: float, input: WardInput) -> void:
 	var spot := ward.nearest_spot()
 	var local := ward.nearest_local()
 	var dock := ward.nearest_dock()
-	_show_prompts(dock, local, spot)
+	if GameState.phase() == Clock.Phase.NIGHT:
+		dock = ""  # Moored at tonight's spot: no stepping ashore until morning
+	var phase := GameState.phase()
+	_announce_dusk(phase)
+	_show_prompts(dock, local, spot, phase)
 	_name_where_you_are(dock, local, spot)
 	if input.act_pressed:
 		if dock != "":
@@ -23,6 +28,8 @@ func process(delta: float, input: WardInput) -> void:
 			ward.fx.cut(ward.go_ashore.bind(dock))
 		elif local != "":
 			ward.talk_to(local)
+		elif spot != "" and phase == Clock.Phase.DUSK:
+			ward.start_night(spot)
 		elif spot != "":
 			ward.fishing.start(spot)
 	elif input.just_pressed("rest"):
@@ -35,12 +42,19 @@ func process(delta: float, input: WardInput) -> void:
 	elif input.just_pressed("pause"):
 		ward.open_menu(PauseMenu.new(ward))
 
-func _show_prompts(dock: String, local: String, spot: String) -> void:
+func _announce_dusk(phase: Clock.Phase) -> void:
+	if phase == Clock.Phase.DUSK and last_phase == Clock.Phase.DAY:
+		ward.hud.toast("Dusk. Sail to a fishing spot and moor there for the night.", 5.0)
+	last_phase = phase
+
+func _show_prompts(dock: String, local: String, spot: String, phase: Clock.Phase) -> void:
 	var prompts := []
 	if dock != "":
 		prompts.append(["A", "Step ashore"])
 	elif local != "":
 		prompts.append(["A", "Talk to " + ("Auntie Rui" if local == "rui" else "Hex")])
+	elif spot != "" and phase == Clock.Phase.DUSK:
+		prompts.append(["A", "Spend the night here"])
 	elif spot != "":
 		prompts.append(["A", "Fish here"])
 	prompts.append(["X", "Cabin"])
