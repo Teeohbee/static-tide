@@ -244,7 +244,6 @@ func _look_at_barge(ward: Ward, offset: Vector3) -> void:
 func _rpg_shots(ward: Ward, game_state) -> void:
 	game_state.hour = hour
 	game_state.day = 4
-	game_state.xp = 140
 	game_state.credits = 180
 	game_state.talked_to["rui"] = true
 	game_state.add_friendship("rui", 130)

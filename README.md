@@ -62,8 +62,9 @@ Godot 4.7 for SteamOS (controller first).
   Spark Lure (glitchy fish and data, never used up). Switch bait with left and right before you cast.
 - **Quality and records.** Every fish gets up to three stars from its size, and stars add to its price. Beating
   your best weight for a kind stamps a RECORD on the catch card.
-- **Angler rank.** XP for every catch, more for new, big and valuable ones. Six ranks, each with a small perk: a
-  longer window to hook, a calmer line, better prices. Your rank is in the pause menu, and so are the settings (volumes, quality, the retro filter, the terminal's CRT).
+- **Gear does the work.** A better rod gives longer to hook, a better reel a calmer line, and a colder cooler keeps
+  the catch fresh so Rui pays more. The pause menu has your friendships and the settings (volumes, quality, the retro
+  filter, the terminal's CRT).
 - **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
   bait, credits and lines only friends hear; Rui gives a family discount on bait from the first heart.
 
@@ -91,7 +92,7 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 
 | Folder | What |
 |---|---|
-| `core/` | `GameState` (everything saved, as save version 3: an older save isn't loaded, and New game copies it to `save_old.json` first), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Angler` (rank and perks), `Locals` (friendship and gifts), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices), `Lifecycle` (the breadcrumb log in `user://lifecycle.log`: start and version, heartbeat, stalls and every step of shutdown, for chasing hangs), `DisplayScaling` (3D drawn at no more than 1440 lines and FSR-scaled above that, so a 4K TV costs no more than 1440p) |
+| `core/` | `GameState` (everything saved, as save version 3: an older save isn't loaded, and New game copies it to `save_old.json` first), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Locals` (friendship and gifts), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices), `Lifecycle` (the breadcrumb log in `user://lifecycle.log`: start and version, heartbeat, stalls and every step of shutdown, for chasing hangs), `DisplayScaling` (3D drawn at no more than 1440 lines and FSR-scaled above that, so a 4K TV costs no more than 1440p) |
 | `data/fish.json` | Every fish and data shard |
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |

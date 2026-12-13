@@ -93,6 +93,14 @@ static func wait_scale(levels: Dictionary) -> float:
 static func bite_window(levels: Dictionary) -> float:
 	return stat(levels, "rod", "bite_window", 1.1)
 
+# How fast the line takes tension, as a share of the usual: the reel's drag
+static func tension_scale(levels: Dictionary) -> float:
+	return stat(levels, "reel", "tension", 1.0)
+
+# What Rui pays, as a share of the usual: a colder cooler keeps the catch fresh
+static func price_scale(levels: Dictionary) -> float:
+	return stat(levels, "cooler", "price", 1.0)
+
 # The reel's line strength and wind speed for a reel tier (1 is the starter)
 static func reel_line(tier: int) -> float:
 	return float(_reel_tier(tier).get("line", 1.0))

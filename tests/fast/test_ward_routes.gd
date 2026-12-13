@@ -137,7 +137,7 @@ func test_the_pause_menu_rows_and_where_each_one_goes() -> void:
 	await _press("pause")
 	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
 	assert_str(_menu_heading()).is_equal("PAUSED")
-	assert_array(_option_ids()).is_equal(["resume", "log", "angler", "settings", "title", "quit"])
+	assert_array(_option_ids()).is_equal(["resume", "log", "friends", "settings", "title", "quit"])
 	assert_bool(ward.dim.visible).is_true()
 	assert_bool(ward.hud.visible).is_true()
 	# Resume goes back to the water
@@ -145,9 +145,9 @@ func test_the_pause_menu_rows_and_where_each_one_goes() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 	assert_bool(ward.menu.visible).is_false()
 	assert_bool(ward.dim.visible).is_false()
-	# The angler row just reopens the menu
+	# The friends row just reopens the menu
 	await _press("pause")
-	await _choose("angler")
+	await _choose("friends")
 	assert_str(_menu_heading()).is_equal("PAUSED")
 	# Settings opens its own menu, and back returns to the pause menu on the settings row
 	await _choose("settings")

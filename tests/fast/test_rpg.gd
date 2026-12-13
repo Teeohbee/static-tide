@@ -1,5 +1,5 @@
 extends GameSuite
-# Bait, quality and records, angler rank, friendship and Rui's orders.
+# Bait, quality and records, the reel, rod and cooler perks, and friendship.
 
 func test_bait_is_bought_switched_and_used_up() -> void:
 	GameState.credits = 100
@@ -25,36 +25,40 @@ func test_worms_and_lures_never_run_out_and_a_lure_is_bought_once() -> void:
 		GameState.use_bait()
 	assert_str(GameState.current_bait).is_equal("spark")
 
-func test_landing_a_catch_gives_xp_records_and_stars() -> void:
+func test_landing_a_catch_gives_records_and_stars() -> void:
 	var first := GameState.land_catch("chrome_carp", 2.0)
 	assert_bool(first.is_new).is_true()
 	assert_bool(first.record).is_false()
-	assert_int(first.xp).is_greater(20)
 	var bigger := GameState.land_catch("chrome_carp", 4.5)
 	assert_bool(bigger.record).is_true()
 	assert_int(bigger.stars).is_equal(3)
 	var smaller := GameState.land_catch("chrome_carp", 1.6)
 	assert_bool(smaller.record).is_false()
-	assert_int(GameState.xp).is_equal(first.xp + bigger.xp + smaller.xp)
 
-func test_ranks_climb_with_xp_and_bring_perks() -> void:
-	assert_str(Angler.rank_name(0)).is_equal("Deckhand")
-	assert_float(Angler.bite_window(0)).is_equal(FishingSession.BITE_WINDOW)
-	assert_float(Angler.bite_window(60)).is_greater(FishingSession.BITE_WINDOW)
-	assert_float(Angler.tension_scale(160)).is_less(1.0)
+# The old rank perks are upgrades now (plan Q6): the rod gives the longer hook window, the reel a calmer line, and
+# a colder cooler keeps the catch fresh so Rui pays more
+
+func test_a_better_reel_calms_the_line() -> void:
+	assert_float(Upgrades.tension_scale({})).is_equal(1.0)
+	assert_float(Upgrades.tension_scale({"reel": 1})).is_less(1.0)
+	assert_float(Upgrades.tension_scale({"reel": 2})).is_less(Upgrades.tension_scale({"reel": 1}))
+
+func test_a_colder_cooler_makes_rui_pay_more() -> void:
 	GameState.record_catch("chrome_carp", 1.5)
 	var before := GameState.cooler_value()
-	GameState.xp = 320
-	assert_int(GameState.cooler_value()).is_greater(before)
-	var gained := false
-	GameState.xp = 55
-	gained = GameState.land_catch("static_eel", 1.0).rank_up
-	assert_bool(gained).is_true()
+	GameState.upgrades["cooler"] = 1
+	var chest := GameState.cooler_value()
+	assert_int(chest).is_greater(before)
+	GameState.upgrades["cooler"] = 2
+	assert_int(GameState.cooler_value()).is_greater(chest)
 
-func test_a_ranked_angler_lands_a_tough_fish_with_less_tension() -> void:
+func test_a_better_rod_gives_longer_to_hook() -> void:
+	assert_float(Upgrades.bite_window({"rod": 1})).is_greater(Upgrades.bite_window({}))
+
+func test_a_calmer_line_lands_a_tough_fish_with_less_tension() -> void:
 	var fish := FishDb.get_fish("thunder_gar")
 	var peak := []
-	for scale in [1.0, Angler.tension_scale(900)]:
+	for scale in [1.0, Upgrades.tension_scale({"reel": 2})]:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
 		var s := FishingSession.new(fish, 1, rng)
@@ -105,7 +109,6 @@ func test_the_new_systems_survive_a_save() -> void:
 	GameState.credits = 200
 	GameState.buy_bait("roe")
 	GameState.current_bait = "roe"
-	GameState.xp = 123
 	GameState.add_friendship("rui", 150)
 	GameState.gifted_day["rui"] = 1
 	GameState.day = 4

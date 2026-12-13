@@ -6,7 +6,7 @@ extends PanelContainer
 var fish: Dictionary = {}
 var weight := 0.0
 var is_new := false
-var result: Dictionary = {}  # From GameState.land_catch: stars, record, xp, rank_up
+var result: Dictionary = {}  # From GameState.land_catch: stars, record
 var art: Control
 var tag_label: Label
 var name_label: Label
@@ -74,7 +74,7 @@ func show_catch(p_fish: Dictionary, p_weight: float, p_is_new: bool, p_result: D
 	else:
 		var stars := FishDb.stars(fish, weight)
 		var tag := "NEW ENTRY" if is_new else ("NEW RECORD" if result.get("record", false) else "LOGGED")
-		tag_label.text = "CATCH  //  %s  //  +%d XP" % [tag, result.get("xp", 0)]
+		tag_label.text = "CATCH  //  %s" % tag
 		tag_label.add_theme_color_override("font_color", UiKit.RED if is_new or result.get("record", false) else UiKit.DIM)
 		weight_label.text = "%.2f KG  %s" % [weight, FishDb.star_text(stars)]
 		weight_label.add_theme_color_override("font_color", UiKit.BONE)

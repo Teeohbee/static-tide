@@ -3,13 +3,13 @@
 		"id": "reel",
 		"kind": "gear",
 		"shop": "rui",
-		"base": {"name": "Starter reel", "line": 1.0, "reel_speed": 3.0},
+		"base": {"name": "Starter reel", "line": 1.0, "reel_speed": 3.0, "tension": 1.0},
 		"tiers": [
-			{"name": "Carbon-weave reel", "cost": 250, "line": 1.6, "reel_speed": 3.6,
-				"desc": "A stronger line and a faster wind. Lands the heavy fish that snap the starter reel.",
+			{"name": "Carbon-weave reel", "cost": 250, "line": 1.6, "reel_speed": 3.6, "tension": 0.92,
+				"desc": "A stronger line, a faster wind and a drag that takes tension a little slower. Lands the heavy fish that snap the starter reel.",
 				"says": "Carbon-weave. Mei's old reel, actually. It held a catfish the size of a scooter once."},
-			{"name": "Mag-drive reel", "cost": 900, "line": 2.1, "reel_speed": 4.3,
-				"desc": "A magnetic drag that hums when it works. The heavy fish barely bend it.",
+			{"name": "Mag-drive reel", "cost": 900, "line": 2.1, "reel_speed": 4.3, "tension": 0.85,
+				"desc": "A magnetic drag that hums when it works. The heavy fish barely bend it, and the line stays calm.",
 				"says": "Mag-drive. Came off a tower yacht. Don't ask which one, and don't ask how."}
 		]
 	},
@@ -31,13 +31,13 @@
 		"id": "cooler",
 		"kind": "barge",
 		"shop": "rui",
-		"base": {"name": "Polystyrene cooler", "slots": 10},
+		"base": {"name": "Polystyrene cooler", "slots": 10, "price": 1.0},
 		"tiers": [
-			{"name": "Steel ice chest", "cost": 120, "slots": 16,
-				"desc": "Holds sixteen fish instead of ten, so you can fish longer between trips to the stall.",
+			{"name": "Steel ice chest", "cost": 120, "slots": 16, "price": 1.1,
+				"desc": "Holds sixteen fish instead of ten, and keeps them cold enough that Rui pays a tenth more.",
 				"says": "My old ice chest. It's dented, but so is everything I love."},
-			{"name": "Cryo locker", "cost": 450, "slots": 26,
-				"desc": "A humming frost locker with room for twenty-six fish.",
+			{"name": "Cryo locker", "cost": 450, "slots": 26, "price": 1.2,
+				"desc": "A humming frost locker with room for twenty-six fish. Fresh as the day they bit: Rui pays a fifth more.",
 				"says": "Twenty-six fish? You'll put me out of noodles."}
 		]
 	},

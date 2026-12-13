@@ -43,7 +43,6 @@ var casts_without_shard: Dictionary = {}  # spot -> casts since a waiting shard 
 var talked_to: Dictionary = {}
 var bait: Dictionary = {}  # bait id -> how many left (a lure counts 1 and is never used up)
 var current_bait := Bait.DEFAULT
-var xp := 0
 var friendship: Dictionary = {}  # local -> points
 var gifted_day: Dictionary = {}  # local -> the day you last gave them a gift
 var hearts_rewarded: Dictionary = {}  # local -> the highest heart level whose reward was given
@@ -74,7 +73,6 @@ func reset() -> void:
 	talked_to = {}
 	bait = {}
 	current_bait = Bait.DEFAULT
-	xp = 0
 	friendship = {}
 	gifted_day = {}
 	hearts_rewarded = {}
@@ -104,7 +102,7 @@ func to_dict() -> Dictionary:
 	return {
 		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "hour": hour, "day": day, "cooler": cooler,
 		"caught": caught, "decoded": decoded, "flags": flags, "casts_without_shard": casts_without_shard,
-		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "xp": xp, "friendship": friendship,
+		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "friendship": friendship,
 		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded,
 		"dive_found": dive_found, "dives_done": dives_done, "last_dive_snapped": last_dive_snapped, "relay_played": relay_played,
 		"word_bank": word_bank, "jobs": jobs,
@@ -151,7 +149,6 @@ func load_from_disk() -> void:
 	talked_to = data.get("talked_to", {})
 	bait = data.get("bait", {})
 	current_bait = str(data.get("current_bait", Bait.DEFAULT))
-	xp = int(data.get("xp", 0))
 	friendship = data.get("friendship", {})
 	gifted_day = data.get("gifted_day", {})
 	hearts_rewarded = data.get("hearts_rewarded", {})
@@ -267,26 +264,24 @@ func record_catch(id: String, weight: float) -> bool:
 	changed.emit()
 	return is_new
 
-# Lands a catch: logs it, and works out what it means for records, quality and rank.
-# Returns {is_new, record, stars, xp, rank_up, old_best}.
+# Lands a catch: logs it, and works out what it means for records and quality.
+# Returns {is_new, record, stars, old_best}.
 func land_catch(id: String, weight: float) -> Dictionary:
 	var fish := FishDb.get_fish(id)
 	var old_best: float = caught.get(id, {}).get("best", 0.0)
 	var had := caught.has(id)
 	var is_new := record_catch(id, weight)
 	var stars := FishDb.stars(fish, weight)
-	var gained := Angler.xp_for(fish, stars, is_new)
-	var before := Angler.rank(xp)
-	xp += gained
 	changed.emit()
 	return {
 		"is_new": is_new, "record": had and fish.get("kind") == "fish" and weight > old_best, "old_best": old_best,
-		"stars": stars, "xp": gained, "rank_up": Angler.rank(xp) > before,
+		"stars": stars,
 	}
 
-# Everything that changes what Rui pays: your rank, and the Lantern Night market on the last day of a season
+# Everything that changes what Rui pays: how fresh the cooler keeps the catch, and the Lantern Night market on the
+# last day of a season
 func price_multiplier() -> float:
-	var m := 1.0 + Angler.price_bonus(xp)
+	var m := Upgrades.price_scale(upgrades)
 	if Calendar.is_festival(day):
 		m += 0.25
 	return m
