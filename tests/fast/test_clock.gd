@@ -37,4 +37,3 @@ func test_resting_by_day_reaches_dusk_and_by_dusk_or_night_reaches_the_next_morn
 	assert_dict(Clock.rest_target(4, Clock.Phase.DAY)).is_equal({"hour": 18, "day": 4})
 	assert_dict(Clock.rest_target(4, Clock.Phase.DUSK)).is_equal({"hour": 7, "day": 5})
 	assert_dict(Clock.rest_target(4, Clock.Phase.NIGHT)).is_equal({"hour": 7, "day": 5})
-	assert_dict(Clock.rest_target(4, Clock.Phase.NIGHT)).is_equal({"hour": 7, "day": 5})
