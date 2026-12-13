@@ -55,3 +55,18 @@ func test_yuki_goes_up_the_hill_after_the_finale() -> void:
 	GameState.set_flag(Story.JOB_7_TOLD)
 	assert_str(Story.yuki_visit().lines[0].text).contains("up the hill")
 	assert_str(Story.yuki_visit().lines[0].text).not_contains("keep meaning to")
+
+func test_news_of_the_finale_outranks_their_own_old_news() -> void:
+	for id in REGULARS:
+		tell(Story.REGULAR_JOBS[id])
+	var own_news := said("watcher")
+	JobBook.open_job(GameState.jobs, "job_7")
+	assert_str(said("watcher")).is_not_equal(own_news)
+
+func test_the_koi_are_news_on_the_quays_until_the_ending() -> void:
+	GameState.set_flag(Story.JOB_7_TOLD)
+	var finale_news := said("regular")
+	GameState.set_flag("koi_released")
+	var koi_news := said("regular")
+	assert_str(koi_news).is_not_equal(finale_news)
+	assert_str(koi_news).contains("canal")

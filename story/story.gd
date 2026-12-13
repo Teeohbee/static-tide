@@ -143,7 +143,7 @@ static func hex_visit() -> StoryBeat:
 
 # The dock regulars, who stop for a word when you walk past (ids are their spots on the quays). Each has a job of
 # their own coming in Phase 8 (2026-12-13-spec-plot-outline.md); what they say follows the story, latest news first:
-# the ending, the koi, the finale told, their own job told, the finale opened, then everyday talk.
+# the ending, the koi, the finale told, the finale opened, their own job told, then everyday talk.
 const PASSERBY_NAMES := {"courier": "Pell", "watcher": "Ines", "bo": "Old Bo", "regular": "Sefa", "yuki": YUKI}
 const REGULAR_JOBS := {"regular": "job_2", "watcher": "job_3", "courier": "job_4", "bo": "job_6"}
 
@@ -169,10 +169,10 @@ static func passerby(id: String) -> Array:
 				return _lines([[who, "I've watched this canal every night since the flood. Tonight it watched me back."]])
 			if finale_told:
 				return _lines([[who, "Thirty years they called it an accident. The water knew better. So did Joon."]])
-			if own_job_told:
-				return _lines([[who, "Joon saw it coming, four hours early. I might stop checking the water every night. Every other, maybe."]])
 			if finale_open:
 				return _lines([[who, "Hex has the lights on all night now. Whatever you're fishing up, it's keeping her busy."]])
+			if own_job_told:
+				return _lines([[who, "Joon saw it coming, four hours early. I might stop checking the water every night. Every other, maybe."]])
 			return _lines([[who, "The water's higher than yesterday. It's always higher than yesterday."],
 				[who, "Don't mind me. I just like to know where it is."]])
 		"bo":
@@ -190,7 +190,9 @@ static func passerby(id: String) -> Array:
 		"regular":
 			if ending:
 				return _lines([[who, "Third bowl, and Rui gave me the fourth for nothing. Something's lifted off her."]])
-			if finale_told and not koi:
+			if koi:
+				return _lines([[who, "Rui shut the stall for an hour last night and just stood by the canal. Never seen her do that."]])
+			if finale_told:
 				return _lines([[who, "Rui's been quiet all evening. Go on. She's waiting on something, and I think it's you."]])
 			if own_job_told:
 				return _lines([[who, "Dad won that scooter. Twenty-two fifty-eight, the log says. I'm having it framed for Rui's stall."]])
