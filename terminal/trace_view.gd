@@ -1,0 +1,165 @@
+class_name TraceView
+extends Control
+# Draws the Signal trace app (TraceApp) on the terminal's screen: the winch line as an oscilloscope trace from the
+# winch head down to the record, load as the bar on the winch head and the trace's wobble, an incoming hit as an
+# amber packet climbing the line (its distance to the winch is the time to impact). Between hauls it shows the
+# landing card, and the night's end. Ported from Deadcast's HaulView without its hex block, which decoded words
+# as the record rose; that can come back once records carry their text. Owns no rules.
+
+const DESIGN := Vector2(1280, 800)
+const X := 760.0  # The line hangs right of centre, leaving the left column for text
+const TOP := 150.0
+const DOCK := TOP + 70.0
+const BOTTOM := DESIGN.y - 90.0
+const LEFT := 64.0
+const LEFT_COLUMN_WIDTH := 420.0
+const HIT_FLASH_SECONDS := 0.35
+const STATUS_SIZE := TerminalStyle.SIZE_BODY + 2
+const STATUS_GAP := 16.0
+const OUTCOME_TEXT := {
+	HaulSim.CLEAN: "CLEAN HAUL",
+	HaulSim.MESSY: "MESSY HAUL: SOME WORDS SCRAMBLED",
+	HaulSim.SNAP: "LINE SNAPPED: RECORD LOST",
+}
+
+var app: TraceApp
+var time := 0.0
+var since_hit := 9.0  # Seconds since the last hit landed, for the flash
+var font: Font = load(TerminalStyle.FONT_PATH)
+
+func _init() -> void:
+	size = DESIGN
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func advance(delta: float) -> void:
+	time += delta
+	since_hit += delta
+	if app != null and "hit" in app.last_events:
+		since_hit = 0.0
+	queue_redraw()
+
+static func payload_y(haul: HaulSim) -> float:
+	return BOTTOM - haul.progress() * (BOTTOM - DOCK)
+
+static func load_colour(haul: HaulSim) -> Color:
+	if haul.line_load >= haul.red_zone:
+		return TerminalStyle.RED
+	if haul.line_load >= 60.0:
+		return TerminalStyle.AMBER
+	return TerminalStyle.GREEN
+
+# What the left column tells the player right now
+func status_lines() -> Array[String]:
+	var lines: Array[String] = []
+	match app.screen:
+		TraceApp.Screen.READY:
+			lines.append("HAUL %d OF %d" % [app.dive.hauls_tonight - app.dive.hauls_left() + 1, app.dive.hauls_tonight])
+			lines.append("Press A to start the winch. Hold A to haul, let go on amber.")
+			lines.append("B: back to the terminal.")
+		TraceApp.Screen.HAULING:
+			var haul := app.dive.haul
+			lines.append("HAULING: " + String(app.dive.record_coming_up().get("title", "Unknown record")).to_upper())
+			if haul.line_load >= haul.red_zone:
+				lines.append("IN THE RED. LET GO.")
+			elif haul.telling():
+				lines.append("HIT INCOMING. LET GO.")
+			else:
+				lines.append("Hold A to haul.")
+		TraceApp.Screen.LANDED:
+			var landing := app.last_landing
+			lines.append(OUTCOME_TEXT.get(landing.outcome, ""))
+			if not landing.lost:
+				lines.append(String(app.last_record().get("title", "")).to_upper())
+				var words := TraceApp.landing_words_text(landing, app.last_record())
+				if words != "":
+					lines.append(words)
+				if int(landing.credits) > 0:
+					lines.append("SALVAGE: Hex pays %d cr" % landing.credits)
+			lines.append("Press A to go on.")
+		TraceApp.Screen.NIGHT_OVER:
+			lines.append("TONIGHT'S DIVE IS DONE.")
+			lines.append("Sleep in the cabin to see the morning.")
+			lines.append("B: back to the terminal.")
+	return lines
+
+# How tall a status line is once wrapped to the left column, so the next one starts below it
+func status_line_height(line: String) -> float:
+	return font.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, LEFT_COLUMN_WIDTH, STATUS_SIZE).y
+
+func _text(text: String, at: Vector2, colour: Color, font_size: int, width := -1.0) -> void:
+	draw_multiline_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, -1, colour)
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, DESIGN), TerminalStyle.BACKGROUND)
+	if app == null:
+		return
+	var grid := Color(TerminalStyle.BORDER, 0.6)
+	for grid_x in range(0, int(DESIGN.x), 64):
+		draw_line(Vector2(grid_x, 0), Vector2(grid_x, DESIGN.y), grid)
+	for grid_y in range(0, int(DESIGN.y), 64):
+		draw_line(Vector2(0, grid_y), Vector2(DESIGN.x, grid_y), grid)
+	_text("SIGNAL TRACE  //  " + FishDb.SPOT_NAMES.get(app.dive.site, app.dive.site).to_upper(), Vector2(LEFT, 64),
+		TerminalStyle.GREEN, TerminalStyle.SIZE_VALUE)
+	var baseline := 120.0
+	var first := true
+	for line in status_lines():
+		_text(line, Vector2(LEFT, baseline), TerminalStyle.TEXT if first else TerminalStyle.DIM, STATUS_SIZE, LEFT_COLUMN_WIDTH)
+		baseline += status_line_height(line) + STATUS_GAP
+		first = false
+	if app.screen == TraceApp.Screen.HAULING:
+		var haul := app.dive.haul
+		var held := app.holding
+		_draw_winch_head(haul)
+		_draw_trace(haul, held)
+		_draw_packet(haul)
+		_draw_payload(haul)
+
+func _draw_winch_head(haul: HaulSim) -> void:
+	var bar_x := X - 198.0
+	var bar_width := 396.0
+	draw_rect(Rect2(X - 200, TOP - 60, 400, 40), TerminalStyle.PANEL)
+	draw_rect(Rect2(X - 200, TOP - 60, 400, 40), TerminalStyle.BORDER, false, 1.0)
+	draw_rect(Rect2(bar_x, TOP - 58, bar_width * haul.line_load / 100.0, 36), load_colour(haul))
+	var red_from := bar_width * haul.red_zone / 100.0
+	draw_rect(Rect2(bar_x + red_from, TOP - 58, bar_width - red_from, 36), Color(TerminalStyle.RED, 0.25))
+	var label := "WINCH  %d%%" % roundi(haul.line_load)
+	var label_width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var label_at := Vector2(X - label_width / 2.0, TOP - 32)
+	draw_string_outline(font, label_at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, TerminalStyle.BACKGROUND)
+	draw_string(font, label_at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, TerminalStyle.TEXT)
+
+func _draw_trace(haul: HaulSim, held: bool) -> void:
+	var record_y := payload_y(haul)
+	var amplitude := 1.5 + pow(haul.line_load / 100.0, 2.0) * 18.0 + maxf(0.0, HIT_FLASH_SECONDS - since_hit) * 90.0
+	var points := PackedVector2Array()
+	var line_y := TOP - 20.0
+	while line_y <= record_y - 26.0:
+		var wobble := sin(line_y * 0.13 + time * (38.0 if held else 10.0)) * amplitude * (0.6 + 0.4 * sin(line_y * 0.031 + time * 3.0))
+		points.append(Vector2(X + wobble, line_y))
+		line_y += 3.0
+	if points.size() >= 2:
+		var in_the_red := haul.line_load >= haul.red_zone
+		draw_polyline(points, TerminalStyle.TEXT if in_the_red and sin(time * 40.0) > 0.0 else load_colour(haul), 3.0)
+
+func _draw_packet(haul: HaulSim) -> void:
+	var progress := haul.tell_progress()
+	if progress < 0.0:
+		return
+	var record_y := payload_y(haul)
+	var packet_y := record_y - 26.0 + (TOP - 20.0 - (record_y - 26.0)) * progress
+	draw_line(Vector2(X, packet_y + 16), Vector2(X, record_y - 26), Color(TerminalStyle.AMBER, 0.4), 2.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(X, packet_y - 16), Vector2(X + 16, packet_y),
+		Vector2(X, packet_y + 16), Vector2(X - 16, packet_y)]), TerminalStyle.AMBER)
+	_text("%.1fs" % (haul.next_hit - haul.elapsed), Vector2(X + 28, packet_y + 8), TerminalStyle.AMBER, 24)
+
+func _draw_payload(haul: HaulSim) -> void:
+	var record_y := payload_y(haul)
+	var edge := TerminalStyle.GREEN
+	if since_hit < 0.25:
+		edge = TerminalStyle.RED
+	elif haul.telling():
+		edge = TerminalStyle.AMBER
+	draw_rect(Rect2(X - 60, record_y - 26, 120, 52), TerminalStyle.PANEL)
+	draw_rect(Rect2(X - 60, record_y - 26, 120, 52), edge, false, 2.0)
+	_text("[ ? ]", Vector2(X - 36, record_y + 10), TerminalStyle.TEXT, 26)
+	_text("%dft" % roundi(haul.depth), Vector2(X + 76, record_y + 8), TerminalStyle.DIM, 22)

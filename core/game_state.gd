@@ -5,6 +5,7 @@ extends Node
 signal changed
 
 const DAY_START_HOUR := 18.0  # A new game opens at dusk, as the signs come on
+const HAULS_A_NIGHT := 3  # The spec says two or three
 const SECONDS_PER_HOUR := 30.0  # Real seconds per game hour: the day, seven till dusk, is five and a half minutes
 
 var save_file_path := "user://save.json"
@@ -25,6 +26,8 @@ var released_last := false  # The last catch went back in the water because the 
 var hour := DAY_START_HOUR
 var day := 1
 var night_site := ""  # The site the barge is moored at for tonight, or "" (not saved: a night restarts at dusk)
+var night_dive: DiveSession = null  # Tonight's dive at night_site, or null (not saved, like the night)
+var dive_found: Dictionary = {}  # site -> record id -> words still redacted, saved so a landed record stays landed
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
 var caught: Dictionary = {}  # id -> {count, best}
 var decoded: Array = []  # Data shard ids Hex has read
@@ -53,6 +56,8 @@ func reset() -> void:
 	hour = DAY_START_HOUR
 	day = 1
 	night_site = ""
+	night_dive = null
+	dive_found = {}
 	cooler = []
 	caught = {}
 	decoded = []
@@ -79,7 +84,7 @@ func to_dict() -> Dictionary:
 		"caught": caught, "decoded": decoded, "flags": flags, "casts_without_shard": casts_without_shard,
 		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "xp": xp, "friendship": friendship,
 		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded, "order": order, "order_day": order_day,
-		"orders_filled": orders_filled,
+		"orders_filled": orders_filled, "dive_found": dive_found,
 	}
 
 func save() -> void:
@@ -107,6 +112,7 @@ func load_from_disk() -> void:
 	if Clock.phase(hour, "") != Clock.Phase.DAY:
 		hour = Clock.DUSK_START  # Saved during the night, which isn't saved: wake at dusk and choose the site again
 	day = int(data.get("day", 1))
+	dive_found = data.get("dive_found", {})  # Saves from before the dive have found nothing
 	cooler = data.get("cooler", [])
 	caught = data.get("caught", {})
 	decoded = data.get("decoded", [])
@@ -154,8 +160,19 @@ func phase() -> Clock.Phase:
 # Moors for the night at a site: the night begins
 func start_night(site: String) -> void:
 	night_site = site
+	var seed_value := randi_range(1, 2147483646)  # Park-Miller wants a seed in 1 .. 2^31 - 2
+	night_dive = DiveSession.new(site, DiveSession.site_pool(site), dive_found.get(site, {}), HAULS_A_NIGHT, "normal",
+		HaulSim.ParkMiller.new(seed_value))
 	hour = Clock.NIGHT_START
 	changed.emit()
+
+# What a haul tonight brought up: salvage pays (Hex buys it over the wire), and the site remembers what's been found
+func record_landing(landing: Dictionary) -> void:
+	credits += int(landing.get("credits", 0))
+	if night_dive != null:
+		dive_found[night_dive.site] = night_dive.found.duplicate(true)
+	changed.emit()
+	save()  # Like a catch: what a haul brought up is kept at once
 
 func is_night() -> bool:
 	return FishDb.is_night(hour)
@@ -179,6 +196,7 @@ func rest() -> String:
 	hour = float(to.hour)
 	day = int(to.day)
 	night_site = ""
+	night_dive = null
 	changed.emit()
 	return "morning" if to.hour == int(Clock.DAY_START) else "dusk"
 

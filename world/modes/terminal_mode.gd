@@ -38,14 +38,17 @@ func process(delta: float, input: WardInput) -> void:
 				step = Step.AT_THE_SCREEN
 				ward.terminal_view.visible = true
 		Step.AT_THE_SCREEN:
-			_use_the_terminal(input)
+			_use_the_terminal(delta, input)
 		Step.PULLING_OUT:
 			push_progress = maxf(push_progress - delta / PUSH_SECONDS, 0.0)
 			_place_camera()
 			if push_progress <= 0.0:
 				ward._resume_free()
 
-func _use_the_terminal(input: WardInput) -> void:
+func _use_the_terminal(delta: float, input: WardInput) -> void:
+	if ward.terminal.app_open():
+		_use_the_app(delta, input)
+		return
 	if input.just_pressed("move_up"):
 		ward.terminal.move(-1)
 		Audio.play_cue("ui_move")
@@ -61,6 +64,18 @@ func _use_the_terminal(input: WardInput) -> void:
 		# Back out to where the barge's camera wants to be now, not where it was
 		camera_started_at = ward.camera_rig.target(CameraRig.Shot.SAIL)
 		step = Step.PULLING_OUT
+
+# In an app: act drives it; back returns to the home screen when the app can be left (not mid-haul)
+func _use_the_app(delta: float, input: WardInput) -> void:
+	ward.terminal.tick_app(delta, input.act_down, input.act_pressed)
+	var events := ward.terminal.trace_app.last_events
+	if "land" in events:
+		Audio.play_cue("ui_select")
+	elif "snap" in events or "hit" in events:
+		Audio.play_cue("ui_deny")
+	if input.just_pressed("back") or input.just_pressed("pause"):
+		if ward.terminal.close_app():
+			Audio.play_cue("ui_move")
 
 # Eased in and out, like Deadcast's push
 func _place_camera() -> void:
