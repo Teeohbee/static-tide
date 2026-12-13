@@ -1,0 +1,30 @@
+{
+	"job": "job_1",
+	"lines": [
+		{
+			"text": "The letter was from ___, who worked at ___.",
+			"blanks": [
+				{"kind": "name", "answer": "MIRA", "decoys": ["MEI", "KENJI", "OSKAR", "YUKI"]},
+				{"kind": "place", "answer": "FLOODGATE OPS", "decoys": ["SALTLIGHT", "HALCYON", "PIER 4"]}
+			]
+		},
+		{
+			"text": "It was meant for her sister, ___.",
+			"blanks": [
+				{"kind": "name", "answer": "YUKI", "decoys": ["MEI", "KENJI", "OSKAR", "MIRA"]}
+			]
+		},
+		{
+			"text": "It had no address because Axiom ___ all mail to the ward that night.",
+			"blanks": [
+				{"kind": "status", "answer": "HELD", "decoys": ["PASSED", "DELAYED", "CANCELLED", "REFUNDED"]}
+			]
+		},
+		{
+			"text": "The writer never reached the pier because the last tram was ___.",
+			"blanks": [
+				{"kind": "status", "answer": "CANCELLED", "decoys": ["DELAYED", "HELD", "REFUNDED", "PASSED"]}
+			]
+		}
+	]
+}
