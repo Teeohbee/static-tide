@@ -9,6 +9,7 @@ extends RefCounted
 # so it isn't offered again.
 
 signal played(script_id: String)
+signal job_offered(job_id: String)  # A call's open_job step was reached, heard or missed
 
 enum Screen { READING, REPLYING, NOTHING_NEW }
 
@@ -22,6 +23,7 @@ var selected := 0
 var screen := Screen.NOTHING_NEW
 
 var flags: Dictionary  # For steps that ask "only_if" (RelayScripts.FLAGS)
+var _actions_handed_out := 0  # How many of the runner's action events have gone out
 
 # Queues what's due; nothing plays until start(), so whoever listens to played can connect first
 func _init(relay_state: RelayState, relay_scripts: Array[Dictionary], relay_flags: Dictionary = {}) -> void:
@@ -66,6 +68,7 @@ func leave() -> void:
 	if not can_leave() or queue.is_empty():
 		return
 	runner.run_to_end_without_replies()
+	_hand_out_actions()
 	played.emit(current_script_id())
 	queue.clear()
 	screen = Screen.NOTHING_NEW
@@ -77,13 +80,15 @@ func _start_next() -> void:
 		screen = Screen.NOTHING_NEW
 		return
 	runner = RelayRunner.new(queue[0], flags)
+	_actions_handed_out = 0
 	screen = Screen.READING
 	_show_next_event()
 
 func _show_next_event() -> void:
 	var event := runner.next_event()
-	while event.kind == RelayRunner.EVENT_DO:  # No actions yet (RelayScripts.ACTIONS is empty)
+	while event.kind == RelayRunner.EVENT_DO:
 		event = runner.next_event()
+	_hand_out_actions()
 	_sync_lines()
 	match event.kind:
 		RelayRunner.EVENT_REPLIES:
@@ -96,6 +101,13 @@ func _show_next_event() -> void:
 			_start_next()
 		_:
 			screen = Screen.READING
+
+func _hand_out_actions() -> void:
+	while _actions_handed_out < runner.action_events.size():
+		var action_event: Dictionary = runner.action_events[_actions_handed_out]
+		_actions_handed_out += 1
+		if action_event.action == RelayScripts.ACTION_OPEN_JOB:
+			job_offered.emit(action_event.get("job", ""))
 
 func _sync_lines() -> void:
 	lines = runner.transcript.duplicate()

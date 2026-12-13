@@ -112,9 +112,10 @@ func test_a_night_with_a_snapped_line_sets_the_flag_for_the_relay() -> void:
 	GameState.save_file_path = real_path
 	GameState.reset()
 
-func test_the_game_has_no_relay_lines_until_its_own_arrive() -> void:
+func test_the_game_plays_its_own_relay_lines_not_deadcasts() -> void:
 	RelayScripts.use_file(RelayScripts.GAME_DATA_PATH)
-	assert_array(RelayScripts.all_scripts()).is_empty()
+	assert_array(RelayScripts.contact_ids()).contains(["marta"])
+	assert_array(RelayScripts.contact_ids()).not_contains(["okeke", "axiom_credit"])
 	RelayScripts.use_file(FIXTURE)
 
 func test_the_game_state_answers_the_relay_questions() -> void:

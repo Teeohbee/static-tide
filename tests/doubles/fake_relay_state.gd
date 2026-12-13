@@ -8,6 +8,7 @@ var runs: int = 0
 var pressure: int = 0
 var won: bool = false
 var fished_zone_ids: Array[String] = []
+var flags_set: Array[String] = []
 
 func mark_played(script_id: String) -> void:
 	played_script_ids.append(script_id)
@@ -23,6 +24,9 @@ func pressure_level() -> int:
 
 func has_won() -> bool:
 	return won
+
+func has_flag(flag_name: String) -> bool:
+	return flag_name in flags_set
 
 func has_fished_zone(zone_id: String) -> bool:
 	return zone_id in fished_zone_ids

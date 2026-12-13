@@ -16,5 +16,8 @@ func pressure_level() -> int:
 func has_won() -> bool:
 	return false
 
+func has_flag(flag_name: String) -> bool:
+	return GameState.flag(flag_name)
+
 func has_fished_zone(zone_id: String) -> bool:
 	return GameState.dive_found.has(zone_id)

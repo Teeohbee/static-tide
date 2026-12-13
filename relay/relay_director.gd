@@ -69,6 +69,8 @@ func _hub_conditions_met(trigger: Dictionary) -> bool:
 	var requires_victory := bool(trigger.get("requires_victory", false))
 	if requires_victory and not _state.has_won():
 		return false
+	if trigger.has("after_flag") and not _state.has_flag(trigger.after_flag):
+		return false
 	if trigger.has("after_fishing_zone") and not _state.has_fished_zone(trigger.after_fishing_zone):
 		return false
 	return true
