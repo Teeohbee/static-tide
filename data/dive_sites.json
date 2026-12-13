@@ -1,5 +1,5 @@
 {
-	"_note": "One pool per fishing spot: the dive site under it. Record kinds: job, salvage, lore, junk (docs/spec.md, Diving by night). profile names a dial set in data/haul_dials.json; text is what the record reads, one line per entry. Job 1's records are from its spec: the old post office under the Drain, the Halcyon Line depot under the Market, Pier 4 off the Estuary. The rest are placeholders.",
+	"_note": "One pool per fishing spot: the dive site under it. Record kinds: job, salvage, lore, junk (docs/spec.md, Diving by night). profile names a dial set in data/haul_dials.json; text is what the record reads, one line per entry. Job 1's records are from its spec: the old post office under the Drain, the Halcyon Line depot under the Market, Pier 4 off the Estuary. The letter comes up first and clean (first_haul, always_clean); hex_says is Hex's aside when a record lands. The rest are placeholders.",
 	"canal": [
 		{"id": "canal_ferry_log", "kind": "salvage", "title": "Water-bus fare log", "words": [], "credits": 30, "profile": "steady"},
 		{"id": "canal_noodle_board", "kind": "lore", "title": "Noodle stall menu board", "words": ["BROTH", "LATE SHIFT"], "profile": "steady"},
@@ -13,7 +13,7 @@
 		{"id": "market_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
 	],
 	"drain": [
-		{"id": "job1_letter", "kind": "job", "title": "Undelivered letter", "text": ["mail_srv_09 // undelivered // 03-14 21:58", "to: [blank]", "", "if this reaches you before the SLUICE opens, go to PIER 4.", "i'll be on the last TRAM out of HALCYON.", "bring mum's KOI. don't argue. - m."], "words": ["SLUICE", "PIER 4", "TRAM", "HALCYON", "KOI"], "profile": "steady"},
+		{"id": "job1_letter", "kind": "job", "title": "Undelivered letter", "first_haul": true, "always_clean": true, "hex_says": "That's not a ledger. That's a letter. No address.", "text": ["mail_srv_09 // undelivered // 03-14 21:58", "to: [blank]", "", "if this reaches you before the SLUICE opens, go to PIER 4.", "i'll be on the last TRAM out of HALCYON.", "bring mum's KOI. don't argue. - m."], "words": ["SLUICE", "PIER 4", "TRAM", "HALCYON", "KOI"], "profile": "steady"},
 		{"id": "job1_filter_log", "kind": "job", "title": "Mail filter log", "text": ["mail_srv_09 // filter // 03-14 21:52", "rule 7 (AXIOM DIRECTIVE): outbound to SALTLIGHT addresses - HELD", "msgs held tonight: 1,204", "msg 4471 // origin FLOODGATE OPS term 3 // recipient: none - PASSED", "msg 4471 // delivery failed: no recipient"], "words": ["HELD", "SALTLIGHT", "FLOODGATE OPS", "PASSED"], "profile": "steady"},
 		{"id": "job1_sluice_roster", "kind": "lore", "title": "Sluice crew roster", "text": ["SALTLIGHT SLUICE CREW // night roster // week 11", "lead: MEI   crew: KENJI, OSKAR", "bell drill postponed (again). bring your own tea."], "words": ["MEI", "KENJI", "OSKAR"], "profile": "skittish"},
 		{"id": "drain_pump_telemetry", "kind": "salvage", "title": "Pump house telemetry", "words": [], "credits": 45, "profile": "heavy"},

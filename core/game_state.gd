@@ -206,12 +206,15 @@ func start_night(site: String) -> void:
 	changed.emit()
 
 # What a haul tonight brought up: salvage pays (Hex buys it over the wire), the site remembers what's been found,
-# and the record's underlined words go in the word bank
+# the record's underlined words go in the word bank, and a job record opens its job
 func record_landing(landing: Dictionary) -> void:
 	credits += int(landing.get("credits", 0))
 	if _word_kinds.is_empty():
 		_word_kinds = WordBank.load_kinds()
 	WordBank.add_landing(word_bank, landing, _word_kinds)
+	var answers_job := JobBook.job_for_record(landing.get("record_id", "")) if not landing.get("lost", false) else ""
+	if answers_job != "":
+		JobBook.open_job(jobs, answers_job)  # Records lead to jobs: no quest-giver needed
 	if night_dive != null:
 		dive_found[night_dive.site] = night_dive.found.duplicate(true)
 		if night_dive.is_over():

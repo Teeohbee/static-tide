@@ -69,10 +69,9 @@ func status_lines() -> Array[String]:
 			var landing := app.last_landing
 			lines.append(OUTCOME_TEXT.get(landing.outcome, ""))
 			if not landing.lost:
-				lines.append(String(app.last_record().get("title", "")).to_upper())
-				var words := TraceApp.landing_words_text(landing, app.last_record())
-				if words != "":
-					lines.append(words)
+				lines.append_array(TraceApp.landing_text_lines(landing, app.last_record()))
+				if app.last_record().has("hex_says"):
+					lines.append("HEX: " + String(app.last_record().hex_says))
 				if int(landing.credits) > 0:
 					lines.append("SALVAGE: Hex pays %d cr" % landing.credits)
 			lines.append("Press A to go on.")

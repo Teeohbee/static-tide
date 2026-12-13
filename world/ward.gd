@@ -426,6 +426,11 @@ func talk_to(local: String) -> void:
 			open_menu(RuiMenu.new(self))
 		else:
 			play_dialogue(lines, open_menu.bind(RuiMenu.new(self)))
+	elif local == "yuki":
+		var yuki := Story.yuki_visit()
+		GameState.apply_story_effects(yuki.effects)
+		GameState.save()
+		play_dialogue(yuki.lines, _resume_free)
 	else:
 		var visit := Story.hex_visit()
 		GameState.apply_story_effects(visit.effects)
