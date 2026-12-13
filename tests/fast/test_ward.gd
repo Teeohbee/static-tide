@@ -155,7 +155,7 @@ func test_the_estuary_light_blocks_the_barge() -> void:
 func test_sailing_into_a_new_part_of_the_map_names_it() -> void:
 	ward._start_game(true)
 	ward.barge.position = Vector3(140, 0, 30)
-	ward._roam(1.0 / 60.0, false)
+	ward.mode_controllers[Ward.Mode.ROAM].process(1.0 / 60.0, WardInput.for_frame(false, false))
 	assert_str(ward.hud.place_name).is_equal("Halcyon Estuary")
 
 func test_the_skyline_dims_its_windows_by_day() -> void:

@@ -15,6 +15,7 @@ const DOOR_RADIUS := 1.4
 const LOOK_SPEED := 2.4  # Radians a second, turning the camera with the right stick
 
 var mode := Mode.TITLE
+var mode_controllers: Dictionary = {}  # Ward.Mode -> WardMode (see world/modes/)
 var builder: WardBuilder
 var barge: Barge
 var camera: Camera3D
@@ -33,8 +34,6 @@ var overlay: FishingOverlay
 var title: TitleScreen
 var fx: ScreenFx
 var dim: ColorRect
-var _last_place := ""
-var _last_region := ""
 var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
 var retro_filter := false
 var _neon_signs: Array[NeonSign] = []
@@ -79,6 +78,7 @@ func _ready() -> void:
 	camera_rig = CameraRig.new(camera, barge, walker, builder.walk_map)
 	_build_rain()
 	_build_ui()
+	_build_mode_controllers()
 	GameState.changed.connect(_redress)
 	_redress()
 	_apply_time_of_day(true)
@@ -274,72 +274,30 @@ func snap_camera() -> void:
 
 func _process(delta: float) -> void:
 	var act_down := Input.is_action_pressed("act")
-	var act_pressed := act_down and not _act_was_down
+	var input := WardInput.for_frame(act_down, _act_was_down)
 	_act_was_down = act_down
-	if fx.is_busy():
-		# Mid-cut: the world keeps moving, but nobody's hands are on anything
-		act_pressed = false
-		_apply_time_of_day()
-		camera_rig.update(delta, camera_shot())
-		_animate_world(delta)
-		return
-	match mode:
-		Mode.TITLE:
-			if Input.is_action_just_pressed("move_up"):
-				title.move(-1)
-			elif Input.is_action_just_pressed("move_down"):
-				title.move(1)
-			elif act_pressed:
-				title.press()
-		Mode.ROAM:
-			GameState.advance_time(delta)
-			_roam(delta, act_pressed)
-		Mode.WALK:
-			GameState.advance_time(delta)
-			_walk(delta, act_pressed)
-		Mode.FISHING:
-			GameState.advance_time(delta)
-			_fish(delta, act_down, act_pressed)
-		Mode.CARD:
-			if (act_pressed or Input.is_action_just_pressed("back")) and card._time > 0.4:
-				card.visible = false
-				Ambience.ui_select()
-				_resume_fishing()
-		Mode.DIALOGUE:
-			if act_pressed:
-				dialogue.advance()
-		Mode.MENU:
-			if Input.is_action_just_pressed("move_up"):
-				menu.move(-1)
-			elif Input.is_action_just_pressed("move_down"):
-				menu.move(1)
-			elif act_pressed:
-				menu.pick()
-			elif Input.is_action_just_pressed("back") or Input.is_action_just_pressed("pause"):
-				_close_menu()
-		Mode.LOG:
-			var step := 0
-			if Input.is_action_just_pressed("move_left"):
-				step = -1
-			elif Input.is_action_just_pressed("move_right"):
-				step = 1
-			elif Input.is_action_just_pressed("move_up"):
-				step = -fish_log.grid.columns
-			elif Input.is_action_just_pressed("move_down"):
-				step = fish_log.grid.columns
-			if step != 0:
-				fish_log.move(step)
-			if Input.is_action_just_pressed("back") or Input.is_action_just_pressed("fish_log") or Input.is_action_just_pressed("pause"):
-				fish_log.visible = false
-				Ambience.ui_move()
-				_resume_free()
-	if mode != Mode.ROAM:
-		barge.drive(Vector2.ZERO, delta)
+	if not fx.is_busy():  # Mid-cut the world keeps moving, but nobody's hands are on anything
+		mode_controllers[mode].process(delta, input)
+		if mode != Mode.ROAM:
+			barge.drive(Vector2.ZERO, delta)
 	_apply_time_of_day()
 	camera_rig.update(delta, camera_shot())
 	_animate_world(delta)
 
+func _build_mode_controllers() -> void:
+	mode_controllers = {
+		Mode.TITLE: TitleMode.new(self),
+		Mode.ROAM: RoamMode.new(self),
+		Mode.FISHING: FishingMode.new(self),
+		Mode.CARD: CardMode.new(self),
+		Mode.DIALOGUE: DialogueMode.new(self),
+		Mode.MENU: MenuMode.new(self),
+		Mode.LOG: LogMode.new(self),
+		Mode.WALK: WalkMode.new(self),
+	}
+
 func _set_mode(new_mode: Mode) -> void:
+	mode_controllers[mode].exit()
 	mode = new_mode
 	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.FISHING, Mode.CARD, Mode.DIALOGUE, Mode.MENU]
 	title.visible = mode == Mode.TITLE
@@ -347,56 +305,7 @@ func _set_mode(new_mode: Mode) -> void:
 	dim.visible = mode in [Mode.MENU, Mode.LOG, Mode.CARD]
 	if mode != Mode.ROAM:
 		hud.set_prompt("")
-
-func _roam(delta: float, act_pressed: bool) -> void:
-	# The stick steers relative to the camera, which follows the barge: up goes forward, left turns left
-	var move := Input.get_vector("move_left", "move_right", "move_up", "move_down").rotated(-camera_rig.yaw)
-	barge.drive(move, delta)
-	var spot := nearest_spot()
-	var local := nearest_local()
-	var dock := nearest_dock()
-	var prompts := []
-	if dock != "":
-		prompts.append(["A", "Step ashore"])
-	elif local != "":
-		prompts.append(["A", "Talk to " + ("Auntie Rui" if local == "rui" else "Hex")])
-	elif spot != "":
-		prompts.append(["A", "Fish here"])
-	prompts.append(["X", "Cabin"])
-	prompts.append(["Y", "Fish log"])
-	hud.set_prompts(prompts)
-	# Name the place as you arrive
-	var place := dock if dock != "" else (local if local != "" else spot)
-	if dock != "" and place != _last_place:
-		hud.show_place(dock, WardBuilder.DOCKS[dock].name)
-	elif place != _last_place and place != "":
-		var names := {"rui": "Auntie Rui's", "hex": "Hex // Repair"}
-		hud.show_place(place, names.get(place, FishDb.SPOT_NAMES.get(place, "")))
-		if spot != "" and local == "" and Upgrades.sonar(GameState.upgrades) >= 2:
-			hud.toast(sonar_report(spot), 5.0)
-	_last_place = place
-	# And name the larger parts of the map as you sail between them
-	var region := WardBuilder.region_at(barge.position)
-	if region != _last_region and place == "":
-		_last_region = region
-		hud.show_place(region, WardBuilder.REGION_NAMES[region])
-	if act_pressed:
-		if dock != "":
-			Ambience.ui_select()
-			fx.cut(go_ashore.bind(dock))
-		elif local != "":
-			talk_to(local)
-		elif spot != "":
-			start_fishing(spot)
-	elif Input.is_action_just_pressed("rest"):
-		Ambience.ui_select()
-		open_menu(CabinMenu.new(self))
-	elif Input.is_action_just_pressed("fish_log"):
-		Ambience.ui_select()
-		fish_log.open()
-		_set_mode(Mode.LOG)
-	elif Input.is_action_just_pressed("pause"):
-		open_menu(PauseMenu.new(self))
+	mode_controllers[mode].enter()
 
 # Sleep in the cabin: the screen shutters closed, the day turns over, and a card names the new hour
 func rest() -> void:
