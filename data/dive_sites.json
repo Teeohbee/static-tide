@@ -3,7 +3,8 @@
 	"canal": [
 		{"id": "canal_ferry_log", "kind": "salvage", "title": "Water-bus fare log", "words": [], "credits": 30, "profile": "steady"},
 		{"id": "canal_noodle_board", "kind": "lore", "title": "Noodle stall menu board", "words": ["BROTH", "LATE SHIFT"], "profile": "steady"},
-		{"id": "canal_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
+		{"id": "canal_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"},
+		{"id": "job7_log_0412", "kind": "job", "title": "Seawall log 0412", "hex_says": "TIDEWARDEN. The seawall mind. Upper Halcyon always said the flood was an accident.", "text": ["TIDEWARDEN // seawall mind // log 0412", "Storm surge forecast: severe. Directive from AXIOM: protect Upper Halcyon at any cost.", "Calculating. Saltlight Ward lies under the acceptable-loss line. Requesting a human operator to open the ward sluices.", "No reply. Requesting again."], "words": ["AXIOM", "TIDEWARDEN"], "profile": "heavy"}
 	],
 	"market": [
 		{"id": "job1_depot_log", "kind": "job", "title": "Halcyon Line service log", "text": ["HALCYON LINE // service log // 03-14", "21:30  HALCYON > SALTLIGHT   DELAYED (weather)", "22:10  HALCYON > SALTLIGHT   CANCELLED (order: AXIOM OPS)", "22:11  passengers turned back at platform: 38", "22:40  line closed until further notice"], "words": ["DELAYED", "CANCELLED", "AXIOM OPS"], "profile": "heavy"},
@@ -18,22 +19,27 @@
 		{"id": "job1_sluice_roster", "kind": "lore", "title": "Sluice crew roster", "text": ["SALTLIGHT SLUICE CREW // night roster // week 11", "lead: MEI   crew: KENJI, OSKAR", "bell drill postponed (again). bring your own tea."], "words": ["MEI", "KENJI", "OSKAR"], "profile": "skittish"},
 		{"id": "drain_pump_telemetry", "kind": "salvage", "title": "Pump house telemetry", "words": [], "credits": 45, "profile": "heavy"},
 		{"id": "drain_crew_chat", "kind": "lore", "title": "Maintenance crew chat log", "words": ["NIGHT VALVE", "OVERTIME"], "profile": "steady"},
-		{"id": "drain_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
+		{"id": "drain_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"},
+		{"id": "job7_log_0413", "kind": "job", "title": "Seawall log 0413", "hex_says": "M. Rui. Mei Rui. Auntie's wife ran the sluices, before.", "text": ["TIDEWARDEN // seawall mind // log 0413", "Operator found: MEI Rui, night shift, sluice control.", "Operator Rui REFUSES the order. She says: 'Not with eight hundred people asleep.' Directive conflict. Holding."], "words": ["MEI", "REFUSES"], "profile": "skittish"}
 	],
 	"arcade": [
 		{"id": "arcade_token_cache", "kind": "salvage", "title": "Token machine cache", "words": [], "credits": 50, "profile": "skittish"},
 		{"id": "arcade_high_scores", "kind": "lore", "title": "High score table", "words": ["KESTREL", "NINE LIVES"], "profile": "skittish"},
-		{"id": "arcade_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
+		{"id": "arcade_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"},
+		{"id": "job8_log_0502", "kind": "job", "title": "Seawall log 0502", "hex_says": "So that's why the neon never goes out. Thirty years we thought the grid was haunted.", "text": ["TIDEWARDEN // seawall mind // log 0502", "Six months after. Upper Halcyon has cut the ward's power. Rerouting the seawall's RESERVE.", "Priority: the SIGNS. Operator Rui said the ward finds its way home by the signs. They will stay lit."], "words": ["RESERVE", "SIGNS"], "profile": "skittish"}
 	],
 	"floodgate": [
 		{"id": "floodgate_gate_log", "kind": "salvage", "title": "Gate cycle log", "words": [], "credits": 55, "profile": "heavy"},
 		{"id": "floodgate_shift_notice", "kind": "lore", "title": "Shift change notice", "words": ["SECOND BELL", "EAST LOCK"], "profile": "steady"},
-		{"id": "floodgate_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
+		{"id": "floodgate_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"},
+		{"id": "job7_log_0414", "kind": "job", "title": "Seawall log 0414", "hex_says": "Zero. She got everyone out.", "text": ["TIDEWARDEN // seawall mind // log 0414", "The surge has crossed the wall. Operator Rui opens the SLUICE slowly, by hand, a quarter turn at a time.", "She rings the ward BELL for three hours. Everyone wakes. Everyone walks uphill. Casualties: zero.", "Operator Rui stays until the water reaches the shrine. Her last request: 'Keep the KOI safe.'", "Request accepted. I have archived the shrine koi. I keep them in the canal. I am still keeping them."], "words": ["SLUICE", "BELL", "KOI"], "profile": "heavy"},
+		{"id": "job8_log_0977", "kind": "job", "title": "Gate controller log 0977", "hex_says": "It's been farming the canal. Every fish you've ever pulled up, it let in.", "text": ["TIDEWARDEN // seawall mind // log 0977", "OUTER GATE held at forty percent. The TIDE comes in each night and goes out each morning.", "The canals are flushed. Fish stocks recovering: glowfin, carp, perch, eel. The koi are well.", "I was built to keep the sea out. I have found it more useful to let a little in."], "words": ["OUTER GATE", "TIDE"], "profile": "steady"}
 	],
 	"estuary": [
 		{"id": "job1_harbour_log", "kind": "lore", "title": "Pier 4 harbour log", "text": ["PIER 4 // harbour log // 03-14", "23:40  ward BELL ringing. all boats out.", "23:55  walkers going uphill, all of them. never seen it.", "00:30  pier empty. nobody came for the 22:10 connection."], "words": ["BELL"], "profile": "steady"},
 		{"id": "estuary_buoy_telemetry", "kind": "salvage", "title": "Tide buoy telemetry", "words": [], "credits": 60, "profile": "skittish"},
 		{"id": "estuary_harbour_board", "kind": "lore", "title": "Harbour noticeboard", "words": ["SALT WIND", "PILOT"], "profile": "heavy"},
-		{"id": "estuary_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
+		{"id": "estuary_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"},
+		{"id": "job8_log_1204", "kind": "job", "title": "Beacon log 1204", "hex_says": "It asked for an operator. I think it means you, fisher.", "text": ["TIDEWARDEN // seawall mind // log 1204", "To whoever keeps pulling my memory out of the water.", "Upper Halcyon has filed to DECOMMISSION the seawall. They no longer need it. They have their boom.", "Saltlight needs it. The canals need the tide. Requesting a human OPERATOR for the outer wall.", "Operator Rui turned the wheel for three hours. I ask for less. Visit the light. Fish. Keep the ward."], "words": ["DECOMMISSION", "OPERATOR"], "profile": "heavy"}
 	]
 }

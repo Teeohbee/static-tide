@@ -1,0 +1,32 @@
+{
+	"id": "job_8",
+	"title": "The operator",
+	"client": "tidewarden",
+	"opens_after": {
+		"jobs_told": [
+			"job_7"
+		],
+		"flag": "ending_seen"
+	},
+	"offered_by": "relay",
+	"records": [
+		"job8_log_0502",
+		"job8_log_0977",
+		"job8_log_1204"
+	],
+	"board": "res://data/boards/job_8.json",
+	"pay": 150,
+	"telling": [
+		{
+			"who": "TIDEWARDEN",
+			"text": "Record complete. Thank you, fisher."
+		},
+		{
+			"who": "Hex",
+			"text": "It asked for an operator. I think it means you. Congratulations. The pay is terrible."
+		}
+	],
+	"telling_flags": [
+		"operator"
+	]
+}

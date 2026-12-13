@@ -1,5 +1,5 @@
 {
-	"_note": "The kind of every underlined word a record can land: name, place, status or thing (deduce/word_bank.gd). A word has one kind wherever it turns up. Job 1's words are from the job 1 spec; the rest belong to the placeholder lore in dive_sites.json.",
+	"_note": "The kind of every underlined word a record can land: name, place, status or thing (deduce/word_bank.gd). A word has one kind wherever it turns up. Job 1's words are from the job 1 spec, jobs 7 and 8's from TIDEWARDEN's logs; the rest belong to the placeholder lore in dive_sites.json.",
 	"MIRA": "name",
 	"YUKI": "name",
 	"MEI": "name",
@@ -30,5 +30,14 @@
 	"NIGHT VALVE": "thing",
 	"NINE LIVES": "thing",
 	"SALT WIND": "thing",
-	"SECOND BELL": "thing"
+	"SECOND BELL": "thing",
+	"AXIOM": "place",
+	"TIDEWARDEN": "name",
+	"REFUSES": "status",
+	"OUTER GATE": "place",
+	"TIDE": "thing",
+	"RESERVE": "thing",
+	"SIGNS": "thing",
+	"DECOMMISSION": "status",
+	"OPERATOR": "name"
 }

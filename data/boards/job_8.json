@@ -1,0 +1,65 @@
+{
+	"job": "job_8",
+	"lines": [
+		{
+			"text": "After the flood, the seawall kept the ward's ___ lit.",
+			"blanks": [
+				{
+					"kind": "thing",
+					"answer": "SIGNS",
+					"decoys": [
+						"RESERVE",
+						"BELL",
+						"KOI",
+						"TIDE"
+					]
+				}
+			]
+		},
+		{
+			"text": "It holds the ___ open a little, so the tide feeds the canals.",
+			"blanks": [
+				{
+					"kind": "place",
+					"answer": "OUTER GATE",
+					"decoys": [
+						"EAST LOCK",
+						"PIER 4",
+						"FLOODGATE OPS",
+						"SALTLIGHT"
+					]
+				}
+			]
+		},
+		{
+			"text": "Upper Halcyon has filed to ___ the seawall.",
+			"blanks": [
+				{
+					"kind": "status",
+					"answer": "DECOMMISSION",
+					"decoys": [
+						"HELD",
+						"CANCELLED",
+						"REFUSES",
+						"PASSED"
+					]
+				}
+			]
+		},
+		{
+			"text": "Its last log asks for an ___.",
+			"blanks": [
+				{
+					"kind": "name",
+					"answer": "OPERATOR",
+					"decoys": [
+						"PILOT",
+						"MEI",
+						"KESTREL",
+						"TIDEWARDEN"
+					]
+				}
+			]
+		}
+	]
+}

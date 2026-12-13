@@ -41,8 +41,6 @@ static func favour(bait: String, fish: Dictionary) -> float:
 		"roe":
 			return 2.5 if fish.kind == "fish" and fish.rarity <= 25 else (0.7 if fish.kind == "fish" else 1.0)
 		"spark":
-			if fish.kind == "data":
-				return 2.0
 			return 3.0 if fish.get("glitch", false) else 0.8
 	return 1.0
 

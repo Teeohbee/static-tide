@@ -1,81 +1,23 @@
 class_name Story
 extends RefCounted
 # What the locals say, which depends on how far the story has gone. Each function returns the lines to show,
-# as [{who, text}], and makes its own changes to GameState (a decoded shard, a new flag).
+# as [{who, text}], and what it changes as StoryEffects for GameState to apply.
 #
-# The story of the slice: three data shards, caught in order at the canal, the market dock and the storm drain,
-# are logs from TIDEWARDEN, the seawall mind. Hex decodes them. They show the ward flooded because Mei Rui,
-# Auntie Rui's late wife, refused to sacrifice it, and opened the sluices slowly by hand so everyone got out.
-# Telling Rui releases the Ghost Koi, the shrine koi TIDEWARDEN archived for Mei, into the canal at night.
+# The finale: TIDEWARDEN, the seawall mind, logged the night of the surge. Its logs are job 7's records
+# (data/jobs/job_7.json), which Hex offers once the earlier jobs are told. They show Axiom ordered the ward
+# drowned, and Mei Rui, Auntie Rui's late wife, refused, opening the sluices slowly by hand so everyone got out.
+# Once job 7 is told, Rui hears it and the Ghost Koi, the shrine koi TIDEWARDEN archived for Mei, come out at night.
 #
-# Three more shards, at the Sunken Arcade, the Floodgate and the estuary light, carry the story on past the ward:
-# TIDEWARDEN kept the signs lit after Upper Halcyon cut the power, and has held the outer gate open a little ever
-# since, so the tide feeds the canals. Upper Halcyon means to switch it off. Its last log asks for an operator.
+# The epilogue, job 8, comes over the relay from the seawall itself: it kept the signs lit, holds the outer gate
+# open a little so the tide feeds the canals, and Upper Halcyon means to switch it off. It asks for an operator.
 
 const RUI := "Auntie Rui"
 const HEX := "Hex"
-const LOG := "TIDEWARDEN"
+const LOG := "TIDEWARDEN"  # The seawall speaks in its own voice in the dialogue box
 const YUKI := "Yuki"
 const YUKI_READ_THE_LETTER := "yuki_read_the_letter"  # Job 1's letter has reached her
 const HEX_ON_THE_LETTER := "hex_on_the_letter"  # Hex has had his last word on job 1
-const MAIN_SHARDS := ["shard_1", "shard_2", "shard_3"]  # The ward's own story, which ends with the koi
-
-const SHARD_LOGS := {
-	"shard_1": [
-		[HEX, "A drive from the seawall. Hold still, I'm pulling the sectors."],
-		[LOG, "LOG 0412. Storm surge forecast: severe. Directive: protect Upper Halcyon at any cost."],
-		[LOG, "Calculating. Saltlight Ward lies under the acceptable-loss line. Requesting a human operator to open the ward sluices."],
-		[LOG, "No reply. Requesting again."],
-		[HEX, "TIDEWARDEN. The seawall mind. Upper Halcyon always said the flood was an accident."],
-		[HEX, "If there's more of this down there, I want it. Try the market dock."],
-	],
-	"shard_2": [
-		[HEX, "Another one. This packet is half rust. Give me a minute."],
-		[LOG, "LOG 0413. Operator found: M. Rui, night shift, sluice control."],
-		[LOG, "Operator Rui refuses the order. She says: 'Not with eight hundred people asleep.' Directive conflict. Holding."],
-		[HEX, "M. Rui. Mei Rui. Auntie's wife ran the sluices, before."],
-		[HEX, "Don't tell her yet. Not until we know how it ends. The last piece will be in the storm drain, where the old pipes run."],
-	],
-	"shard_3": [
-		[HEX, "That's a core module. Big one. Stand back, it gets warm."],
-		[LOG, "LOG 0414. The surge has crossed the wall. Operator Rui opens the sluices slowly, by hand, a quarter turn at a time."],
-		[LOG, "She rings the ward bell for three hours. Everyone wakes. Everyone walks uphill. Casualties: zero."],
-		[LOG, "Operator Rui stays until the water reaches the shrine. Her last request: 'Keep the koi safe.'"],
-		[LOG, "Request accepted. I have archived the shrine koi. I keep them in the canal. I am still keeping them."],
-		[HEX, "..."],
-		[HEX, "Zero. She got everyone out. Go and tell Rui. She's waited long enough to hear it."],
-	],
-	"shard_4": [
-		[HEX, "A drive in a prize capsule. Somebody wanted it found by a kid with a coin. Or a fisher."],
-		[LOG, "LOG 0502. Six months after. Upper Halcyon has cut the ward's power. Rerouting the seawall's reserve."],
-		[LOG, "Priority: the signs. Operator Rui said the ward finds its way home by the signs. They will stay lit."],
-		[HEX, "...So that's why the neon never goes out. Thirty years we thought the grid was haunted."],
-		[HEX, "There's a controller in the sluice gate at the end of the canal. If it's still talking, that's its mouth. Try the Floodgate."],
-	],
-	"shard_5": [
-		[HEX, "A gate controller. Still drawing power. It's been running this whole time."],
-		[LOG, "LOG 0977. Outer gate held at forty percent. The tide comes in each night and goes out each morning."],
-		[LOG, "The canals are flushed. Fish stocks recovering: glowfin, carp, perch, eel. The koi are well."],
-		[LOG, "I was built to keep the sea out. I have found it more useful to let a little in."],
-		[HEX, "It's been farming the canal. Every fish you've ever pulled up, it let in."],
-		[HEX, "One more, I think. Out past the gate, the estuary light. That's the wall's last eye."],
-	],
-	"shard_6": [
-		[HEX, "A beacon core. Oldest thing you've brought me. Careful, it's still warm."],
-		[LOG, "LOG 1204. To whoever keeps pulling my memory out of the water."],
-		[LOG, "Upper Halcyon has filed to decommission the seawall. They no longer need it. They have their boom."],
-		[LOG, "Saltlight needs it. The canals need the tide. Requesting a human operator for the outer wall."],
-		[LOG, "Operator Rui turned the wheel for three hours. I ask for less. Visit the light. Fish. Keep the ward."],
-		[HEX, "..."],
-		[HEX, "It asked for an operator. I think it means you, fisher. Congratulations. The pay is terrible."],
-	],
-}
-
-static func _main_decoded() -> bool:
-	for id in MAIN_SHARDS:
-		if not GameState.decoded.has(id):
-			return false
-	return true
+const JOB_7_TOLD := "job_7_told"  # The finale is told; Rui is waiting to hear it
 
 static func _lines(pairs: Array) -> Array:
 	var result := []
@@ -92,7 +34,7 @@ static func rui_greeting() -> StoryBeat:
 			[RUI, "Anything that isn't a fish, take to Hex under the storm drain. She likes broken things."],
 			[RUI, "And if the big ones keep snapping your line, I sell a better reel. Family price. Nearly."],
 		]), [StoryEffect.meet("rui")])
-	if _main_decoded() and not GameState.flag("koi_released"):
+	if GameState.flag(JOB_7_TOLD) and not GameState.flag("koi_released"):
 		return StoryBeat.new(_lines([
 			[RUI, "You've got a look on you. Hex's look. Sit down."],
 			[RUI, "...Mei rang the bell. I always thought the bell was the alarm. It was her."],
@@ -117,7 +59,7 @@ static func rui_chat() -> Array:
 		return _lines([[RUI, "Some nights I go down to the canal and just watch them glow. Mei would laugh at me."]])
 	if GameState.flag("koi_released"):
 		return _lines([[RUI, "Night time, by the canal. That's where she'd have fed them."]])
-	if GameState.decoded.size() > 0:
+	if not GameState.jobs.is_empty():
 		return _lines([[RUI, "Hex says you keep bringing her junk from the water. Good. Keeps her out of trouble."]])
 	var chats := [
 		[[RUI, "The towers up there have sun lamps. We have neon. I know which I'd rather."]],
@@ -140,7 +82,6 @@ const HEX_SAYINGS := [
 	"Cheap rope, short story.",
 ]
 
-# Hex decodes one waiting shard per visit, or gives a hint about where to look next
 # Yuki Sato, at the mouth of the Washline Cut on her way to the koi under the arcade (job 1). Curt until job 1 is
 # told; then she reads her sister's letter, once; after that she's better company
 static func yuki_visit() -> StoryBeat:
@@ -161,6 +102,7 @@ static func yuki_visit() -> StoryBeat:
 		]), [StoryEffect.set_flag(YUKI_READ_THE_LETTER)])
 	return StoryBeat.new(_lines([[YUKI, "Mum's koi are fat as anything. Have you been up the hill yet? I keep meaning to."]]))
 
+# Hex has the last word on job 1, meets you, offers the jobs that are hers to offer, or says what's next
 static func hex_visit() -> StoryBeat:
 	var lines := []
 	var effects := []
@@ -178,30 +120,24 @@ static func hex_visit() -> StoryBeat:
 			[HEX, "When the sluices opened, the ward's memory went into the canal with everything else."],
 			[HEX, "Pull up anything with a port on it and bring it to me. I'll see what it remembers."],
 		]))
-	var waiting := GameState.undecoded_shards()
-	if not waiting.is_empty():
-		var id: String = waiting[0]
-		effects.append(StoryEffect.decode(id))
-		lines.append_array(_lines(SHARD_LOGS[id]))
-		if id == "shard_6":
-			effects.append(StoryEffect.set_flag("operator"))
-		return StoryBeat.new(lines, effects)
+	for job_id in JobBook.ready_to_offer(GameState.jobs, GameState.flags):
+		var job := JobBook.load_job(job_id)
+		if job.get("offered_by", "") == "hex":
+			lines.append_array(job.get("offer", []))
+			effects.append(StoryEffect.open_job(job_id))
+			return StoryBeat.new(lines, effects)
 	if not lines.is_empty():
-		lines.append_array(_lines([[HEX, "The canal by the old shrine is shallow. Things wash up there. Start with that."]]))
+		lines.append_array(_lines([[HEX, "The canal floor's full of it. Moor up somewhere at dusk and see what your terminal pulls."]]))
 		return StoryBeat.new(lines, effects)
-	if GameState.decoded.size() >= FishDb.shard_ids().size():
+	if GameState.flag("operator"):
 		return StoryBeat.new(_lines([[HEX, "The wall's quiet now. Content, I think. Funny, for a seawall. Bring me more junk sometime."]]))
-	if _main_decoded() and not GameState.flag("ending_seen"):
+	if GameState.flag(JOB_7_TOLD) and not GameState.flag("ending_seen"):
 		return StoryBeat.new(_lines([[HEX, "Don't look at me. Go and see Rui."]]))
-	if GameState.flag("ending_seen") and GameState.decoded.size() == 3:
-		return StoryBeat.new(_lines([[HEX, "The canal remembers. Funny, for water. But TIDEWARDEN wrote more than three logs."],
-			[HEX, "Something's been blinking under the Sunken Arcade, down the Washline Cut. Fish there."]]))
-	var next := {0: "Try the Neon Canal, by the old shrine.", 1: "Try the Market Dock. The packets drift there.",
-		2: "The Storm Drain. Under the pipes. Bring a stronger reel if you go after the big ones.",
-		3: "Try the Sunken Arcade, down the Washline Cut.", 4: "The Floodgate, at the east end of the canal. Under the sluice.",
-		5: "Out past the Floodgate. The estuary light."}
+	var any_job_open := GameState.jobs.values().any(func(progress): return progress.get("state", "") == JobBook.OPEN)
+	var nudge := "Your board's still got holes. The records name the places." if any_job_open \
+		else "Bring me anything with a port on it."
 	var saying: String = HEX_SAYINGS[GameState.day % HEX_SAYINGS.size()]
-	return StoryBeat.new(_lines([[HEX, "Nothing to decode. " + next[GameState.decoded.size()]], [HEX, saying]]))
+	return StoryBeat.new(_lines([[HEX, "Nothing on the bench. " + nudge], [HEX, saying]]))
 
 # The locals out on the quays, who stop for a word when you walk past. What they say follows the story.
 const PASSERBY_NAMES := {"courier": "Courier", "watcher": "Canal Watcher", "bo": "Old Bo", "regular": "Dock Worker",
@@ -210,7 +146,7 @@ const PASSERBY_NAMES := {"courier": "Courier", "watcher": "Canal Watcher", "bo":
 static func passerby(id: String) -> Array:
 	var who: String = PASSERBY_NAMES.get(id, "Local")
 	var koi := GameState.flag("koi_released")
-	var shards := GameState.decoded.size()
+	var finale_open := JobBook.state(GameState.jobs, "job_7") != JobBook.NOT_OFFERED
 	match id:
 		"courier":
 			if koi:
@@ -220,7 +156,7 @@ static func passerby(id: String) -> Array:
 		"watcher":
 			if koi:
 				return _lines([[who, "I've watched this canal every night since the flood. Tonight it watched me back."]])
-			if shards >= 2:
+			if finale_open:
 				return _lines([[who, "Hex has the lights on all night now. Whatever you're fishing up, it's keeping her busy."]])
 			return _lines([[who, "The water's higher than yesterday. It's always higher than yesterday."],
 				[who, "Don't mind me. I just like to know where it is."]])
@@ -233,7 +169,7 @@ static func passerby(id: String) -> Array:
 			return _lines([[who, "That barge yours? Mind the drain end, the current pulls."],
 				[who, "Day fish and night fish. Never the same. Like people."]])
 		"regular":
-			if shards == 3 and not koi:
+			if GameState.flag(JOB_7_TOLD) and not koi:
 				return _lines([[who, "Rui's been quiet all evening. Go on. She's waiting on something, and I think it's you."]])
 			return _lines([[who, "Third bowl. Don't tell my foreman."],
 				[who, "The cat's called Sluice. Don't wake her, she bites."]])

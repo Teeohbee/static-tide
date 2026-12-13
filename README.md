@@ -5,7 +5,7 @@ never stops raining. Fish the canals, fill your fish log, sell your catch to Aun
 reel up drives and packets that Hex, a retired netrunner, decodes into the story of why the ward flooded.
 
 The ward: the Saltlight canals, the Washline Cut and its flooded arcade, the Floodgate and the estuary beyond,
-with twenty-one fish, six data shards, two locals and more on the quays, gear and barge upgrades, and a story with an ending and an epilogue. Nearly everything you see and hear is made in code. Built with
+with twenty-one fish, jobs to solve from the records you haul by night, three regulars and more on the quays, gear and barge upgrades, and a story with an ending and an epilogue. Nearly everything you see and hear is made in code. Built with
 Godot 4.7 for SteamOS (controller first).
 
 ## Controls
@@ -51,8 +51,9 @@ Godot 4.7 for SteamOS (controller first).
     (a quarter of each fish's price over a day; resting earns nothing).
   - Decor: lanterns, planters, a deck chair, a neon koi, a radio, wind chimes and a roof hammock. Each adds
     comfort, and a cosy cabin makes bites come sooner (up to 22%).
-- **Data shards** come up at the canal, then the market, then the drain, in that order. Hex decodes one a visit.
-  After all three, tell Rui. Three more wait at the arcade, the Floodgate and the Estuary Light.
+- **The finale** is a job. Once the earlier jobs are told, Hex offers job 7: TIDEWARDEN's logs of the night of
+  the surge, at the canal, the drain and the Floodgate. Tell it, then tell Rui. After the ending the seawall rings
+  over the relay with job 8, at the arcade, the Floodgate and the Estuary Light.
 
 - **Seasons and weather.** The year is four seasons of seven days (Bloom Rain, Typhoon, Smog Season, Sleet),
   and every day has its own weather: drizzle, downpour, sea fog or a neon storm. Some fish only come in one season
@@ -93,7 +94,7 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 | Folder | What |
 |---|---|
 | `core/` | `GameState` (everything saved, as save version 3: an older save isn't loaded, and New game copies it to `save_old.json` first), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Locals` (friendship and gifts), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices), `Lifecycle` (the breadcrumb log in `user://lifecycle.log`: start and version, heartbeat, stalls and every step of shutdown, for chasing hangs), `DisplayScaling` (3D drawn at no more than 1440 lines and FSR-scaled above that, so a 4K TV costs no more than 1440p) |
-| `data/fish.json` | Every fish and data shard |
+| `data/fish.json` | Every fish |
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
 | `dive/` | `DiveSession`: one night's dive at one site, a state machine over its hauls (which record comes up, the pity rule, clean/messy/snap landings, what stays redacted); `HaulSim`: the rules of one haul by night (load, hits, snap), with no nodes; its dials are in `data/haul_dials.json`, and `tools/haul_balance.gd` prints how simulated players fare. Each site's records are in `data/dive_sites.json` (placeholders until job 1's content) |

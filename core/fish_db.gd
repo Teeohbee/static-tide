@@ -1,13 +1,11 @@
 class_name FishDb
 extends RefCounted
-# Every fish and data catch, from data/fish.json, and the rules for which one bites where and when.
+# Every fish, from data/fish.json, and the rules for which one bites where and when.
 
 const DATA_PATH := "res://data/fish.json"
 const SPOTS := ["canal", "market", "drain", "arcade", "floodgate", "estuary"]
 const SPOT_NAMES := {"canal": "Neon Canal", "market": "Market Dock", "drain": "Storm Drain",
 	"arcade": "Sunken Arcade", "floodgate": "The Floodgate", "estuary": "Estuary Light"}
-# Casts at a spot without its data shard before the shard is sure to bite, so the story never stalls
-const SHARD_PITY := 4
 
 static var _all: Array = []
 static var _by_id: Dictionary = {}
@@ -19,10 +17,6 @@ static func all() -> Array:
 		for entry in _all:
 			_by_id[entry.id] = entry
 	return _all
-
-# Every data shard's id, in the order the story finds them
-static func shard_ids() -> Array:
-	return all().filter(func(f): return f.kind == "data").map(func(f): return f.id)
 
 static func get_fish(id: String) -> Dictionary:
 	all()
@@ -53,22 +47,15 @@ static func candidates(spot: String, hour: float, caught: Dictionary, flags: Dic
 			continue
 		if fish.has("requires_catch") and not caught.has(fish.requires_catch):
 			continue
-		# Each data shard is caught once
-		if fish.kind == "data" and caught.has(fish.id):
-			continue
 		result.append(fish)
 	return result
 
-# Picks what bites: weighted by rarity and the bait, but a waiting shard is certain after SHARD_PITY empty casts
-static func pick(spot: String, hour: float, caught: Dictionary, flags: Dictionary, casts_without_shard: int,
+# Picks what bites, weighted by rarity and the bait
+static func pick(spot: String, hour: float, caught: Dictionary, flags: Dictionary,
 		rng: RandomNumberGenerator, conditions: Dictionary = {}, bait: String = Bait.DEFAULT) -> Dictionary:
 	var options := candidates(spot, hour, caught, flags, conditions)
 	if options.is_empty():
 		return {}
-	if casts_without_shard >= SHARD_PITY:
-		for fish in options:
-			if fish.kind == "data":
-				return fish
 	var total := 0.0
 	for fish in options:
 		total += fish.rarity * Bait.favour(bait, fish)
@@ -111,10 +98,3 @@ static func star_text(n: int) -> String:
 static func price(fish: Dictionary, weight: float) -> int:
 	var t := size_t(fish, weight)
 	return roundi(fish.value * (1.0 + t) * (1.0 + 0.1 * stars(fish, weight)))
-
-static func spot_has_waiting_shard(spot: String, hour: float, caught: Dictionary, flags: Dictionary,
-		conditions: Dictionary = {}) -> bool:
-	for fish in candidates(spot, hour, caught, flags, conditions):
-		if fish.kind == "data":
-			return true
-	return false

@@ -1,32 +1,102 @@
 {
 	"about": "Static Tide's own relay lines: calls and texts over the barge's terminal. Step format: relay/relay_runner.gd. Script fields and actions: relay/relay_scripts.gd. Marta's voice: lower case, short, dry, warm by accident; she never explains twice.",
 	"contacts": {
-		"marta": {"caller_id": "MARTA", "speaker": "marta", "route": "relay · east moorings", "color": "AMBER"}
+		"marta": {
+			"caller_id": "MARTA",
+			"speaker": "marta",
+			"route": "relay · east moorings",
+			"color": "AMBER"
+		},
+		"tidewarden": {
+			"caller_id": "TIDEWARDEN",
+			"speaker": "tidewarden",
+			"route": "seawall · estuary light",
+			"color": "GREEN"
+		}
 	},
 	"scripts": [
 		{
 			"id": "marta_hello",
 			"contact": "marta",
 			"channel": "call",
-			"trigger": {"moment": "hub_arrival", "after_flag": "job_1_told"},
+			"trigger": {
+				"moment": "hub_arrival",
+				"after_flag": "job_1_told"
+			},
 			"steps": [
-				{"say": "you're the one who found the sato letter."},
-				{"say": "word gets round the moorings. hex talks. mostly about you, which is new."},
-				{"say": "i'm marta. i find work for people with boats and patience."},
-				{"replies": [
-					{"text": "what kind of work?", "then": [
-						{"say": "people lose things in the water. letters. names. the odd husband."},
-						{"say": "some of them will pay to know what happened. i find them. you find the records. hex reads them."}
-					]},
-					{"text": "hex talks about me?", "then": [
-						{"say": "she says you haul clean and don't ask for a cut of the noodles."},
-						{"say": "that's high praise. she once called me \"adequate\"."}
-					]}
-				], "silent": [
-					{"say": "quiet. good. the ward has enough people talking."}
-				]},
-				{"say": "nothing for you yet. i'll ring when there is."},
-				{"say": "and eat something. rui worries, and then she rings me."}
+				{
+					"say": "you're the one who found the sato letter."
+				},
+				{
+					"say": "word gets round the moorings. hex talks. mostly about you, which is new."
+				},
+				{
+					"say": "i'm marta. i find work for people with boats and patience."
+				},
+				{
+					"replies": [
+						{
+							"text": "what kind of work?",
+							"then": [
+								{
+									"say": "people lose things in the water. letters. names. the odd husband."
+								},
+								{
+									"say": "some of them will pay to know what happened. i find them. you find the records. hex reads them."
+								}
+							]
+						},
+						{
+							"text": "hex talks about me?",
+							"then": [
+								{
+									"say": "she says you haul clean and don't ask for a cut of the noodles."
+								},
+								{
+									"say": "that's high praise. she once called me \"adequate\"."
+								}
+							]
+						}
+					],
+					"silent": [
+						{
+							"say": "quiet. good. the ward has enough people talking."
+						}
+					]
+				},
+				{
+					"say": "nothing for you yet. i'll ring when there is."
+				},
+				{
+					"say": "and eat something. rui worries, and then she rings me."
+				}
+			]
+		},
+		{
+			"id": "tidewarden_request",
+			"contact": "tidewarden",
+			"channel": "call",
+			"trigger": {
+				"moment": "hub_arrival",
+				"after_flag": "ending_seen"
+			},
+			"steps": [
+				{
+					"say": "SIGNAL CHECK. THIS IS THE SEAWALL."
+				},
+				{
+					"say": "You pulled logs 0412 to 0414 out of the water and gave them to the operator's wife. Thank you."
+				},
+				{
+					"say": "There are more. Under the arcade. In the floodgate. At the estuary light."
+				},
+				{
+					"do": "open_job",
+					"job": "job_8"
+				},
+				{
+					"say": "I will keep the koi until you come."
+				}
 			]
 		}
 	]

@@ -108,6 +108,34 @@ static func telling(progress: Dictionary, job_id: String) -> StoryBeat:
 	return StoryBeat.new(job.get("telling", []), effects)
 
 
+## Jobs whose turn has come but that nobody has offered yet. A job with "opens_after" waits for it: every job in
+## "jobs_told" told, and the story "flag" set, when it names them. A job without it opens when its first record
+## lands (job 1), so it's never in this list.
+static func ready_to_offer(progress: Dictionary, flags: Dictionary) -> Array[String]:
+	var ready: Array[String] = []
+	for job_id in job_ids():
+		var job := load_job(job_id)
+		if not job.has("opens_after") or state(progress, job_id) != NOT_OFFERED:
+			continue
+		var opens_after: Dictionary = job.opens_after
+		var earlier_jobs_told: bool = opens_after.get("jobs_told", []).all(
+			func(earlier_job_id: String) -> bool: return state(progress, earlier_job_id) == TOLD)
+		var flag_set: bool = not opens_after.has("flag") or bool(flags.get(opens_after.flag, false))
+		if earlier_jobs_told and flag_set:
+			ready.append(job_id)
+	return ready
+
+
+## A site's pool without the records of jobs still waiting to be offered, so the finale's logs can't come up (or be
+## pitied up) on the first night
+static func pool_in_play(pool: Array, progress: Dictionary) -> Array:
+	return pool.filter(func(record: Dictionary) -> bool:
+		if record.get("kind", "") != "job":
+			return true
+		var job_id := job_for_record(record.id)
+		return job_id == "" or not load_job(job_id).has("opens_after") or state(progress, job_id) != NOT_OFFERED)
+
+
 ## Marks a job told. Closing a job that's already told changes nothing.
 static func close_job(progress: Dictionary, job_id: String) -> void:
 	open_job(progress, job_id)

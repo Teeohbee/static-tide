@@ -1,0 +1,75 @@
+{
+	"job": "job_7",
+	"lines": [
+		{
+			"text": "The order to drown the ward came from ___.",
+			"blanks": [
+				{
+					"kind": "place",
+					"answer": "AXIOM",
+					"decoys": [
+						"AXIOM OPS",
+						"FLOODGATE OPS",
+						"HALCYON",
+						"SALTLIGHT"
+					]
+				}
+			]
+		},
+		{
+			"text": "The operator on shift, ___, ___ it.",
+			"blanks": [
+				{
+					"kind": "name",
+					"answer": "MEI",
+					"decoys": [
+						"MIRA",
+						"YUKI",
+						"KENJI",
+						"OSKAR"
+					]
+				},
+				{
+					"kind": "status",
+					"answer": "REFUSES",
+					"decoys": [
+						"HELD",
+						"PASSED",
+						"CANCELLED",
+						"DELAYED"
+					]
+				}
+			]
+		},
+		{
+			"text": "Everyone got out because she rang the ___.",
+			"blanks": [
+				{
+					"kind": "thing",
+					"answer": "BELL",
+					"decoys": [
+						"SLUICE",
+						"KOI",
+						"TRAM",
+						"SECOND BELL"
+					]
+				}
+			]
+		},
+		{
+			"text": "The record was kept by ___.",
+			"blanks": [
+				{
+					"kind": "name",
+					"answer": "TIDEWARDEN",
+					"decoys": [
+						"MEI",
+						"MIRA",
+						"KESTREL",
+						"PILOT"
+					]
+				}
+			]
+		}
+	]
+}

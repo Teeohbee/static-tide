@@ -93,9 +93,6 @@ func _run() -> void:
 	ward.fishing.land(FishDb.get_fish("chrome_carp"))
 	await _shot("catch", 50)
 	ward.card.visible = false
-	ward.fishing.land(FishDb.get_fish("shard_1"))
-	await _shot("catch_data", 50)
-	ward.card.visible = false
 	ward.fishing.stop()
 	game_state.record_catch("glowfin_minnow", 0.3)
 	game_state.record_catch("static_eel", 1.4)

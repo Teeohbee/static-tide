@@ -1,0 +1,53 @@
+{
+	"id": "job_7",
+	"title": "The acceptable-loss line",
+	"client": "rui",
+	"opens_after": {
+		"jobs_told": [
+			"job_1"
+		]
+	},
+	"offered_by": "hex",
+	"offer": [
+		{
+			"who": "Hex",
+			"text": "Sit down. No, properly."
+		},
+		{
+			"who": "Hex",
+			"text": "Every record you've pulled has the same hole in it. Somebody up the hill gave an order the night of the surge, and somebody down here didn't follow it."
+		},
+		{
+			"who": "Hex",
+			"text": "The seawall had a mind. TIDEWARDEN. If it kept logs, they went down with the shrine, the drain and the floodgate."
+		},
+		{
+			"who": "Hex",
+			"text": "Auntie's wife ran the sluices, before. Don't tell her anything until we know how it ends."
+		}
+	],
+	"records": [
+		"job7_log_0412",
+		"job7_log_0413",
+		"job7_log_0414"
+	],
+	"board": "res://data/boards/job_7.json",
+	"pay": 200,
+	"telling": [
+		{
+			"who": "Hex",
+			"text": "Axiom gave the order. Mei Rui said no. And the wall wrote it all down."
+		},
+		{
+			"who": "Hex",
+			"text": "Zero. She got everyone out."
+		},
+		{
+			"who": "Hex",
+			"text": "Go and tell Rui. She's waited long enough to hear it."
+		}
+	],
+	"telling_flags": [
+		"job_7_told"
+	]
+}

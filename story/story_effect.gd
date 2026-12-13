@@ -5,9 +5,9 @@ extends RefCounted
 
 const MEET := "meet"  # The player has met someone, so their introduction won't play again
 const SET_FLAG := "set_flag"
-const DECODE := "decode"  # Hex has read a data shard
 const PAY := "pay"  # Credits for the player, such as a job's pay when it's told
 const CLOSE_JOB := "close_job"  # A job has been told, so it leaves the board and won't pay again
+const OPEN_JOB := "open_job"  # Someone has offered the player a job, so it's in the job book
 
 static func meet(local: String) -> Dictionary:
 	return {"effect": MEET, "local": local}
@@ -15,8 +15,8 @@ static func meet(local: String) -> Dictionary:
 static func set_flag(flag_name: String) -> Dictionary:
 	return {"effect": SET_FLAG, "flag": flag_name}
 
-static func decode(shard_id: String) -> Dictionary:
-	return {"effect": DECODE, "shard": shard_id}
+static func open_job(job_id: String) -> Dictionary:
+	return {"effect": OPEN_JOB, "job": job_id}
 
 static func pay(credits: int) -> Dictionary:
 	return {"effect": PAY, "credits": credits}
