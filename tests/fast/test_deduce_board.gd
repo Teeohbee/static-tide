@@ -104,7 +104,7 @@ func test_job_1_board_matches_the_spec() -> void:
 func test_load_board_reads_job_1_from_its_file() -> void:
 	var board := DeduceBoard.load_board(JOB_1_PATH)
 	assert_int(board.blank_count()).is_equal(5)
-	assert_str(board.line_text(3)).is_equal("Mira never reached the pier because the last tram was ___.")
+	assert_str(board.line_text(3)).is_equal("The writer never reached the pier because the last tram was ___.")
 
 
 # --- Choosing words from the bank ---
@@ -348,3 +348,13 @@ func test_a_solved_board_stays_solved() -> void:
 	assert_array([board.picked_word(0), board.picked_word(4)]).is_equal(["MIRA", "CANCELLED"])
 	assert_str(board.check()).is_equal(DeduceBoard.SOLVED)
 	assert_bool(board.solved).is_true()
+
+func test_no_line_names_an_answer_it_asks_for() -> void:
+	var board := DeduceBoard.load_board("res://data/boards/job_1.json")
+	for line_text in board.line_texts:
+		for blank in board.blanks:
+			assert_str(line_text.to_upper()).override_failure_message("'%s' gives away %s" % [line_text, blank.answer]).not_contains(blank.answer)
+
+func test_a_missing_or_broken_board_file_loads_as_null() -> void:
+	assert_object(DeduceBoard.load_board("res://data/boards/no_such_job.json")).is_null()
+

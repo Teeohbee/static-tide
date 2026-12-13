@@ -44,9 +44,13 @@ var picked_words: Array[String] = []  # The word in each blank, or NO_WORD
 var solved := false
 
 
+# The board in a JSON file, or null (with an error) if the file is missing or isn't a board
 static func load_board(path: String) -> DeduceBoard:
-	var board_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return DeduceBoard.new(board_data)
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary or not parsed.has("job") or not parsed.has("lines"):
+		push_error("DeduceBoard: %s is missing or isn't a board" % path)
+		return null
+	return DeduceBoard.new(parsed)
 
 
 func _init(board_data: Dictionary) -> void:

@@ -21,7 +21,7 @@
 			]
 		},
 		{
-			"text": "Mira never reached the pier because the last tram was ___.",
+			"text": "The writer never reached the pier because the last tram was ___.",
 			"blanks": [
 				{"kind": "status", "answer": "CANCELLED", "decoys": ["DELAYED", "HELD", "REFUNDED", "PASSED"]}
 			]
