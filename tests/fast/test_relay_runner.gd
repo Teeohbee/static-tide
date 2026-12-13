@@ -133,3 +133,13 @@ func test_a_script_with_no_steps_ends_at_once() -> void:
 	var runner := RelayRunner.new({"id": "empty", "contact": "marta", "channel": "text", "steps": []})
 	assert_str(runner.next_event().kind).is_equal(RelayRunner.EVENT_END)
 	assert_bool(runner.is_finished()).is_true()
+
+func test_a_reply_out_of_range_leaves_the_replies_open() -> void:
+	var runner := RelayRunner.new(SCRIPT_WITH_REPLIES)
+	events_until_replies_or_end(runner)
+	runner.choose(-1)
+	assert_bool(runner.is_waiting_for_reply()).is_true()
+	runner.choose(3)  # Two options and say nothing make 0, 1 and 2
+	assert_bool(runner.is_waiting_for_reply()).is_true()
+	runner.choose(0)
+	assert_str(runner.next_event().text).is_equal("after one.")

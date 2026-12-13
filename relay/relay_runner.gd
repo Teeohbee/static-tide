@@ -84,17 +84,21 @@ func choose(option_index: int) -> void:
 		push_error("RelayRunner: %s choose() with no replies open" % script_id)
 		return
 	var step := _open_replies_step
-	_open_replies_step = {}
 	var options: Array = step.replies
-	if option_index < options.size():
+	var chose_an_option := option_index >= 0 and option_index < options.size()
+	var chose_to_say_nothing := option_index == options.size() and step.has("silent")
+	if not chose_an_option and not chose_to_say_nothing:
+		# The replies stay open, so a bad index from the screen can't skip the player's answer
+		push_error("RelayRunner: %s reply %d out of range" % [script_id, option_index])
+		return
+	_open_replies_step = {}
+	if chose_an_option:
 		var chosen_option: Dictionary = options[option_index]
 		transcript.append({"who": PLAYER, "text": chosen_option.text})
 		_frames.append({"steps": chosen_option.get("then", []), "next_index": 0})
-	elif step.has("silent"):
+	else:
 		transcript.append({"who": PLAYER, "text": SILENCE_IN_TRANSCRIPT})
 		_frames.append({"steps": step.silent, "next_index": 0})
-	else:
-		push_error("RelayRunner: %s reply %d out of range" % [script_id, option_index])
 
 # Plays the rest of the script as if the player never answered: every open reply takes its silent branch. Used for
 # missed calls and unanswered texts.
