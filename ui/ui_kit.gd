@@ -97,18 +97,25 @@ static func draw_glyph(ci: CanvasItem, center: Vector2, button: String, radius :
 		var w := font.get_string_size(button, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		ci.draw_string(font, center + Vector2(-w / 2.0, size * 0.36), button, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 	else:
-		# Triggers, sticks and menu: a rounded tag with the name
-		var size := int(radius * 1.0)
-		var w := font.get_string_size(button, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		var rect := Rect2(center.x - w / 2.0 - 8, center.y - radius * 0.8, w + 16, radius * 1.6)
-		ci.draw_rect(rect, Color(color.r, color.g, color.b, 0.12))
-		ci.draw_rect(rect, color, false, 2.0)
-		ci.draw_string(font, Vector2(rect.position.x + 8, center.y + size * 0.36), button, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+		# Triggers, sticks and menu: a tag with the name
+		draw_keycap(ci, center, button, radius, color)
 
 static func glyph_width(button: String, radius := 15.0) -> float:
 	if button in ["A", "B", "X", "Y"]:
 		return radius * 2.0
-	return BOLD_FONT.get_string_size(button, HORIZONTAL_ALIGNMENT_LEFT, -1, int(radius)).x + 16
+	return keycap_width(button, radius)
+
+# A keyboard key, or a pad control without a face-button ring: a square tag with the name
+static func draw_keycap(ci: CanvasItem, center: Vector2, key_name: String, radius := 15.0, color := BONE) -> void:
+	var size := int(radius * 1.0)
+	var text_width := BOLD_FONT.get_string_size(key_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var rect := Rect2(center.x - text_width / 2.0 - 8, center.y - radius * 0.8, text_width + 16, radius * 1.6)
+	ci.draw_rect(rect, Color(color.r, color.g, color.b, 0.12))
+	ci.draw_rect(rect, color, false, 2.0)
+	ci.draw_string(BOLD_FONT, Vector2(rect.position.x + 8, center.y + size * 0.36), key_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+static func keycap_width(key_name: String, radius := 15.0) -> float:
+	return BOLD_FONT.get_string_size(key_name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(radius)).x + 16
 
 # A fish in profile, built from its colour and id so each kind keeps its own shape. Data catches draw as a chip.
 static func draw_fish(ci: CanvasItem, center: Vector2, length: float, fish: Dictionary, known := true, glow := true) -> void:
