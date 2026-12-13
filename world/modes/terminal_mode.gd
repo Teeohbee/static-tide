@@ -43,7 +43,7 @@ func process(delta: float, input: WardInput) -> void:
 			push_progress = maxf(push_progress - delta / PUSH_SECONDS, 0.0)
 			_place_camera()
 			if push_progress <= 0.0:
-				ward._resume_free()
+				ward.tell_or_resume()
 
 func _use_the_terminal(delta: float, input: WardInput) -> void:
 	if ward.terminal.app_open():

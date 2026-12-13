@@ -2,7 +2,29 @@
 	"id": "job_1",
 	"title": "The unaddressed letter",
 	"client": "hex",
-	"records": ["job1_letter", "job1_filter_log", "job1_depot_log", "job1_ticket"],
+	"records": [
+		"job1_letter",
+		"job1_filter_log",
+		"job1_depot_log",
+		"job1_ticket"
+	],
 	"board": "res://data/boards/job_1.json",
-	"pay": 120
+	"pay": 120,
+	"telling": [
+		{
+			"who": "Hex",
+			"text": "Mira Sato. Floodgate Ops, up the hill. She left the address off so the filter wouldn't eat it."
+		},
+		{
+			"who": "Hex",
+			"text": "The sister's still here. Yuki Sato. Keeps the koi under the arcade."
+		},
+		{
+			"who": "Hex",
+			"text": "Fair warning: say \"Floodgate\" near her and she'll throw the bucket at you. Her sister worked up there. The ward has opinions about that."
+		}
+	],
+	"telling_flags": [
+		"job_1_told"
+	]
 }

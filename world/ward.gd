@@ -432,6 +432,21 @@ func talk_to(local: String) -> void:
 		GameState.save()
 		play_dialogue(visit.lines, open_menu.bind(HexMenu.new(self)))
 
+# Stepping back from the terminal: a job whose board was just solved is told now (always tell), and pays when the
+# client has had their say. A telling cut short by quitting plays the next time
+func tell_or_resume() -> void:
+	var job_id := JobBook.job_to_tell(GameState.jobs)
+	if job_id == "":
+		_resume_free()
+		return
+	var telling := JobBook.telling(GameState.jobs, job_id)
+	play_dialogue(telling.lines, _finish_telling.bind(telling.effects))
+
+func _finish_telling(effects: Array) -> void:
+	GameState.apply_story_effects(effects)
+	GameState.save()
+	_resume_free()
+
 func play_dialogue(lines: Array, then: Callable) -> void:
 	_after_dialogue = then
 	menu.close()  # Rui's stall menu reopens after she's done talking; it shouldn't sit under the dialogue box

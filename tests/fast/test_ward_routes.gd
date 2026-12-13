@@ -580,6 +580,26 @@ func test_the_board_changes_words_with_the_pad_and_keeps_them() -> void:
 	GameState.load_from_disk()
 	assert_array(GameState.jobs.job_1.picks).contains(["MEI"])
 
+func test_stepping_back_from_a_solved_board_tells_the_job_and_pays() -> void:
+	await _start_new_game()
+	GameState.credits = 0
+	GameState.jobs = {"job_1": {"state": JobBook.SOLVED, "picks": []}}
+	ward.open_terminal()
+	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
+	await _press("back")
+	for frame in MAX_CUT_FRAMES:
+		if ward.mode == Ward.Mode.DIALOGUE:
+			break
+		await runner.simulate_frames(1)
+	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
+	assert_int(GameState.credits).is_equal(0)  # The client has their say first
+	await _finish_dialogue()
+	assert_int(GameState.credits).is_equal(120)
+	assert_str(JobBook.state(GameState.jobs, "job_1")).is_equal(JobBook.TOLD)
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	GameState.load_from_disk()
+	assert_str(JobBook.state(GameState.jobs, "job_1")).is_equal(JobBook.TOLD)
+
 func test_by_day_the_signal_trace_has_no_dive() -> void:
 	await _start_new_game()
 	GameState.hour = 12.0

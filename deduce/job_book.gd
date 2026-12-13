@@ -6,7 +6,8 @@ extends RefCounted
 #
 # The player's progress is a plain Dictionary, job id -> {"state": OPEN or SOLVED, "picks": [word per blank]},
 # kept in GameState.jobs and saved with it (plan Q3: one persistent save). A job not in it hasn't been offered.
-# What happens when a solved job is told is plan row X5.
+# A solved job is told (plan Q10: always tell): its client's lines play, then StoryEffects pay for it, close it and
+# set the flags its data names. A job already told tells again with no effects, so it never pays twice.
 
 const JOBS_DIR := "res://data/jobs/"
 
@@ -14,6 +15,7 @@ const JOBS_DIR := "res://data/jobs/"
 const NOT_OFFERED := ""
 const OPEN := "open"
 const SOLVED := "solved"  # The board is answered; the telling is still to come
+const TOLD := "told"  # The client has heard what happened: the job is closed
 
 
 ## Every job's id, from the files in data/jobs/, sorted.
@@ -26,7 +28,8 @@ static func job_ids() -> Array[String]:
 	return ids
 
 
-## A job's data: {id, title, client, records, board (a res:// path), pay}. {} if there's no such job.
+## A job's data: {id, title, client, records, board (a res:// path), pay, telling: [{who, text}], telling_flags}.
+## {} if there's no such job.
 static func load_job(job_id: String) -> Dictionary:
 	var path := JOBS_DIR + job_id + ".json"
 	if not FileAccess.file_exists(path):
@@ -73,6 +76,34 @@ static func keep_board(progress: Dictionary, job_id: String, job_board: DeduceBo
 	progress[job_id].picks = Array(job_board.picked_words)
 	if job_board.solved:
 		progress[job_id].state = SOLVED
+
+
+## The first job whose board is solved but not yet told, or "".
+static func job_to_tell(progress: Dictionary) -> String:
+	for job_id in job_ids():
+		if state(progress, job_id) == SOLVED:
+			return job_id
+	return ""
+
+
+## What telling a job plays and changes: the client's lines, then pay, closing and the job's flags. Empty for a job
+## there's no data for; just the lines for a job already told.
+static func telling(progress: Dictionary, job_id: String) -> StoryBeat:
+	var job := load_job(job_id)
+	if job.is_empty():
+		return StoryBeat.new()
+	if state(progress, job_id) == TOLD:
+		return StoryBeat.new(job.get("telling", []))
+	var effects: Array = [StoryEffect.pay(int(job.get("pay", 0))), StoryEffect.close_job(job_id)]
+	for flag_name: String in job.get("telling_flags", []):
+		effects.append(StoryEffect.set_flag(flag_name))
+	return StoryBeat.new(job.get("telling", []), effects)
+
+
+## Marks a job told. Closing a job that's already told changes nothing.
+static func close_job(progress: Dictionary, job_id: String) -> void:
+	open_job(progress, job_id)
+	progress[job_id].state = TOLD
 
 
 ## The job's records that have come up at any site, in the job's order. A messy landing counts: its record is in
