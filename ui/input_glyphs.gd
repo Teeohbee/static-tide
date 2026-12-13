@@ -112,6 +112,9 @@ static func shortest_key_name_for_action(action_name: String) -> String:
 	return shortest_key_name
 
 static func key_name_for_event(key_event: InputEventKey) -> String:
-	var keycode := key_event.physical_keycode if key_event.physical_keycode != KEY_NONE else key_event.keycode
+	var keycode := key_event.keycode
+	if key_event.physical_keycode != KEY_NONE:
+		# A physical binding names a position on the keyboard: say what that key is on this layout (Q on AZERTY)
+		keycode = DisplayServer.keyboard_get_keycode_from_physical(key_event.physical_keycode)
 	var key_name := OS.get_keycode_string(keycode).to_upper()
 	return SHORT_KEY_NAMES.get(key_name, key_name)
