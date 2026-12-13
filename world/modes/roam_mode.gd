@@ -24,7 +24,7 @@ func process(delta: float, input: WardInput) -> void:
 		elif local != "":
 			ward.talk_to(local)
 		elif spot != "":
-			ward.start_fishing(spot)
+			ward.fishing.start(spot)
 	elif input.just_pressed("rest"):
 		Ambience.ui_select()
 		ward.open_menu(CabinMenu.new(ward))

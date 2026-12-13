@@ -78,25 +78,25 @@ func _run() -> void:
 		await _shot(spec[0])
 	ward.barge.position = Vector3(-4, 0, -1.5)
 	ward.barge.heading = PI / 2
-	ward.start_fishing("canal")
-	ward.session.power = 0.6
-	ward.session.cast()
-	ward.barge.show_line(ward.barge.cast_point(ward.session.cast_distance))
-	ward.session.state = FishingSession.State.REELING
-	ward.session.tension = 0.82
-	ward.session.fish_dir = 1
+	ward.fishing.start("canal")
+	ward.fishing.session.power = 0.6
+	ward.fishing.session.cast()
+	ward.barge.show_line(ward.barge.cast_point(ward.fishing.session.cast_distance))
+	ward.fishing.session.state = FishingSession.State.REELING
+	ward.fishing.session.tension = 0.82
+	ward.fishing.session.fish_dir = 1
 	ward.snap_camera()
 	await _shot("fishing")
-	ward.session.state = FishingSession.State.CHARGING
-	ward.session.power = 0.7
+	ward.fishing.session.state = FishingSession.State.CHARGING
+	ward.fishing.session.power = 0.7
 	await _shot("casting", 5)
-	ward.land(FishDb.get_fish("chrome_carp"))
+	ward.fishing.land(FishDb.get_fish("chrome_carp"))
 	await _shot("catch", 50)
 	ward.card.visible = false
-	ward.land(FishDb.get_fish("shard_1"))
+	ward.fishing.land(FishDb.get_fish("shard_1"))
 	await _shot("catch_data", 50)
 	ward.card.visible = false
-	ward.stop_fishing()
+	ward.fishing.stop()
 	game_state.record_catch("glowfin_minnow", 0.3)
 	game_state.record_catch("static_eel", 1.4)
 	ward.fish_log.selected = 2
@@ -162,7 +162,7 @@ func _foot_shots(ward: Ward) -> void:
 	ward.snap_camera()
 	await _shot("foot_shop", 60)
 	_walk(ward, Vector2(RuiShop.ORIGIN.x + 0.9, RuiShop.ORIGIN.z - 1.0))
-	ward.talk_on_foot("rui")
+	ward.walking.talk_on_foot("rui")
 	ward.snap_camera()
 	await _shot("foot_shop_talk", 150)
 	ward.dialogue.visible = false
@@ -180,7 +180,7 @@ func _foot_shots(ward: Ward) -> void:
 	_walk(ward, Vector2(6.0, 10.9))
 	ward.camera_rig.yaw = PI * 1.25
 	ward.snap_camera()
-	ward.talk_on_foot("bo")
+	ward.walking.talk_on_foot("bo")
 	await _shot("foot_local", 150)
 	ward.dialogue.visible = false
 	ward._resume_free()
@@ -252,18 +252,18 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	ward._apply_time_of_day(true)
 	ward.barge.position = Vector3(-4, 0, -1.5)
 	ward.barge.heading = PI / 2
-	ward.start_fishing("canal")
+	ward.fishing.start("canal")
 	game_state.add_bait("shrimp", 7)
 	game_state.current_bait = "shrimp"
-	ward.session.power = 0.0  # Still charging: the bait chip shows under the gauge
+	ward.fishing.session.power = 0.0  # Still charging: the bait chip shows under the gauge
 	ward.snap_camera()
 	await _shot("rpg_bait", 20)
 	game_state.record_catch("chrome_carp", 2.1)
-	ward.land(FishDb.get_fish("chrome_carp"), "shrimp")
+	ward.fishing.land(FishDb.get_fish("chrome_carp"), "shrimp")
 	ward.card.show_catch(FishDb.get_fish("chrome_carp"), 4.31, false, game_state.land_catch("chrome_carp", 4.31))
 	await _shot("rpg_record", 50)
 	ward.card.visible = false
-	ward.stop_fishing()
+	ward.fishing.stop()
 	game_state.refresh_order()
 	var order_fish := FishDb.get_fish(game_state.order.fish)
 	game_state.record_catch(order_fish.id, order_fish.weight[1])

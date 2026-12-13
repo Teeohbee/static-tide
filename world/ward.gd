@@ -9,13 +9,11 @@ enum Mode { TITLE, ROAM, FISHING, CARD, DIALOGUE, MENU, LOG, WALK }
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
 const DOCK_RADIUS := 3.0  # How close the barge has to be to a mooring to tie up
-const BOARD_RADIUS := 1.6  # How close to the gangplank to step back aboard
-const TALK_RADIUS := 2.0
-const DOOR_RADIUS := 1.4
-const LOOK_SPEED := 2.4  # Radians a second, turning the camera with the right stick
 
 var mode := Mode.TITLE
 var mode_controllers: Dictionary = {}  # Ward.Mode -> WardMode (see world/modes/)
+var fishing: FishingMode  # The fishing mode, which holds the cast in progress
+var walking: WalkMode  # The walking mode, which knows who and what is in reach ashore
 var builder: WardBuilder
 var barge: Barge
 var camera: Camera3D
@@ -40,16 +38,12 @@ var _neon_signs: Array[NeonSign] = []
 
 const SETTINGS_PATH := "user://settings.cfg"
 
-var session: FishingSession
-var fishing_spot := ""
-var _waiting_shard := false
 var current_menu: WardMenu  # The menu that's open (see world/menus/), or null
 var _after_dialogue: Callable
 var _act_was_down := false
 var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
 var _last_daylight := -1.0
 var _weather_day := -1  # The day whose weather is showing
-var _cast_bait := Bait.DEFAULT  # The bait on the hook for this cast (the last of a pack is used up as it goes in)
 var _base_fog := -1.0
 var _dressed := ""  # The upgrades and tank the barge was last dressed for
 
@@ -285,15 +279,17 @@ func _process(delta: float) -> void:
 	_animate_world(delta)
 
 func _build_mode_controllers() -> void:
+	fishing = FishingMode.new(self)
+	walking = WalkMode.new(self)
 	mode_controllers = {
 		Mode.TITLE: TitleMode.new(self),
 		Mode.ROAM: RoamMode.new(self),
-		Mode.FISHING: FishingMode.new(self),
+		Mode.FISHING: fishing,
 		Mode.CARD: CardMode.new(self),
 		Mode.DIALOGUE: DialogueMode.new(self),
 		Mode.MENU: MenuMode.new(self),
 		Mode.LOG: LogMode.new(self),
-		Mode.WALK: WalkMode.new(self),
+		Mode.WALK: walking,
 	}
 
 func _set_mode(new_mode: Mode) -> void:
@@ -344,11 +340,12 @@ func _animate_world(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	for spot in builder.spot_markers:
 		var marker: Node3D = builder.spot_markers[spot]
-		marker.visible = mode != Mode.FISHING or spot != fishing_spot
+		marker.visible = mode != Mode.FISHING or spot != fishing.spot
 		marker.scale = Vector3.ONE * (1.0 + sin(t * 2.0) * 0.06)
 	if builder.koi_lights.visible:
 		builder.koi_lights.rotation.y += delta * 0.4
 	# The float bobs, dips hard on a bite and darts about with the fish while reeling
+	var session := fishing.session
 	if session and barge.line_out:
 		var base := barge.bobber_target
 		var y := sin(t * 2.5) * 0.04
@@ -362,100 +359,6 @@ func _animate_world(delta: float) -> void:
 				y = -0.1 + sin(t * 14.0) * 0.05 * session.tension
 		var current := barge.bobber.global_position
 		barge.bobber.global_position = current.lerp(Vector3(base.x, y, base.z), clampf(delta * 6.0, 0, 1))
-
-# --- Fishing ---
-
-func start_fishing(spot: String) -> void:
-	fishing_spot = spot
-	_set_mode(Mode.FISHING)
-	_new_cast()
-
-func _new_cast() -> void:
-	session = FishingSession.new({}, GameState.reel_tier, rng)
-	session.bite_window = Upgrades.bite_window(GameState.upgrades) + (Angler.bite_window(GameState.xp) - FishingSession.BITE_WINDOW)
-	session.tension_scale = Angler.tension_scale(GameState.xp)
-	session.wait_scale = Upgrades.wait_scale(GameState.upgrades) * Calendar.BITE_WAIT[GameState.weather()]
-	overlay.session = session
-	overlay.sonar = Upgrades.sonar(GameState.upgrades)
-	barge.hide_line()
-	_choose_fish()
-
-# What bites depends on the bait on the hook, so it's picked again if the bait changes while charging
-func _choose_fish() -> void:
-	var conditions := GameState.conditions()
-	_cast_bait = GameState.current_bait
-	session.fish = FishDb.pick(fishing_spot, GameState.hour, GameState.caught, GameState.flags,
-		GameState.casts_without_shard.get(fishing_spot, 0), rng, conditions, _cast_bait)
-	_waiting_shard = FishDb.spot_has_waiting_shard(fishing_spot, GameState.hour, GameState.caught, GameState.flags, conditions)
-
-func _fish(delta: float, act_down: bool, act_pressed: bool) -> void:
-	if session.state == FishingSession.State.CHARGING:
-		if Input.is_action_just_pressed("back"):
-			Ambience.ui_move()
-			stop_fishing()
-			return
-		var step := int(Input.is_action_just_pressed("move_right")) - int(Input.is_action_just_pressed("move_left"))
-		if step != 0 and GameState.owned_baits().size() > 1:
-			GameState.cycle_bait(step)
-			Ambience.ui_move()
-	var before := session.state
-	var reel := Input.get_action_strength("reel")
-	var steer := Input.get_axis("move_left", "move_right")
-	session.update(delta, act_down, act_pressed, reel, steer)
-	if before == FishingSession.State.CHARGING and session.state == FishingSession.State.WAITING:
-		if GameState.current_bait != _cast_bait:
-			_choose_fish()
-		GameState.use_bait()
-		barge.show_line(barge.cast_point(session.cast_distance))
-		Ambience.blip()
-	if before == FishingSession.State.WAITING and session.state == FishingSession.State.BITE:
-		Ambience.bite()
-		fx.glitch(0.25)
-		Input.start_joy_vibration(0, 0.3, 0.6, 0.25)
-	if session.state == FishingSession.State.REELING and session.is_surging():
-		Input.start_joy_vibration(0, 0.0, 0.15 + session.tension * 0.3, 0.05)
-	if session.is_over():
-		_finish_cast()
-
-func _finish_cast() -> void:
-	var got_shard: bool = session.state == FishingSession.State.CAUGHT and session.fish.kind == "data"
-	GameState.note_cast(fishing_spot, _waiting_shard, got_shard)
-	barge.hide_line()
-	if session.state == FishingSession.State.CAUGHT:
-		land(session.fish, _cast_bait)
-	else:
-		Ambience.lose()
-		var heavy: bool = session.fish.get("heavy", false) and GameState.reel_tier < 2
-		hud.toast(FishingSession.lost_message(session.lost_reason, heavy), 4.0)
-		_new_cast()
-
-# Lands a catch: records it, saves, and shows its card
-func land(fish: Dictionary, bait := Bait.DEFAULT) -> void:
-	var weight := FishDb.roll_weight(fish, rng, Bait.size_bias(bait))
-	var result := GameState.land_catch(fish.id, weight)
-	GameState.save()
-	if fish.kind == "data":
-		Ambience.data_catch()
-		fx.glitch(0.8)
-	else:
-		Ambience.catch_fish()
-	card.show_catch(fish, weight, result.is_new, result)
-	if result.rank_up:
-		hud.toast("Angler rank up: %s. %s" % [Angler.rank_name(GameState.xp), Angler.RANKS[Angler.rank(GameState.xp)].perk], 6.0)
-	_set_mode(Mode.CARD)
-	if GameState.released_last:
-		hud.toast("The cooler's full, so it goes back in the canal. Sell to Rui, or buy a bigger cooler.", 4.5)
-
-func _resume_fishing() -> void:
-	_set_mode(Mode.FISHING)
-	_new_cast()
-
-func stop_fishing() -> void:
-	barge.hide_line()
-	session = null
-	overlay.session = null
-	fishing_spot = ""
-	_set_mode(Mode.ROAM)
 
 # --- Locals ---
 
@@ -667,96 +570,3 @@ func leave_shop() -> void:
 func _set_weather_indoors(on: bool) -> void:
 	weather.get_node("Rain").visible = not on
 	Ambience.set_indoors(on)
-
-# Who's close enough to talk to on foot: Rui, Hex, or one of the locals on the quays (or the regular in the shop)
-func nearest_talker() -> String:
-	var here := walker.global_position
-	var best := ""
-	var best_d := TALK_RADIUS
-	var spots := _talker_spots()
-	for id in spots:
-		var p: Vector3 = spots[id]
-		var dist := Vector2(p.x, p.z).distance_to(Vector2(here.x, here.z))
-		if dist < best_d:
-			best = id
-			best_d = dist
-	return best
-
-func _talker_spots() -> Dictionary:
-	var spots := {"rui": builder.locals.rui.global_position, "hex": builder.locals.hex.global_position,
-		"regular": RuiShop.at(RuiShop.REGULAR)}
-	for id in WardBuilder.PASSERSBY:
-		spots[id] = WardBuilder.PASSERSBY[id][0]
-	return spots
-
-func talker_name(id: String) -> String:
-	match id:
-		"rui":
-			return "Auntie Rui"
-		"hex":
-			return "Hex"
-	return Story.PASSERBY_NAMES.get(id, "them")
-
-func talk_on_foot(id: String) -> void:
-	# Turn to face each other
-	camera_rig.talk_focus = _talker_spots()[id]
-	var d: Vector3 = camera_rig.talk_focus - walker.global_position
-	if Vector2(d.x, d.z).length() > 0.1:
-		walker.heading = atan2(-d.x, -d.z)
-		walker.velocity = Vector3.ZERO
-		if id in ["rui", "hex"]:
-			builder.locals[id].rotation.y = atan2(d.x, d.z)  # Figures face -z, so this turns them back toward the fisher
-	if id in ["rui", "hex"]:
-		talk_to(id)
-	else:
-		play_dialogue(Story.passerby(id), _resume_free)
-
-func at_door() -> bool:
-	var here := Vector2(walker.position.x, walker.position.z)
-	if inside:
-		var d := RuiShop.at(RuiShop.DOOR)
-		return here.distance_to(Vector2(d.x, d.z)) < DOOR_RADIUS
-	return here.distance_to(Vector2(WardBuilder.RUI_DOOR.x, WardBuilder.RUI_DOOR.z + 0.7)) < DOOR_RADIUS
-
-func at_gangplank() -> bool:
-	if inside or ashore == "":
-		return false
-	var step: Vector3 = WardBuilder.DOCKS[ashore].step
-	return Vector2(step.x, step.z).distance_to(Vector2(walker.position.x, walker.position.z)) < BOARD_RADIUS
-
-func _walk(delta: float, act_pressed: bool) -> void:
-	# The stick walks relative to the camera; the right stick turns the camera outside
-	var move := Input.get_vector("move_left", "move_right", "move_up", "move_down").rotated(-camera_rig.yaw)
-	walker.walk(move, delta)
-	if not inside:
-		var look := Input.get_axis("look_left", "look_right")
-		if absf(look) > 0.05:
-			camera_rig.yaw -= look * LOOK_SPEED * delta
-		elif walker.speed() > 0.5 and absf(angle_difference(camera_rig.yaw, walker.heading)) < 1.8:
-			# Drift round behind the fisher while walking, but never swing round to face them
-			camera_rig.yaw = lerp_angle(camera_rig.yaw, walker.heading, clampf(delta * 0.8, 0.0, 1.0))
-	var talker := nearest_talker()
-	var prompts := []
-	if talker != "":
-		prompts.append(["A", "Talk to " + talker_name(talker)])
-	elif at_door():
-		prompts.append(["A", "Go outside" if inside else "Go into Auntie Rui's"])
-	elif at_gangplank():
-		prompts.append(["A", "Board the barge"])
-	prompts.append(["Y", "Fish log"])
-	hud.set_prompts(prompts)
-	if act_pressed:
-		if talker != "":
-			talk_on_foot(talker)
-		elif at_door():
-			Ambience.ui_select()
-			fx.cut(leave_shop if inside else enter_shop)
-		elif at_gangplank():
-			Ambience.ui_select()
-			fx.cut(board)
-	elif Input.is_action_just_pressed("fish_log"):
-		Ambience.ui_select()
-		fish_log.open()
-		_set_mode(Mode.LOG)
-	elif Input.is_action_just_pressed("pause"):
-		open_menu(PauseMenu.new(self))
