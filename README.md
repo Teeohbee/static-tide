@@ -97,7 +97,7 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 | `data/fish.json` | Every fish and data shard |
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
-| `story/` | `Story`: what Rui and Hex say as the story moves on |
+| `story/` | `Story`: what Rui and Hex say as the story moves on, as `StoryBeat`s whose `StoryEffect`s `GameState.apply_story_effects` performs |
 | `world/` | The ward (`ward.gd` runs the game, `ward_builder.gd` lays out the map and the canals, `outer_ward.gd` builds the Washline Cut, the arcade, the Floodgate and the estuary, `district_kit.gd` dresses it all), the barge and `barge_dressing.gd` (what the upgrades look like), walking ashore (`walk_map.gd` the rules, `walker.gd` the fisher on foot, `fisher_figure.gd` the model and its `animate` hook), and Rui's shop (`rui_shop.gd`) |
 | `world/look/` | The rain and neon look: night environment, rain, wet surfaces, canal water, neon signs, the bevelled mesh kit, Kenney loader and shaders, and the Upper Halcyon skyline (`skyline/`) |
 | `assets/kenney/` | CC0 Kenney model kits (city, retro urban, watercraft) |

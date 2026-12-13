@@ -425,6 +425,20 @@ func decode(id: String) -> void:
 		decoded.append(id)
 	changed.emit()
 
+# Performs what a story beat changes (see StoryEffect), in order
+func apply_story_effects(effects: Array) -> void:
+	for effect: Dictionary in effects:
+		match effect.effect:
+			StoryEffect.MEET:
+				talked_to[effect.local] = true
+				changed.emit()
+			StoryEffect.SET_FLAG:
+				set_flag(effect.flag)
+			StoryEffect.DECODE:
+				decode(effect.shard)
+			_:
+				push_error("Unknown story effect: %s" % effect)
+
 func set_flag(flag: String, value := true) -> void:
 	flags[flag] = value
 	changed.emit()
