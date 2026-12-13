@@ -9,10 +9,15 @@ extends RefCounted
 #   clean  the whole record
 #   messy  half its underlined words (rounded up) are redacted, until a later haul at this site lands them
 #   snap   nothing: it costs the catch, never the night or the save
+#
+# Which record comes up: a record marked first_haul (job 1's letter, the terminal tutorial) comes up first until it
+# lands, and lands clean if it's marked always_clean, so the opening never stalls. From the second haul on, any job
+# record still unfound at the site comes up before anything else (the pity rule), so a night at the right site is
+# never wasted on bad luck.
 
 enum Step { BEFORE_HAUL, HAULING, OVER }
 
-const PITY_HAUL := 2  # From this haul on, a site with an unfound job record brings one up until one lands
+const PITY_HAUL := 2  # From this haul on, the site's unfound job records come up before anything else
 const DEFAULT_PROFILE := "steady"
 const STATIC := {"id": "static", "kind": "junk", "title": "Static", "words": []}  # What comes up once a site has nothing left
 
@@ -27,7 +32,6 @@ var haul: HaulSim  # The haul under way, or the last one
 var landings: Array[Dictionary] = []  # Tonight's, in order
 var _coming_up: Dictionary = {}
 var _hauls_done := 0
-var _job_record_landed_tonight := false
 
 func _init(site_id: String, site_pool: Array, found_before: Dictionary, haul_count: int, difficulty_name: String,
 		seeded_random: HaulSim.ParkMiller) -> void:
@@ -74,12 +78,13 @@ func begin_haul() -> void:
 func finish_haul() -> Dictionary:
 	if step != Step.HAULING or haul.phase != HaulSim.DONE:
 		return {}
-	var landing := landing_for(_coming_up, haul.outcome, random)
+	var outcome := haul.outcome
+	if outcome == HaulSim.MESSY and _coming_up.get("always_clean", false):
+		outcome = HaulSim.CLEAN
+	var landing := landing_for(_coming_up, outcome, random)
 	if _coming_up.id != STATIC.id:  # Static isn't a record, so it isn't kept
 		merge_landing(found, landing)
 		_show_only_what_is_still_unknown(landing)
-	if landing.kind == "job" and not landing.lost:
-		_job_record_landed_tonight = true
 	landings.append(landing)
 	_hauls_done += 1
 	step = Step.OVER if hauls_left() <= 0 else Step.BEFORE_HAUL
@@ -129,8 +134,10 @@ func _choose_record() -> Dictionary:
 	var waiting: Array = pool.filter(func(record): return not _landed_whole(record))
 	if waiting.is_empty():
 		return STATIC
-	var pity_due := _hauls_done + 1 >= PITY_HAUL and not _job_record_landed_tonight
-	if pity_due:
+	var first_haul_records: Array = waiting.filter(func(record): return record.get("first_haul", false))
+	if not first_haul_records.is_empty():
+		return first_haul_records[0]
+	if _hauls_done + 1 >= PITY_HAUL:
 		var job_records: Array = waiting.filter(func(record): return record.kind == "job")
 		if not job_records.is_empty():
 			waiting = job_records
