@@ -1,16 +1,21 @@
 {
-	"_note": "Placeholder pools, one per fishing spot, until job 1's records land (plan row X6). Record kinds: job, salvage, lore, junk (docs/spec.md, Diving by night). profile names a dial set in data/haul_dials.json.",
+	"_note": "One pool per fishing spot: the dive site under it. Record kinds: job, salvage, lore, junk (docs/spec.md, Diving by night). profile names a dial set in data/haul_dials.json; text is what the record reads, one line per entry. Job 1's records are from its spec: the old post office under the Drain, the Halcyon Line depot under the Market, Pier 4 off the Estuary. The rest are placeholders.",
 	"canal": [
 		{"id": "canal_ferry_log", "kind": "salvage", "title": "Water-bus fare log", "words": [], "credits": 30, "profile": "steady"},
 		{"id": "canal_noodle_board", "kind": "lore", "title": "Noodle stall menu board", "words": ["BROTH", "LATE SHIFT"], "profile": "steady"},
 		{"id": "canal_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
 	],
 	"market": [
+		{"id": "job1_depot_log", "kind": "job", "title": "Halcyon Line service log", "text": ["HALCYON LINE // service log // 03-14", "21:30  HALCYON > SALTLIGHT   DELAYED (weather)", "22:10  HALCYON > SALTLIGHT   CANCELLED (order: AXIOM OPS)", "22:11  passengers turned back at platform: 38", "22:40  line closed until further notice"], "words": ["DELAYED", "CANCELLED", "AXIOM OPS"], "profile": "heavy"},
+		{"id": "job1_ticket", "kind": "job", "title": "Tram ticket", "text": ["HALCYON LINE // ticket 0098812", "passenger: MIRA SATO", "single  HALCYON > SALTLIGHT  22:10", "return  SALTLIGHT > HALCYON  2 seats: MIRA SATO, YUKI SATO", "status: REFUNDED"], "words": ["MIRA", "YUKI", "REFUNDED"], "profile": "steady"},
 		{"id": "market_stall_ledger", "kind": "salvage", "title": "Stall rent ledger", "words": [], "credits": 40, "profile": "heavy"},
 		{"id": "market_lost_notice", "kind": "lore", "title": "Lost cat notice", "words": ["GINGER", "BRIDGE ROW"], "profile": "skittish"},
 		{"id": "market_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
 	],
 	"drain": [
+		{"id": "job1_letter", "kind": "job", "title": "Undelivered letter", "text": ["mail_srv_09 // undelivered // 03-14 21:58", "to: [blank]", "", "if this reaches you before the SLUICE opens, go to PIER 4.", "i'll be on the last TRAM out of HALCYON.", "bring mum's KOI. don't argue. - m."], "words": ["SLUICE", "PIER 4", "TRAM", "HALCYON", "KOI"], "profile": "steady"},
+		{"id": "job1_filter_log", "kind": "job", "title": "Mail filter log", "text": ["mail_srv_09 // filter // 03-14 21:52", "rule 7 (AXIOM DIRECTIVE): outbound to SALTLIGHT addresses - HELD", "msgs held tonight: 1,204", "msg 4471 // origin FLOODGATE OPS term 3 // recipient: none - PASSED", "msg 4471 // delivery failed: no recipient"], "words": ["HELD", "SALTLIGHT", "FLOODGATE OPS", "PASSED"], "profile": "steady"},
+		{"id": "job1_sluice_roster", "kind": "lore", "title": "Sluice crew roster", "text": ["SALTLIGHT SLUICE CREW // night roster // week 11", "lead: MEI   crew: KENJI, OSKAR", "bell drill postponed (again). bring your own tea."], "words": ["MEI", "KENJI", "OSKAR"], "profile": "skittish"},
 		{"id": "drain_pump_telemetry", "kind": "salvage", "title": "Pump house telemetry", "words": [], "credits": 45, "profile": "heavy"},
 		{"id": "drain_crew_chat", "kind": "lore", "title": "Maintenance crew chat log", "words": ["NIGHT VALVE", "OVERTIME"], "profile": "steady"},
 		{"id": "drain_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
@@ -26,6 +31,7 @@
 		{"id": "floodgate_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}
 	],
 	"estuary": [
+		{"id": "job1_harbour_log", "kind": "lore", "title": "Pier 4 harbour log", "text": ["PIER 4 // harbour log // 03-14", "23:40  ward BELL ringing. all boats out.", "23:55  walkers going uphill, all of them. never seen it.", "00:30  pier empty. nobody came for the 22:10 connection."], "words": ["BELL"], "profile": "steady"},
 		{"id": "estuary_buoy_telemetry", "kind": "salvage", "title": "Tide buoy telemetry", "words": [], "credits": 60, "profile": "skittish"},
 		{"id": "estuary_harbour_board", "kind": "lore", "title": "Harbour noticeboard", "words": ["SALT WIND", "PILOT"], "profile": "heavy"},
 		{"id": "estuary_dead_block", "kind": "junk", "title": "Corrupt block", "words": [], "profile": "snarled"}

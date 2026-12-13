@@ -1,0 +1,8 @@
+{
+	"id": "job_1",
+	"title": "The unaddressed letter",
+	"client": "hex",
+	"records": ["job1_letter", "job1_filter_log", "job1_depot_log", "job1_ticket"],
+	"board": "res://data/boards/job_1.json",
+	"pay": 120
+}
