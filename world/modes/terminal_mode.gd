@@ -17,6 +17,7 @@ var push_progress := 0.0  # 0 where the camera started, 1 at the screen
 var camera_started_at := Transform3D.IDENTITY
 
 func enter() -> void:
+	ward.terminal.spot_here = ward.nearest_spot()
 	ward.terminal.wake()
 	ward.camera_rig.hold = true  # The push places the camera itself
 	camera_started_at = ward.camera.global_transform
@@ -24,6 +25,7 @@ func enter() -> void:
 	step = Step.PUSHING_IN
 
 func exit() -> void:
+	ward.barge.hide_line()
 	ward.terminal.sleep()
 	ward.terminal_view.visible = false
 	ward.camera_rig.hold = false
@@ -77,8 +79,11 @@ func _use_the_app(delta: float, input: WardInput) -> void:
 	elif input.just_pressed("move_right"):
 		ward.terminal.move_sideways(1)
 		Audio.play_cue("ui_move")
-	ward.terminal.tick_app(delta, input.act_down, input.act_pressed)
-	if ward.terminal.trace_app != null:
+	ward.terminal.tick_app(delta, input.act_down, input.act_pressed, Input.get_action_strength("reel"),
+		Input.get_axis("move_left", "move_right"))
+	if ward.terminal.reel_app != null:
+		_play_the_reel(ward.terminal.reel_app, input)
+	elif ward.terminal.trace_app != null:
 		var events := ward.terminal.trace_app.last_events
 		if "land" in events:
 			Audio.play_cue("ui_select")
@@ -88,7 +93,29 @@ func _use_the_app(delta: float, input: WardInput) -> void:
 		Audio.play_cue("ui_move")
 	if input.just_pressed("back") or input.just_pressed("pause"):
 		if ward.terminal.close_app():
+			ward.barge.hide_line()  # A cast left waiting comes in with the app
 			Audio.play_cue("ui_move")
+
+# The reel's sounds and rumble, and the line drawn from the barge while a cast is out
+func _play_the_reel(reel_app: ReelApp, input: WardInput) -> void:
+	var events := reel_app.last_events
+	if "cast" in events:
+		Audio.play_cue("blip")
+		ward.barge.show_line(ward.barge.cast_point(reel_app.session.cast_distance))
+	if "bite" in events:
+		Audio.play_cue("bite")
+		Input.start_joy_vibration(0, 0.3, 0.6, 0.25)
+	if "catch" in events:
+		Audio.play_cue("catch_fish")
+		ward.barge.hide_line()
+	if "lose" in events:
+		Audio.play_cue("lose")
+		ward.barge.hide_line()
+	if reel_app.screen == ReelApp.Screen.CASTING and reel_app.session.state == FishingSession.State.REELING:
+		var reel_effort := maxf(Input.get_action_strength("reel"), 1.0 if input.act_down else 0.0)
+		Audio.reel_winch(reel_effort, reel_app.session.tension)
+		if reel_app.session.is_surging():
+			Input.start_joy_vibration(0, 0.0, 0.15 + reel_app.session.tension * 0.3, 0.05)
 
 # Eased in and out, like Deadcast's push
 func _place_camera() -> void:
