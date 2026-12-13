@@ -10,6 +10,7 @@ const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
 const DOCK_RADIUS := 3.0  # How close the barge has to be to a mooring to tie up
 
+var terminal_app_to_open := ""  # The app the next open_terminal() asked for, read by TerminalMode
 var mode := Mode.TITLE
 var mode_controllers: Dictionary = {}  # Ward.Mode -> WardMode (see world/modes/)
 var fishing: FishingMode  # The fishing mode, which holds the cast in progress
@@ -532,8 +533,10 @@ func _on_menu_chosen(id: String) -> void:
 
 # Save and go to the title: the fisher comes back aboard and the barge goes home
 # Steps aft to the barge's terminal: the camera pushes into the screen and the controls hand over (TerminalMode)
-func open_terminal() -> void:
+# app_id opens one of its apps straight away ("reel" to fish the spot), or "" for its home screen
+func open_terminal(app_id := "") -> void:
 	Audio.play_cue("ui_select")
+	terminal_app_to_open = app_id
 	_set_mode(Mode.TERMINAL)
 
 func go_to_title() -> void:

@@ -38,11 +38,11 @@ func test_left_and_right_change_bait_only_while_charging() -> void:
 	GameState.bait["shrimp"] = 3
 	var app := app_at("canal")
 	var first := GameState.current_bait
-	app.move_sideways(1)
+	assert_bool(app.move_sideways(1)).is_true()
 	assert_str(GameState.current_bait).is_not_equal(first)
 	app.session.state = FishingSession.State.REELING
 	var during_the_reel := GameState.current_bait
-	app.move_sideways(1)
+	assert_bool(app.move_sideways(1)).is_false()  # Left and right steer now, and make no click
 	assert_str(GameState.current_bait).is_equal(during_the_reel)
 
 func test_a_landed_fish_is_logged_and_shown_until_act() -> void:
@@ -57,8 +57,9 @@ func test_a_landed_fish_is_logged_and_shown_until_act() -> void:
 	assert_str(app.last_catch.fish.id).is_equal(fish_id)
 	assert_array(landed).has_size(1)
 	assert_array(app.last_events).contains(["catch"])
-	app.tick(0.016, false, false)
+	app.tick(0.016, true, true)  # A tap meant for the reel, a frame after the catch
 	assert_int(app.screen).is_equal(ReelApp.Screen.LANDED)
+	app.tick(ReelApp.IGNORE_PRESSES_SECONDS, false, false)
 	app.tick(0.016, true, true)
 	assert_int(app.screen).is_equal(ReelApp.Screen.CASTING)
 	assert_int(app.session.state).is_equal(FishingSession.State.CHARGING)
@@ -119,3 +120,14 @@ func test_the_view_has_words_for_every_moment_of_a_cast() -> void:
 	view.app.session.state = FishingSession.State.CAUGHT
 	view.app.tick(0.016, false, false)
 	assert_str(view.status_lines()[0]).starts_with("CAUGHT")
+
+func test_steering_on_reel_never_moves_the_home_screen_selection() -> void:
+	var screen: TerminalScreen = auto_free(TerminalScreen.new())
+	add_child(screen)
+	screen.spot_here = "canal"
+	screen.open_app("reel")
+	var reel_row := screen.selected
+	screen.move(1)
+	screen.move(-1)
+	screen.move(1)
+	assert_int(screen.selected).is_equal(reel_row)

@@ -19,6 +19,9 @@ var camera_started_at := Transform3D.IDENTITY
 func enter() -> void:
 	ward.terminal.spot_here = ward.nearest_spot()
 	ward.terminal.wake()
+	if ward.terminal_app_to_open != "":
+		ward.terminal.open_app(ward.terminal_app_to_open)
+		ward.terminal_app_to_open = ""
 	ward.camera_rig.hold = true  # The push places the camera itself
 	camera_started_at = ward.camera.global_transform
 	push_progress = 0.0
@@ -74,11 +77,11 @@ func _use_the_app(delta: float, input: WardInput) -> void:
 	elif input.just_pressed("move_down"):
 		ward.terminal.move(1)
 	elif input.just_pressed("move_left"):
-		ward.terminal.move_sideways(-1)
-		Audio.play_cue("ui_move")
+		if ward.terminal.move_sideways(-1):
+			Audio.play_cue("ui_move")
 	elif input.just_pressed("move_right"):
-		ward.terminal.move_sideways(1)
-		Audio.play_cue("ui_move")
+		if ward.terminal.move_sideways(1):
+			Audio.play_cue("ui_move")
 	ward.terminal.tick_app(delta, input.act_down, input.act_pressed, Input.get_action_strength("reel"),
 		Input.get_axis("move_left", "move_right"))
 	if ward.terminal.reel_app != null:

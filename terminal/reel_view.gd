@@ -39,7 +39,7 @@ func status_lines() -> Array[String]:
 	match app.screen:
 		ReelApp.Screen.NO_SPOT:
 			lines.append("NO FISHING SPOT HERE.")
-			lines.append("Sail to a glowing ring on the water, then come back to the terminal.")
+			lines.append("Sail into a glowing ring on the water and press A to fish there.")
 		ReelApp.Screen.LANDED:
 			var landed: Dictionary = app.last_catch
 			var fish: Dictionary = landed.fish

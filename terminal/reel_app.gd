@@ -13,6 +13,8 @@ extends RefCounted
 
 signal landed  # A fish went in the log; whoever owns the save saves
 
+const IGNORE_PRESSES_SECONDS := 0.4  # On the catch, so a tap meant for the reel doesn't skip it (as CardMode did)
+
 enum Screen { NO_SPOT, CASTING, LANDED }
 
 var spot := ""
@@ -24,6 +26,7 @@ var last_catch: Dictionary = {}  # {fish, weight, result} for the LANDED screen
 var message := ""  # Why the last fish got away, until the next cast goes out
 var last_events: Array[String] = []  # What happened on the last tick (cast, bite, catch, lose), for sounds
 var _armed := false  # A fresh act press has been seen since this cast was set up
+var _landed_for := 0.0  # Seconds the catch has been on screen
 
 func _init(fishing_spot: String, p_rng: RandomNumberGenerator) -> void:
 	spot = fishing_spot
@@ -48,12 +51,14 @@ func can_leave() -> bool:
 		return true
 	return session.state == FishingSession.State.CHARGING or session.state == FishingSession.State.WAITING
 
-# Left and right change bait while charging
-func move_sideways(step: int) -> void:
+# Left and right change bait while charging. True if the bait changed.
+func move_sideways(step: int) -> bool:
 	if screen != Screen.CASTING or session.state != FishingSession.State.CHARGING:
-		return
-	if GameState.owned_baits().size() > 1:
-		GameState.cycle_bait(step)
+		return false
+	if GameState.owned_baits().size() <= 1:
+		return false
+	GameState.cycle_bait(step)
+	return true
 
 func tick(delta: float, act_down: bool, act_pressed: bool, reel := 0.0, steer := 0.0) -> void:
 	last_events = []
@@ -61,7 +66,8 @@ func tick(delta: float, act_down: bool, act_pressed: bool, reel := 0.0, steer :=
 		Screen.CASTING:
 			_tick_cast(delta, act_down, act_pressed, reel, steer)
 		Screen.LANDED:
-			if act_pressed:
+			_landed_for += delta
+			if act_pressed and _landed_for >= IGNORE_PRESSES_SECONDS:
 				_new_cast()
 
 func _tick_cast(delta: float, act_down: bool, act_pressed: bool, reel: float, steer: float) -> void:
@@ -94,6 +100,7 @@ func _land() -> void:
 	var result := GameState.land_catch(fish.id, weight)
 	last_catch = {"fish": fish, "weight": weight, "result": result, "released": GameState.released_last}
 	screen = Screen.LANDED
+	_landed_for = 0.0
 	last_events.append("catch")
 	landed.emit()
 

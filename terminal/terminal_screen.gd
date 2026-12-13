@@ -84,22 +84,32 @@ func move(step: int) -> void:
 		board_view.queue_redraw()
 		_redraw()
 		return
-	if trace_app != null:
+	if trace_app != null or reel_app != null:
 		return
 	selected = posmod(selected + step, APPS.size())
 	_show_focus()
 	_redraw()
 
-# Left and right: only the board uses them, to change a blank's word
-func move_sideways(step: int) -> void:
+# Left and right: the board changes a blank's word, REEL changes bait while charging. True if anything changed,
+# so the click only plays then (on REEL, left and right also steer against a fish's run).
+func move_sideways(step: int) -> bool:
 	if reel_app != null:
-		reel_app.move_sideways(step)
-		return
+		return reel_app.move_sideways(step)
 	if board_app == null:
-		return
+		return false
 	board_app.change_word(step)
 	board_view.queue_redraw()
 	_redraw()
+	return true
+
+# Opens an app by id, as if it had been picked on the home screen
+func open_app(app_id: String) -> void:
+	var index := APPS.find_custom(func(app: Dictionary) -> bool: return app.id == app_id)
+	if index == -1:
+		return
+	selected = index
+	_show_focus()
+	pick()
 
 func pick() -> void:
 	var app: Dictionary = APPS[selected]

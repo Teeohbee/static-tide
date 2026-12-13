@@ -31,8 +31,10 @@ func process(delta: float, input: WardInput) -> void:
 			ward.talk_to(local)
 		elif spot != "" and phase == Clock.Phase.DUSK:
 			ward.start_night(spot)
+		elif spot != "" and GameState.night_dive != null:
+			ward.open_terminal()  # Moored for the dive: the terminal's SIGNAL TRACE
 		elif spot != "":
-			ward.fishing.start(spot)
+			ward.open_terminal("reel")  # By day the terminal's REEL fishes the spot
 		elif _can_step_aft():
 			ward.open_terminal()
 	elif input.just_pressed("rest"):
@@ -63,6 +65,8 @@ func _show_prompts(dock: String, local: String, spot: String, phase: Clock.Phase
 		prompts.append(["A", "Talk to " + ("Auntie Rui" if local == "rui" else "Hex")])
 	elif spot != "" and phase == Clock.Phase.DUSK:
 		prompts.append(["A", "Spend the night here"])
+	elif spot != "" and GameState.night_dive != null:
+		prompts.append(["A", "Use the terminal"])
 	elif spot != "":
 		prompts.append(["A", "Fish here"])
 	elif _can_step_aft():
