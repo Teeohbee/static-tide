@@ -20,11 +20,13 @@ The player's boat and home: where they sleep, keep the terminal and fit upgrades
 _Avoid_: trawler, rig (a rig is the winch and line gear on the barge)
 
 **Regular**:
-A named local the player sees again and again, with a role and a small arc of their own: Rui, Hex, Marta.
+A named local the player sees again and again, with a role and a small arc of their own: Rui, Hex and Marta, and
+the dock regulars on the quays (Pell, Ines, Old Bo, Sefa), who are clients of their own jobs.
 _Avoid_: NPC, villager
 
 **Passerby**:
-A local on the quays who isn't a regular. Passersby can become clients and gain lines as jobs progress.
+A local on the quays who isn't a regular. In code, `Story.passerby` still voices the dock regulars, who began as
+passersby.
 
 ## The rhythm
 
