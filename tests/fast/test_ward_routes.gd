@@ -173,7 +173,7 @@ func test_the_cabin_without_a_tank_rests_and_orders_decor() -> void:
 	await _start_new_game()
 	await _press("rest")
 	assert_str(_menu_heading()).is_equal("CABIN")
-	assert_array(_option_ids()).is_equal(["rest", "catalogue", "close"])
+	assert_array(_option_ids()).is_equal(["rest", "catalogue", "terminal", "close"])
 	# The catalogue, a piece of decor delivered by drone, and back to the cabin
 	GameState.credits = 100
 	await _choose("catalogue")
@@ -251,7 +251,7 @@ func test_the_cabin_with_a_tank_empties_the_tip_jar_and_stocks_the_tank() -> voi
 	GameState.record_catch("chrome_carp", 2.0)
 	GameState.tip_jar = 12.0
 	await _press("rest")
-	assert_array(_option_ids()).is_equal(["rest", "tips", "tank", "catalogue", "close"])
+	assert_array(_option_ids()).is_equal(["rest", "tips", "tank", "catalogue", "terminal", "close"])
 	await _choose("tips")
 	assert_int(GameState.credits).is_equal(12)
 	assert_str(_menu_heading()).is_equal("CABIN")
@@ -515,6 +515,22 @@ func test_at_a_fishing_spot_a_fishes_rather_than_using_the_terminal() -> void:
 	ward.barge.position = WardBuilder.SPOTS.canal
 	await runner.simulate_frames(1)
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	# The cabin's row reaches the terminal from anywhere, here at a spot
+	await _press("rest")
+	await _choose("terminal")
+	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
+
+func test_under_way_a_offers_nothing_rather_than_the_terminal() -> void:
+	await _start_new_game()
+	ward.barge.velocity = Vector3(0, 0, -5.0)
+	runner.simulate_action_press("move_up")  # Keep the throttle open so the barge stays under way
+	await runner.simulate_frames(2)
+	assert_bool(ward.hud.prompt_bar.prompts.any(func(prompt): return prompt[1] == "Use the terminal")).is_false()
+	runner.simulate_action_press("act")
+	await runner.simulate_frames(2)
+	runner.simulate_action_release("act")
+	runner.simulate_action_release("move_up")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 
 func test_the_barge_carries_the_terminal_screen() -> void:
 	var screen_material: ShaderMaterial = ward.barge.terminal_screen.material_override
