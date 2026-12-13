@@ -18,13 +18,13 @@ func process(delta: float, input: WardInput) -> void:
 		if talker != "":
 			talk_on_foot(talker)
 		elif at_door():
-			Ambience.ui_select()
+			Audio.play_cue("ui_select")
 			ward.fx.cut(ward.leave_shop if ward.inside else ward.enter_shop)
 		elif at_gangplank():
-			Ambience.ui_select()
+			Audio.play_cue("ui_select")
 			ward.fx.cut(ward.board)
 	elif input.just_pressed("fish_log"):
-		Ambience.ui_select()
+		Audio.play_cue("ui_select")
 		ward.fish_log.open()
 		ward._set_mode(Ward.Mode.LOG)
 	elif input.just_pressed("pause"):

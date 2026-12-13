@@ -42,7 +42,7 @@ func _buy(upgrade_id: String) -> void:
 	if not GameState.buy(upgrade_id):
 		return
 	GameState.save()
-	Ambience.catch_fish()
+	Audio.play_cue("catch_fish")
 	var who: String = {"rui": Story.RUI, "hex": Story.HEX}.get(shop, "")
 	if who != "" and tier.has("says"):
 		ward.play_dialogue([{"who": who, "text": tier.says}], ward.open_menu.bind(self, row))

@@ -27,14 +27,14 @@ func move(step: int) -> void:
 	if not pressed_start:
 		return
 	selected = wrapi(selected + step, 0, options.size())
-	Ambience.ui_move()
+	Audio.play_cue("ui_move")
 
 func press() -> void:
 	if not pressed_start:
 		pressed_start = true
-		Ambience.ui_select()
+		Audio.play_cue("ui_select")
 		return
-	Ambience.ui_select()
+	Audio.play_cue("ui_select")
 	chosen.emit(options[selected].id)
 
 func _process(delta: float) -> void:
