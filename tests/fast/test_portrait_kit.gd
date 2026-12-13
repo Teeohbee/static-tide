@@ -82,7 +82,10 @@ func test_the_dialogue_box_shows_a_face_for_a_regular_and_a_mark_for_the_machine
 	box.advance()
 	assert_str(box.portrait_id).is_equal("marta")
 
-func test_a_relay_caller_shows_the_face_its_contact_names() -> void:
-	assert_str(RelayView.portrait_for({"caller_id": "MARTA", "portrait": "marta"})).is_equal("marta")
-	assert_str(RelayView.portrait_for({"caller_id": "AXIOM CREDIT"})).is_equal("")
-	assert_str(RelayView.portrait_for({"caller_id": "NOBODY", "portrait": "nobody"})).is_equal("")
+func test_a_relay_caller_shows_its_speakers_face() -> void:
+	var deadcast_marta := RelayScripts.contact_display("marta")  # Real data, while the Deadcast placeholders load
+	if not deadcast_marta.is_empty():
+		assert_str(RelayView.portrait_for(deadcast_marta)).is_equal("marta")
+	assert_str(RelayView.portrait_for({"caller_id": "M. VOSS", "speaker": "marta"})).is_equal("marta")
+	assert_str(RelayView.portrait_for({"caller_id": "AXIOM CREDIT", "speaker": "axiom"})).is_equal("")
+	assert_str(RelayView.portrait_for({"caller_id": "NOBODY"})).is_equal("")

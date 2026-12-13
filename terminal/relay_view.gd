@@ -2,7 +2,7 @@ class_name RelayView
 extends Control
 # Draws the RELAY app (RelayApp) on the terminal's screen: who's on the line, the conversation so far with the
 # newest line at the bottom, and the replies on offer with the chosen one marked. A caller with a face shows it
-# top right in PortraitKit's feed look, talking while their lines are on screen. Owns no rules.
+# top right in PortraitKit's feed look (the contact's speaker names it), talking while their lines are on screen. Owns no rules.
 
 const DESIGN := Vector2(1280, 800)
 const LEFT := 64.0
@@ -25,9 +25,9 @@ func _init() -> void:
 	size = DESIGN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-# The PortraitKit face a relay contact shows, or "" for none. Contacts name theirs in the relay data.
+# The PortraitKit face a relay contact shows: its speaker's, or "" when the speaker has no face
 static func portrait_for(contact: Dictionary) -> String:
-	var portrait: String = contact.get("portrait", "")
+	var portrait: String = contact.get("speaker", "")
 	return portrait if PortraitKit.has_portrait(portrait) else ""
 
 func _process(delta: float) -> void:
