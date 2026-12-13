@@ -428,29 +428,6 @@ func test_hex_takes_a_gift_and_the_gift_menu_backs_out_to_her() -> void:
 
 # --- Fishing ---
 
-func test_fishing_shows_the_overlay_and_a_catch_card_until_dismissed() -> void:
-	await _start_new_game()
-	GameState.hour = 12.0  # By day: at dusk, act at a spot moors for the night instead
-	ward.barge.position = WardBuilder.SPOTS.canal
-	await runner.simulate_frames(1)
-	ward.fishing.start("canal")  # The old overlay, no longer on A (that opens REEL); K2b retires it
-	await runner.simulate_frames(1)
-	assert_int(ward.mode).is_equal(Ward.Mode.FISHING)
-	assert_bool(ward.overlay.visible).is_true()
-	assert_bool(ward.hud.visible).is_true()
-	ward.fishing.land(FishDb.get_fish("glowfin_minnow"))
-	assert_int(ward.mode).is_equal(Ward.Mode.CARD)
-	assert_bool(ward.card.visible).is_true()
-	assert_bool(ward.dim.visible).is_true()
-	assert_bool(ward.overlay.visible).is_false()
-	await runner.simulate_frames(30)  # The card ignores presses for its first moment
-	await _press("act")
-	assert_int(ward.mode).is_equal(Ward.Mode.FISHING)
-	assert_bool(ward.card.visible).is_false()
-	ward.fishing.stop()
-	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
-	assert_bool(ward.overlay.visible).is_false()
-
 func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
 	await _start_new_game()
 	ward.barge.position = Vector3(27, 0, -44.5)  # The Storm Drain spot, within reach of the Drain Steps mooring
