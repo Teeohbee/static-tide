@@ -66,38 +66,65 @@ func test_tank_fish_earn_tips_while_you_are_out() -> void:
 	GameState.hour = 21.0
 	GameState.rest()  # Sleeping earns nothing, so resting over and over can't fill the jar
 	assert_int(GameState.tips_waiting()).is_equal(0)
-	GameState.advance_time(GameState.SECONDS_PER_HOUR * 12)
-	assert_int(GameState.tips_waiting()).is_equal(tips / 2)
-	GameState.advance_time(GameState.SECONDS_PER_HOUR * 12.01)
-	assert_int(GameState.empty_tip_jar()).is_equal(tips)
-	assert_int(GameState.credits).is_equal(tips)
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 6)  # 07:00 to 13:00, a quarter of a day
+	assert_int(GameState.tips_waiting()).is_equal(int(tips * 6.0 / 24.0))
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 9)  # Only five more hours pass: the clock holds at dusk
+	assert_int(GameState.tips_waiting()).is_equal(int(tips * 11.0 / 24.0))
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 100)  # Waiting at dusk earns nothing
+	assert_int(GameState.empty_tip_jar()).is_equal(int(tips * 11.0 / 24.0))
+	assert_int(GameState.credits).is_equal(int(tips * 11.0 / 24.0))
 	assert_int(GameState.tips_waiting()).is_equal(0)
 	assert_bool(GameState.release_from_tank(0)).is_true()
 	assert_array(GameState.tank).is_empty()
 
-func test_the_clock_rolls_over_into_a_new_day() -> void:
+func test_the_day_clock_runs_until_dusk_and_waits() -> void:
+	GameState.hour = 17.0
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 3)
+	assert_float(GameState.hour).is_equal(Clock.DUSK_START)
+	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
+
+func test_starting_the_night_moors_at_the_site_and_sets_the_clock() -> void:
+	GameState.hour = 18.0
+	GameState.start_night("drain")
+	assert_str(GameState.night_site).is_equal("drain")
+	assert_int(GameState.phase()).is_equal(Clock.Phase.NIGHT)
+	assert_float(GameState.hour).is_equal(Clock.NIGHT_START)
+
+func test_the_night_runs_past_midnight_on_the_same_day() -> void:
+	GameState.start_night("canal")
 	GameState.hour = 23.5
 	GameState.advance_time(GameState.SECONDS_PER_HOUR)
-	assert_int(GameState.day).is_equal(2)
 	assert_float(GameState.hour).is_equal_approx(0.5, 0.001)
+	assert_int(GameState.day).is_equal(1)
 
-func test_resting_skips_to_morning_or_evening() -> void:
-	GameState.hour = 21.0
+func test_resting_by_day_reaches_dusk() -> void:
+	GameState.hour = 12.0
+	assert_str(GameState.rest()).is_equal("dusk")
+	assert_float(GameState.hour).is_equal(18.0)
+	assert_int(GameState.day).is_equal(1)
+
+func test_resting_after_the_night_ends_it_and_reaches_the_next_morning() -> void:
+	GameState.start_night("canal")
+	GameState.hour = 2.0
 	assert_str(GameState.rest()).is_equal("morning")
 	assert_float(GameState.hour).is_equal(7.0)
 	assert_int(GameState.day).is_equal(2)
-	assert_str(GameState.rest()).is_equal("evening")
-	assert_float(GameState.hour).is_equal(19.0)
-	assert_int(GameState.day).is_equal(2)
+	assert_str(GameState.night_site).is_empty()
 
-func test_resting_at_the_start_of_a_new_game_reaches_the_morning() -> void:
-	GameState.hour = 18.0
+func test_resting_at_dusk_skips_the_night() -> void:
+	GameState.hour = 18.0  # The start of a new game
 	assert_str(GameState.rest()).is_equal("morning")
 	assert_float(GameState.hour).is_equal(7.0)
 	assert_int(GameState.day).is_equal(2)
-	GameState.hour = 3.0
-	assert_str(GameState.rest()).is_equal("morning")
-	assert_int(GameState.day).is_equal(2)
+
+func test_a_save_from_the_night_wakes_at_dusk_to_choose_again() -> void:
+	GameState.start_night("canal")
+	GameState.hour = 1.5
+	GameState.save()
+	GameState.reset()
+	GameState.load_from_disk()
+	assert_float(GameState.hour).is_equal(Clock.DUSK_START)
+	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
 
 func test_a_save_comes_back_the_same() -> void:
 	GameState.record_catch("static_eel", 1.2)
@@ -111,7 +138,7 @@ func test_a_save_comes_back_the_same() -> void:
 	GameState.stock_tank(0)
 	GameState.tip_jar = 12.5
 	GameState.set_flag("koi_released")
-	GameState.hour = 3.25
+	GameState.hour = 13.25
 	GameState.save()
 	var saved := GameState.to_dict()
 	GameState.reset()

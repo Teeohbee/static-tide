@@ -33,7 +33,7 @@ Godot 4.7 for SteamOS (controller first).
   Washline Cut runs south under the laundry to the Arcade Basin.
 - **Spots.** Glowing rings on the water: the Neon Canal by the old shrine, the Market Dock by Rui's stall, the
   Storm Drain by Hex's workshop, the Sunken Arcade, the Floodgate and the Estuary Light. Each has its own fish, and
-  some only bite by day or at night. Resting on the barge skips to the next morning or evening.
+  some only bite by day or at night. The clock runs through the day and holds at dusk until you moor at a fishing spot for the night; resting by day skips to dusk, and sleeping after the night (or skipping it) brings the next morning.
 - **The reel.** Reeling raises line tension, faster while the fish runs. Let go before the bar reaches the red
   line, and push the stick against the run (the arrows) to ease it. Let go too long and the fish slips away.
 - **Heavy fish** (Cablejaw Pike, Rustback Catfish, Rivet Sturgeon, Old Halcyon) snap the starter reel. Rui sells the carbon-weave reel for

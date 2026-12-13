@@ -5,7 +5,7 @@ extends Node
 signal changed
 
 const DAY_START_HOUR := 18.0  # A new game opens at dusk, as the signs come on
-const SECONDS_PER_HOUR := 30.0  # Real seconds per game hour: a full day is twelve minutes
+const SECONDS_PER_HOUR := 30.0  # Real seconds per game hour: the day, seven till dusk, is five and a half minutes
 
 var save_file_path := "user://save.json"
 
@@ -24,6 +24,7 @@ var tip_jar := 0.0  # Credits passers-by have left for the tank, waiting to be c
 var released_last := false  # The last catch went back in the water because the cooler was full
 var hour := DAY_START_HOUR
 var day := 1
+var night_site := ""  # The site the barge is moored at for tonight, or "" (not saved: a night restarts at dusk)
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
 var caught: Dictionary = {}  # id -> {count, best}
 var decoded: Array = []  # Data shard ids Hex has read
@@ -51,6 +52,7 @@ func reset() -> void:
 	released_last = false
 	hour = DAY_START_HOUR
 	day = 1
+	night_site = ""
 	cooler = []
 	caught = {}
 	decoded = []
@@ -102,6 +104,8 @@ func load_from_disk() -> void:
 	tank = data.get("tank", [])
 	tip_jar = float(data.get("tip_jar", 0.0))
 	hour = float(data.get("hour", DAY_START_HOUR))
+	if Clock.phase(hour, "") != Clock.Phase.DAY:
+		hour = Clock.DUSK_START  # Saved during the night, which isn't saved: wake at dusk and choose the site again
 	day = int(data.get("day", 1))
 	cooler = data.get("cooler", [])
 	caught = data.get("caught", {})
@@ -136,13 +140,22 @@ func load_from_disk() -> void:
 # --- Clock ---
 
 func advance_time(seconds: float) -> void:
-	hour += seconds / SECONDS_PER_HOUR
-	while hour >= 24.0:
-		hour -= 24.0
-		day += 1
-	# While you're out, people walking the quay stop at the tank and drop coins in the jar. Resting earns nothing.
+	var hour_before := hour
+	hour = Clock.advance(hour, seconds, phase())
+	# While you're out, people walking the quay stop at the tank and drop coins in the jar. They pay by the game
+	# hours that pass, so resting, or waiting while the clock holds at dusk or before dawn, earns nothing.
 	if not tank.is_empty():
-		tip_jar += Upgrades.tank_tips(tank) * seconds / (SECONDS_PER_HOUR * 24.0)
+		var hours_passed := fposmod(hour - hour_before, 24.0)
+		tip_jar += Upgrades.tank_tips(tank) * hours_passed / 24.0
+
+func phase() -> Clock.Phase:
+	return Clock.phase(hour, night_site)
+
+# Moors for the night at a site: the night begins
+func start_night(site: String) -> void:
+	night_site = site
+	hour = Clock.NIGHT_START
+	changed.emit()
 
 func is_night() -> bool:
 	return FishDb.is_night(hour)
@@ -156,19 +169,18 @@ func weather() -> String:
 func conditions() -> Dictionary:
 	return Calendar.conditions(day)
 
-# Rest on the barge: through the day until the evening, or from late afternoon (and through the night) until
-# the next morning, so a rest at the 18:00 start of a new game reaches daylight instead of 19:00
+# Rest on the barge: by day until dusk; at dusk (skipping the night) or after the night until the next morning
 func rest_target() -> Dictionary:
-	if hour >= 7.0 and hour < 17.0:
-		return {"hour": 19, "day": day}
-	return {"hour": 7, "day": day + 1 if hour >= 17.0 else day}
+	return Clock.rest_target(day, phase())
 
+# Returns when you wake: "dusk" or "morning"
 func rest() -> String:
 	var to := rest_target()
 	hour = float(to.hour)
 	day = int(to.day)
+	night_site = ""
 	changed.emit()
-	return "morning" if to.hour == 7 else "evening"
+	return "morning" if to.hour == int(Clock.DAY_START) else "dusk"
 
 func clock_text() -> String:
 	var h := int(hour)
