@@ -59,22 +59,22 @@ func _run() -> void:
 	ward._start_game(true)
 	game_state.hour = hour
 	ward.barge.heading = PI / 2
-	ward._snap_camera()
+	ward.snap_camera()
 	ward.hud.toast("The Saltlight Ward. Rain again. Auntie Rui's stall is at the west end.", 6.0)
 	await _shot("roam")
 	ward.barge.position = Vector3(-40, 0, -2)
 	ward.barge.heading = PI / 2
-	ward._snap_camera()
+	ward.snap_camera()
 	await _shot("market")
 	ward.barge.position = Vector3(27, 0, -40)
 	ward.barge.heading = 0
-	ward._snap_camera()
+	ward.snap_camera()
 	await _shot("drain")
 	for spec in [["washline", Vector3(-17, 0, 14), PI], ["arcade", Vector3(-19, 0, 62), PI], ["floodgate", Vector3(64, 0, 1), -PI / 2],
 			["estuary", Vector3(120, 0, 0), -PI / 2]]:
 		ward.barge.position = spec[1]
 		ward.barge.heading = spec[2]
-		ward._snap_camera()
+		ward.snap_camera()
 		await _shot(spec[0])
 	ward.barge.position = Vector3(-4, 0, -1.5)
 	ward.barge.heading = PI / 2
@@ -85,7 +85,7 @@ func _run() -> void:
 	ward.session.state = FishingSession.State.REELING
 	ward.session.tension = 0.82
 	ward.session.fish_dir = 1
-	ward._snap_camera()
+	ward.snap_camera()
 	await _shot("fishing")
 	ward.session.state = FishingSession.State.CHARGING
 	ward.session.power = 0.7
@@ -122,11 +122,11 @@ func _run() -> void:
 	game_state.hour = 13.0
 	ward.barge.position = Vector3(30, 0, 0)
 	ward.barge.heading = PI / 2
-	ward._snap_camera()
+	ward.snap_camera()
 	await _shot("day")
 	ward.barge.position = Vector3(120, 0, 0)
 	ward.barge.heading = -PI / 2
-	ward._snap_camera()
+	ward.snap_camera()
 	await _shot("estuary_day")
 	game_state.hour = hour
 	await _barge(ward)
@@ -153,17 +153,17 @@ func _foot_shots(ward: Ward) -> void:
 	_walk(ward, Vector2(-40.0, -9.3))
 	_walk(ward, Vector2(-42.4, -12.1))
 	ward.walker.heading = 0.0
-	ward.camera_yaw = 0.35
-	ward._snap_camera()
+	ward.camera_rig.yaw = 0.35
+	ward.snap_camera()
 	ward.walker.velocity = Vector3(0, 0, -3)
 	await _shot("foot_rui_door")
 	ward.enter_shop()
 	_walk(ward, Vector2(RuiShop.ORIGIN.x - 0.6, RuiShop.ORIGIN.z + 0.6))
-	ward._snap_camera()
+	ward.snap_camera()
 	await _shot("foot_shop", 60)
 	_walk(ward, Vector2(RuiShop.ORIGIN.x + 0.9, RuiShop.ORIGIN.z - 1.0))
 	ward.talk_on_foot("rui")
-	ward._snap_camera()
+	ward.snap_camera()
 	await _shot("foot_shop_talk", 150)
 	ward.dialogue.visible = false
 	ward._open_rui_menu()
@@ -172,22 +172,22 @@ func _foot_shots(ward: Ward) -> void:
 	ward.board()
 	ward.go_ashore("drain")
 	_walk(ward, Vector2(29.5, -51.3))
-	ward.camera_yaw = 0.3
-	ward._snap_camera()
+	ward.camera_rig.yaw = 0.3
+	ward.snap_camera()
 	await _shot("foot_hex")
 	ward.board()
 	ward.go_ashore("home")
 	_walk(ward, Vector2(6.0, 10.9))
-	ward.camera_yaw = PI * 1.25
-	ward._snap_camera()
+	ward.camera_rig.yaw = PI * 1.25
+	ward.snap_camera()
 	ward.talk_on_foot("bo")
 	await _shot("foot_local", 150)
 	ward.dialogue.visible = false
 	ward._resume_free()
 	GameState.hour = 13.0
 	_walk(ward, Vector2(-6.0, 11.5))
-	ward.camera_yaw = -PI * 0.5
-	ward._snap_camera()
+	ward.camera_rig.yaw = -PI * 0.5
+	ward.snap_camera()
 	await _shot("foot_day")
 
 # The barge before and after every upgrade, from the stern quarter and the side, then the cabin and Hex's shop
@@ -212,8 +212,8 @@ func _barge(ward: Ward) -> void:
 	await _shot("barge_upgraded_side")
 	_look_at_barge(ward, Vector3(1.5, 1.6, 6.5))
 	await _shot("barge_upgraded_stern")
-	ward.camera_hold = false
-	ward._snap_camera()
+	ward.camera_rig.hold = false
+	ward.snap_camera()
 	ward._open_cabin()
 	await _shot("cabin", 30)
 	ward._on_menu_chosen("tank")
@@ -234,7 +234,7 @@ func _barge(ward: Ward) -> void:
 
 # Holds the camera at an offset in the barge's own frame, looking at the cabin
 func _look_at_barge(ward: Ward, offset: Vector3) -> void:
-	ward.camera_hold = true
+	ward.camera_rig.hold = true
 	ward.hud.visible = false
 	ward.barge.rotation.y = ward.barge.heading
 	var eye: Vector3 = ward.barge.position + ward.barge.basis * offset
@@ -256,7 +256,7 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	game_state.add_bait("shrimp", 7)
 	game_state.current_bait = "shrimp"
 	ward.session.power = 0.0  # Still charging: the bait chip shows under the gauge
-	ward._snap_camera()
+	ward.snap_camera()
 	await _shot("rpg_bait", 20)
 	game_state.record_catch("chrome_carp", 2.1)
 	ward.land(FishDb.get_fish("chrome_carp"), "shrimp")
@@ -290,5 +290,5 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	ward._apply_time_of_day(true)
 	ward.barge.position = Vector3(30, 0, 0)
 	ward.barge.heading = PI / 2
-	ward._snap_camera()
+	ward.snap_camera()
 	await _shot("rpg_fog", 60)

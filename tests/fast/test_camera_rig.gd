@@ -1,0 +1,85 @@
+extends GdUnitTestSuite
+# The camera rig: where each shot looks from, and how the camera keeps out of walls and people ashore.
+
+const FAR_QUAY := Vector3(500, 0, 500)  # Well away from the ward's canals, so only the test's walk map counts
+
+var camera: Camera3D
+var barge: Barge
+var walker: Walker
+var walk_map: WalkMap
+var rig: CameraRig
+
+func before_test() -> void:
+	camera = auto_free(Camera3D.new())
+	add_child(camera)
+	barge = auto_free(Barge.new())
+	add_child(barge)
+	walker = auto_free(Walker.new())
+	add_child(walker)
+	walk_map = WalkMap.new(0.0)
+	rig = CameraRig.new(camera, barge, walker, walk_map)
+
+func _ashore_on_a_quay(quay: Rect2) -> void:
+	walk_map.add_area(quay)
+	walker.position = FAR_QUAY
+	barge.position = FAR_QUAY + Vector3(60, 0, 60)  # Moored out of the way
+
+func test_snapping_afloat_looks_from_behind_the_barge() -> void:
+	barge.position = WardBuilder.BARGE_START
+	barge.heading = 1.0
+	rig.yaw = 0.0
+	rig.snap(CameraRig.Shot.SAIL)
+	assert_float(rig.yaw).is_equal(1.0)
+	var behind := barge.position + Basis(Vector3.UP, 1.0) * CameraRig.SAIL_OFFSET
+	assert_vector(camera.global_position).is_equal_approx(behind, Vector3.ONE * 0.001)
+
+func test_snapping_ashore_keeps_the_way_the_player_turned_it() -> void:
+	_ashore_on_a_quay(Rect2(480, 480, 40, 40))
+	barge.heading = 1.0
+	rig.yaw = 0.5
+	rig.snap(CameraRig.Shot.WALK)
+	assert_float(rig.yaw).is_equal(0.5)
+
+func test_the_camera_eases_toward_its_shot_rather_than_jumping() -> void:
+	barge.position = WardBuilder.BARGE_START
+	camera.global_position = barge.position + Vector3(0, 50, 0)
+	var start_distance := camera.global_position.distance_to(rig.target(CameraRig.Shot.SAIL).origin)
+	rig.update(1.0 / 60.0, CameraRig.Shot.SAIL)
+	var distance := camera.global_position.distance_to(rig.target(CameraRig.Shot.SAIL).origin)
+	assert_float(distance).is_less(start_distance)
+	assert_float(distance).is_greater(1.0)
+
+func test_held_the_camera_stays_where_a_tool_put_it() -> void:
+	var placed := Transform3D(Basis.IDENTITY, Vector3(1, 2, 3))
+	camera.global_transform = placed
+	rig.hold = true
+	rig.update(1.0, CameraRig.Shot.SAIL)
+	assert_vector(camera.global_position).is_equal(placed.origin)
+
+func test_the_walk_camera_stops_short_of_a_person_behind_the_fisher() -> void:
+	_ashore_on_a_quay(Rect2(480, 480, 40, 40))
+	walk_map.add_circle(Vector2(FAR_QUAY.x, FAR_QUAY.z + 3.0), 0.5)  # Someone standing just behind
+	rig.yaw = 0.0  # Looking from +z, straight through them
+	var eye := rig.target(CameraRig.Shot.WALK).origin
+	assert_float(eye.z).is_less(FAR_QUAY.z + 3.0 - 0.5)
+
+func test_the_walk_camera_turns_away_from_a_wall_when_the_fisher_steps_ashore() -> void:
+	# The quay ends right behind the fisher, so the usual view from behind would be inside the wall
+	_ashore_on_a_quay(Rect2(490, 480, 20, 20.5))
+	var clear := rig.clear_yaw(0.0)
+	assert_float(clear).is_not_equal(0.0)
+	var want := walker.global_position + Basis(Vector3.UP, clear) * CameraRig.WALK_OFFSET
+	assert_vector(rig.pull_in(walker.global_position + Vector3(0, 1.6, 0), want)).is_equal_approx(want, Vector3.ONE * 0.3)
+
+func test_fishing_watches_from_the_open_water_side() -> void:
+	for heading in [0.0, PI / 2, PI, -PI / 2]:
+		barge.position = WardBuilder.SPOTS.canal
+		barge.heading = heading
+		barge.rotation.y = heading
+		var eye := rig.target(CameraRig.Shot.FISHING).origin
+		assert_bool(WardBuilder.in_water(eye, 0.5)).override_failure_message("heading %s" % heading).is_true()
+
+func test_the_title_shot_drifts_over_time() -> void:
+	var first := rig.target(CameraRig.Shot.TITLE).origin
+	rig.update(10.0, CameraRig.Shot.TITLE)
+	assert_vector(rig.target(CameraRig.Shot.TITLE).origin).is_not_equal(first)
