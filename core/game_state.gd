@@ -5,6 +5,7 @@ extends Node
 signal changed
 
 const DAY_START_HOUR := 18.0  # A new game opens at dusk, as the signs come on
+const SAVE_VERSION := 3  # Night dives, the relay, jobs and words. Older saves aren't loaded: New game keeps a copy
 const HAULS_A_NIGHT := 3  # The spec says two or three
 const SECONDS_PER_HOUR := 30.0  # Real seconds per game hour: the day, seven till dusk, is five and a half minutes
 
@@ -29,6 +30,9 @@ var night_site := ""  # The site the barge is moored at for tonight, or "" (not 
 var night_dive: DiveSession = null  # Tonight's dive at night_site, or null (not saved, like the night)
 var dives_done := 0  # Nights whose dive was hauled to the end
 var last_dive_snapped := false  # A line snapped on the last night dived to the end
+var word_bank: Array = []  # [{word, kind, source}] words landed for the deduce boards (plan row X1)
+var jobs: Dictionary = {}  # job id -> its progress (plan row X4)
+var old_save_found := false  # The save on disk is from before SAVE_VERSION, so it wasn't loaded
 var relay_played: Array = []  # Relay script ids heard to the end, so they aren't offered again
 var dive_found: Dictionary = {}  # site -> record id -> words still redacted, saved so a landed record stays landed
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
@@ -64,6 +68,8 @@ func reset() -> void:
 	dives_done = 0
 	last_dive_snapped = false
 	relay_played = []
+	word_bank = []
+	jobs = {}
 	cooler = []
 	caught = {}
 	decoded = []
@@ -84,13 +90,31 @@ func reset() -> void:
 func has_save() -> bool:
 	return FileAccess.file_exists(save_file_path)
 
+# A save there is and that this version can load
+func can_continue() -> bool:
+	return has_save() and not old_save_found
+
+# Where an old save is copied before a new game writes over it
+func old_save_path() -> String:
+	return save_file_path.get_basename() + "_old.json"
+
+# Copies an old save aside so a new game doesn't destroy it; returns where it went, or "" if there was none
+func keep_old_save() -> String:
+	if not old_save_found or not has_save():
+		return ""
+	var backup := old_save_path()
+	DirAccess.copy_absolute(save_file_path, backup)
+	old_save_found = false
+	return backup
+
 func to_dict() -> Dictionary:
 	return {
-		"version": 2, "credits": credits, "upgrades": upgrades, "tank": tank, "tip_jar": tip_jar, "hour": hour, "day": day, "cooler": cooler,
+		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "tip_jar": tip_jar, "hour": hour, "day": day, "cooler": cooler,
 		"caught": caught, "decoded": decoded, "flags": flags, "casts_without_shard": casts_without_shard,
 		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "xp": xp, "friendship": friendship,
 		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded, "order": order, "order_day": order_day,
 		"orders_filled": orders_filled, "dive_found": dive_found, "dives_done": dives_done, "last_dive_snapped": last_dive_snapped, "relay_played": relay_played,
+		"word_bank": word_bank, "jobs": jobs,
 	}
 
 func save() -> void:
@@ -100,25 +124,30 @@ func save() -> void:
 
 func load_from_disk() -> void:
 	reset()
+	old_save_found = false
 	if not has_save():
 		return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(save_file_path))
 	if typeof(data) != TYPE_DICTIONARY:
 		push_warning("Save file unreadable, starting fresh")
 		return
+	if int(data.get("version", 0)) < SAVE_VERSION:
+		old_save_found = true  # The title offers a new game instead, keeping a copy of this one
+		changed.emit()
+		return
 	credits = int(data.get("credits", 0))
 	var saved_upgrades: Dictionary = data.get("upgrades", {})
 	for id in saved_upgrades:
 		upgrades[id] = int(saved_upgrades[id])
-	if not upgrades.has("reel"):
-		reel_tier = int(data.get("reel_tier", 1))  # Saves from before upgrades kept only the reel
 	tank = data.get("tank", [])
 	tip_jar = float(data.get("tip_jar", 0.0))
 	hour = float(data.get("hour", DAY_START_HOUR))
 	if Clock.phase(hour, "") != Clock.Phase.DAY:
 		hour = Clock.DUSK_START  # Saved during the night, which isn't saved: wake at dusk and choose the site again
 	day = int(data.get("day", 1))
-	dive_found = data.get("dive_found", {})  # Saves from before the dive have found nothing
+	dive_found = data.get("dive_found", {})
+	word_bank = data.get("word_bank", [])
+	jobs = data.get("jobs", {})
 	dives_done = int(data.get("dives_done", 0))
 	last_dive_snapped = bool(data.get("last_dive_snapped", false))
 	relay_played = data.get("relay_played", [])

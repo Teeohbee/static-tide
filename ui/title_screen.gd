@@ -8,6 +8,7 @@ signal chosen(id: String)
 const TICKER := "SALTLIGHT WARD  //  RAIN 98%  //  TIDE +2.4 M  //  SLUICE 7 SEALED  //  UPPER HALCYON SUN LAMPS AT 104%  //  NOODLES AT RUI'S UNTIL LATE  //  LOST: ONE CAT, ANSWERS TO 'BYTE'  //  CURFEW LIFTED SECTOR 7  //  "
 
 var options: Array = []  # [{id, text}]
+var note := ""  # A line under the menu, such as why there's no Continue
 var selected := 0
 var pressed_start := false
 var _time := 0.0
@@ -94,6 +95,9 @@ func _draw() -> void:
 			else:
 				draw_string(UiKit.MONO_FONT, Vector2(left, y + 14), "%02d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiKit.FAINT)
 				draw_string(UiKit.BOLD_FONT, Vector2(left + 52, y + 16), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, UiKit.BONE)
+		if note != "":
+			draw_multiline_string(UiKit.BODY_FONT, Vector2(left, menu_y + options.size() * 52 + 30), note,
+				HORIZONTAL_ALIGNMENT_LEFT, s.x * 0.45, 20, -1, UiKit.AMBER)
 	# Top right: a station ident and the time
 	var stamp := "%s  //  CH.07" % Time.get_time_string_from_system().substr(0, 5)
 	var sw := UiKit.MONO_FONT.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x

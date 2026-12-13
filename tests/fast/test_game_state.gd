@@ -34,13 +34,60 @@ func test_the_reel_upgrade_costs_credits_and_stops_at_the_top_tier() -> void:
 	assert_int(GameState.reel_tier).is_equal(3)
 	assert_bool(GameState.buy_reel_upgrade()).is_false()
 
-func test_an_old_save_keeps_its_reel() -> void:
+func write_save(data: Dictionary) -> void:
 	var file := FileAccess.open(GameState.save_file_path, FileAccess.WRITE)
-	file.store_string(JSON.stringify({"version": 1, "credits": 5, "reel_tier": 2}))
+	file.store_string(JSON.stringify(data))
 	file.close()
+
+func test_a_save_from_before_version_3_isnt_loaded() -> void:
+	for old_version in [1, 2]:
+		write_save({"version": old_version, "credits": 5, "day": 9})
+		GameState.load_from_disk()
+		assert_bool(GameState.old_save_found).is_true()
+		assert_bool(GameState.can_continue()).is_false()
+		assert_int(GameState.credits).is_equal(0)
+		assert_int(GameState.day).is_equal(1)
+
+func test_a_save_with_no_version_counts_as_old() -> void:
+	write_save({"credits": 5})
 	GameState.load_from_disk()
-	assert_int(GameState.reel_tier).is_equal(2)
-	assert_int(GameState.credits).is_equal(5)
+	assert_bool(GameState.old_save_found).is_true()
+
+func test_version_3_keeps_the_night_jobs_and_words() -> void:
+	GameState.credits = 70
+	GameState.dive_found = {"drain": {"drain_crew_chat": ["OVERTIME"]}}
+	GameState.dives_done = 2
+	GameState.last_dive_snapped = true
+	GameState.relay_played = ["harbour_hello"]
+	GameState.word_bank = [{"word": "MIRA", "kind": "name", "source": "letter"}]
+	GameState.jobs = {"job_1": {"state": "live"}}
+	GameState.save()
+	assert_int(int(JSON.parse_string(FileAccess.get_file_as_string(GameState.save_file_path)).version)).is_equal(3)
+	GameState.reset()
+	GameState.load_from_disk()
+	assert_bool(GameState.old_save_found).is_false()
+	assert_bool(GameState.can_continue()).is_true()
+	assert_int(GameState.credits).is_equal(70)
+	assert_dict(GameState.dive_found).is_equal({"drain": {"drain_crew_chat": ["OVERTIME"]}})
+	assert_int(GameState.dives_done).is_equal(2)
+	assert_bool(GameState.last_dive_snapped).is_true()
+	assert_array(GameState.relay_played).is_equal(["harbour_hello"])
+	assert_array(GameState.word_bank).is_equal([{"word": "MIRA", "kind": "name", "source": "letter"}])
+	assert_dict(GameState.jobs).is_equal({"job_1": {"state": "live"}})
+
+func test_starting_again_over_an_old_save_keeps_a_copy_of_it() -> void:
+	write_save({"version": 2, "credits": 5})
+	GameState.load_from_disk()
+	var backup := GameState.keep_old_save()
+	assert_str(backup).is_equal(GameState.old_save_path())
+	assert_int(int(JSON.parse_string(FileAccess.get_file_as_string(backup)).credits)).is_equal(5)
+	assert_bool(GameState.old_save_found).is_false()
+	DirAccess.remove_absolute(backup)
+
+func test_with_no_old_save_nothing_is_copied() -> void:
+	GameState.save()
+	GameState.load_from_disk()
+	assert_str(GameState.keep_old_save()).is_empty()
 
 func test_a_full_cooler_lets_the_catch_go() -> void:
 	for i in GameState.cooler_slots():

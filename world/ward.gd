@@ -469,14 +469,17 @@ func _redress() -> void:
 	_dressed = key
 	barge.dress(GameState.upgrades, GameState.tank)
 
+const OLD_SAVE_NOTE := "Your save is from an older Static Tide and can't be continued. New game keeps a copy of it."
+
 func _open_title() -> void:
 	current_menu = null
 	var options := []
-	if GameState.has_save():
+	if GameState.can_continue():
 		options.append({"id": "continue", "text": "Continue"})
 	options.append({"id": "new", "text": "New game"})
 	options.append({"id": "quit", "text": "Quit"})
 	title.open(options)
+	title.note = OLD_SAVE_NOTE if GameState.old_save_found else ""
 	_set_mode(Mode.TITLE)
 
 func _on_title_chosen(id: String) -> void:
@@ -523,6 +526,7 @@ func go_to_title() -> void:
 
 func _start_game(fresh: bool) -> void:
 	if fresh:
+		GameState.keep_old_save()  # An old save that can't be continued is copied aside, not written over
 		GameState.reset()
 		GameState.save()
 	else:
