@@ -5,6 +5,12 @@ extends Node
 const MIX_RATE := 22050.0
 
 var rain_player: AudioStreamPlayer
+var indoors := false
+var rain_offset_db := 0.0:  # The ambience setting (GameSettings.volume_offset_db)
+	set(value):
+		rain_offset_db = value
+		if rain_player:
+			rain_player.volume_db = rain_volume_db()
 var playback: AudioStreamGeneratorPlayback
 var _brown := 0.0
 var _pink := 0.0
@@ -21,6 +27,7 @@ var rng := RandomNumberGenerator.new()
 const MUSIC_BUS := "Music"
 const LEAD_BUS := "MusicLead"
 const RAIN_DB := -10.0  # The rain, as mixed; the ambience setting turns it down from here
+const RAIN_INDOORS_DB := -22.0  # A patter on the roof
 const MUSIC_DB := -4.0  # the whole score, under the rain
 const PAD_DB := -12.0
 const BASS_DB := -13.0
@@ -252,5 +259,10 @@ func _play_lead(semitones: int) -> void:
 # Under a roof the rain drops to a patter, and the barge and the canal (in Audio) drop away
 func set_indoors(on: bool) -> void:
 	Audio.set_indoors(on)
+	indoors = on
 	if rain_player:
-		create_tween().tween_property(rain_player, "volume_db", -22.0 if on else -10.0, 0.6)
+		create_tween().tween_property(rain_player, "volume_db", rain_volume_db(), 0.6)
+
+# Where the rain sits now: under the roof or out in it, turned down by the ambience setting
+func rain_volume_db() -> float:
+	return (RAIN_INDOORS_DB if indoors else RAIN_DB) + rain_offset_db

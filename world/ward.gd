@@ -149,9 +149,11 @@ func apply_settings() -> void:
 	Ambience.music_volume_db = Ambience.MUSIC_DB + GameSettings.volume_offset_db(settings.music)
 	_set_bus_volume(Audio.SFX_BUS, GameSettings.volume_offset_db(settings.effects))
 	_set_bus_volume(Audio.AMBIENT_BUS, GameSettings.volume_offset_db(settings.ambience))
-	Ambience.rain_player.volume_db = Ambience.RAIN_DB + GameSettings.volume_offset_db(settings.ambience)
-	weather.quality = _chosen_quality()
-	_apply_light_quality()
+	Ambience.rain_offset_db = GameSettings.volume_offset_db(settings.ambience)
+	# Setting the quality rebuilds the rain and the fog, so only when it actually changes
+	if weather.quality != _chosen_quality():
+		weather.quality = _chosen_quality()
+		_apply_light_quality()
 	set_retro_filter(settings.retro_filter, false)
 	terminal_view.crt_material.set_shader_parameter("scan_alpha", GameSettings.CRT_SCAN_ALPHAS[settings.crt])
 

@@ -508,6 +508,13 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	# Sound effects turn the Sfx bus down
 	await _choose("effects")
 	assert_float(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(Audio.SFX_BUS))).is_less_equal(-60.0)
+	# Ambience turns the rain down, and it stays down under a roof and back out again
+	await _choose("ambience")
+	assert_float(Ambience.rain_player.volume_db).is_less_equal(-60.0)
+	Ambience.set_indoors(true)
+	Ambience.set_indoors(false)
+	await runner.simulate_frames(60)
+	assert_float(Ambience.rain_player.volume_db).is_less_equal(-60.0)
 	# Quality can force the Deck preset, live
 	await _choose("quality")
 	assert_str(ward.settings.quality).is_equal(GameSettings.QUALITY_DECK)
@@ -519,6 +526,7 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	assert_float(ward.terminal_view.crt_material.get_shader_parameter("scan_alpha")).is_equal(GameSettings.CRT_SCAN_ALPHAS[2])
 	# All of it is saved for next time
 	var saved := GameSettings.load_from(Ward.settings_path)
+	assert_int(saved.ambience).is_equal(0)
 	assert_int(saved.music).is_equal(0)
 	assert_int(saved.effects).is_equal(0)
 	assert_str(saved.quality).is_equal(GameSettings.QUALITY_DECK)
