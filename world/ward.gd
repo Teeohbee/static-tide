@@ -846,6 +846,7 @@ func _on_title_chosen(id: String) -> void:
 		"new":
 			fx.cut(_start_game.bind(true), "SALTLIGHT WARD", "塩光区  //  DAY 01  //  18:00", 1.4)
 		"quit":
+			Lifecycle.write("quit from the title")  # quit() sends no close request, so say where it came from
 			get_tree().quit()
 
 func _close_menu() -> void:
@@ -885,6 +886,7 @@ func _on_menu_chosen(id: String) -> void:
 		[_, "quit"]:
 			if _menu_kind != "title":
 				GameState.save()
+			Lifecycle.write("quit from the pause menu")  # quit() sends no close request, so say where it came from
 			get_tree().quit()
 		["rui", "sell"]:
 			var total := GameState.sell_cooler()
