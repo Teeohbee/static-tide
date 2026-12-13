@@ -8,8 +8,7 @@ func test_catches_go_in_the_log_and_the_cooler() -> void:
 	assert_float(GameState.caught.chrome_carp.best).is_equal(3.0)
 	assert_int(GameState.cooler.size()).is_equal(2)
 
-func test_data_and_the_ghost_koi_are_not_for_sale() -> void:
-	GameState.record_catch("shard_1", 0.3)
+func test_the_ghost_koi_is_not_for_sale() -> void:
 	GameState.record_catch("ghost_koi", 4.0)
 	assert_int(GameState.cooler.size()).is_equal(0)
 	assert_int(GameState.species_caught()).is_equal(1)
@@ -169,8 +168,7 @@ func test_a_save_from_the_night_wakes_at_dusk_to_choose_again() -> void:
 
 func test_a_save_comes_back_the_same() -> void:
 	GameState.record_catch("static_eel", 1.2)
-	GameState.record_catch("shard_1", 0.3)
-	GameState.decode("shard_1")
+	GameState.apply_story_effects([StoryEffect.open_job("job_1")])
 	GameState.credits = 77
 	GameState.reel_tier = 2
 	GameState.credits = 1000
@@ -195,18 +193,18 @@ func test_a_broken_save_starts_fresh() -> void:
 
 # --- Story effects ---
 
-func test_story_effects_meet_set_flags_and_decode() -> void:
+func test_story_effects_meet_set_flags_and_open_jobs() -> void:
 	GameState.apply_story_effects([
 		StoryEffect.meet("rui"),
 		StoryEffect.set_flag("koi_released"),
-		StoryEffect.decode("shard_1"),
+		StoryEffect.open_job("job_7"),
 	])
 	assert_bool(GameState.talked_to.get("rui", false)).is_true()
 	assert_bool(GameState.flag("koi_released")).is_true()
-	assert_array(GameState.decoded).is_equal(["shard_1"])
+	assert_str(JobBook.state(GameState.jobs, "job_7")).is_equal(JobBook.OPEN)
 
 func test_an_empty_list_of_story_effects_changes_nothing() -> void:
 	GameState.apply_story_effects([])
 	assert_dict(GameState.talked_to).is_empty()
 	assert_dict(GameState.flags).is_empty()
-	assert_array(GameState.decoded).is_empty()
+	assert_dict(GameState.jobs).is_empty()

@@ -37,9 +37,7 @@ var relay_played: Array = []  # Relay script ids heard to the end, so they aren'
 var dive_found: Dictionary = {}  # site -> record id -> words still redacted, saved so a landed record stays landed
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
 var caught: Dictionary = {}  # id -> {count, best}
-var decoded: Array = []  # Data shard ids Hex has read
 var flags: Dictionary = {}
-var casts_without_shard: Dictionary = {}  # spot -> casts since a waiting shard could have bitten
 var talked_to: Dictionary = {}
 var bait: Dictionary = {}  # bait id -> how many left (a lure counts 1 and is never used up)
 var current_bait := Bait.DEFAULT
@@ -67,9 +65,7 @@ func reset() -> void:
 	jobs = {}
 	cooler = []
 	caught = {}
-	decoded = []
 	flags = {}
-	casts_without_shard = {}
 	talked_to = {}
 	bait = {}
 	current_bait = Bait.DEFAULT
@@ -101,7 +97,7 @@ func keep_old_save() -> String:
 func to_dict() -> Dictionary:
 	return {
 		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "hour": hour, "day": day, "cooler": cooler,
-		"caught": caught, "decoded": decoded, "flags": flags, "casts_without_shard": casts_without_shard,
+		"caught": caught, "flags": flags,
 		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "friendship": friendship,
 		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded,
 		"dive_found": dive_found, "dives_done": dives_done, "last_dive_snapped": last_dive_snapped, "relay_played": relay_played,
@@ -143,9 +139,7 @@ func load_from_disk() -> void:
 	relay_played = data.get("relay_played", [])
 	cooler = data.get("cooler", [])
 	caught = data.get("caught", {})
-	decoded = data.get("decoded", [])
 	flags = data.get("flags", {})
-	casts_without_shard = data.get("casts_without_shard", {})
 	talked_to = data.get("talked_to", {})
 	bait = data.get("bait", {})
 	current_bait = str(data.get("current_bait", Bait.DEFAULT))
@@ -155,8 +149,6 @@ func load_from_disk() -> void:
 	# JSON reads every number back as a float: put the counts back to whole numbers
 	for id in caught:
 		caught[id].count = int(caught[id].count)
-	for spot in casts_without_shard:
-		casts_without_shard[spot] = int(casts_without_shard[spot])
 	for d in [bait, friendship, gifted_day, hearts_rewarded]:
 		for k in d:
 			d[k] = int(d[k])
@@ -176,13 +168,11 @@ func phase() -> Clock.Phase:
 func start_night(site: String) -> void:
 	night_site = site
 	var seed_value := randi_range(1, 2147483646)  # Park-Miller wants a seed in 1 .. 2^31 - 2
-	night_dive = DiveSession.new(site, DiveSession.site_pool(site), dive_found.get(site, {}), HAULS_A_NIGHT, "normal",
+	night_dive = DiveSession.new(site, JobBook.pool_in_play(DiveSession.site_pool(site), jobs), dive_found.get(site, {}), HAULS_A_NIGHT, "normal",
 		HaulSim.ParkMiller.new(seed_value))
 	hour = Clock.NIGHT_START
 	changed.emit()
 
-# What a haul tonight brought up: salvage pays (Hex buys it over the wire), the site remembers what's been found,
-# the record's underlined words go in the word bank, and a job record opens its job
 # A job offered to the player (over the relay) opens in the job book. Unknown ids are refused, so a typo in the
 # relay data can't put a nameless job in the save.
 func offer_job(job_id: String) -> bool:
@@ -194,6 +184,8 @@ func offer_job(job_id: String) -> bool:
 	save()
 	return true
 
+# What a haul tonight brought up: salvage pays (Hex buys it over the wire), the site remembers what's been found,
+# the record's underlined words go in the word bank, and a job record opens its job
 func record_landing(landing: Dictionary) -> void:
 	credits += int(landing.get("credits", 0))
 	if _word_kinds.is_empty():
@@ -251,12 +243,6 @@ func clock_text() -> String:
 	return "Day %d  %02d:%02d" % [day, h, m]
 
 # --- Fishing ---
-
-func note_cast(spot: String, had_waiting_shard: bool, got_shard: bool) -> void:
-	if got_shard or not had_waiting_shard:
-		casts_without_shard[spot] = 0
-	else:
-		casts_without_shard[spot] = casts_without_shard.get(spot, 0) + 1
 
 # Records a catch. Returns true the first time this kind is caught.
 func record_catch(id: String, weight: float) -> bool:
@@ -447,18 +433,6 @@ func release_from_tank(index: int) -> bool:
 
 # --- Story ---
 
-func undecoded_shards() -> Array:
-	var result := []
-	for id in FishDb.shard_ids():
-		if caught.has(id) and not decoded.has(id):
-			result.append(id)
-	return result
-
-func decode(id: String) -> void:
-	if not decoded.has(id):
-		decoded.append(id)
-	changed.emit()
-
 # Performs what a story beat changes (see StoryEffect), in order
 func apply_story_effects(effects: Array) -> void:
 	for effect: Dictionary in effects:
@@ -468,13 +442,14 @@ func apply_story_effects(effects: Array) -> void:
 				changed.emit()
 			StoryEffect.SET_FLAG:
 				set_flag(effect.flag)
-			StoryEffect.DECODE:
-				decode(effect.shard)
 			StoryEffect.PAY:
 				credits += int(effect.credits)
 				changed.emit()
 			StoryEffect.CLOSE_JOB:
 				JobBook.close_job(jobs, effect.job)
+				changed.emit()
+			StoryEffect.OPEN_JOB:
+				JobBook.open_job(jobs, effect.job)
 				changed.emit()
 			_:
 				push_error("Unknown story effect: %s" % effect)

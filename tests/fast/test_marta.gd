@@ -122,6 +122,6 @@ func test_the_terminal_says_when_a_call_is_waiting() -> void:
 func test_hex_has_a_traders_saying_when_there_is_nothing_to_decode() -> void:
 	GameState.talked_to["hex"] = true
 	var lines := Story.hex_visit().lines
-	assert_str(lines[0].text).starts_with("Nothing to decode.")
+	assert_str(lines[0].text).starts_with("Nothing on the bench.")
 	assert_int(lines.size()).is_equal(2)
 	assert_bool(Story.HEX_SAYINGS.has(lines[1].text)).is_true()

@@ -20,23 +20,10 @@ func test_day_and_night_fish() -> void:
 	assert_array(ids(FishDb.candidates("drain", NIGHT, {}, {}))).contains(["static_eel"])
 	assert_array(ids(FishDb.candidates("drain", DAY, {}, {}))).not_contains(["static_eel"])
 
-func test_shards_come_in_order_and_only_once() -> void:
-	assert_array(ids(FishDb.candidates("canal", DAY, {}, {}))).contains(["shard_1"])
-	assert_array(ids(FishDb.candidates("market", DAY, {}, {}))).not_contains(["shard_2"])
-	var caught := {"shard_1": {}}
-	assert_array(ids(FishDb.candidates("canal", DAY, caught, {}))).not_contains(["shard_1"])
-	assert_array(ids(FishDb.candidates("market", DAY, caught, {}))).contains(["shard_2"])
-
 func test_the_ghost_koi_waits_for_the_story() -> void:
 	assert_array(ids(FishDb.candidates("canal", NIGHT, {}, {}))).not_contains(["ghost_koi"])
 	assert_array(ids(FishDb.candidates("canal", NIGHT, {}, {"koi_released": true}))).contains(["ghost_koi"])
 	assert_array(ids(FishDb.candidates("canal", DAY, {}, {"koi_released": true}))).not_contains(["ghost_koi"])
-
-func test_a_waiting_shard_is_sure_to_bite_after_a_few_empty_casts() -> void:
-	var rng := RandomNumberGenerator.new()
-	for i in 50:
-		rng.seed = i
-		assert_str(FishDb.pick("canal", DAY, {}, {}, FishDb.SHARD_PITY, rng).id).is_equal("shard_1")
 
 func test_bigger_fish_sell_for_more() -> void:
 	var carp := FishDb.get_fish("chrome_carp")
@@ -50,7 +37,6 @@ func test_quality_stars_come_from_size() -> void:
 	assert_int(FishDb.stars(carp, 3.0)).is_equal(1)
 	assert_int(FishDb.stars(carp, 3.8)).is_equal(2)
 	assert_int(FishDb.stars(carp, 4.5)).is_equal(3)
-	assert_int(FishDb.stars(FishDb.get_fish("shard_1"), 0.3)).is_equal(0)
 
 func test_seasonal_fish_wait_for_their_season() -> void:
 	var bloom := {"season": "bloom", "weather": "drizzle"}
@@ -78,7 +64,7 @@ func count_picks(id: String, bait: String, conditions := {"season": "bloom", "we
 	rng.seed = 7
 	var n := 0
 	for i in 2000:
-		if FishDb.pick(spot, hour, {"shard_1": {}}, {}, 0, rng, conditions, bait).id == id:
+		if FishDb.pick(spot, hour, {}, {}, rng, conditions, bait).id == id:
 			n += 1
 	return n
 
@@ -117,6 +103,6 @@ func test_every_spot_has_a_place_in_the_ward() -> void:
 		assert_bool(WardBuilder.SPOTS.has(spot)).override_failure_message(spot).is_true()
 		assert_bool(FishDb.SPOT_NAMES.has(spot)).override_failure_message(spot).is_true()
 
-func test_shards_are_listed_in_story_order() -> void:
-	assert_array(FishDb.shard_ids()).is_equal(["shard_1", "shard_2", "shard_3", "shard_4", "shard_5", "shard_6"])
-	assert_bool(Story.SHARD_LOGS.has("shard_6")).is_true()
+func test_everything_on_a_line_is_a_fish() -> void:
+	for fish in FishDb.all():
+		assert_str(fish.kind).override_failure_message(fish.id).is_equal("fish")

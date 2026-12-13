@@ -28,26 +28,16 @@ func test_first_visits_introduce_the_locals() -> void:
 	assert_str(hex_visit.lines[0].who).is_equal(Story.HEX)
 	assert_str(hex_visit.lines[-1].text).contains("canal")
 
-func test_hex_decodes_one_shard_a_visit_in_order() -> void:
+func test_hex_has_nothing_for_you_until_a_job_is_ready() -> void:
 	GameState.talked_to["hex"] = true
-	GameState.record_catch("shard_1", 0.3)
-	GameState.record_catch("shard_2", 0.2)
-	var first_visit := Story.hex_visit()
-	assert_array(first_visit.effects).is_equal([StoryEffect.decode("shard_1")])
-	assert_array(whos(play(first_visit))).contains([Story.LOG])
-	assert_array(GameState.decoded).is_equal(["shard_1"])
-	play(Story.hex_visit())
-	assert_array(GameState.decoded).is_equal(["shard_1", "shard_2"])
 	var empty_handed := Story.hex_visit()
 	assert_array(empty_handed.effects).is_empty()
-	assert_array(whos(empty_handed.lines)).not_contains([Story.LOG])
+	assert_str(empty_handed.lines[0].text).starts_with("Nothing on the bench.")
 
 func test_telling_rui_releases_the_koi_and_catching_it_ends_the_slice() -> void:
 	GameState.talked_to["rui"] = true
-	GameState.talked_to["hex"] = true
-	for id in ["shard_1", "shard_2", "shard_3"]:
-		GameState.record_catch(id, 0.3)
-		play(Story.hex_visit())
+	assert_array(play(Story.rui_greeting())).is_empty()  # Nothing to tell her yet
+	GameState.set_flag(Story.JOB_7_TOLD)  # The finale's told (tests/fast/test_finale.gd plays it)
 	assert_bool(GameState.flag("koi_released")).is_false()
 	var telling := Story.rui_greeting()
 	assert_array(telling.effects).is_equal([StoryEffect.set_flag("koi_released")])
@@ -60,41 +50,20 @@ func test_telling_rui_releases_the_koi_and_catching_it_ends_the_slice() -> void:
 	assert_array(play(ending)).is_not_empty()
 	assert_bool(GameState.flag("ending_seen")).is_true()
 
+func test_hex_sends_you_to_rui_once_the_finale_is_told() -> void:
+	GameState.talked_to["hex"] = true
+	GameState.set_flag(Story.JOB_7_TOLD)
+	assert_str(Story.hex_visit().lines[0].text).contains("Rui")
+
+func test_the_operator_is_greeted_as_one() -> void:
+	GameState.talked_to["hex"] = true
+	GameState.set_flag("ending_seen")
+	GameState.set_flag("operator")
+	assert_str(Story.rui_chat()[0].text).contains("Operator")
+	assert_str(Story.hex_visit().lines[0].text).contains("wall's quiet")
+
 func test_rui_always_has_something_to_chat_about() -> void:
 	for day in 6:
 		GameState.day = day
 		assert_array(Story.rui_chat()).is_not_empty()
 
-func test_the_estuary_shards_carry_on_past_the_koi_and_end_with_an_operator() -> void:
-	GameState.talked_to["rui"] = true
-	GameState.talked_to["hex"] = true
-	for id in ["shard_1", "shard_2", "shard_3"]:
-		GameState.record_catch(id, 0.3)
-		play(Story.hex_visit())
-	play(Story.rui_greeting())
-	GameState.record_catch("ghost_koi", 4.0)
-	play(Story.rui_greeting())
-	# Hex points the way down the Washline Cut, and the shards come at the arcade, the gate and the light
-	assert_str(play(Story.hex_visit())[-1].text).contains("Sunken Arcade")
-	assert_array(FishDb.candidates("arcade", 12.0, GameState.caught, GameState.flags).map(func(f): return f.id)).contains(["shard_4"])
-	for spot_shard in [["arcade", "shard_4"], ["floodgate", "shard_5"], ["estuary", "shard_6"]]:
-		assert_bool(FishDb.spot_has_waiting_shard(spot_shard[0], 12.0, GameState.caught, GameState.flags)).override_failure_message(spot_shard[1]).is_true()
-		GameState.record_catch(spot_shard[1], 0.5)
-		var decoding := Story.hex_visit()
-		if spot_shard[1] == "shard_6":
-			assert_array(decoding.effects).is_equal([StoryEffect.decode("shard_6"), StoryEffect.set_flag("operator")])
-		assert_array(whos(play(decoding))).contains([Story.LOG])
-	assert_array(GameState.decoded).is_equal(FishDb.shard_ids())
-	assert_bool(GameState.flag("operator")).is_true()
-	assert_str(Story.rui_chat()[0].text).contains("Operator")
-	assert_array(whos(play(Story.hex_visit()))).not_contains([Story.LOG])
-
-func test_an_early_estuary_shard_does_not_skip_telling_rui() -> void:
-	GameState.talked_to["rui"] = true
-	GameState.talked_to["hex"] = true
-	for id in ["shard_1", "shard_2", "shard_3", "shard_4"]:
-		GameState.record_catch(id, 0.3)
-		play(Story.hex_visit())
-	assert_array(GameState.decoded).contains(["shard_4"])
-	assert_array(play(Story.rui_greeting())).is_not_empty()
-	assert_bool(GameState.flag("koi_released")).is_true()

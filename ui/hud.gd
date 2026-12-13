@@ -117,14 +117,6 @@ func _draw() -> void:
 			draw_rect(r, Color(c[0], c[1], c[2]))
 		else:
 			draw_rect(r, UiKit.FAINT, false, 2.0)
-	var shard_x := cx
-	var shards := FishDb.shard_ids()
-	for i in shards.size():
-		var id: String = shards[i]
-		var r := Rect2(shard_x + i * 26, 84, 20, 8)
-		var col := UiKit.GREEN if GameState.decoded.has(id) else (UiKit.AMBER if GameState.caught.has(id) else UiKit.FAINT)
-		draw_rect(r, col, GameState.caught.has(id))
-	draw_string(mono, Vector2(shard_x + shards.size() * 26 + 6, 93), "DATA", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.FAINT)
 	# --- Toast: a comms strip that drops in from the top ---
 	if _toast_t < _toast_len + 0.3:
 		var t_in := clampf(_toast_t / 0.2, 0.0, 1.0)

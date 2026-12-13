@@ -62,29 +62,21 @@ func show_catch(p_fish: Dictionary, p_weight: float, p_is_new: bool, p_result: D
 	_time = 0.0
 	var c: Array = fish.color
 	var color := Color(c[0], c[1], c[2])
-	var is_data: bool = fish.kind == "data"
 	name_label.text = fish.name.to_upper()
-	name_label.add_theme_color_override("font_color", UiKit.GREEN if is_data else UiKit.BONE)
-	if is_data:
-		tag_label.text = "DATA RECOVERED  //  %s" % fish.id.to_upper()
-		tag_label.add_theme_color_override("font_color", UiKit.GREEN)
-		weight_label.text = "%04X:%04X" % [hash(fish.id) & 0xFFFF, int(weight * 1000) & 0xFFFF]
-		weight_label.add_theme_color_override("font_color", UiKit.GREEN)
-		detail_label.text = "Take it to Hex at the Storm Drain."
+	name_label.add_theme_color_override("font_color", UiKit.BONE)
+	var stars := FishDb.stars(fish, weight)
+	var tag := "NEW ENTRY" if is_new else ("NEW RECORD" if result.get("record", false) else "LOGGED")
+	tag_label.text = "CATCH  //  %s" % tag
+	tag_label.add_theme_color_override("font_color", UiKit.RED if is_new or result.get("record", false) else UiKit.DIM)
+	weight_label.text = "%.2f KG  %s" % [weight, FishDb.star_text(stars)]
+	weight_label.add_theme_color_override("font_color", UiKit.BONE)
+	if fish.value == 0:
+		detail_label.text = "You let it swim away."
 	else:
-		var stars := FishDb.stars(fish, weight)
-		var tag := "NEW ENTRY" if is_new else ("NEW RECORD" if result.get("record", false) else "LOGGED")
-		tag_label.text = "CATCH  //  %s" % tag
-		tag_label.add_theme_color_override("font_color", UiKit.RED if is_new or result.get("record", false) else UiKit.DIM)
-		weight_label.text = "%.2f KG  %s" % [weight, FishDb.star_text(stars)]
-		weight_label.add_theme_color_override("font_color", UiKit.BONE)
-		if fish.value == 0:
-			detail_label.text = "You let it swim away."
-		else:
-			var grade := "" if stars == 0 else "%s  //  " % FishDb.STAR_NAMES[stars]
-			detail_label.text = "%sWorth %d CR at Rui's" % [grade, GameState.sale_price({"id": fish.id, "weight": weight})]
+		var grade := "" if stars == 0 else "%s  //  " % FishDb.STAR_NAMES[stars]
+		detail_label.text = "%sWorth %d CR at Rui's" % [grade, GameState.sale_price({"id": fish.id, "weight": weight})]
 	desc_label.text = fish.desc
-	add_theme_stylebox_override("panel", UiKit.panel_style(UiKit.GREEN if is_data else color, 0.95, 22.0))
+	add_theme_stylebox_override("panel", UiKit.panel_style(color, 0.95, 22.0))
 	visible = true
 	pivot_offset = size / 2.0
 
@@ -104,7 +96,6 @@ func _draw_art() -> void:
 	var s := art.size
 	var c: Array = fish.color
 	var color := Color(c[0], c[1], c[2])
-	var is_data: bool = fish.kind == "data"
 	# A backdrop: concentric rings like sonar, and a measuring rule underneath
 	var center := s / 2.0
 	for i in 4:
@@ -117,15 +108,8 @@ func _draw_art() -> void:
 	for i in 11:
 		var x := 20 + (s.x - 40) * i / 10.0
 		art.draw_line(Vector2(x, rule_y), Vector2(x, rule_y - (10 if i % 5 == 0 else 5)), UiKit.FAINT, 1.0)
-	if is_data:
-		# Scrolling hex dump behind the chip
-		for row in 6:
-			var line := ""
-			for k in 6:
-				line += "%02X " % ((((hash(fish.id) >> (k + row)) + int(_time * 8.0) * (row + 1))) % 256)
-			art.draw_string(UiKit.MONO_FONT, Vector2(16, 26 + row * 22), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(UiKit.GREEN, 0.35))
 	var record: bool = result.get("record", false)
-	if (is_new or record) and not is_data:
+	if is_new or record:
 		# The stamp: slams in a beat after the card
 		var t := clampf((_time - 0.35) / 0.15, 0.0, 1.0)
 		if t > 0.0:

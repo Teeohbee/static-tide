@@ -35,7 +35,7 @@ func test_every_spot_and_local_is_reachable_from_the_water() -> void:
 					found = true
 		assert_bool(found).override_failure_message(local).is_true()
 
-func test_fish_land_sell_and_decode() -> void:
+func test_fish_land_sell_and_meet_hex() -> void:
 	ward._start_game(true)
 	ward.barge.position = WardBuilder.SPOTS.canal
 	assert_str(ward.nearest_spot()).is_equal("canal")
@@ -44,8 +44,6 @@ func test_fish_land_sell_and_decode() -> void:
 	ward.fishing.land(FishDb.get_fish("glowfin_minnow"))
 	assert_int(ward.mode).is_equal(Ward.Mode.CARD)
 	assert_bool(ward.card.visible).is_true()
-	ward.fishing.resume()
-	ward.fishing.land(FishDb.get_fish("shard_1"))
 	ward.fishing.stop()
 	assert_int(GameState.cooler.size()).is_equal(1)
 	# Rui: the first visit is her introduction, then the stall menu
@@ -58,13 +56,14 @@ func test_fish_land_sell_and_decode() -> void:
 	ward._on_menu_chosen("sell")
 	assert_int(GameState.cooler.size()).is_equal(0)
 	assert_int(GameState.credits).is_greater(0)
-	# Hex decodes the drive
+	# Hex introduces herself
 	ward.dialogue.visible = false
 	ward.talk_to("hex")
-	assert_array(GameState.decoded).is_equal(["shard_1"])
+	assert_bool(GameState.talked_to.get("hex", false)).is_true()
 	# And it was all saved
 	GameState.load_from_disk()
-	assert_array(GameState.decoded).is_equal(["shard_1"])
+	assert_bool(GameState.talked_to.get("hex", false)).is_true()
+	assert_int(GameState.cooler.size()).is_equal(0)
 
 func test_the_retro_filter_toggles_from_the_settings_menu() -> void:
 	ward._start_game(true)

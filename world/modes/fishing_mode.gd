@@ -6,7 +6,6 @@ extends WardMode
 var session: FishingSession  # This cast, or null when not fishing
 var spot := ""  # The fishing spot the barge is at, or "" when not fishing
 var cast_bait := Bait.DEFAULT  # The bait on the hook for this cast (the last of a pack is used up as it goes in)
-var waiting_shard := false  # Whether a data shard was waiting at this spot when the cast was chosen
 
 func start(fishing_spot: String) -> void:
 	spot = fishing_spot
@@ -39,9 +38,8 @@ func new_cast() -> void:
 func choose_fish() -> void:
 	var conditions := GameState.conditions()
 	cast_bait = GameState.current_bait
-	session.fish = FishDb.pick(spot, GameState.hour, GameState.caught, GameState.flags,
-		GameState.casts_without_shard.get(spot, 0), ward.rng, conditions, cast_bait)
-	waiting_shard = FishDb.spot_has_waiting_shard(spot, GameState.hour, GameState.caught, GameState.flags, conditions)
+	session.fish = FishDb.pick(spot, GameState.hour, GameState.caught, GameState.flags, ward.rng, conditions,
+		cast_bait)
 
 func process(delta: float, input: WardInput) -> void:
 	GameState.advance_time(delta)
@@ -78,8 +76,6 @@ func process(delta: float, input: WardInput) -> void:
 		finish_cast()
 
 func finish_cast() -> void:
-	var got_shard: bool = session.state == FishingSession.State.CAUGHT and session.fish.kind == "data"
-	GameState.note_cast(spot, waiting_shard, got_shard)
 	ward.barge.hide_line()
 	if session.state == FishingSession.State.CAUGHT:
 		land(session.fish, cast_bait)
@@ -94,11 +90,7 @@ func land(fish: Dictionary, bait := Bait.DEFAULT) -> void:
 	var weight := FishDb.roll_weight(fish, ward.rng, Bait.size_bias(bait))
 	var result := GameState.land_catch(fish.id, weight)
 	GameState.save()
-	if fish.kind == "data":
-		Audio.play_cue("data_catch")
-		ward.fx.glitch(0.8)
-	else:
-		Audio.play_cue("catch_fish")
+	Audio.play_cue("catch_fish")
 	ward.card.show_catch(fish, weight, result.is_new, result)
 	ward._set_mode(Ward.Mode.CARD)
 	if GameState.released_last:
