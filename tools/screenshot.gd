@@ -205,7 +205,6 @@ func _barge(ward: Ward) -> void:
 		game_state.record_catch(id, FishDb.get_fish(id).weight[1])
 	while game_state.stock_tank(0):
 		pass
-	game_state.tip_jar = 64
 	_look_at_barge(ward, Vector3(3.2, 3.6, 5.5))
 	await _shot("barge_upgraded")
 	_look_at_barge(ward, Vector3(-5.5, 2.6, 1.0))
@@ -240,7 +239,7 @@ func _look_at_barge(ward: Ward, offset: Vector3) -> void:
 	var eye: Vector3 = ward.barge.position + ward.barge.basis * offset
 	ward.camera.global_transform = Transform3D(Basis.looking_at(ward.barge.position + Vector3(0, 1.4, 0) - eye), eye)
 
-# The RPG layer: a record catch with stars, the bait chip, Rui's order and bait shop, a gift, the angler card
+# The RPG layer: a record catch with stars, the bait chip, Rui's stall and bait shop, a gift, the angler card
 # and a foggy night
 func _rpg_shots(ward: Ward, game_state) -> void:
 	game_state.hour = hour
@@ -264,9 +263,6 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	await _shot("rpg_record", 50)
 	ward.card.visible = false
 	ward.fishing.stop()
-	game_state.refresh_order()
-	var order_fish := FishDb.get_fish(game_state.order.fish)
-	game_state.record_catch(order_fish.id, order_fish.weight[1])
 	game_state.record_catch("petal_ray", 2.2)
 	ward.open_menu(RuiMenu.new(ward))
 	await _shot("rpg_rui", 30)

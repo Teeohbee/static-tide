@@ -264,18 +264,12 @@ func test_a_day_ends_at_dusk_with_a_night_moored_at_a_spot_then_sleep() -> void:
 	assert_str(GameState.night_site).is_empty()
 	assert_bool(ward.barge.can_move).is_true()
 
-func test_the_cabin_with_a_tank_empties_the_tip_jar_and_stocks_the_tank() -> void:
+func test_the_cabin_with_a_tank_stocks_the_tank() -> void:
 	await _start_new_game()
 	GameState.upgrades["tank"] = 1
 	GameState.record_catch("chrome_carp", 2.0)
-	GameState.tip_jar = 12.0
 	await _press("rest")
-	assert_array(_option_ids()).is_equal(["rest", "tips", "tank", "catalogue", "terminal", "close"])
-	await _choose("tips")
-	assert_int(GameState.credits).is_equal(12)
-	assert_str(_menu_heading()).is_equal("CABIN")
-	assert_int(ward.menu.selected).is_equal(1)
-	assert_bool(_option("tips").get("enabled", true)).is_false()
+	assert_array(_option_ids()).is_equal(["rest", "tank", "catalogue", "terminal", "close"])
 	# The aquarium: in from the cooler, out into the canal
 	await _choose("tank")
 	assert_str(_menu_heading()).is_equal("AQUARIUM")
@@ -287,7 +281,7 @@ func test_the_cabin_with_a_tank_empties_the_tip_jar_and_stocks_the_tank() -> voi
 	assert_array(_option_ids()).is_equal(["none", "back"])
 	await _choose("back")
 	assert_str(_menu_heading()).is_equal("CABIN")
-	assert_int(ward.menu.selected).is_equal(2)
+	assert_int(ward.menu.selected).is_equal(1)
 	# Back out of the catalogue lands on its row too
 	await _choose("catalogue")
 	await _press("back")
@@ -306,9 +300,7 @@ func test_rui_introduces_herself_once_then_opens_her_stall() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
 	await _finish_dialogue()
 	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
-	# Her first order goes up during that first visit
-	assert_array(_option_ids()).is_equal(["sell", "gear", "order", "bait", "gift", "chat", "leave"])
-	assert_bool(_option("order").enabled).is_false()
+	assert_array(_option_ids()).is_equal(["sell", "gear", "bait", "gift", "chat", "leave"])
 	assert_bool(_option("sell").enabled).is_false()
 	assert_bool(_option("gift").enabled).is_false()
 	await _choose("leave")
@@ -374,29 +366,6 @@ func test_rui_bait_and_gift_menus_back_out_to_her_stall() -> void:
 	await _choose("gift")
 	await _press("back")
 	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
-
-func test_rui_takes_a_filled_order() -> void:
-	await _start_new_game()
-	GameState.talked_to["rui"] = true
-	GameState.day = 2
-	ward.talk_to("rui")
-	await _finish_dialogue()
-	assert_bool(GameState.order.is_empty()).is_false()
-	assert_bool(_option("order").enabled).is_false()
-	# Catch what she asked for, as big as it comes
-	var wanted: Dictionary = GameState.order
-	GameState.record_catch(wanted.fish, FishDb.get_fish(wanted.fish).weight[1])
-	assert_bool(GameState.can_fill_order()).override_failure_message("order %s" % wanted).is_true()
-	await _choose("leave")
-	ward.talk_to("rui")
-	await _finish_dialogue()
-	var reward := int(wanted.reward)
-	await _choose("order")
-	assert_int(GameState.credits).is_equal(reward)
-	assert_bool(GameState.order.is_empty()).is_true()
-	await _finish_dialogue()
-	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
-	assert_array(_option_ids()).not_contains(["order"])
 
 # --- Hex ---
 
