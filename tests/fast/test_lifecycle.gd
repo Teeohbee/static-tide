@@ -64,3 +64,7 @@ func test_the_game_runs_lifecycle_as_an_autoload() -> void:
 	var autoloaded_lifecycle := get_tree().root.get_node_or_null("Lifecycle")
 	assert_object(autoloaded_lifecycle).is_not_null()
 	assert_str(autoloaded_lifecycle.get_script().resource_path).is_equal(LIFECYCLE_SCRIPT_PATH)
+
+# First in, last out: it starts before the other autoloads and is freed after them, so it can log a hang in any
+func test_lifecycle_is_the_first_autoload() -> void:
+	assert_str(get_tree().root.get_child(0).name).is_equal("Lifecycle")

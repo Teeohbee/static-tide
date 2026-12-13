@@ -1,9 +1,11 @@
 extends Node
 # A flushed-per-line breadcrumb trail in user://lifecycle.log: start (with the game version), a heartbeat
 # with the current scene, frame stalls, and every step of shutdown. After a hang the last lines show how
-# far shutdown got: no "close request" means the game never got the quit; "exit_tree" but no "predelete"
-# means it stuck while freeing autoloads; and so on. Appends across runs, and starts afresh once the log
-# grows past MAX_LOG_BYTES. Ported from Deadcast, where it chased a hang on quit from the Steam menu.
+# far shutdown got: no "close request" (or "quit from ...", for the game's own Quit) means the game never got
+# the quit; "exit_tree" but no "predelete" means it stuck while freeing the other autoloads (Lifecycle is the
+# first autoload, so it starts first and is freed last); and so on. Appends across runs, and starts afresh
+# once the log grows past MAX_LOG_BYTES. Ported from Deadcast, where it chased a hang on quit from the Steam
+# menu.
 
 const HEARTBEAT_SECONDS := 30.0
 const STALL_SECONDS := 1.0
