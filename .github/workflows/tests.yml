@@ -9,7 +9,7 @@ on:
 
 env:
   # The editor version the project is made with; linux-build.yml pins the same one
-  GODOT_VERSION: 4.7.1
+  GODOT_VERSION: 4.7.2
 
 jobs:
   fast:
