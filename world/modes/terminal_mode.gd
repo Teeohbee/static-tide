@@ -13,13 +13,13 @@ func process(delta: float, input: WardInput) -> void:
 	GameState.advance_time(delta)
 	if input.just_pressed("move_up"):
 		ward.terminal.move(-1)
-		Ambience.ui_move()
+		Audio.play_cue("ui_move")
 	elif input.just_pressed("move_down"):
 		ward.terminal.move(1)
-		Ambience.ui_move()
+		Audio.play_cue("ui_move")
 	elif input.act_pressed:
 		ward.terminal.pick()
-		Ambience.ui_select()
+		Audio.play_cue("ui_select")
 	elif input.just_pressed("back") or input.just_pressed("pause"):
-		Ambience.ui_move()
+		Audio.play_cue("ui_move")
 		ward._resume_free()

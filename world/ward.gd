@@ -485,7 +485,7 @@ func _on_menu_chosen(id: String) -> void:
 # Save and go to the title: the fisher comes back aboard and the barge goes home
 # Hands the controls to the barge's terminal (walking up to it with the camera push is plan row L3)
 func open_terminal() -> void:
-	Ambience.ui_select()
+	Audio.play_cue("ui_select")
 	_set_mode(Mode.TERMINAL)
 
 func go_to_title() -> void:
