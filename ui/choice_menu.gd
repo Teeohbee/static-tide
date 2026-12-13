@@ -113,7 +113,7 @@ func _draw_row(row: Control, i: int) -> void:
 
 func move(step: int) -> void:
 	selected = wrapi(selected + step, 0, options.size())
-	Ambience.ui_move()
+	Audio.play_cue("ui_move")
 	_refresh()
 
 # Puts the highlight on a row without a sound, to keep your place when a menu reopens
@@ -124,10 +124,10 @@ func select(i: int) -> void:
 func pick() -> void:
 	var option: Dictionary = options[selected]
 	if option.get("enabled", true):
-		Ambience.ui_select()
+		Audio.play_cue("ui_select")
 		chosen.emit(option.id)
 	else:
-		Ambience.ui_deny()
+		Audio.play_cue("ui_deny")
 
 func close() -> void:
 	visible = false

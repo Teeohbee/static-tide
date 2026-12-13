@@ -24,7 +24,7 @@ func choose(id: String) -> void:
 		if GameState.buy_bait(bait):
 			GameState.current_bait = bait
 			GameState.save()
-			Ambience.catch_fish()
+			Audio.play_cue("catch_fish")
 			ward.hud.toast("%s on the hook." % Bait.info(bait).name)
 		open()
 	elif id == "back":

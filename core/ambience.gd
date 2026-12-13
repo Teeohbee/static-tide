@@ -1,13 +1,11 @@
 extends Node
-# Sound, all made in code: steady rain with the odd heavier gust, a low city hum, slow ambient synth
-# music (see Score) drifting through a big reverb, and small tones for the moments that matter (a bite,
-# a catch, a snapped line).
+# Sound, all made in code: steady rain with the odd heavier gust, a low city hum, and slow ambient synth
+# music (see Score) drifting through a big reverb. The sound effects are cues in the Audio autoload.
 
 const MIX_RATE := 22050.0
 
 var rain_player: AudioStreamPlayer
 var playback: AudioStreamGeneratorPlayback
-var sfx_players: Array[AudioStreamPlayer] = []
 var _brown := 0.0
 var _pink := 0.0
 var _hum_phase := 0.0
@@ -63,11 +61,6 @@ func _ready() -> void:
 	add_child(rain_player)
 	rain_player.play()
 	playback = rain_player.get_stream_playback()
-	for i in 8:
-		var p := AudioStreamPlayer.new()
-		p.volume_db = -6.0
-		add_child(p)
-		sfx_players.append(p)
 	for set_i in 2:
 		for v in 5:  # four pad voices, then the bass
 			var p := AudioStreamPlayer.new()
@@ -253,62 +246,10 @@ func _play_lead(semitones: int) -> void:
 			p.play()
 			return
 
-# A short chime of notes, in Hz, each lasting note_length seconds
-func chime(notes: Array, note_length := 0.12, volume := 0.35) -> void:
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = int(MIX_RATE)
-	var data := PackedByteArray()
-	var per_note := int(note_length * MIX_RATE)
-	var tail := int(0.25 * MIX_RATE)
-	data.resize((per_note * notes.size() + tail) * 2)
-	var idx := 0
-	for n in notes.size():
-		var count := per_note + (tail if n == notes.size() - 1 else 0)
-		for i in count:
-			var t := float(i) / MIX_RATE
-			var env := exp(-t * 7.0)
-			var v := (sin(TAU * notes[n] * t) * 0.7 + sin(TAU * notes[n] * 2.0 * t) * 0.2) * env * volume
-			data.encode_s16(idx * 2, int(clampf(v, -1, 1) * 32767))
-			idx += 1
-	wav.data = data
-	for p in sfx_players:
-		if not p.playing:
-			p.stream = wav
-			p.play()
-			return
+# --- Indoors ---
 
-func bite() -> void:
-	chime([880.0, 1320.0], 0.08, 0.4)
-
-func catch_fish() -> void:
-	chime([523.0, 659.0, 784.0, 1047.0], 0.1)
-
-func data_catch() -> void:
-	chime([1568.0, 1047.0, 1568.0, 2093.0], 0.06, 0.25)
-
-func lose() -> void:
-	chime([392.0, 294.0], 0.14, 0.3)
-
-func blip() -> void:
-	chime([1200.0], 0.04, 0.15)
-
-# --- Interface sounds ---
-
-# Under a roof the rain drops to a patter
+# Under a roof the rain drops to a patter, and the barge and the canal (in Audio) drop away
 func set_indoors(on: bool) -> void:
+	Audio.set_indoors(on)
 	if rain_player:
 		create_tween().tween_property(rain_player, "volume_db", -22.0 if on else -10.0, 0.6)
-
-func ui_move() -> void:
-	chime([1800.0], 0.025, 0.08)
-
-func ui_select() -> void:
-	chime([988.0, 1480.0], 0.05, 0.16)
-
-func ui_deny() -> void:
-	chime([220.0, 196.0], 0.06, 0.16)
-
-# One syllable of a voice: a soft blip near the speaker's pitch
-func voice(pitch: float) -> void:
-	chime([pitch * rng.randf_range(0.9, 1.12)], 0.035, 0.07)

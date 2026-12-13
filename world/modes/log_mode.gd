@@ -16,5 +16,5 @@ func process(_delta: float, input: WardInput) -> void:
 		ward.fish_log.move(step)
 	if input.just_pressed("back") or input.just_pressed("fish_log") or input.just_pressed("pause"):
 		ward.fish_log.visible = false
-		Ambience.ui_move()
+		Audio.play_cue("ui_move")
 		ward._resume_free()

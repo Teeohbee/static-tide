@@ -25,7 +25,7 @@ func choose(id: String) -> void:
 		"tips":
 			var tips := GameState.empty_tip_jar()
 			GameState.save()
-			Ambience.catch_fish()
+			Audio.play_cue("catch_fish")
 			ward.hud.toast("%d credits in the tip jar. Somebody left a button, too." % tips)
 			open(1)
 		"tank":

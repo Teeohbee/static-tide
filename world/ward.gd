@@ -328,7 +328,7 @@ func _wake_line(when: String) -> String:
 # Moors the barge at a fishing spot for the night: the choice dusk waits for. Until the dive arrives the night is
 # fishing here; it ends when you sleep in the cabin.
 func start_night(site: String) -> void:
-	Ambience.ui_select()
+	Audio.play_cue("ui_select")
 	await fx.cut(func():
 		GameState.start_night(site)
 		barge.velocity = Vector3.ZERO

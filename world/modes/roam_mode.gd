@@ -24,7 +24,7 @@ func process(delta: float, input: WardInput) -> void:
 	_name_where_you_are(dock, local, spot)
 	if input.act_pressed:
 		if dock != "":
-			Ambience.ui_select()
+			Audio.play_cue("ui_select")
 			ward.fx.cut(ward.go_ashore.bind(dock))
 		elif local != "":
 			ward.talk_to(local)
@@ -33,10 +33,10 @@ func process(delta: float, input: WardInput) -> void:
 		elif spot != "":
 			ward.fishing.start(spot)
 	elif input.just_pressed("rest"):
-		Ambience.ui_select()
+		Audio.play_cue("ui_select")
 		ward.open_menu(CabinMenu.new(ward))
 	elif input.just_pressed("fish_log"):
-		Ambience.ui_select()
+		Audio.play_cue("ui_select")
 		ward.fish_log.open()
 		ward._set_mode(Ward.Mode.LOG)
 	elif input.just_pressed("pause"):
