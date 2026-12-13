@@ -24,7 +24,7 @@ var line_mesh: ImmediateMesh
 var bobber_target := Vector3.ZERO
 var line_out := false
 var dressing: BargeDressing  # What the upgrades look like
-var terminal_screen: MeshInstance3D  # The aft console's screen, showing the terminal (see mount_terminal)
+var terminal_screen: MeshInstance3D  # The aft terminal's screen on the cabin wall (see mount_terminal)
 
 func _ready() -> void:
 	_build()
@@ -151,19 +151,19 @@ func _draw_line() -> void:
 # fish from a little plank platform built out over the bow; the cabin roof holds a tarp, crates, pot plants, a rope coil and a
 # lamp (the cooler, engine and everything you buy come from BargeDressing), with string lights from a bow lantern back over the roof.
 const TERMINAL_SCREEN_SHADER := preload("res://terminal/terminal_screen_material.gdshader")
-const AFT_CONSOLE := Vector3(-0.38, 1.0 * 1.1 - 0.12 + 0.06, 2.2)  # On the aft deck, level with the gunwale
+const AFT_TERMINAL := Vector3(0.45, 1.0 * 1.1 - 0.12 + 1.15, 1.97)  # On the cabin's aft wall, above the radio's crate
 
-# The aft terminal: a console on the stern deck whose screen shows the terminal's viewport, tilted back toward
-# the camera behind the barge
+# The aft terminal: a screen in a dark bezel on the cabin's aft wall, starboard of the door and clear of everything
+# the stern deck can hold (deck chair, tip jar, radio, engine). It shows the terminal's viewport.
 func mount_terminal(screen_texture: Texture2D) -> void:
-	var console := MeshInstance3D.new()
-	console.name = "AftConsole"
-	var console_box := BoxMesh.new()
-	console_box.size = Vector3(0.56, 0.9, 0.3)
-	console.mesh = console_box
-	console.material_override = WardBuilder.flat_material(Color(0.08, 0.09, 0.1), 0.6)
-	console.position = AFT_CONSOLE + Vector3(0, 0.45, 0)
-	hull.add_child(console)
+	var bezel := MeshInstance3D.new()
+	bezel.name = "AftTerminalBezel"
+	var bezel_box := BoxMesh.new()
+	bezel_box.size = Vector3(0.58, 0.39, 0.05)
+	bezel.mesh = bezel_box
+	bezel.material_override = WardBuilder.flat_material(Color(0.08, 0.09, 0.1), 0.6)
+	bezel.position = AFT_TERMINAL
+	hull.add_child(bezel)
 	terminal_screen = MeshInstance3D.new()
 	terminal_screen.name = "TerminalScreen"
 	var screen_quad := QuadMesh.new()
@@ -173,8 +173,7 @@ func mount_terminal(screen_texture: Texture2D) -> void:
 	screen_material.shader = TERMINAL_SCREEN_SHADER
 	screen_material.set_shader_parameter("screen_texture", screen_texture)
 	terminal_screen.material_override = screen_material
-	terminal_screen.position = AFT_CONSOLE + Vector3(0, 0.95, 0.12)
-	terminal_screen.rotation = Vector3(-0.35, 0, 0)  # Tilted back, facing aft (+z)
+	terminal_screen.position = AFT_TERMINAL + Vector3(0, 0, 0.03)  # Just proud of the bezel, facing aft (+z)
 	hull.add_child(terminal_screen)
 
 const BOAT_SCALE := 1.1
