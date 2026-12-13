@@ -183,6 +183,17 @@ func start_night(site: String) -> void:
 
 # What a haul tonight brought up: salvage pays (Hex buys it over the wire), the site remembers what's been found,
 # the record's underlined words go in the word bank, and a job record opens its job
+# A job offered to the player (over the relay) opens in the job book. Unknown ids are refused, so a typo in the
+# relay data can't put a nameless job in the save.
+func offer_job(job_id: String) -> bool:
+	if not JobBook.job_ids().has(job_id):
+		push_error("GameState: no job called '%s' to offer" % job_id)
+		return false
+	JobBook.open_job(jobs, job_id)
+	changed.emit()
+	save()
+	return true
+
 func record_landing(landing: Dictionary) -> void:
 	credits += int(landing.get("credits", 0))
 	if _word_kinds.is_empty():

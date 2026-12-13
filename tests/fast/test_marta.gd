@@ -58,6 +58,20 @@ func test_a_job_offered_on_the_relay_opens_in_the_job_book() -> void:
 	screen.offer_job("job_1")
 	assert_str(JobBook.state(GameState.jobs, "job_1")).is_equal(JobBook.OPEN)
 
+func test_an_unknown_job_is_never_opened() -> void:
+	assert_bool(GameState.offer_job("job_nope")).is_false()
+	assert_bool(GameState.jobs.has("job_nope")).is_false()
+	assert_bool(GameState.jobs.has("")).is_false()
+
+func test_the_console_shows_a_waiting_call_as_soon_as_the_game_changes() -> void:
+	var screen: TerminalScreen = auto_free(TerminalScreen.new())
+	add_child(screen)
+	var relay_row: Label = screen.app_rows[TerminalScreen.APPS.find_custom(func(app): return app.id == "relay")]
+	assert_str(relay_row.text).ends_with("READY")
+	GameState.flags["job_1_told"] = true
+	GameState.changed.emit()
+	assert_str(relay_row.text).ends_with("1 NEW")
+
 # --- Static Tide's own relay lines ---
 
 func test_marta_is_on_the_relay_with_her_face() -> void:

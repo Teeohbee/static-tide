@@ -35,6 +35,15 @@ func _init() -> void:
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	_build_home_screen()
 
+# The home rows follow the game, so the RELAY row shows a waiting call on the sleeping console too
+func _ready() -> void:
+	GameState.changed.connect(_on_game_changed)
+	refresh_home_rows()
+
+func _on_game_changed() -> void:
+	refresh_home_rows()
+	_redraw()
+
 # Redraws every frame while the terminal is in use
 func wake() -> void:
 	refresh_home_rows()
@@ -148,10 +157,9 @@ func _open_relay() -> void:
 	relay_view.queue_redraw()
 	home_screen.visible = false
 
-# A job offered over the relay opens in the job book and the game saves
+# A job offered over the relay opens in the job book (GameState checks the id and saves)
 func offer_job(job_id: String) -> void:
-	JobBook.open_job(GameState.jobs, job_id)
-	GameState.save()
+	GameState.offer_job(job_id)
 
 func _open_board() -> void:
 	board_app = BoardApp.new(GameState.jobs, GameState.word_bank)
