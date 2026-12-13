@@ -78,6 +78,14 @@ static func keep_board(progress: Dictionary, job_id: String, job_board: DeduceBo
 		progress[job_id].state = SOLVED
 
 
+## The job a record answers, or "" if it answers none.
+static func job_for_record(record_id: String) -> String:
+	for job_id in job_ids():
+		if record_id in load_job(job_id).get("records", []):
+			return job_id
+	return ""
+
+
 ## The first job whose board is solved but not yet told, or "".
 static func job_to_tell(progress: Dictionary) -> String:
 	for job_id in job_ids():
