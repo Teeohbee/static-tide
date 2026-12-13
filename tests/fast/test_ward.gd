@@ -373,3 +373,16 @@ func test_the_fishing_session_gets_the_rod_and_sonar() -> void:
 	assert_float(ward.session.wait_scale).is_less(0.75)
 	assert_int(ward.overlay.sonar).is_equal(1)
 	assert_str(ward.sonar_report("market")).starts_with("SONAR")
+
+# The builder and the outer ward used to hold each other, so neither was ever freed, and every ward leaked its
+# kits, materials and random number generators
+func test_freeing_the_ward_frees_its_builder() -> void:
+	var spare: Ward = load("res://world/ward.tscn").instantiate()
+	add_child(spare)
+	var builder_ref: WeakRef = weakref(spare.builder)
+	var outer_ref: WeakRef = weakref(spare.builder.outer)
+	var kit_ref: WeakRef = weakref(spare.builder.kit)
+	spare.free()
+	assert_object(builder_ref.get_ref()).is_null()
+	assert_object(outer_ref.get_ref()).is_null()
+	assert_object(kit_ref.get_ref()).is_null()

@@ -65,6 +65,9 @@ func build() -> void:
 	_build_estuary()
 	_build_skyline()
 	_build_life()
+	# The builder holds this outer ward, so holding the builder back would keep both alive forever. It's only
+	# needed while building.
+	b = null
 
 static func frame(pos: Vector3, normal: Vector3) -> Transform3D:
 	return WardBuilder.facade_frame(pos, normal)
