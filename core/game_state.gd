@@ -22,7 +22,6 @@ var reel_tier: int:  # 1 is the starter reel; heavy fish need 2 or more
 		else:
 			upgrades.erase("reel")  # The starter reel isn't an upgrade, so a save doesn't change shape on loading
 var tank: Array = []  # [{id, weight}] fish living in the aquarium tank
-var tip_jar := 0.0  # Credits passers-by have left for the tank, waiting to be collected
 var released_last := false  # The last catch went back in the water because the cooler was full
 var hour := DAY_START_HOUR
 var day := 1
@@ -48,9 +47,6 @@ var xp := 0
 var friendship: Dictionary = {}  # local -> points
 var gifted_day: Dictionary = {}  # local -> the day you last gave them a gift
 var hearts_rewarded: Dictionary = {}  # local -> the highest heart level whose reward was given
-var order: Dictionary = {}  # Rui's current order (see Orders), empty when none is posted
-var order_day := 0  # The day the board was last checked, so a lapsed order is replaced once a day
-var orders_filled := 0
 
 func _ready() -> void:
 	load_from_disk()
@@ -59,7 +55,6 @@ func reset() -> void:
 	credits = 0
 	upgrades = {}
 	tank = []
-	tip_jar = 0.0
 	released_last = false
 	hour = DAY_START_HOUR
 	day = 1
@@ -83,9 +78,6 @@ func reset() -> void:
 	friendship = {}
 	gifted_day = {}
 	hearts_rewarded = {}
-	order = {}
-	order_day = 0
-	orders_filled = 0
 	changed.emit()
 
 func has_save() -> bool:
@@ -110,11 +102,11 @@ func keep_old_save() -> String:
 
 func to_dict() -> Dictionary:
 	return {
-		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "tip_jar": tip_jar, "hour": hour, "day": day, "cooler": cooler,
+		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "hour": hour, "day": day, "cooler": cooler,
 		"caught": caught, "decoded": decoded, "flags": flags, "casts_without_shard": casts_without_shard,
 		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "xp": xp, "friendship": friendship,
-		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded, "order": order, "order_day": order_day,
-		"orders_filled": orders_filled, "dive_found": dive_found, "dives_done": dives_done, "last_dive_snapped": last_dive_snapped, "relay_played": relay_played,
+		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded,
+		"dive_found": dive_found, "dives_done": dives_done, "last_dive_snapped": last_dive_snapped, "relay_played": relay_played,
 		"word_bank": word_bank, "jobs": jobs,
 	}
 
@@ -141,7 +133,6 @@ func load_from_disk() -> void:
 	for id in saved_upgrades:
 		upgrades[id] = int(saved_upgrades[id])
 	tank = data.get("tank", [])
-	tip_jar = float(data.get("tip_jar", 0.0))
 	hour = float(data.get("hour", DAY_START_HOUR))
 	if Clock.phase(hour, "") != Clock.Phase.DAY:
 		hour = Clock.DUSK_START  # Saved during the night, which isn't saved: wake at dusk and choose the site again
@@ -164,9 +155,6 @@ func load_from_disk() -> void:
 	friendship = data.get("friendship", {})
 	gifted_day = data.get("gifted_day", {})
 	hearts_rewarded = data.get("hearts_rewarded", {})
-	order = data.get("order", {})
-	order_day = int(data.get("order_day", 0))
-	orders_filled = int(data.get("orders_filled", 0))
 	# JSON reads every number back as a float: put the counts back to whole numbers
 	for id in caught:
 		caught[id].count = int(caught[id].count)
@@ -175,9 +163,6 @@ func load_from_disk() -> void:
 	for d in [bait, friendship, gifted_day, hearts_rewarded]:
 		for k in d:
 			d[k] = int(d[k])
-	if not order.is_empty():
-		for k in ["min_stars", "due", "reward"]:
-			order[k] = int(order[k])
 	if not has_bait(current_bait):
 		current_bait = Bait.DEFAULT
 	changed.emit()
@@ -185,13 +170,7 @@ func load_from_disk() -> void:
 # --- Clock ---
 
 func advance_time(seconds: float) -> void:
-	var hour_before := hour
 	hour = Clock.advance(hour, seconds, phase())
-	# While you're out, people walking the quay stop at the tank and drop coins in the jar. They pay by the game
-	# hours that pass, so resting, or waiting while the clock holds at dusk or before dawn, earns nothing.
-	if not tank.is_empty():
-		var hours_passed := fposmod(hour - hour_before, 24.0)
-		tip_jar += Upgrades.tank_tips(tank) * hours_passed / 24.0
 
 func phase() -> Clock.Phase:
 	return Clock.phase(hour, night_site)
@@ -433,35 +412,6 @@ func add_friendship(local: String, points: int) -> Array:
 	changed.emit()
 	return rewards
 
-# --- Rui's orders ---
-
-# Called when you visit Rui: a lapsed order comes down, and a new one goes up if the board is empty.
-# Returns true if a new order was posted.
-func refresh_order() -> bool:
-	if not order.is_empty() and day > int(order.due):
-		order = {}
-	if order.is_empty() and order_day != day:
-		order_day = day
-		order = Orders.make(day, reel_tier)
-		changed.emit()
-		return not order.is_empty()
-	return false
-
-func can_fill_order() -> bool:
-	return Orders.match_in(cooler, order) >= 0
-
-# Hands over the fish. Returns {reward, rewards} (rewards being heart rewards), or {} if it can't be filled.
-func fill_order() -> Dictionary:
-	var i := Orders.match_in(cooler, order)
-	if i < 0:
-		return {}
-	cooler.remove_at(i)
-	var reward := int(order.reward)
-	credits += reward
-	order = {}
-	orders_filled += 1
-	var rewards := add_friendship("rui", Orders.FRIENDSHIP)
-	return {"reward": reward, "rewards": rewards}
 func owns(id: String) -> bool:
 	return Upgrades.level(upgrades, id) > 0
 
@@ -488,16 +438,6 @@ func release_from_tank(index: int) -> bool:
 	tank.remove_at(index)
 	changed.emit()
 	return true
-
-func tips_waiting() -> int:
-	return int(tip_jar)
-
-func empty_tip_jar() -> int:
-	var total := tips_waiting()
-	credits += total
-	tip_jar -= total
-	changed.emit()
-	return total
 
 # --- Story ---
 

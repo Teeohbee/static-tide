@@ -21,7 +21,7 @@ Godot 4.7 for SteamOS (controller first).
 | Reel | Hold RT (or A) | Hold Shift (or Space) |
 | Fight the fish | Stick against its run | A/D against its run |
 | Back / stop fishing | B | Backspace or B |
-| Cabin: rest, tip jar, aquarium, decor | X | R |
+| Cabin: rest, aquarium, decor | X | R |
 | Fish log | Y | Tab or L |
 | Pause | Menu (Start) | Escape |
 
@@ -47,7 +47,7 @@ Godot 4.7 for SteamOS (controller first).
   - Reel: line strength and wind speed (three tiers). Rod: longer to hook a bite, and bites come sooner.
   - Cooler: how many fish you carry (10, 16, 26). A full cooler lets the catch go, though it still goes in the log.
   - Engine: top speed and acceleration. Sonar: names the fish on the line, then what's biting at a spot.
-  - Aquarium tank: move fish in from the cooler; people on the quay leave tips in the jar while you're out
+  - Aquarium tank: move fish in from the cooler, or let them go
     (a quarter of each fish's price over a day; resting earns nothing).
   - Decor: lanterns, planters, a deck chair, a neon koi, a radio, wind chimes and a roof hammock. Each adds
     comfort, and a cosy cabin makes bites come sooner (up to 22%).
@@ -66,8 +66,6 @@ Godot 4.7 for SteamOS (controller first).
   longer window to hook, a calmer line, better prices. Your rank is in the pause menu, and so are the settings (volumes, quality, the retro filter, the terminal's CRT).
 - **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
   bait, credits and lines only friends hear; Rui gives a family discount on bait from the first heart.
-- **Rui's orders.** Rui posts an order for a kind of fish, sometimes of a minimum quality, with three days to fill
-  it. It pays well over market and counts toward her friendship.
 
 The game saves after every catch, sale and conversation, to `user://save.json`
 (`~/.local/share/godot/app_userdata/Static Tide/` on Linux).
@@ -93,7 +91,7 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 
 | Folder | What |
 |---|---|
-| `core/` | `GameState` (everything saved, as save version 3: an older save isn't loaded, and New game copies it to `save_old.json` first), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Angler` (rank and perks), `Locals` (friendship and gifts), `Orders` (Rui's order board), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices), `Lifecycle` (the breadcrumb log in `user://lifecycle.log`: start and version, heartbeat, stalls and every step of shutdown, for chasing hangs), `DisplayScaling` (3D drawn at no more than 1440 lines and FSR-scaled above that, so a 4K TV costs no more than 1440p) |
+| `core/` | `GameState` (everything saved, as save version 3: an older save isn't loaded, and New game copies it to `save_old.json` first), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Angler` (rank and perks), `Locals` (friendship and gifts), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices), `Lifecycle` (the breadcrumb log in `user://lifecycle.log`: start and version, heartbeat, stalls and every step of shutdown, for chasing hangs), `DisplayScaling` (3D drawn at no more than 1440 lines and FSR-scaled above that, so a 4K TV costs no more than 1440p) |
 | `data/fish.json` | Every fish and data shard |
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
