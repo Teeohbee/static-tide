@@ -4,7 +4,7 @@ extends Node3D
 # runs the modes: the title, roaming on the barge, walking ashore, fishing, talking, the shop, the fish log and
 # the pause menu.
 
-enum Mode { TITLE, ROAM, FISHING, CARD, DIALOGUE, MENU, LOG, WALK }
+enum Mode { TITLE, ROAM, FISHING, CARD, DIALOGUE, MENU, LOG, WALK, TERMINAL }
 
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
@@ -30,6 +30,8 @@ var fish_log: FishLog
 var card: CatchCard
 var overlay: FishingOverlay
 var title: TitleScreen
+var terminal: TerminalScreen  # The barge's terminal, drawn in its own viewport
+var terminal_view: TerminalView  # The terminal filling the screen while it's in use
 var fx: ScreenFx
 var dim: ColorRect
 var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
@@ -171,6 +173,11 @@ func _build_ui() -> void:
 	ui.add_child(fish_log)
 	card = CatchCard.new()
 	ui.add_child(card)
+	terminal = TerminalScreen.new()
+	add_child(terminal)
+	barge.mount_terminal(terminal.get_texture())
+	terminal_view = TerminalView.new(terminal.get_texture())
+	ui.add_child(terminal_view)
 	title = TitleScreen.new()
 	title.chosen.connect(_on_title_chosen)
 	ui.add_child(title)
@@ -290,6 +297,7 @@ func _build_mode_controllers() -> void:
 		Mode.MENU: MenuMode.new(self),
 		Mode.LOG: LogMode.new(self),
 		Mode.WALK: walking,
+		Mode.TERMINAL: TerminalMode.new(self),
 	}
 
 func _set_mode(new_mode: Mode) -> void:
@@ -297,6 +305,7 @@ func _set_mode(new_mode: Mode) -> void:
 	mode = new_mode
 	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.FISHING, Mode.CARD, Mode.DIALOGUE, Mode.MENU]
 	title.visible = mode == Mode.TITLE
+	terminal_view.visible = mode == Mode.TERMINAL
 	overlay.visible = mode == Mode.FISHING
 	dim.visible = mode in [Mode.MENU, Mode.LOG, Mode.CARD]
 	if mode != Mode.ROAM:
@@ -474,6 +483,11 @@ func _on_menu_chosen(id: String) -> void:
 		current_menu.choose(id)
 
 # Save and go to the title: the fisher comes back aboard and the barge goes home
+# Hands the controls to the barge's terminal (walking up to it with the camera push is plan row L3)
+func open_terminal() -> void:
+	Ambience.ui_select()
+	_set_mode(Mode.TERMINAL)
+
 func go_to_title() -> void:
 	_reset_ashore()
 	barge.position = WardBuilder.BARGE_START

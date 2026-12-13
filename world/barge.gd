@@ -24,6 +24,7 @@ var line_mesh: ImmediateMesh
 var bobber_target := Vector3.ZERO
 var line_out := false
 var dressing: BargeDressing  # What the upgrades look like
+var terminal_screen: MeshInstance3D  # The aft console's screen, showing the terminal (see mount_terminal)
 
 func _ready() -> void:
 	_build()
@@ -149,6 +150,33 @@ func _draw_line() -> void:
 # The boat itself: the Kenney houseboat (CC0, assets/kenney/watercraft) in the wet night material, lived in. You
 # fish from a little plank platform built out over the bow; the cabin roof holds a tarp, crates, pot plants, a rope coil and a
 # lamp (the cooler, engine and everything you buy come from BargeDressing), with string lights from a bow lantern back over the roof.
+const TERMINAL_SCREEN_SHADER := preload("res://terminal/terminal_screen_material.gdshader")
+const AFT_CONSOLE := Vector3(-0.38, 1.0 * 1.1 - 0.12 + 0.06, 2.2)  # On the aft deck, level with the gunwale
+
+# The aft terminal: a console on the stern deck whose screen shows the terminal's viewport, tilted back toward
+# the camera behind the barge
+func mount_terminal(screen_texture: Texture2D) -> void:
+	var console := MeshInstance3D.new()
+	console.name = "AftConsole"
+	var console_box := BoxMesh.new()
+	console_box.size = Vector3(0.56, 0.9, 0.3)
+	console.mesh = console_box
+	console.material_override = WardBuilder.flat_material(Color(0.08, 0.09, 0.1), 0.6)
+	console.position = AFT_CONSOLE + Vector3(0, 0.45, 0)
+	hull.add_child(console)
+	terminal_screen = MeshInstance3D.new()
+	terminal_screen.name = "TerminalScreen"
+	var screen_quad := QuadMesh.new()
+	screen_quad.size = Vector2(0.5, 0.3125)  # The terminal's 16:10
+	terminal_screen.mesh = screen_quad
+	var screen_material := ShaderMaterial.new()
+	screen_material.shader = TERMINAL_SCREEN_SHADER
+	screen_material.set_shader_parameter("screen_texture", screen_texture)
+	terminal_screen.material_override = screen_material
+	terminal_screen.position = AFT_CONSOLE + Vector3(0, 0.95, 0.12)
+	terminal_screen.rotation = Vector3(-0.35, 0, 0)  # Tilted back, facing aft (+z)
+	hull.add_child(terminal_screen)
+
 const BOAT_SCALE := 1.1
 const ROOF_Y := 2.0 * BOAT_SCALE - 0.12  # The model's roof is 2 units up; it sits 0.12 m low in the water
 const BOW_DECK := Vector3(0, 1.0 * BOAT_SCALE - 0.12 + 0.06, -2.45)  # Top of the fishing platform, level with the gunwale
