@@ -68,3 +68,21 @@ func test_dialogue_speakers_name_their_portraits() -> void:
 	assert_str(UiKit.portrait_for("Marta")).is_equal("marta")
 	assert_str(UiKit.portrait_for("TIDEWARDEN")).is_equal("")  # Keeps its mark: it's a machine
 	assert_str(UiKit.portrait_for("Old Bo")).is_equal("")
+
+func test_the_dialogue_box_shows_a_face_for_a_regular_and_a_mark_for_the_machine() -> void:
+	var box: DialogueBox = auto_free(DialogueBox.new())
+	add_child(box)
+	box.play([{"who": "Auntie Rui", "text": "Sit, sit."}, {"who": "TIDEWARDEN", "text": "LOG 0412."},
+		{"who": "Marta", "text": "work for you."}])
+	assert_str(box.portrait_id).is_equal("rui")
+	box.advance()  # Finish typing
+	box.advance()
+	assert_str(box.portrait_id).is_equal("")
+	box.advance()
+	box.advance()
+	assert_str(box.portrait_id).is_equal("marta")
+
+func test_a_relay_caller_shows_the_face_its_contact_names() -> void:
+	assert_str(RelayView.portrait_for({"caller_id": "MARTA", "portrait": "marta"})).is_equal("marta")
+	assert_str(RelayView.portrait_for({"caller_id": "AXIOM CREDIT"})).is_equal("")
+	assert_str(RelayView.portrait_for({"caller_id": "NOBODY", "portrait": "nobody"})).is_equal("")

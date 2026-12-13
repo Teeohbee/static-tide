@@ -1,7 +1,8 @@
 class_name RelayView
 extends Control
 # Draws the RELAY app (RelayApp) on the terminal's screen: who's on the line, the conversation so far with the
-# newest line at the bottom, and the replies on offer with the chosen one marked. Owns no rules.
+# newest line at the bottom, and the replies on offer with the chosen one marked. A caller with a face shows it
+# top right in PortraitKit's feed look, talking while their lines are on screen. Owns no rules.
 
 const DESIGN := Vector2(1280, 800)
 const LEFT := 64.0
@@ -12,15 +13,27 @@ const CONVERSATION_TOP := 150.0
 const CONVERSATION_BOTTOM := 560.0
 const REPLIES_TOP := 600.0
 const REPLY_HEIGHT := 40.0
+const PORTRAIT_RECT := Rect2(DESIGN.x - LEFT - 112.0, 24.0, 112.0, 112.0)
 const COLOURS := {"GREEN": TerminalStyle.GREEN, "AMBER": TerminalStyle.AMBER, "RED": TerminalStyle.RED,
 	"TEXT": TerminalStyle.TEXT, "DIM": TerminalStyle.DIM}
 
 var app: RelayApp
 var font: Font = load(TerminalStyle.FONT_PATH)
+var _time := 0.0
 
 func _init() -> void:
 	size = DESIGN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+# The PortraitKit face a relay contact shows, or "" for none. Contacts name theirs in the relay data.
+static func portrait_for(contact: Dictionary) -> String:
+	var portrait: String = contact.get("portrait", "")
+	return portrait if PortraitKit.has_portrait(portrait) else ""
+
+func _process(delta: float) -> void:
+	_time += delta
+	if visible and app != null and portrait_for(app.contact_display()) != "":
+		queue_redraw()
 
 static func line_text(line: Dictionary) -> String:
 	var who: String = line.get("who", "")
@@ -46,7 +59,9 @@ func _draw() -> void:
 	var header := "RELAY"
 	if not contact.is_empty():
 		header += "  //  %s  ·  %s" % [contact.get("caller_id", ""), contact.get("route", "")]
-	draw_string(font, Vector2(LEFT, 72), header, HORIZONTAL_ALIGNMENT_LEFT, WIDTH, TerminalStyle.SIZE_VALUE,
+	_draw_portrait(contact)
+	var header_width := WIDTH - (PORTRAIT_RECT.size.x + 16.0 if portrait_for(contact) != "" else 0.0)
+	draw_string(font, Vector2(LEFT, 72), header, HORIZONTAL_ALIGNMENT_LEFT, header_width, TerminalStyle.SIZE_VALUE,
 		COLOURS.get(contact.get("color", ""), TerminalStyle.GREEN))
 	if app.screen == RelayApp.Screen.NOTHING_NEW:
 		draw_string(font, Vector2(LEFT, CONVERSATION_TOP + 24), "No new messages.", HORIZONTAL_ALIGNMENT_LEFT, WIDTH,
@@ -57,6 +72,16 @@ func _draw() -> void:
 		_draw_replies()
 	draw_string(font, Vector2(LEFT, DESIGN.y - 48), hint(), HORIZONTAL_ALIGNMENT_LEFT, WIDTH, TerminalStyle.SIZE_BODY,
 		TerminalStyle.DIM)
+
+func _draw_portrait(contact: Dictionary) -> void:
+	var portrait := portrait_for(contact)
+	if portrait == "":
+		return
+	var colour: Color = COLOURS.get(contact.get("color", ""), TerminalStyle.GREEN)
+	var talking := app.screen == RelayApp.Screen.READING
+	draw_rect(PORTRAIT_RECT, TerminalStyle.PANEL)
+	PortraitKit.draw(self, PortraitKit.commands(portrait, PortraitKit.Look.FEED, colour, PORTRAIT_RECT, _time, talking))
+	draw_rect(PORTRAIT_RECT, colour, false, 1.0)
 
 # Newest at the bottom: lay lines out upwards from the bottom until the space runs out
 func _draw_conversation() -> void:
