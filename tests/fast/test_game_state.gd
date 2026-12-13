@@ -66,11 +66,13 @@ func test_tank_fish_earn_tips_while_you_are_out() -> void:
 	GameState.hour = 21.0
 	GameState.rest()  # Sleeping earns nothing, so resting over and over can't fill the jar
 	assert_int(GameState.tips_waiting()).is_equal(0)
-	GameState.advance_time(GameState.SECONDS_PER_HOUR * 12)
-	assert_int(GameState.tips_waiting()).is_equal(tips / 2)
-	GameState.advance_time(GameState.SECONDS_PER_HOUR * 12.01)
-	assert_int(GameState.empty_tip_jar()).is_equal(tips)
-	assert_int(GameState.credits).is_equal(tips)
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 6)  # 07:00 to 13:00, a quarter of a day
+	assert_int(GameState.tips_waiting()).is_equal(int(tips * 6.0 / 24.0))
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 9)  # Only five more hours pass: the clock holds at dusk
+	assert_int(GameState.tips_waiting()).is_equal(int(tips * 11.0 / 24.0))
+	GameState.advance_time(GameState.SECONDS_PER_HOUR * 100)  # Waiting at dusk earns nothing
+	assert_int(GameState.empty_tip_jar()).is_equal(int(tips * 11.0 / 24.0))
+	assert_int(GameState.credits).is_equal(int(tips * 11.0 / 24.0))
 	assert_int(GameState.tips_waiting()).is_equal(0)
 	assert_bool(GameState.release_from_tank(0)).is_true()
 	assert_array(GameState.tank).is_empty()

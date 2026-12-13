@@ -140,10 +140,13 @@ func load_from_disk() -> void:
 # --- Clock ---
 
 func advance_time(seconds: float) -> void:
+	var hour_before := hour
 	hour = Clock.advance(hour, seconds, phase())
-	# While you're out, people walking the quay stop at the tank and drop coins in the jar. Resting earns nothing.
+	# While you're out, people walking the quay stop at the tank and drop coins in the jar. They pay by the game
+	# hours that pass, so resting, or waiting while the clock holds at dusk or before dawn, earns nothing.
 	if not tank.is_empty():
-		tip_jar += Upgrades.tank_tips(tank) * seconds / (SECONDS_PER_HOUR * 24.0)
+		var hours_passed := fposmod(hour - hour_before, 24.0)
+		tip_jar += Upgrades.tank_tips(tank) * hours_passed / 24.0
 
 func phase() -> Clock.Phase:
 	return Clock.phase(hour, night_site)
