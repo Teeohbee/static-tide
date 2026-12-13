@@ -93,7 +93,7 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 
 | Folder | What |
 |---|---|
-| `core/` | `GameState` (everything saved), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Angler` (rank and perks), `Locals` (friendship and gifts), `Orders` (Rui's order board), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices) |
+| `core/` | `GameState` (everything saved), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Angler` (rank and perks), `Locals` (friendship and gifts), `Orders` (Rui's order board), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Score` (the music's chords and synth voices), `Lifecycle` (the breadcrumb log in `user://lifecycle.log`: start and version, heartbeat, stalls and every step of shutdown, for chasing hangs) |
 | `data/fish.json` | Every fish and data shard |
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
