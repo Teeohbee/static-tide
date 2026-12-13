@@ -1,0 +1,117 @@
+extends Node
+# The InputGlyphs autoload: which device the player is on, and how a prompt's button label ("A", "RT", "D-PAD")
+# should look on it. On a pad, a Steam Deck button icon (Kenney, CC0, white on clear so callers tint it). On a
+# keyboard, the keycap bound to the same action in the project's input map. The cursor hides on a pad and comes
+# back when the mouse moves or a key is pressed. Ported from Deadcast's InputGlyphs.
+
+signal device_changed(new_mode: int)
+
+enum Mode { KEY, PAD }
+
+# The action behind each prompt button label, as the Controls table in the README has it. Direction labels
+# name two actions, shown as a pair of keys.
+const ACTIONS_FOR_BUTTON_LABEL := {
+	"A": ["act"],
+	"B": ["back"],
+	"X": ["rest"],
+	"Y": ["fish_log"],
+	"RT": ["reel"],
+	"MENU": ["pause"],
+	"STICK": ["move_left", "move_right"],
+	"◀ ▶": ["move_left", "move_right"],
+	"D-PAD": ["move_up", "move_down"],
+}
+
+# Steam Deck icons for the labels that have one; the rest keep the drawn label on a pad.
+const PAD_ICON_PATH_FOR_BUTTON_LABEL := {
+	"A": "res://assets/kenney/input-glyphs/steamdeck_button_a.svg",
+	"B": "res://assets/kenney/input-glyphs/steamdeck_button_b.svg",
+	"X": "res://assets/kenney/input-glyphs/steamdeck_button_x.svg",
+	"D-PAD": "res://assets/kenney/input-glyphs/steamdeck_dpad_vertical.svg",
+}
+
+# Key names too long for a keycap
+const SHORT_KEY_NAMES := {
+	"BACKSPACE": "BKSP",
+	"ESCAPE": "ESC",
+}
+
+# A stick push past this counts as using the pad; less is drift.
+const STICK_WAKE_AXIS_VALUE := 0.5
+# A deliberate mouse move, not a bumped desk, brings the cursor back.
+const MOUSE_WAKE_PIXELS := 8.0
+
+var mode: int = Mode.KEY
+
+func _ready() -> void:
+	# A pad already connected at launch (the Steam Machine) shows pad prompts from the first screen.
+	if not Input.get_connected_joypads().is_empty():
+		set_mode(Mode.PAD)
+
+func _input(event: InputEvent) -> void:
+	update_mode_from_event(event)
+
+func update_mode_from_event(event: InputEvent) -> void:
+	var new_mode := mode
+	if event is InputEventJoypadButton:
+		new_mode = Mode.PAD
+	elif event is InputEventJoypadMotion:
+		var stick_event := event as InputEventJoypadMotion
+		if absf(stick_event.axis_value) >= STICK_WAKE_AXIS_VALUE:
+			new_mode = Mode.PAD
+	elif event is InputEventKey or event is InputEventMouseButton:
+		new_mode = Mode.KEY
+	elif event is InputEventMouseMotion:
+		var mouse_motion_event := event as InputEventMouseMotion
+		if mouse_motion_event.relative.length() >= MOUSE_WAKE_PIXELS:
+			new_mode = Mode.KEY
+	set_mode(new_mode)
+
+func set_mode(new_mode: int) -> void:
+	if new_mode == mode:
+		return
+	mode = new_mode
+	Input.mouse_mode = mouse_mode_for(mode)
+	device_changed.emit(mode)
+
+# The cursor is noise on a pad, so it hides until the mouse or keyboard is used again.
+static func mouse_mode_for(device_mode: int) -> Input.MouseMode:
+	if device_mode == Mode.PAD:
+		return Input.MOUSE_MODE_HIDDEN
+	return Input.MOUSE_MODE_VISIBLE
+
+# The Steam Deck icon for a button label, or null on a keyboard or for a label without one.
+func pad_icon(button_label: String) -> Texture2D:
+	if mode != Mode.PAD or not PAD_ICON_PATH_FOR_BUTTON_LABEL.has(button_label):
+		return null
+	return load(PAD_ICON_PATH_FOR_BUTTON_LABEL[button_label]) as Texture2D
+
+func button_labels_with_pad_icons() -> Array:
+	return PAD_ICON_PATH_FOR_BUTTON_LABEL.keys()
+
+# The keyboard key for a button label, such as "SPACE" for "A" or "A/D" for "STICK"; empty for an unknown label.
+func keycap(button_label: String) -> String:
+	if not ACTIONS_FOR_BUTTON_LABEL.has(button_label):
+		return ""
+	var key_names: Array[String] = []
+	for action_name in ACTIONS_FOR_BUTTON_LABEL[button_label]:
+		key_names.append(shortest_key_name_for_action(action_name))
+	return "/".join(key_names)
+
+# Of the keys bound to an action, the one with the shortest name; ties go to the key bound first.
+static func shortest_key_name_for_action(action_name: String) -> String:
+	var shortest_key_name := ""
+	if not InputMap.has_action(action_name):
+		return shortest_key_name
+	for bound_event in InputMap.action_get_events(action_name):
+		if not bound_event is InputEventKey:
+			continue
+		var key_name := key_name_for_event(bound_event as InputEventKey)
+		if shortest_key_name.is_empty() or key_name.length() < shortest_key_name.length():
+			shortest_key_name = key_name
+	return shortest_key_name
+
+static func key_name_for_event(key_event: InputEventKey) -> String:
+	var keycode := key_event.physical_keycode if key_event.physical_keycode != KEY_NONE else key_event.keycode
+	var key_name := OS.get_keycode_string(keycode).to_upper()
+	return SHORT_KEY_NAMES.get(key_name, key_name)
