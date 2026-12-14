@@ -9,7 +9,7 @@
 				"desc": "A stronger line, a faster wind and a drag that takes tension a little slower. Lands the heavy fish that snap the starter reel.",
 				"says": "Carbon-weave. Mei's old reel, actually. It held a catfish the size of a scooter once."},
 			{"name": "Mag-drive reel", "cost": 900, "line": 2.1, "reel_speed": 4.3, "tension": 0.85,
-				"desc": "A magnetic drag that hums when it works. The heavy fish barely bend it, and the line stays calm.",
+				"desc": "A magnetic drag that hums when it works. The heavy fish barely bend it, the line stays calm, and it glows so you can see where it runs.",
 				"says": "Mag-drive. Came off a tower yacht. Don't ask which one, and don't ask how."}
 		]
 	},
@@ -20,11 +20,11 @@
 		"base": {"name": "Bamboo rod", "bite_window": 1.1, "wait": 1.0},
 		"tiers": [
 			{"name": "Glasswhip rod", "cost": 150, "bite_window": 1.4, "wait": 0.88,
-				"desc": "Fibreglass, light as a chopstick. Casts further out and gives you longer to hook a bite.",
+				"desc": "Fibreglass, light as a chopstick. Gives you longer to hook a bite, and its float has a bite light: a blink when something nibbles, steady when it bites.",
 				"says": "Glasswhip. Bend it, it springs back. Like me after a bad night."},
 			{"name": "Signal rod", "cost": 600, "bite_window": 1.7, "wait": 0.75,
-				"desc": "A lure that pulses on the fish's own frequency. Bites come sooner, and the float tells you early.",
-				"says": "The tip blinks when something's curious. Hex built the first one. Don't tell her I sell copies."}
+				"desc": "A lure that pulses on the fish's own frequency, and a camera float that watches it. Bites come sooner, and the bite light tells you early.",
+				"says": "The float's got a camera in it. Blinks when something's curious. Hex built the first one. Don't tell her I sell copies."}
 		]
 	},
 	{

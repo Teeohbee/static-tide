@@ -431,6 +431,13 @@ func _animate_world(delta: float) -> void:
 		builder.koi_lights.rotation.y += delta * 0.4
 	# The float bobs, dips hard on a bite and darts about with the fish while reeling
 	var session := reel.session if reel != null else null
+	# The bite light (a better rod's float): blinking for a nibble, burning on the bite
+	barge.float_signal = ""
+	if session and barge.line_out:
+		if session.state == FishingSession.State.BITE:
+			barge.float_signal = "bite"
+		elif session.state_detail == "nibble":
+			barge.float_signal = "nibble"
 	if session and barge.line_out and not barge.is_casting():
 		var base := barge.bobber_target
 		var y := sin(t * 2.5) * 0.04

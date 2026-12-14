@@ -62,3 +62,41 @@ func test_the_strike_snaps_the_rod_up_and_it_settles_bowed_by_the_tension() -> v
 	assert_float(barge.rod.rotation.z).is_less(0.0)  # Swung toward the running fish
 	barge.hide_line()
 	assert_float(barge.rod.rotation.z).is_equal(0.0)
+
+# --- The rod's tier dresses the float, the reel's the line ---
+
+func test_each_rod_tier_has_its_own_float() -> void:
+	var kinds: Array = []
+	for level in 3:
+		barge.dress({"rod": level}, [])
+		kinds.append(barge.float_kind)
+	assert_array(kinds).is_equal(["quill", "bite_light", "camera"])
+
+func test_the_bite_light_blinks_on_a_nibble_and_burns_on_the_bite() -> void:
+	barge.dress({"rod": 1}, [])
+	barge.float_signal = ""
+	barge._light_the_float(0.1)
+	var idle := barge.float_light_energy()
+	barge.float_signal = "nibble"
+	var seen := {}
+	for frame in 30:
+		barge._light_the_float(1.0 / 60.0)
+		seen[snappedf(barge.float_light_energy(), 0.01)] = true
+	assert_int(seen.size()).is_greater(1)  # Blinking, not steady
+	barge.float_signal = "bite"
+	barge._light_the_float(0.1)
+	assert_float(barge.float_light_energy()).is_greater(idle * 3.0)
+
+func test_the_plain_float_has_no_light_to_signal_with() -> void:
+	barge.dress({"rod": 0}, [])
+	barge.float_signal = "bite"
+	barge._light_the_float(0.1)
+	assert_float(barge.float_light_energy()).is_equal(0.0)
+
+func test_a_better_reel_lights_the_line() -> void:
+	var glows: Array = []
+	for level in 3:
+		barge.dress({"reel": level}, [])
+		glows.append(barge.line_material.albedo_color.a)
+	assert_float(glows[1]).is_greater(glows[0])
+	assert_float(glows[2]).is_greater(glows[1])

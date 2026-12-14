@@ -310,7 +310,7 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 
 # REEL on the terminal at the canal spot, already at the screen (no push-in)
 # Fishing from the bow at the Neon Canal: one still for each beat's camera shot (fish_cast, fish_flight, fish_wait,
-# fish_bite, fish_fight, fish_run, fish_jump, fish_land,
+# fish_wait_tier2, fish_wait_tier3, fish_bite_tier3, fish_bite, fish_fight, fish_run, fish_jump, fish_land,
 # catch_card_new, catch_card_record, catch_card_repeat). The day or night comes from --hour.
 func _fish_shots(ward: Ward) -> void:
 	GameState.hour = hour
@@ -332,6 +332,16 @@ func _fish_shots(ward: Ward) -> void:
 	session.wait_left = 999.0
 	ward.barge.show_line(ward.barge.cast_point(session.cast_distance))
 	await _shot("fish_wait", 60)
+	# The float and line by tier: the Glasswhip's bite-light float on a carbon-weave line, then the Signal rod's
+	# camera float on the mag-drive's glowing line, its bite light burning on a bite
+	for tier in [1, 2]:
+		ward.barge.dress({"rod": tier, "reel": tier}, GameState.tank)
+		await _shot("fish_wait_tier%d" % (tier + 1), 20)
+	session.state = FishingSession.State.BITE
+	session.bite_left = 999.0
+	await _shot("fish_bite_tier3", 15)
+	session.state = FishingSession.State.WAITING
+	ward.barge.dress(GameState.upgrades, GameState.tank)
 	session.state = FishingSession.State.BITE
 	session.bite_left = 999.0
 	ward.barge.ripple(ward.barge.bobber_target, 1.4)
