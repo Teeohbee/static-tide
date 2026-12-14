@@ -76,3 +76,9 @@ func mark_told(job_ids: Array) -> void:
 		JobBook.close_job(GameState.jobs, job_id)
 		for flag_name in JobBook.load_job(job_id).get("telling_flags", []):
 			GameState.flags[flag_name] = true
+
+
+# Every job the finale (job 7) waits for told, except this one
+func mark_the_finales_other_jobs_told(except_job_id: String) -> void:
+	var waits_for: Array = JobBook.load_job("job_7").opens_after.jobs_told
+	mark_told(waits_for.filter(func(job_id): return job_id != except_job_id))

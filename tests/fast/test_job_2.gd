@@ -48,3 +48,10 @@ func test_once_job_2_is_told_its_leftover_records_leave_the_floor() -> void:
 	JobBook.close_job(GameState.jobs, "job_2")
 	assert_array(pool_ids("arcade")).not_contains(["job2_score_log", "job2_prize_ledger"])
 	assert_array(pool_ids("drain")).not_contains(["job2_power_log"])
+
+
+func test_the_finale_waits_for_job_2_to_be_told() -> void:
+	mark_the_finales_other_jobs_told("job_2")
+	assert_array(JobBook.ready_to_offer(GameState.jobs, GameState.flags)).not_contains(["job_7"])
+	mark_told(["job_2"])
+	assert_array(JobBook.ready_to_offer(GameState.jobs, GameState.flags)).contains(["job_7"])

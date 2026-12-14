@@ -41,7 +41,7 @@ func test_job_3_plays_from_the_floodgate_and_the_canal_to_ines() -> void:
 
 
 func test_the_finale_waits_for_job_3_to_be_told() -> void:
-	mark_told(["job_1", "job_2"])
+	mark_the_finales_other_jobs_told("job_3")
 	assert_array(JobBook.ready_to_offer(GameState.jobs, GameState.flags)).not_contains(["job_7"])
 	mark_told(["job_3"])
 	assert_array(JobBook.ready_to_offer(GameState.jobs, GameState.flags)).contains(["job_7"])
