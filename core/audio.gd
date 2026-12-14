@@ -89,6 +89,9 @@ const WINCH_FULL_DB := -12.0
 const GRIND_FROM := 0.6  # Line strain where the gears start to grind
 const GRIND_QUIET_DB := -30.0
 const GRIND_FULL_DB := -9.0
+const CREAK_FROM := 0.3  # Cable load where it starts to groan
+const CREAK_QUIET_DB := -28.0
+const CREAK_FULL_DB := -8.0
 # reel_winch is called every frame while reeling; this long after the last call the winch winds down by itself,
 # so a catch, a lost fish or a change of mode never leaves it running
 const WINCH_FEED_SECONDS := 0.15
@@ -102,6 +105,7 @@ var engine_player: AudioStreamPlayer
 var water_player: AudioStreamPlayer
 var winch_player: AudioStreamPlayer
 var grind_player: AudioStreamPlayer  # Under the winch: gears grinding as the line nears the red
+var creak_player: AudioStreamPlayer  # The night rig's cable groaning under load
 var indoors := false
 
 var _streams_by_cue: Dictionary = {}  # Cue name -> Array of AudioStreamWAV variations
@@ -115,6 +119,9 @@ var _engine_stream: AudioStreamWAV
 var _water_stream: AudioStreamWAV
 var _winch_stream: AudioStreamWAV
 var _grind_stream: AudioStreamWAV
+var _creak_stream: AudioStreamWAV
+var _cable_load := 0.0
+var _cable_feed_seconds_left := 0.0
 var _winch_feed_seconds_left := 0.0
 var _winch_reel_strength := 0.0
 var _winch_line_strain := 0.0
@@ -131,6 +138,7 @@ func _process(delta: float) -> void:
 	_clock_seconds += delta
 	_update_barge_loops(delta)
 	_update_winch(delta)
+	_update_cable(delta)
 
 # --- Public ---
 
@@ -166,6 +174,21 @@ static func grind_volume_db(line_strain: float) -> float:
 		return SILENT_DB
 	return lerpf(GRIND_QUIET_DB, GRIND_FULL_DB, (line_strain - GRIND_FROM) / (1.0 - GRIND_FROM))
 
+# The cable's groan: silent below CREAK_FROM, louder and higher as the load builds
+static func creak_volume_db(cable_load: float) -> float:
+	if cable_load < CREAK_FROM:
+		return SILENT_DB
+	return lerpf(CREAK_QUIET_DB, CREAK_FULL_DB, (cable_load - CREAK_FROM) / (1.0 - CREAK_FROM))
+
+# Call every frame the night rig's cable is under load (0 to 1); it fades out soon after the calls stop
+func strain_cable(cable_load: float) -> void:
+	_cable_feed_seconds_left = WINCH_FEED_SECONDS
+	_cable_load = clampf(cable_load, 0.0, 1.0)
+	if not creak_player.playing:
+		if _creak_stream == null:
+			_creak_stream = SoundKit.creak_loop()
+		_start_loop(creak_player, _creak_stream)
+
 func reel_winch(reel_strength: float, line_strain: float) -> void:
 	_winch_feed_seconds_left = WINCH_FEED_SECONDS
 	_winch_reel_strength = clampf(reel_strength, 0.0, 1.0)
@@ -189,6 +212,7 @@ func silence() -> void:
 	water_player.stop()
 	winch_player.stop()
 	grind_player.stop()
+	creak_player.stop()
 
 # Under a roof the barge and the canal drop away
 func set_indoors(on: bool) -> void:
@@ -236,6 +260,7 @@ func _create_loop_players() -> void:
 	water_player = _make_loop_player(AMBIENT_BUS)
 	winch_player = _make_loop_player(SFX_BUS)
 	grind_player = _make_loop_player(SFX_BUS)
+	creak_player = _make_loop_player(SFX_BUS)
 
 func _make_loop_player(bus_name: String) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
@@ -328,6 +353,15 @@ func _update_barge_loops(delta: float) -> void:
 	var water_target_db := WATER_LAP_DB + WATER_LAP_SPEED_BOOST_DB * speed_ratio - duck_db
 	_glide_loop(engine_player, engine_target_db, engine_pitch(speed_ratio), delta)
 	_glide_loop(water_player, water_target_db, 1.0, delta)
+
+func _update_cable(delta: float) -> void:
+	if not creak_player.playing:
+		return
+	_cable_feed_seconds_left -= delta
+	var target_db := creak_volume_db(_cable_load) if _cable_feed_seconds_left > 0.0 else SILENT_DB
+	_glide_loop(creak_player, target_db, 0.9 + _cable_load * 0.25, delta)
+	if _cable_feed_seconds_left <= 0.0 and creak_player.volume_db <= SILENT_DB:
+		creak_player.stop()
 
 func _update_winch(delta: float) -> void:
 	if not winch_player.playing:

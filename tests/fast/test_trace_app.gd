@@ -176,3 +176,29 @@ func test_a_snapped_line_cracks_even_on_the_tick_it_was_hit() -> void:
 func test_a_quiet_tick_has_no_cue() -> void:
 	assert_str(TraceApp.cue_for(["tell"], "")).is_empty()
 	assert_str(TraceApp.cue_for([], "")).is_empty()
+
+# --- The rig: what the haul tells the winch on the stern to do (the rules don't change) ---
+
+func test_the_rig_hears_each_hit_with_its_size_and_the_load_as_it_builds() -> void:
+	var app := new_app()
+	var hits: Array = []
+	var loads: Array = []
+	app.rig_hit.connect(func(size: float): hits.append(size))
+	app.rig_load.connect(func(value: float): loads.append(value))
+	app.tick(STEP_SECONDS, true, true)
+	var steps := 0
+	while hits.is_empty() and app.screen == TraceApp.Screen.HAULING and steps < STEP_LIMIT:
+		app.tick(STEP_SECONDS, true, false)  # Hauling straight through the tells: a hit lands
+		steps += 1
+	assert_array(hits).is_not_empty()
+	assert_float(hits[0]).is_equal(app.dive.haul.hit_size / 100.0)
+	assert_int(loads.size()).is_equal(steps + 1)
+	assert_float(loads[-1]).is_equal(app.dive.haul.line_load / 100.0)
+
+func test_the_rig_hears_how_the_haul_ended() -> void:
+	var app := new_app()
+	var ends: Array = []
+	app.rig_landed.connect(func(kind: String): ends.append(kind))
+	app.tick(STEP_SECONDS, true, true)
+	play_haul(app)
+	assert_array(ends).is_equal([app.last_landing.outcome])

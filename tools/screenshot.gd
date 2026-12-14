@@ -65,6 +65,11 @@ func _run() -> void:
 		await _rpg_shots(ward, game_state)
 		get_tree().quit()
 		return
+	if only == "haul":
+		ward._start_game(true)
+		await _haul_shots(ward)
+		get_tree().quit()
+		return
 	if only == "barge":
 		ward._start_game(true)
 		GameState.credits = credits
@@ -307,6 +312,48 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	ward.barge.heading = PI / 2
 	ward.snap_camera()
 	await _shot("rpg_fog", 60)
+
+# A night haul at the canal on a davit winch: haul_terminal is the Signal trace with CAM 02 on the rig; haul_rig is
+# that camera's picture full size, mid-haul with the load in the red (steam off the drum) and a hit just landed
+# (sparks off the head, the cable shaking); haul_rig_rising is the grab's lights coming up under the water.
+func _haul_shots(ward: Ward) -> void:
+	GameState.upgrades["winch"] = 1
+	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.heading = PI / 2
+	ward.barge.velocity = Vector3.ZERO
+	ward.barge.dress(GameState.upgrades, GameState.tank)
+	GameState.start_night("canal")
+	ward._apply_time_of_day(true)
+	ward.hud.toast("", 0.0)
+	ward.open_terminal("trace")
+	await _shot("haul_ready", 90)
+	var app := ward.terminal.trace_app
+	app.tick(1.0 / 60.0, true, true)
+	var haul := app.dive.haul
+	haul.depth = haul.start_depth * 0.55
+	haul.next_hit = 999.0
+	for frame in 20:
+		haul.line_load = haul.red_zone + 4.0
+		haul.strain = 0.0
+		await get_tree().process_frame
+	ward.barge.rig.hit(0.3)
+	await _shot("haul_terminal", 4)
+	ward.feed.size = Vector2i(1280, 800)
+	for frame in 3:
+		haul.line_load = haul.red_zone + 4.0
+		haul.strain = 0.0
+		await get_tree().process_frame
+	ward.barge.rig.hit(0.3)
+	for frame in 4:
+		await get_tree().process_frame
+	ward.feed.get_texture().get_image().save_png("%s/haul_rig.png" % out_dir)
+	print("saved haul_rig")
+	haul.depth = haul.start_depth * 0.12
+	for frame in 30:
+		haul.line_load = 40.0
+		await get_tree().process_frame
+	ward.feed.get_texture().get_image().save_png("%s/haul_rig_rising.png" % out_dir)
+	print("saved haul_rig_rising")
 
 # REEL on the terminal at the canal spot, already at the screen (no push-in)
 # Fishing from the bow at the Neon Canal: one still for each beat's camera shot (fish_cast, fish_flight, fish_wait,

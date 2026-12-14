@@ -213,6 +213,15 @@ func test_the_gears_grind_only_as_the_line_nears_breaking() -> void:
 		Audio._process(0.2)
 	assert_bool(Audio.grind_player.playing).is_false()
 
+func test_the_cable_groans_under_load_and_falls_quiet_after() -> void:
+	assert_float(Audio.creak_volume_db(0.1)).is_equal(Audio.SILENT_DB)
+	assert_float(Audio.creak_volume_db(0.9)).is_greater(Audio.creak_volume_db(0.5))
+	Audio.strain_cable(0.9)
+	assert_bool(Audio.creak_player.playing).is_true()
+	for frame in 10:
+		Audio._process(0.2)
+	assert_bool(Audio.creak_player.playing).is_false()
+
 func test_the_winch_turns_faster_the_harder_you_reel() -> void:
 	assert_float(Audio.winch_pitch(1.0, 0.0)).is_greater(Audio.winch_pitch(0.2, 0.0))
 	assert_float(Audio.winch_pitch(1.0, 1.0)).is_greater(Audio.winch_pitch(1.0, 0.0))

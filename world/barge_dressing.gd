@@ -155,6 +155,18 @@ func _antenna(kit: DistrictKit) -> void:
 
 # --- Winch: the dive line's davit on the stern quarter, starboard; a hand crank, a geared drum, then a motor ---
 
+# Where the night rig's cable leaves the winch, hull-local: the davit's sheave, or on a hand crank the drum's
+# outboard edge
+static func winch_head(tier: int) -> Vector3:
+	var base := Vector3(1.0, DECK_Y, STERN_Z + 0.3)
+	if tier == 0:
+		return base + Vector3(0.2, 0.3, 0)
+	var post_height := 1.0 if tier == 1 else 1.25
+	return base + Vector3(0.6, post_height - 0.06, -0.18)
+
+static func winch_drum(_tier: int) -> Vector3:
+	return Vector3(1.0, DECK_Y, STERN_Z + 0.3) + Vector3(0, 0.22, 0)
+
 func _winch(kit: DistrictKit) -> void:
 	var M := kit.M
 	var tier := lv("winch")

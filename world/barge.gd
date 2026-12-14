@@ -63,6 +63,8 @@ var _float_was := Vector3.INF
 const FLIGHT_HEIGHT := 2.4  # How high the float arcs on a full cast
 const RIPPLE_SECONDS := 0.9
 var dressing: BargeDressing  # What the upgrades look like
+var rig: NightRig  # The night haul's cable and grab off the stern winch
+var list_aft := 0.0  # Radians the hull sits stern-down, from the rig's load
 var terminal_screen: MeshInstance3D  # The aft terminal's screen on the cabin wall (see mount_terminal)
 
 func _ready() -> void:
@@ -108,6 +110,8 @@ func _build() -> void:
 	dressing.name = "Dressing"
 	dressing.rod = rod
 	hull.add_child(dressing)
+	rig = NightRig.new(self)
+	hull.add_child(rig)
 	dress({}, [])
 
 # Shows and applies the upgrades: levels is upgrade id -> tiers bought, tank the fish in the aquarium
@@ -115,6 +119,8 @@ func dress(levels: Dictionary, tank: Array) -> void:
 	max_speed = Upgrades.stat(levels, "engine", "speed", MAX_SPEED)
 	accel = Upgrades.stat(levels, "engine", "accel", ACCEL)
 	dressing.rebuild(levels, tank)
+	var winch := Upgrades.level(levels, "winch")
+	rig.fit(BargeDressing.winch_head(winch), BargeDressing.winch_drum(winch))
 	_dress_float(Upgrades.level(levels, "rod"))
 	_dress_line(Upgrades.level(levels, "reel"))
 
@@ -212,7 +218,7 @@ func _process(delta: float) -> void:
 	rotation.y = heading
 	hull.position.y = sin(bob_time * 1.3) * 0.06
 	hull.rotation.z = sin(bob_time * 0.9) * 0.025
-	hull.rotation.x = sin(bob_time * 1.1 + 1.0) * 0.02
+	hull.rotation.x = sin(bob_time * 1.1 + 1.0) * 0.02 + list_aft
 	_fly_the_float(delta)
 	_trail_the_float(delta)
 	_light_the_float(delta)

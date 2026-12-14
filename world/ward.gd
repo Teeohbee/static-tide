@@ -224,13 +224,24 @@ func _build_feed() -> void:
 	feed_camera.fov = 50.0
 	feed.add_child(feed_camera)
 	terminal.reel_view.feed = feed.get_texture()
+	terminal.trace_view.feed = feed.get_texture()
 
-# The feed renders only while REEL is open, so it costs nothing the rest of the time
+# The feed renders only while REEL (the float) or the Signal trace (the rig on the stern) is open, so it costs
+# nothing the rest of the time
 func _update_feed(reel: ReelApp) -> void:
-	var live := reel != null and mode == Mode.TERMINAL
+	var tracing := terminal.trace_app != null and mode == Mode.TERMINAL
+	var live := (reel != null or tracing) and mode == Mode.TERMINAL
 	feed.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_DISABLED
-	if live:
+	if reel != null and live:
 		feed_camera.global_transform = camera_rig.target(CameraRig.Shot.FISHING)
+	elif tracing:
+		feed_camera.global_transform = rig_camera()
+
+# CAM 02: out over the water off the starboard quarter, looking back at the davit and down the cable into the water
+func rig_camera() -> Transform3D:
+	var head := barge.hull.to_global(barge.rig.head)
+	var eye := barge.hull.to_global(barge.rig.head + Vector3(1.6, 0.9, 2.4))
+	return Transform3D(Basis.looking_at(head + Vector3(0, -1.1, 0) - eye), eye)
 
 # Lights far from the camera fade out, so only the street around the barge pays for its lamps and shop lights.
 # The Deck preset also drops the lamps' shadows.

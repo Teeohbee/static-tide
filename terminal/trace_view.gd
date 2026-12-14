@@ -26,6 +26,8 @@ var app: TraceApp
 var time := 0.0
 var since_hit := 9.0  # Seconds since the last hit landed, for the flash
 var font: Font = load(TerminalStyle.FONT_PATH)
+var feed: Texture2D  # CAM 02, the rig on the stern, or null (no picture, just the frame)
+const FEED_RECT := Rect2(LEFT, 440, LEFT_COLUMN_WIDTH, 262)
 
 func _init() -> void:
 	size = DESIGN
@@ -109,6 +111,8 @@ func _draw() -> void:
 		_text(line, Vector2(LEFT, baseline), TerminalStyle.TEXT if first else TerminalStyle.DIM, STATUS_SIZE, LEFT_COLUMN_WIDTH)
 		baseline += status_line_height(line) + STATUS_GAP
 		first = false
+	if app.screen in [TraceApp.Screen.READY, TraceApp.Screen.HAULING]:
+		_draw_feed()
 	if app.screen == TraceApp.Screen.HAULING:
 		var haul := app.dive.haul
 		var held := app.holding
@@ -116,6 +120,22 @@ func _draw() -> void:
 		_draw_trace(haul, held)
 		_draw_packet(haul)
 		_draw_payload(haul)
+
+# A security-camera look onto the stern: the picture a touch green, scanlines, a caption and a blinking REC
+func _draw_feed() -> void:
+	var rect := FEED_RECT
+	draw_rect(rect, TerminalStyle.PANEL)
+	if feed != null:
+		draw_texture_rect(feed, rect, false, Color(0.8, 1.0, 0.85))
+	for y in range(int(rect.position.y), int(rect.end.y), 3):
+		draw_line(Vector2(rect.position.x, y), Vector2(rect.end.x, y), Color(0, 0, 0, 0.18))
+	draw_rect(rect, TerminalStyle.BORDER, false, 1.0)
+	draw_string(font, rect.position + Vector2(0, -10), "CAM 02  //  RIG", HORIZONTAL_ALIGNMENT_LEFT, rect.size.x,
+		TerminalStyle.SIZE_AMBIENT, TerminalStyle.DIM)
+	if fmod(time, 1.0) < 0.6:
+		draw_circle(rect.position + Vector2(18, 18), 5.0, TerminalStyle.RED)
+		draw_string(font, rect.position + Vector2(30, 23), "REC", HORIZONTAL_ALIGNMENT_LEFT, -1, TerminalStyle.SIZE_AMBIENT,
+			TerminalStyle.RED)
 
 func _draw_winch_head(haul: HaulSim) -> void:
 	var bar_x := X - 198.0
