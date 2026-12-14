@@ -55,6 +55,7 @@ func test_the_session_uses_the_rod_and_reel() -> void:
 	assert_float(quick.line_strength()).is_greater(plain.line_strength())
 	assert_float(quick.reel_speed()).is_greater(plain.reel_speed())
 	quick.bite_window = 2.0
+	quick.update(10.0, false, false, 0, 0)  # The float lands
 	quick.update(10.0, false, false, 0, 0)
 	assert_float(quick.bite_left).is_equal(2.0)
 

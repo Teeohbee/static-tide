@@ -6,6 +6,8 @@ extends WardMode
 # (Ward.camera_shot asks shot()).
 
 const FLOP_AFTER_SPLASH_SECONDS := 0.35  # A landed fish: out of the water, then onto the deck
+const BITE_PUSH := 0.1  # The camera pushes in this share of the way to the float on a bite
+const PUSH_SPEED := 0.5  # ... over 0.2 s
 
 var reel: ReelApp  # The casts at this spot, or null when not fishing
 
@@ -21,6 +23,7 @@ func exit() -> void:
 	ward.hud.readout_visible = true
 	ward.fishing_hud.visible = false
 	ward.fishing_hud.session = null
+	ward.camera_rig.push_in = 0.0
 	Haptics.release("strain")
 	reel = null
 
@@ -54,6 +57,7 @@ func process(delta: float, input: WardInput) -> void:
 	var reel_strength := Input.get_action_strength("reel")
 	reel.tick(delta, input.act_down, input.act_pressed, reel_strength, Input.get_axis("move_left", "move_right"))
 	_play(input, reel_strength)
+	_pose(delta)
 	ward.hud.set_prompts(prompts())
 	_show_instruments()
 
@@ -99,14 +103,25 @@ func prompts() -> Array:
 # The cast's sounds and rumble, the float on the water, and what the catch was or why it got away
 func _play(input: WardInput, reel_strength: float) -> void:
 	var events := reel.last_events
+	var barge := ward.barge
 	if "cast" in events:
-		Audio.play_cue("blip")
+		Audio.play_cue("rod_swish")
+		barge.cast_float(barge.cast_point(reel.session.cast_distance), reel.session.flight_seconds)
+	if "plop" in events:
 		Audio.play_cue("cast_plop")
-		ward.barge.show_line(ward.barge.cast_point(reel.session.cast_distance))
+		barge.ripple(barge.bobber_target, 1.0)
+	if "nibble" in events:
+		Audio.play_cue("nibble_tick")
+		Haptics.play("nibble")
+		barge.ripple(barge.bobber_target, 0.45)
+	if "spooked" in events:
+		barge.ripple(barge.bobber_target, 0.7)
 	if "bite" in events:
+		# Picture, sound and rumble on the same frame: the float plunges, rings spread, the camera leans in
 		Audio.play_cue("bite")
 		Audio.play_cue("bite_splash")
 		Haptics.play("bite")
+		barge.ripple(barge.bobber_target, 1.4)
 	if "catch" in events:
 		Audio.play_cue("catch_fish")
 		Audio.play_cue("land_splash")
@@ -124,6 +139,15 @@ func _play(input: WardInput, reel_strength: float) -> void:
 			Haptics.hold("strain", 1.0 if fmod(ward.fishing_hud.time, 0.35) < 0.18 else 0.4)  # Pulses with the red line
 		elif reel.session.is_surging():
 			Haptics.hold("strain", 0.35 + tension * 0.65)
+
+# The rod winds back while charging; the camera leans in on a bite and eases back after
+func _pose(delta: float) -> void:
+	var charging := reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.CHARGING
+	if charging:
+		ward.barge.wind(reel.session.power)
+	var biting := reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.BITE
+	var rig := ward.camera_rig
+	rig.push_in = move_toward(rig.push_in, BITE_PUSH if biting else 0.0, delta * (PUSH_SPEED if biting else PUSH_SPEED * 0.4))
 
 # The catch in one line, until the catch card has its own moment
 static func catch_line(landed: Dictionary) -> String:

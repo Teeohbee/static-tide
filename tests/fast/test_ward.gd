@@ -305,7 +305,7 @@ func test_the_bait_is_chosen_while_charging_and_used_by_the_cast() -> void:
 	# Charge, then let go: the cast picks again for the shrimp and uses one
 	reel.tick(0.3, true, true)
 	reel.tick(1.0 / 60.0, false, false)
-	assert_int(reel.session.state).is_equal(FishingSession.State.WAITING)
+	assert_int(reel.session.state).is_equal(FishingSession.State.FLYING)
 	assert_str(reel.cast_bait).is_equal("shrimp")
 	assert_int(GameState.bait.shrimp).is_equal(1)
 

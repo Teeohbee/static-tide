@@ -25,8 +25,11 @@ func test_holding_act_charges_and_letting_go_casts() -> void:
 	app.tick(0.3, true, true)
 	assert_float(app.session.power).is_greater(0.0)
 	app.tick(0.05, false, false)
-	assert_int(app.session.state).is_equal(FishingSession.State.WAITING)
+	assert_int(app.session.state).is_equal(FishingSession.State.FLYING)
 	assert_array(app.last_events).contains(["cast"])
+	app.tick(FishingSession.MAX_FLIGHT_SECONDS, false, false)
+	assert_int(app.session.state).is_equal(FishingSession.State.WAITING)
+	assert_array(app.last_events).contains(["plop"])
 
 func test_the_press_that_opened_the_app_does_not_cast() -> void:
 	var app := app_at("canal")
@@ -149,3 +152,13 @@ func test_steering_on_reel_never_moves_the_home_screen_selection() -> void:
 	screen.move(-1)
 	screen.move(1)
 	assert_int(screen.selected).is_equal(reel_row)
+
+func test_a_spooked_fish_is_replaced_by_another_from_the_spot() -> void:
+	var app := app_at("canal")
+	app.session.power = 0.5
+	app.session.cast()
+	app.tick(FishingSession.MAX_FLIGHT_SECONDS + 0.01, false, false)
+	app.tick(0.016, true, true)  # Yank the line
+	assert_array(app.last_events).contains(["spooked"])
+	assert_int(app.session.state).is_equal(FishingSession.State.WAITING)
+	assert_bool(app.session.fish.spots.has("canal")).is_true()

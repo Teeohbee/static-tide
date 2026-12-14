@@ -25,7 +25,7 @@ var session: FishingSession  # This cast, or null at no spot
 var cast_bait := Bait.DEFAULT  # The bait on the hook for this cast
 var last_catch: Dictionary = {}  # {fish, weight, result} for the LANDED screen
 var message := ""  # Why the last fish got away, until the next cast goes out
-var last_events: Array[String] = []  # What happened on the last tick (cast, bite, catch, lose), for sounds
+var last_events: Array[String] = []  # What happened on the last tick (cast, plop, nibble, spooked, bite, catch, lose), for sounds
 var _armed := false  # A fresh act press has been seen since this cast was set up
 var _landed_for := 0.0  # Seconds the catch has been on screen
 
@@ -52,7 +52,7 @@ static func pick_fish(fishing_spot: String, bait: String, cast_rng: RandomNumber
 func can_leave() -> bool:
 	if screen != Screen.CASTING:
 		return true
-	return session.state == FishingSession.State.CHARGING or session.state == FishingSession.State.WAITING
+	return session.state in [FishingSession.State.CHARGING, FishingSession.State.FLYING, FishingSession.State.WAITING]
 
 # Left and right change bait while charging. True if the bait changed.
 func move_sideways(step: int) -> bool:
@@ -80,7 +80,7 @@ func _tick_cast(delta: float, act_down: bool, act_pressed: bool, reel: float, st
 		return
 	var before := session.state
 	session.update(delta, act_down, act_pressed, reel, steer)
-	if before == FishingSession.State.CHARGING and session.state == FishingSession.State.WAITING:
+	if before == FishingSession.State.CHARGING and session.state == FishingSession.State.FLYING:
 		if GameState.current_bait != cast_bait:
 			cast_bait = GameState.current_bait
 			session.fish = pick_fish(spot, cast_bait, rng)
@@ -88,7 +88,15 @@ func _tick_cast(delta: float, act_down: bool, act_pressed: bool, reel: float, st
 		GameState.use_bait()
 		message = ""
 		last_events.append("cast")
-	if before == FishingSession.State.WAITING and session.state == FishingSession.State.BITE:
+	if "landed" in session.events:
+		last_events.append("plop")
+	if "nibble" in session.events:
+		last_events.append("nibble")
+	if "spooked" in session.events:
+		session.fish = pick_fish(spot, cast_bait, rng)  # That one's gone; something else may come
+		session.schedule_nibbles()
+		last_events.append("spooked")
+	if "bite" in session.events:
 		last_events.append("bite")
 	if session.state == FishingSession.State.CAUGHT:
 		_land()

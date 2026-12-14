@@ -64,6 +64,8 @@ func status_lines() -> Array[String]:
 				FishingSession.State.CHARGING:
 					lines.append("CHARGING" if session.power > 0.0 else "READY TO CAST")
 					lines.append("Hold A to charge, let go to cast.")
+				FishingSession.State.FLYING:
+					lines.append("CASTING")
 				FishingSession.State.WAITING:
 					lines.append("FLOAT OUT  //  %.0f M" % session.cast_distance)
 					lines.append("Wait for the bite. A too soon pulls it in.")

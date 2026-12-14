@@ -103,8 +103,10 @@ func test_casting_puts_the_float_out_and_the_camera_follows_the_beat() -> void:
 	for frame in 20:
 		_process_mode(WardInput.for_frame(true, true))
 	_process_mode(WardInput.for_frame(false, true))  # Let go: cast
-	assert_int(fishing.reel.session.state).is_equal(FishingSession.State.WAITING)
+	assert_int(fishing.reel.session.state).is_equal(FishingSession.State.FLYING)
 	assert_bool(ward.barge.line_out).is_true()
+	assert_bool(ward.barge.is_casting()).is_true()
+	assert_array(Audio.cue_history).contains(["rod_swish"])
 	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.FISH_FLOAT)
 	fishing.reel.session.state = FishingSession.State.REELING
 	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.FISH_FIGHT)

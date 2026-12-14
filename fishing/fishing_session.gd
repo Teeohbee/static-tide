@@ -4,7 +4,10 @@ extends RefCounted
 # play it frame by frame. The overlay draws it and the ward feeds it input.
 #
 #   CHARGING  hold act: power swings up and down; let go to cast
-#   WAITING   the float sits; pressing act now pulls the line in empty
+#   FLYING    the float is in the air, for about half a second by distance; nothing bites yet
+#   WAITING   the float sits. A fish with a fight block nibbles a few times first (state_detail "nibble"), and
+#             pressing act then spooks it: it swims off, and another comes after a pause (event "spooked"; whoever
+#             picks fish picks a new one). For a fish without one, pressing act pulls the line in empty.
 #   BITE      the float dips; press act within BITE_WINDOW to hook
 #   REELING   hold reel to wind in. Reeling raises line tension, faster while the fish surges.
 #             Steering against the fish's run eases the tension. Let go to let the tension fall.
@@ -19,9 +22,13 @@ extends RefCounted
 # leaves the water (reeling through a jump is free, but the line jolts when it lands) and a glitch fish flips
 # direction mid-run. A fish without one fights exactly as it always did.
 
-enum State { CHARGING, WAITING, BITE, REELING, CAUGHT, LOST }
+enum State { CHARGING, FLYING, WAITING, BITE, REELING, CAUGHT, LOST }
 
 const BITE_WINDOW := 1.1
+const MIN_FLIGHT_SECONDS := 0.4
+const MAX_FLIGHT_SECONDS := 0.6
+const NIBBLE_SECONDS := 0.3
+const SPOOK_PAUSE_SECONDS := 1.5  # After a spooked fish swims off, before another comes
 const SLACK_ESCAPE := 12.0  # Metres past the cast before a fish slips the hook
 const TENSION_EASE := 0.7  # Per second while not reeling
 const RED_LINE := 0.8  # Easy reel holds the tension here instead of snapping
@@ -53,6 +60,9 @@ var bite_left := 0.0
 var tension := 0.0
 var distance := 0.0
 var cast_distance := 0.0
+var flight_seconds := 0.0  # How long this cast is in the air
+var flight_left := 0.0
+var events: Array[String] = []  # What happened this update: landed, nibble, spooked, bite
 var fish_dir := 0  # -1 runs left, 1 runs right, 0 resting. Set during a tell, before the run starts.
 var _dir_left := 0.0
 var lost_reason := ""  # too_early, missed, snapped, slipped
@@ -75,6 +85,8 @@ var _run_time := 0.0
 var _jump_ends := 0.0
 var _overload := 0.0  # Seconds the line has been at full tension
 var _weight_rng := RandomNumberGenerator.new()
+var _nibbles: Array[float] = []  # The wait_left at which each nibble comes, soonest first
+var _nibble_left := 0.0
 
 func _init(p_fish: Dictionary, p_reel_tier: int, p_rng: RandomNumberGenerator) -> void:
 	fish = p_fish
@@ -126,9 +138,14 @@ func in_burst() -> bool:
 static func cast_distance_for(cast_power: float) -> float:
 	return 10.0 + cast_power * 10.0
 
+# How long a cast this far is in the air
+static func flight_seconds_for(metres: float) -> float:
+	return lerpf(MIN_FLIGHT_SECONDS, MAX_FLIGHT_SECONDS, clampf((metres - 10.0) / 10.0, 0.0, 1.0))
+
 # act_down: act is held this frame. act_pressed: act went down this frame.
 # reel: 0..1 how hard to reel. steer: -1..1 the stick's left and right.
 func update(delta: float, act_down: bool, act_pressed: bool, reel: float, steer: float) -> void:
+	events.clear()
 	match state:
 		State.CHARGING:
 			if act_down:
@@ -141,14 +158,26 @@ func update(delta: float, act_down: bool, act_pressed: bool, reel: float, steer:
 					_power_dir = 1.0
 			elif power > 0.0:
 				cast()
+		State.FLYING:
+			flight_left -= delta
+			if flight_left <= 0.0:
+				state = State.WAITING
+				events.append("landed")
+				schedule_nibbles()
 		State.WAITING:
 			if act_pressed:
-				_lose("too_early")
+				if FishDb.fight(fish).is_empty():
+					_lose("too_early")
+				else:
+					_spook()
 				return
 			wait_left -= delta
+			_nibble(delta)
 			if wait_left <= 0.0:
 				state = State.BITE
+				state_detail = ""
 				bite_left = bite_window
+				events.append("bite")
 		State.BITE:
 			if act_pressed:
 				_hook()
@@ -169,7 +198,41 @@ func cast() -> void:
 	# A strong cast lands further out, where things bite sooner
 	wait_left = rng.randf_range(1.5, 4.5) * (1.15 - power * 0.3)
 	wait_left *= wait_scale
-	state = State.WAITING
+	flight_seconds = flight_seconds_for(cast_distance)
+	flight_left = flight_seconds
+	state = State.FLYING
+
+# The nibbles before the bite, for the fish on the line now: none for a fish without a fight block
+func schedule_nibbles() -> void:
+	_nibbles.clear()
+	_nibble_left = 0.0
+	state_detail = ""
+	var fight := FishDb.fight(fish)
+	if fight.is_empty():
+		return
+	var span: Array = fight.nibbles
+	for i in rng.randi_range(int(span[0]), int(span[1])):
+		_nibbles.append(rng.randf_range(0.15, 0.85) * wait_left)
+	_nibbles.sort()
+	_nibbles.reverse()  # wait_left counts down: the biggest comes first
+
+func _nibble(delta: float) -> void:
+	if _nibble_left > 0.0:
+		_nibble_left -= delta
+		if _nibble_left <= 0.0:
+			state_detail = ""
+	if not _nibbles.is_empty() and wait_left <= _nibbles[0]:
+		_nibbles.pop_front()
+		state_detail = "nibble"
+		_nibble_left = NIBBLE_SECONDS
+		events.append("nibble")
+
+# Yanking the line while a fish is at the bait: it swims off, and another comes along after a pause. The ward
+# picks the new fish (it knows the spot and the bait) and calls schedule_nibbles again.
+func _spook() -> void:
+	events.append("spooked")
+	wait_left = SPOOK_PAUSE_SECONDS + rng.randf_range(1.5, 4.5) * wait_scale
+	schedule_nibbles()
 
 func _hook() -> void:
 	state = State.REELING

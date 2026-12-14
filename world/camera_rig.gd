@@ -35,6 +35,7 @@ var walk_map: WalkMap  # The quays: where the camera may stand ashore
 var yaw := 0.0  # Which way the follow shots look from, in radians about Y
 var hold := false  # Tools that place the camera themselves set this, and the rig leaves it alone
 var talk_focus := Vector3.INF  # Who the fisher is talking to on the quay, for the TALK shot
+var push_in := 0.0  # The fishing shots lean this share of the way toward what they look at (a bite's push-in)
 var title_time := 0.0
 
 func _init(rig_camera: Camera3D, rig_barge: Barge, rig_walker: Walker, rig_walk_map: WalkMap) -> void:
@@ -137,7 +138,12 @@ func _fish_cast_target() -> Transform3D:
 	var side := _open_side()
 	var eye := _on_barge(Vector3(-1.0 * side, 2.85, -0.9))  # Over the port shoulder, clear of the bow lantern
 	var focus := barge.cast_point(15.0) + Vector3(0, 0.4, 0)
-	return Transform3D(Basis.looking_at(focus - eye), eye)
+	return _framed(eye, focus)
+
+# Looking from eye at focus, leaned in by push_in
+func _framed(eye: Vector3, focus: Vector3) -> Transform3D:
+	var leaned := eye.lerp(focus, push_in)
+	return Transform3D(Basis.looking_at(focus - leaned), leaned)
 
 func _fish_float_target() -> Transform3D:
 	var side := _open_side()
@@ -146,20 +152,20 @@ func _fish_float_target() -> Transform3D:
 	var toward := float_at - eye
 	var right := toward.cross(Vector3.UP).normalized()
 	var focus := float_at + right * toward.length() * FLOAT_THIRD
-	return Transform3D(Basis.looking_at(focus - eye), eye)
+	return _framed(eye, focus)
 
 func _fish_fight_target() -> Transform3D:
 	var side := _open_side()
 	var float_at := _float_at()
 	var eye := _on_barge(Vector3(2.4 * side, 3.6, 0.6))
 	var focus := _on_barge(Barge.BOW_DECK).lerp(float_at, 0.65)
-	return Transform3D(Basis.looking_at(focus - eye), eye)
+	return _framed(eye, focus)
 
 func _fish_land_target() -> Transform3D:
 	var side := _open_side()
 	var eye := _on_barge(Vector3(1.7 * side, 2.0, -4.9))
 	var focus := _on_barge(Barge.BOW_DECK + Vector3(0, 0.9, -0.2))
-	return Transform3D(Basis.looking_at(focus - eye), eye)
+	return _framed(eye, focus)
 
 func _shop_target() -> Transform3D:
 	var head := walker.global_position + Vector3(0, 1.3, 0)

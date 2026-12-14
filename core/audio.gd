@@ -35,6 +35,9 @@ const CUES := {
 	"data_catch": {"sound": "chime", "notes": [1568.0, 1047.0, 1568.0, 2093.0], "note_length": 0.06, "volume": 0.25,
 		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
 	# On the water: the float going in, a fish at the bait, a fish coming out and onto the deck
+	"rod_swish": {"sound": "swish", "bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.1},
+	"nibble_tick": {"sound": "chime", "notes": [2350.0], "note_length": 0.02, "volume": 0.07,
+		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
 	"cast_plop": {"sound": "plop", "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.08},
 	"bite_splash": {"sound": "splash", "size": 0.0, "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.1},
 	"land_splash": {"sound": "splash", "size": 1.0, "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.06},
@@ -234,6 +237,8 @@ func _render_cue_variation(cue: Dictionary, variation_number: int) -> AudioStrea
 			return SoundKit.splash(cue.size)
 		"plop":
 			return SoundKit.plop()
+		"swish":
+			return SoundKit.swish()
 		"flop":
 			return SoundKit.flop()
 		_:

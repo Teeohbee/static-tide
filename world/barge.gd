@@ -23,6 +23,15 @@ var bobber: MeshInstance3D
 var line_mesh: ImmediateMesh
 var bobber_target := Vector3.ZERO
 var line_out := false
+var rod: Node3D  # The rod, pivoting at the fisher's hands: wound back to cast, whipped forward to throw
+var _flight_from := Vector3.ZERO
+var _flight_seconds := 0.0
+var _flight_time := -1.0  # Seconds into the float's flight, or below zero when it isn't flying
+var _ripples: Array[MeshInstance3D] = []
+const ROD_REST := -0.9  # The rod's tilt out over the bow
+const ROD_WOUND := 0.75  # How far back it winds at full power
+const FLIGHT_HEIGHT := 2.4  # How high the float arcs on a full cast
+const RIPPLE_SECONDS := 0.9
 var dressing: BargeDressing  # What the upgrades look like
 var terminal_screen: MeshInstance3D  # The aft terminal's screen on the cabin wall (see mount_terminal)
 
@@ -40,9 +49,9 @@ func _build() -> void:
 	hull.add_child(fisher)
 	fisher.add_child(FigureKit.make(FisherFigure.spec(FigureKit.Pose.FISH)))
 	# The rod, angled out over the bow
-	var rod := Node3D.new()
+	rod = Node3D.new()
 	rod.position = Vector3(0.22, 0.98, -0.3)  # In the fisher's hands
-	rod.rotation.x = -0.9
+	rod.rotation.x = ROD_REST
 	fisher.add_child(rod)
 	b.cylinder(rod, 0.025, 2.6, Vector3(0, 1.3, 0), WardBuilder.flat_material(Color(0.1, 0.1, 0.1), 0.4, 0.6))
 	rod_tip = Node3D.new()
@@ -71,7 +80,7 @@ func _build() -> void:
 	add_child(line)
 	dressing = BargeDressing.new()
 	dressing.name = "Dressing"
-	dressing.rod = rod_tip.get_parent()
+	dressing.rod = rod
 	hull.add_child(dressing)
 	dress({}, [])
 
@@ -114,6 +123,8 @@ func _process(delta: float) -> void:
 	hull.position.y = sin(bob_time * 1.3) * 0.06
 	hull.rotation.z = sin(bob_time * 0.9) * 0.025
 	hull.rotation.x = sin(bob_time * 1.1 + 1.0) * 0.02
+	_fly_the_float(delta)
+	_spread_ripples(delta)
 	_draw_line()
 
 func forward() -> Vector3:
@@ -128,10 +139,92 @@ func show_line(at: Vector3) -> void:
 	bobber.visible = true
 	bobber_target = at
 	bobber.global_position = at
+	_flight_time = -1.0
+
+# The float thrown from the rod tip: it arcs out and lands at `at` after `seconds`
+func cast_float(at: Vector3, seconds: float) -> void:
+	line_out = true
+	bobber.visible = true
+	bobber_target = at
+	_flight_from = rod_tip.global_position
+	_flight_seconds = maxf(seconds, 0.05)
+	_flight_time = 0.0
+	bobber.global_position = _flight_from
+	whip()
+
+func is_casting() -> bool:
+	return _flight_time >= 0.0
 
 func hide_line() -> void:
 	line_out = false
 	bobber.visible = false
+	_flight_time = -1.0
+	rod.rotation.x = ROD_REST
+
+# Charging the cast: the rod winds back as the power builds
+func wind(power: float) -> void:
+	rod.rotation.x = ROD_REST + ROD_WOUND * clampf(power, 0.0, 1.0)
+
+# Letting go: the rod whips forward past where it rests, then settles
+func whip() -> void:
+	var tween := create_tween()
+	tween.tween_property(rod, "rotation:x", ROD_REST - 0.35, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(rod, "rotation:x", ROD_REST, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _fly_the_float(delta: float) -> void:
+	if _flight_time < 0.0:
+		return
+	_flight_time += delta
+	var t := clampf(_flight_time / _flight_seconds, 0.0, 1.0)
+	var height := FLIGHT_HEIGHT * clampf(_flight_from.distance_to(bobber_target) / 8.0, 0.4, 1.0)
+	bobber.global_position = _flight_from.lerp(bobber_target, t) + Vector3(0, sin(t * PI) * height, 0)
+	if t >= 1.0:
+		_flight_time = -1.0
+
+# A ring spreading on the water where something touched it: size 1 is a cast landing, smaller for a nibble
+func ripple(at: Vector3, size := 1.0) -> void:
+	var ring: MeshInstance3D = null
+	for spare in _ripples:
+		if not spare.visible:
+			ring = spare
+			break
+	if ring == null:
+		ring = MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.9
+		torus.outer_radius = 1.0
+		torus.rings = 24
+		torus.ring_segments = 3
+		ring.mesh = torus
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.albedo_color = Color(0.75, 0.9, 1.0)
+		ring.material_override = material
+		ring.top_level = true
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(ring)
+		_ripples.append(ring)
+	ring.visible = true
+	ring.global_position = Vector3(at.x, 0.03, at.z)
+	ring.set_meta("age", 0.0)
+	ring.set_meta("size", size)
+	ring.scale = Vector3(0.05, 0.05, 0.05)
+
+func _spread_ripples(delta: float) -> void:
+	for ring in _ripples:
+		if not ring.visible:
+			continue
+		var age: float = ring.get_meta("age") + delta
+		ring.set_meta("age", age)
+		var t := age / RIPPLE_SECONDS
+		if t >= 1.0:
+			ring.visible = false
+			continue
+		var reach: float = ring.get_meta("size") * lerpf(0.1, 0.9, ease(t, 0.4))
+		ring.scale = Vector3(reach, 0.15, reach)
+		(ring.material_override as StandardMaterial3D).albedo_color.a = 0.55 * (1.0 - t)
 
 func _draw_line() -> void:
 	line_mesh.clear_surfaces()

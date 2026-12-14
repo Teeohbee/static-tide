@@ -93,3 +93,11 @@ func test_a_bigger_splash_lasts_longer() -> void:
 	var big := SoundKit.splash(1.0)
 	assert_float(_frame_count(small) / SoundKit.MIX_RATE).is_between(0.29, 0.31)
 	assert_float(_frame_count(big) / SoundKit.MIX_RATE).is_between(0.59, 0.61)
+
+func test_a_rod_swish_sweeps_up_through_the_air_and_ends_in_silence() -> void:
+	var wav := SoundKit.swish()
+	assert_int(_loudest_sample(wav)).is_greater(3000)
+	assert_int(_loudest_sample(wav)).is_less(32000)  # No clipping
+	assert_int(absi(_sample(wav, _frame_count(wav) - 1))).is_less(SILENCE_AT_MINUS_60_DB)
+	assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)
+	assert_float(_frame_count(wav) / SoundKit.MIX_RATE).is_between(0.2, 0.5)
