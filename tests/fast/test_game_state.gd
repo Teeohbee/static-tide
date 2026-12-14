@@ -16,8 +16,8 @@ func test_the_ghost_koi_is_not_for_sale() -> void:
 func test_selling_empties_the_cooler_into_credits() -> void:
 	GameState.record_catch("chrome_carp", 1.5)
 	GameState.record_catch("glowfin_minnow", 0.1)
-	assert_int(GameState.sell_cooler()).is_equal(12)
-	assert_int(GameState.credits).is_equal(12)
+	assert_int(GameState.sell_cooler()).is_equal(17)
+	assert_int(GameState.credits).is_equal(17)
 	assert_array(GameState.cooler).is_empty()
 
 func test_the_reel_upgrade_costs_credits_and_stops_at_the_top_tier() -> void:

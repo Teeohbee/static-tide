@@ -6,6 +6,7 @@ extends RefCounted
 
 const LIGHT_DAY_CATCH := 5  # Fish sold a day by someone who fishes between the story's errands
 const SALVAGE_A_NIGHT := 1  # Of the three hauls, one is salvage
+const IMPOSSIBLE := 1 << 30  # The cost of a gate no tier meets
 
 # The sites a job's records lie at
 static func job_sites(job_id: String) -> Array[String]:
@@ -17,19 +18,33 @@ static func job_sites(job_id: String) -> Array[String]:
 				sites.append(site)
 	return sites
 
-# What a day's catch sells for on average at these sites: day fish weighted by how often they bite, at middling size
+# What a day's catch sells for on average at these sites, for a light player: starter reel, so no heavy fish; ordinary
+# weather and seasons, so none of the fish that only bite in a season, a weather or after a story flag; no night fish.
+# Each fish weighted by how often it bites, its price averaged across its size range.
 static func day_catch_price(sites: Array) -> float:
 	var total := 0.0
 	var weights := 0.0
 	for fish in FishDb.all():
-		if fish.time == "night" or int(fish.value) <= 0:
+		if not _an_ordinary_day_catch(fish):
 			continue
 		if not sites.any(func(site): return site in fish.spots):
 			continue
-		var middling := (float(fish.weight[0]) + float(fish.weight[1])) * 0.5
-		total += FishDb.price(fish, middling) * float(fish.rarity)
+		total += _price_across_sizes(fish) * float(fish.rarity)
 		weights += float(fish.rarity)
 	return total / weights if weights > 0.0 else 0.0
+
+static func _an_ordinary_day_catch(fish: Dictionary) -> bool:
+	if fish.time == "night" or int(fish.value) <= 0 or fish.get("heavy", false):
+		return false
+	return not (fish.has("seasons") or fish.has("weather") or fish.has("requires_flag"))
+
+static func _price_across_sizes(fish: Dictionary) -> float:
+	const SAMPLES := 10
+	var total := 0.0
+	for sample in SAMPLES:
+		var weight := lerpf(float(fish.weight[0]), float(fish.weight[1]), (sample + 0.5) / SAMPLES)
+		total += FishDb.price(fish, weight)
+	return total / SAMPLES
 
 # The cheapest salvage the hand winch reaches at these sites, on average
 static func night_salvage(sites: Array) -> float:
@@ -77,6 +92,11 @@ static func story_run() -> Dictionary:
 	for job_id in JobBook.job_ids():
 		for need in access_needed(job_id):
 			while Upgrades.level(levels, need.id) < need.tier:
+				if Upgrades.is_maxed(levels, need.id):
+					# A job asks for more than the best tier: report a gate nobody can afford rather than crash
+					run.gates.append({"job": job_id, "upgrade": "%s tier %d (there's no such tier)" % [need.id, need.tier],
+						"cost": IMPOSSIBLE, "cash_before": int(cash)})
+					break
 				var cost := Upgrades.cost(levels, need.id)
 				run.gates.append({"job": job_id, "upgrade": Upgrades.next_tier(levels, need.id).name, "cost": cost,
 					"cash_before": int(cash)})
