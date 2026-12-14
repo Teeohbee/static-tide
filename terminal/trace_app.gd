@@ -44,6 +44,17 @@ func tick(delta: float, act_down: bool, act_pressed: bool) -> void:
 			if act_pressed:
 				screen = Screen.NIGHT_OVER if dive.is_over() else Screen.READY
 
+# The sound for a tick's haul events: the line snapping or a record landing (clean or messy) over a hit on the
+# same tick, or "" for a quiet one. outcome is the landing's.
+static func cue_for(events: Array, outcome: String) -> String:
+	if "snap" in events:
+		return "line_snap"
+	if "land" in events:
+		return "data_catch" if outcome == HaulSim.CLEAN else "data_messy"
+	if "hit" in events:
+		return "line_hit"
+	return ""
+
 # The record's underlined words as they came up: redacted ones blacked out, in the record's own order
 static func landing_words_text(landing: Dictionary, record: Dictionary) -> String:
 	if landing.get("lost", false):

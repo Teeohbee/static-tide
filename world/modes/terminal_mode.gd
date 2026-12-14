@@ -87,11 +87,7 @@ func _use_the_app(delta: float, input: WardInput) -> void:
 	if ward.terminal.reel_app != null:
 		_play_the_reel(ward.terminal.reel_app, input)
 	elif ward.terminal.trace_app != null:
-		var events := ward.terminal.trace_app.last_events
-		if "land" in events:
-			Audio.play_cue("ui_select")
-		elif "snap" in events or "hit" in events:
-			Audio.play_cue("ui_deny")
+		_play_the_haul(ward.terminal.trace_app)
 	elif input.act_pressed:
 		Audio.play_cue("ui_move")
 	if input.just_pressed("back") or input.just_pressed("pause"):
@@ -119,6 +115,18 @@ func _play_the_reel(reel_app: ReelApp, input: WardInput) -> void:
 		Audio.reel_winch(reel_effort, reel_app.session.tension)
 		if reel_app.session.is_surging():
 			Input.start_joy_vibration(0, 0.0, 0.15 + reel_app.session.tension * 0.3, 0.05)
+
+# The haul's sounds, and a jolt through the pad when the line takes a hit or parts
+func _play_the_haul(trace_app: TraceApp) -> void:
+	var cue := TraceApp.cue_for(trace_app.last_events, trace_app.last_landing.get("outcome", ""))
+	if cue.is_empty():
+		return
+	Audio.play_cue(cue)
+	match cue:
+		"line_hit":
+			Input.start_joy_vibration(0, 0.5, 0.3, 0.12)
+		"line_snap":
+			Input.start_joy_vibration(0, 0.9, 0.7, 0.35)
 
 # Eased in and out, like Deadcast's push
 func _place_camera() -> void:

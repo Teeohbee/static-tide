@@ -67,6 +67,60 @@ static func footstep(variation_seed: int) -> AudioStreamWAV:
 		samples.append((thud + scuff + splash) * fade_to_end)
 	return _to_wav(samples, false)
 
+const CLANK_SECONDS := 0.45
+const CLANK_RING_HZ := 900.0  # Where the cable and the winch drum ring
+const SNAP_SECONDS := 0.5
+
+# A surge hitting the haul line: a burst of noise rung through a narrow band at 900 Hz, with a higher partial
+# for the metal, dying away fast
+static func clank() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 900
+	var frame_count := int(CLANK_SECONDS * MIX_RATE)
+	var samples := PackedFloat32Array()
+	var ring_low := _Resonator.new(CLANK_RING_HZ, 0.996)
+	var ring_high := _Resonator.new(CLANK_RING_HZ * 2.76, 0.993)
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		var strike := (rng.randf() * 2.0 - 1.0) * exp(-seconds * 160.0)
+		var rung := ring_low.step(strike) * 0.05 + ring_high.step(strike) * 0.025
+		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
+		samples.append(clampf((strike * 0.35 + rung) * exp(-seconds * 9.0) * fade_to_end, -1.0, 1.0))
+	return _to_wav(samples, false)
+
+# The line parting: a sharp click of white noise, then the loose end whipping away as a pluck that falls from
+# high to low
+static func snap() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 404
+	var frame_count := int(SNAP_SECONDS * MIX_RATE)
+	var samples := PackedFloat32Array()
+	var pluck_phase := 0.0
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		var click := (rng.randf() * 2.0 - 1.0) * exp(-seconds * 260.0) * 0.9
+		var pluck_hz := lerpf(1100.0, 160.0, minf(seconds / 0.3, 1.0))
+		pluck_phase += pluck_hz / MIX_RATE
+		var pluck := (sin(pluck_phase * TAU) * 0.8 + sin(pluck_phase * TAU * 2.0) * 0.2) * exp(-seconds * 8.0) * 0.45
+		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
+		samples.append(clampf((click + pluck) * fade_to_end, -1.0, 1.0))
+	return _to_wav(samples, false)
+
+# A two-pole band-pass: rings at its frequency when struck; decay near 1 rings longer
+class _Resonator:
+	var a1: float
+	var a2: float
+	var y1 := 0.0
+	var y2 := 0.0
+	func _init(hz: float, decay: float) -> void:
+		a1 = 2.0 * decay * cos(TAU * hz / MIX_RATE)
+		a2 = -decay * decay
+	func step(x: float) -> float:
+		var y := x + a1 * y1 + a2 * y2
+		y2 = y1
+		y1 = y
+		return y
+
 # The outboard ticking over: a train of low pops (a thump and a burst of dark noise) over a steady hum. Played
 # faster and louder as the barge picks up speed.
 static func engine_loop() -> AudioStreamWAV:
