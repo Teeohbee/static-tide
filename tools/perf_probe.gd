@@ -6,6 +6,8 @@ extends Node
 # VRAM to frames.csv and a still from halfway to <leg>.png, then writes summary.csv (one row per leg and one for the whole tour) and prints it.
 # --settle drops each leg's first frames, where the camera cuts and the leg's materials first draw.
 
+const RESOLUTION := Vector2i(1280, 800)
+
 var out_dir := "/tmp/perf"
 var quality := GameSettings.QUALITY_DECK
 var seconds_per_leg := 15.0
@@ -19,7 +21,6 @@ var _settle_left := 0
 var _steer := Callable()
 
 func _ready() -> void:
-	process_priority = 100  # After the ward's modes, so the tour's steering is the last word each frame
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out_dir = arg.trim_prefix("--out=")
@@ -30,7 +31,6 @@ func _ready() -> void:
 		elif arg.begins_with("--settle="):
 			settle_frames = int(arg.trim_prefix("--settle="))
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	get_window().size = Vector2i(1280, 800)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)  # Measure the frame's cost, not the screen's refresh
 	_run.call_deferred()
 
@@ -48,6 +48,7 @@ func _process(delta: float) -> void:
 	_frames_csv.store_line("%s,%.3f,%d,%d" % [_leg, delta * 1000.0, calls, vram])
 
 func _run() -> void:
+	await _size_window()
 	GameState.save_file_path = "user://perf_probe_save.json"
 	Ward.settings_path = "user://perf_probe_settings.cfg"
 	GameState.reset()
@@ -70,6 +71,17 @@ func _run() -> void:
 	_write_summary()
 	get_tree().quit()
 
+# The game starts fullscreen, which ignores a size, and leaving fullscreen takes a moment on macOS
+func _size_window() -> void:
+	get_window().mode = Window.MODE_WINDOWED
+	for frame in 180:
+		if get_window().mode == Window.MODE_WINDOWED:
+			break
+		await get_tree().process_frame
+	get_window().size = RESOLUTION
+	for frame in 10:
+		await get_tree().process_frame
+
 func _first_downpour_day() -> int:
 	for day in range(2, 200):
 		if Calendar.weather(day) == "downpour":
@@ -87,12 +99,23 @@ func _record(leg: String, steer := Callable()) -> void:
 	await get_tree().create_timer(seconds_per_leg / 2.0).timeout
 	_leg = ""
 	_steer = Callable()
+	for action in ["move_left", "move_right", "move_up", "move_down"]:
+		Input.action_release(action)
+
+# Holds the stick toward a direction on the ground, as a player would: the modes turn it by the camera's yaw
+func _push_stick_toward(direction: Vector2) -> void:
+	var stick := direction.normalized().rotated(ward.camera_rig.yaw)
+	Input.action_press("move_right", maxf(stick.x, 0.0))
+	Input.action_press("move_left", maxf(-stick.x, 0.0))
+	Input.action_press("move_down", maxf(stick.y, 0.0))
+	Input.action_press("move_up", maxf(-stick.y, 0.0))
 
 func _sail() -> void:
 	ward.barge.position = Vector3(-30, 0, 0)
 	ward.barge.heading = -PI / 2
 	ward.snap_camera()
-	await _record("sail", func(delta: float): ward.barge.drive(Vector2(1, 0), delta))
+	await _record("sail", func(_delta: float) -> void: _push_stick_toward(Vector2(1, 0)))
+	print("sailed to x=%.0f" % ward.barge.position.x)
 
 func _fish() -> void:
 	ward.barge.position = WardBuilder.SPOTS.canal
@@ -101,15 +124,19 @@ func _fish() -> void:
 	GameState.hour = 21.0
 	ward.start_fishing()
 	var session: FishingSession = (ward.mode_controllers[Ward.Mode.FISH] as FishMode).reel.session
+	session.fish = FishDb.get_fish("skyline_mackerel")  # A jumper: runs and jumps both play
 	session.power = 0.6
 	session.cast()
 	ward.barge.show_line(ward.barge.cast_point(session.cast_distance))
+	session.state = FishingSession.State.BITE
+	session.bite_left = session.bite_window
+	session._hook()
 	ward.snap_camera()
+	# Held mid-fight: never landed, snapped, slipped or tired out
 	await _record("fish", func(_delta: float) -> void:
-		session.state = FishingSession.State.REELING
-		session.tension = 0.7
-		session.fish_dir = 1
-		session._dir_left = 999.0)
+		session.distance = session.cast_distance * 0.5
+		session.tension = minf(session.tension, 0.8)
+		session.stamina_left = maxf(session.stamina_left, 1.0))
 	ward.stop_fishing()
 
 func _haul() -> void:
@@ -134,14 +161,15 @@ func _walk() -> void:
 	ward.hud.toast("", 0.0)
 	ward.snap_camera()
 	var to_door := Vector2(WardBuilder.RUI_DOOR.x, WardBuilder.RUI_DOOR.z + 1.0)
-	await _record("walk", func(delta: float) -> void:
+	await _record("walk", func(_delta: float) -> void:
 		if ward.inside:
+			_push_stick_toward(Vector2(0, -1))
 			return
 		var here := Vector2(ward.walker.position.x, ward.walker.position.z)
 		if here.distance_to(to_door) < 0.6:
 			ward.enter_shop()
 			return
-		ward.walker.walk((to_door - here).normalized(), delta))
+		_push_stick_toward(to_door - here))
 
 func _write_summary() -> void:
 	var rows := [PerfStats.SUMMARY_HEADER]
@@ -156,4 +184,5 @@ func _write_summary() -> void:
 	file.close()
 	var budget_name := "Deck" if quality == GameSettings.QUALITY_DECK else "Steam Machine"
 	var budget := PerfStats.DECK_BUDGET if quality == GameSettings.QUALITY_DECK else PerfStats.STEAM_MACHINE_BUDGET
-	print("%s preset, %s budget: %s" % [quality, budget_name, "met" if tour.meets(budget) else "MISSED"])
+	var rendered := get_viewport().get_texture().get_size()
+	print("%s preset at %dx%d, %s budget: %s" % [quality, rendered.x, rendered.y, budget_name, "met" if tour.meets(budget) else "MISSED"])
