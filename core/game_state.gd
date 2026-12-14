@@ -164,11 +164,13 @@ func advance_time(seconds: float) -> void:
 func phase() -> Clock.Phase:
 	return Clock.phase(hour, night_site)
 
-# Moors for the night at a site: the night begins
+# Moors for the night at a site: the night begins. The dive hauls only records in play (not held back for a job
+# still to be offered) and within the winch's reach.
 func start_night(site: String) -> void:
 	night_site = site
 	var seed_value := randi_range(1, 2147483646)  # Park-Miller wants a seed in 1 .. 2^31 - 2
-	night_dive = DiveSession.new(site, JobBook.pool_in_play(DiveSession.site_pool(site), jobs), dive_found.get(site, {}), HAULS_A_NIGHT, "normal",
+	var pool := Upgrades.records_in_reach(JobBook.pool_in_play(DiveSession.site_pool(site), jobs), upgrades)
+	night_dive = DiveSession.new(site, pool, dive_found.get(site, {}), HAULS_A_NIGHT, "normal",
 		HaulSim.ParkMiller.new(seed_value))
 	hour = Clock.NIGHT_START
 	changed.emit()

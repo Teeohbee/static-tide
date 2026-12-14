@@ -4,7 +4,9 @@ extends RefCounted
 # Nodeless, so tests can play it: every function takes the levels (id -> how many tiers are bought) it works on.
 #
 #   gear   the reel and rod, from Auntie Rui's stall
-#   barge  the cooler (Rui), and the engine, sonar and aquarium tank (Hex's workshop)
+#   barge  the cooler (Rui), and the engine, sonar, winch, antenna and aquarium tank (Hex's workshop). The engine
+#          decides which sites the barge can hold a night at, the winch how deep a record it can bring up, and the
+#          antenna which relay calls reach it (docs/spec.md, "Home and upgrades")
 #   decor  cabin things from the catalogue on the cabin terminal; each adds comfort, and a cosy barge means you
 #          go out rested, so bites come a little sooner
 #
@@ -70,6 +72,36 @@ static func tank_slots(levels: Dictionary) -> int:
 
 static func sonar(levels: Dictionary) -> int:
 	return int(stat(levels, "sonar", "reveal", 0))
+
+# Whether the engine can hold the barge at a site all night. Any engine reaches a site no tier names.
+static func can_moor_at(levels: Dictionary, site: String) -> bool:
+	if engine_needed_for(site) == "":
+		return true
+	return site in current(levels, "engine").get("sites", [])
+
+# The name of the first engine that can hold a night at a site, or "" when the rusty outboard already can (or no
+# engine names the site)
+static func engine_needed_for(site: String) -> String:
+	var engine := get_entry("engine")
+	if site in engine.base.get("sites", []):
+		return ""
+	for tier: Dictionary in engine.tiers:
+		if site in tier.get("sites", []):
+			return tier.name
+	return ""
+
+# How deep a record the winch brings up: 1 is the hand winch
+static func winch_depth(levels: Dictionary) -> int:
+	return int(stat(levels, "winch", "depth", 1))
+
+# A site's records the winch can reach. A record with no depth lies at 1, in reach of the hand winch.
+static func records_in_reach(pool: Array, levels: Dictionary) -> Array:
+	var deepest := winch_depth(levels)
+	return pool.filter(func(record: Dictionary) -> bool: return int(record.get("depth", 1)) <= deepest)
+
+# How far the relay hears: 0 without an antenna. Relay calls with "min_antenna" wait for it.
+static func antenna_range(levels: Dictionary) -> int:
+	return int(stat(levels, "antenna", "range", 0))
 
 static func comfort(levels: Dictionary) -> int:
 	var total := 0
