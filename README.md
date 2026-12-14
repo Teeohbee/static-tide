@@ -34,8 +34,10 @@ Godot 4.7 for SteamOS (controller first).
 - **Spots.** Glowing rings on the water: the Neon Canal by the old shrine, the Market Dock by Rui's stall, the
   Storm Drain by Hex's workshop, the Sunken Arcade, the Floodgate and the Estuary Light. Each has its own fish, and
   some only bite by day or at night. The clock runs through the day and holds at dusk until you moor at a fishing spot for the night; resting by day skips to dusk, and sleeping after the night (or skipping it) brings the next morning.
-- **The reel.** Reeling raises line tension, faster while the fish runs. Let go before the bar reaches the red
-  line, and push the stick against the run (the arrows) to ease it. Let go too long and the fish slips away.
+- **The reel.** Reeling raises line tension, far faster while the fish runs if you don't push the stick against it.
+  Each kind fights its own way (darters, sulkers, jumpers, glitchy ones that flip mid-run) and every run is
+  told a beat early: the chevrons flicker by the float. Let go before the arc reaches the red line; reel while it
+  rests and it tires, and comes in fast. Let go too long and it slips away. Easy reel (settings) never snaps.
 - **Heavy fish** (Cablejaw Pike, Rustback Catfish, Rivet Sturgeon, Old Halcyon) snap the starter reel. Rui sells the carbon-weave reel for
   250 credits.
 - **Ashore.** Tie the barge up at a mooring (the Market Jetty by Rui's, the Home Mooring on the south quay, the
@@ -65,7 +67,7 @@ Godot 4.7 for SteamOS (controller first).
   your best weight for a kind stamps a NEW RECORD on the catch.
 - **Gear does the work.** A better rod gives longer to hook, a better reel a calmer line, and a colder cooler keeps
   the catch fresh so Rui pays more. The pause menu has your friendships and the settings (volumes, quality, the retro
-  filter, the terminal's CRT).
+  filter, the terminal's CRT, rumble, easy reel).
 - **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
   bait, credits and lines only friends hear; Rui gives a family discount on bait from the first heart.
 

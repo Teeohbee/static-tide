@@ -66,6 +66,50 @@ static func pick(spot: String, hour: float, caught: Dictionary, flags: Dictionar
 			return fish
 	return options[-1]
 
+# --- How each fish fights (FishingSession) ---
+
+const PATTERNS := ["calm", "darter", "sulker", "jumper", "glitch", "heavy"]
+# What a pattern means when a fish's fight block leaves something out: run and rest in seconds (min, max), burst
+# (how much harder a run pulls for its first half-second), stamina (seconds of reeling while it rests before it
+# tires), tell (seconds of warning before a run), pull (strength multiplier)
+const PATTERN_DEFAULTS := {
+	"calm": {"run": [0.9, 1.6], "rest": [0.9, 1.5], "burst": 1.1, "stamina": 5.0, "tell": 0.45, "pull": 1.0},
+	"darter": {"run": [0.4, 0.8], "rest": [0.5, 0.9], "burst": 1.35, "stamina": 4.0, "tell": 0.3, "pull": 1.0},
+	"sulker": {"run": [1.6, 2.6], "rest": [1.8, 3.0], "burst": 1.15, "stamina": 7.0, "tell": 0.6, "pull": 1.25},
+	"jumper": {"run": [0.9, 1.5], "rest": [0.8, 1.3], "burst": 1.1, "stamina": 5.0, "tell": 0.4, "pull": 1.0},
+	"glitch": {"run": [0.45, 0.9], "rest": [0.6, 1.1], "burst": 1.2, "stamina": 5.0, "tell": 0.3, "pull": 1.0},
+	"heavy": {"run": [1.2, 2.0], "rest": [1.0, 1.8], "burst": 1.3, "stamina": 3.0, "tell": 0.55, "pull": 2.2},
+}
+
+# The fish's fight with its pattern's defaults filled in, or {} for a fish without one (it fights as it always has)
+static func fight(fish: Dictionary) -> Dictionary:
+	var block: Dictionary = fish.get("fight", {})
+	if block.is_empty():
+		return {}
+	var pattern: String = block.get("pattern", "calm")
+	var full: Dictionary = PATTERN_DEFAULTS.get(pattern, PATTERN_DEFAULTS.calm).duplicate(true)
+	full.merge(block, true)
+	full.pattern = pattern
+	return full
+
+# What's wrong with a fish's fight block, if anything
+static func fight_errors(fish: Dictionary) -> Array[String]:
+	var errors: Array[String] = []
+	var block: Dictionary = fish.get("fight", {})
+	if block.is_empty():
+		return errors
+	if not block.get("pattern", "") in PATTERNS:
+		errors.append("%s: pattern '%s' isn't one of %s" % [fish.id, block.get("pattern", ""), PATTERNS])
+	var full := fight(fish)
+	for key in ["run", "rest"]:
+		var span = full.get(key)
+		if not span is Array or span.size() != 2 or float(span[0]) <= 0.0 or float(span[0]) > float(span[1]):
+			errors.append("%s: %s should be [min, max] seconds" % [fish.id, key])
+	for key in ["burst", "stamina", "tell", "pull"]:
+		if float(full.get(key, 0.0)) <= 0.0:
+			errors.append("%s: %s should be above zero" % [fish.id, key])
+	return errors
+
 # size_bias 0..1 (from the bait) pushes the roll toward the big end
 static func roll_weight(fish: Dictionary, rng: RandomNumberGenerator, size_bias := 0.0) -> float:
 	var t := pow(rng.randf(), lerpf(1.6, 0.8, size_bias))  # Big ones are rarer

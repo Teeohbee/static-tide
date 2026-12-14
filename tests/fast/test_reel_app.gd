@@ -64,6 +64,24 @@ func test_a_landed_fish_is_logged_and_shown_until_act() -> void:
 	assert_int(app.screen).is_equal(ReelApp.Screen.CASTING)
 	assert_int(app.session.state).is_equal(FishingSession.State.CHARGING)
 
+func test_the_catch_weighs_what_was_rolled_at_the_hook() -> void:
+	var app := app_at("canal")
+	app.session.power = 0.5
+	app.session.cast()
+	app.session.state = FishingSession.State.BITE
+	app.session.update(1.0 / 60.0, true, true, 0.0, 0.0)
+	var hooked_weight := app.session.weight
+	assert_float(hooked_weight).is_greater(0.0)
+	app.session.state = FishingSession.State.CAUGHT
+	app.tick(0.016, false, false)
+	assert_float(app.last_catch.weight).is_equal(hooked_weight)
+
+func test_easy_reel_reaches_every_cast() -> void:
+	ReelApp.easy_reel = true
+	var app := app_at("canal")
+	ReelApp.easy_reel = false
+	assert_bool(app.session.easy).is_true()
+
 func test_a_lost_fish_says_why_and_the_next_cast_is_ready() -> void:
 	var app := app_at("canal")
 	app.session.lost_reason = "snapped"

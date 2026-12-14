@@ -158,6 +158,7 @@ func apply_settings() -> void:
 	set_retro_filter(settings.retro_filter, false)
 	terminal_view.crt_material.set_shader_parameter("scan_alpha", GameSettings.CRT_SCAN_ALPHAS[settings.crt])
 	Haptics.strength = settings.rumble
+	ReelApp.easy_reel = settings.easy_reel
 
 func _set_bus_volume(bus_name: String, volume_db: float) -> void:
 	var bus_index := AudioServer.get_bus_index(bus_name)

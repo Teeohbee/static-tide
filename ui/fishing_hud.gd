@@ -146,8 +146,11 @@ func _draw_tension() -> void:
 	if fish_name != "":
 		draw_string(UiKit.BOLD_FONT, at + Vector2(0, 26), fish_name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, UiKit.TEAL)
 
-# Chevrons beside the float, pointing the way it runs
+# Chevrons beside the float, pointing the way it runs. Before a run they flicker, faint: the tell.
 func _draw_run() -> void:
+	if session.is_telling():
+		_draw_tell()
+		return
 	if not session.is_surging():
 		return
 	var direction := run_dir.normalized() * float(session.fish_dir)
@@ -158,3 +161,12 @@ func _draw_run() -> void:
 		var colour := Color(UiKit.AMBER, 1.0 - phase * 0.6)
 		draw_polyline(PackedVector2Array([tip - direction * 12.0 + across * 12.0, tip, tip - direction * 12.0 - across * 12.0]),
 			colour, 4.0, true)
+
+func _draw_tell() -> void:
+	if fmod(time, 0.16) > 0.08:
+		return
+	var direction := run_dir.normalized() * float(session.fish_dir)
+	var across := Vector2(-direction.y, direction.x)
+	var tip := float_at + direction * 44.0
+	draw_polyline(PackedVector2Array([tip - direction * 12.0 + across * 12.0, tip, tip - direction * 12.0 - across * 12.0]),
+		Color(UiKit.AMBER, 0.55), 3.0, true)
