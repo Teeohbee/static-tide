@@ -73,6 +73,8 @@ func _hub_conditions_met(trigger: Dictionary) -> bool:
 		return false
 	if trigger.has("after_fishing_zone") and not _state.has_fished_zone(trigger.after_fishing_zone):
 		return false
+	if trigger.has("after_script") and not _state.has_played(trigger.after_script):
+		return false
 	var min_antenna := int(trigger.get("min_antenna", 0))
 	if _state.antenna_level() < min_antenna:
 		return false
