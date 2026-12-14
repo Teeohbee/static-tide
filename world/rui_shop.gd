@@ -71,7 +71,7 @@ func _build_shell(b: WardBuilder) -> void:
 	b.box(root, Vector3(0.2, HEIGHT, d), Vector3(HALF.x + 0.1, HEIGHT / 2, 0), wall_mat)
 	# The way out: a doormat and the cold blue of the street spilling in across the floor
 	b.box(root, Vector3(1.4, 0.02, 0.8), Vector3(0, 0.01, HALF.y - 0.45), WardBuilder.flat_material(Color(0.4, 0.06, 0.08), 0.95))
-	b.box(root, Vector3(1.3, 0.005, 1.2), Vector3(0, 0.025, HALF.y + 0.3), WardBuilder.glow_material(Color(0.12, 0.3, 0.45), 0.6))
+	b.box(root, Vector3(1.3, 0.005, 1.2), Vector3(0, 0.025, HALF.y + 0.3), WardBuilder.glow_material(Color(0.12, 0.3, 0.45), WardBuilder.EMISSION_FILL))
 	b.light(root, Color(0.4, 0.6, 0.9), Vector3(0, 1.4, HALF.y + 0.8), 0.6, 3.0)
 	# Wood panelling round the lower walls, with a rail on top
 	for side in [-1.0, 1.0]:
@@ -94,7 +94,7 @@ func _build_counter(b: WardBuilder) -> void:
 		b.cylinder(root, 0.17, 0.11, Vector3(x, 1.12, cz + 0.15), WardBuilder.flat_material(Color(0.9, 0.88, 0.82), 0.3), 12)
 		b.box(root, Vector3(0.02, 0.02, 0.3), Vector3(x + 0.12, 1.19, cz + 0.12), wood)
 	b.box(root, Vector3(0.45, 0.3, 0.35), Vector3(-3.2, 1.22, cz - 0.05), WardBuilder.flat_material(Color(0.12, 0.12, 0.13), 0.4, 0.5))
-	b.box(root, Vector3(0.3, 0.08, 0.02), Vector3(-3.2, 1.3, cz + 0.13), WardBuilder.glow_material(Color(0.3, 1.0, 0.5), 2.0))
+	b.box(root, Vector3(0.3, 0.08, 0.02), Vector3(-3.2, 1.3, cz + 0.13), WardBuilder.glow_material(Color(0.3, 1.0, 0.5), WardBuilder.EMISSION_ACCENT))
 	# Rui's cat, asleep in a curl on the counter, tail round its nose
 	var cat := Node3D.new()
 	cat.name = "Cat"
@@ -125,33 +125,35 @@ func _build_walls(b: WardBuilder) -> void:
 		b.box(root, Vector3(5.6, 0.05, 0.35), Vector3(-0.4, y, z), wood)
 		for k in 9:
 			var col: Color = [Color(0.4, 1.0, 0.5), Color(1.0, 0.6, 0.2), Color(0.3, 0.8, 1.0), Color(1.0, 0.3, 0.5)][(k + row) % 4]
-			b.cylinder(root, 0.09, 0.22, Vector3(-3.0 + k * 0.62, y + 0.14, z), WardBuilder.glow_material(col * 0.7, 0.5), 8)
-	b.neon_text(root, "BAIT & NOODLES", WardBuilder.NEON.amber, Vector3(-0.4, 2.95, -HALF.y + 0.05), 0.0, 0.55)
+			b.cylinder(root, 0.09, 0.22, Vector3(-3.0 + k * 0.62, y + 0.14, z), WardBuilder.glow_material(col * 0.7, WardBuilder.EMISSION_FILL), 8)
+	var sign := b.neon_text(root, "BAIT & NOODLES", WardBuilder.NEON.amber, Vector3(-0.4, 2.95, -HALF.y + 0.05), 0.0, 0.55, Color(0, 0, 0, 0), 1,
+		WardBuilder.EMISSION_SIGN)
+	sign.cast_light = false  # Its light, a hand from the wall, burnt a hot spot over the middle letters; the room has its own
 	# A fish tank on a stand by the left wall, with three little fish in it
 	var tank_x := -HALF.x + 0.4
 	b.box(root, Vector3(0.6, 0.8, 1.8), Vector3(tank_x, 0.4, 1.0), wood)
-	b.box(root, Vector3(0.5, 0.75, 1.7), Vector3(tank_x, 1.18, 1.0), WardBuilder.glow_material(Color(0.05, 0.45, 0.5), 1.2))
+	b.box(root, Vector3(0.5, 0.75, 1.7), Vector3(tank_x, 1.18, 1.0), WardBuilder.glow_material(Color(0.05, 0.45, 0.5), WardBuilder.EMISSION_ACCENT))
 	for i in 3:
-		var fish := b.sphere(root, 0.06, Vector3(tank_x + 0.1, 1.0 + i * 0.18, 0.5 + i * 0.4), WardBuilder.glow_material(Color(1.0, 0.5, 0.15), 2.0))
+		var fish := b.sphere(root, 0.06, Vector3(tank_x + 0.1, 1.0 + i * 0.18, 0.5 + i * 0.4), WardBuilder.glow_material(Color(1.0, 0.5, 0.15), WardBuilder.EMISSION_ACCENT))
 		fish.scale = Vector3(0.6, 0.7, 1.8)
 	b.light(root, Color(0.2, 0.8, 0.85), Vector3(tank_x + 0.6, 1.3, 1.0), 0.5, 3.0)
 	map.add_block(_rect(-HALF.x, -HALF.x + 0.75, 0.05, 1.95))
 	# The bait fridge by the right wall, its door glowing
 	var fx := HALF.x - 0.4
 	b.box(root, Vector3(0.75, 1.9, 1.1), Vector3(fx, 0.95, 0.3), WardBuilder.flat_material(Color(0.75, 0.78, 0.8), 0.4, 0.3))
-	b.box(root, Vector3(0.04, 1.5, 0.9), Vector3(fx - 0.39, 1.05, 0.3), WardBuilder.glow_material(Color(0.4, 0.7, 0.85), 0.35))
+	b.box(root, Vector3(0.04, 1.5, 0.9), Vector3(fx - 0.39, 1.05, 0.3), WardBuilder.glow_material(Color(0.4, 0.7, 0.85), WardBuilder.EMISSION_FILL))
 	b.light(root, Color(0.6, 0.85, 1.0), Vector3(fx - 0.9, 1.2, 0.3), 0.35, 2.5)
 	map.add_block(_rect(HALF.x - 0.8, HALF.x, -0.3, 0.9))
 	# Rods leaning by the door, and a tackle rack
 	for i in 4:
 		var rod := b.cylinder(root, 0.018, 2.4, Vector3(HALF.x - 0.25, 1.2, 2.0 + i * 0.22), WardBuilder.flat_material(Color(0.1, 0.1, 0.1), 0.4, 0.5), 5)
 		rod.rotation.z = 0.12
-		b.sphere(root, 0.035, Vector3(HALF.x - 0.1, 2.38, 2.0 + i * 0.22), WardBuilder.glow_material([WardBuilder.NEON.cyan, WardBuilder.NEON.pink][i % 2], 2.5))
+		b.sphere(root, 0.035, Vector3(HALF.x - 0.1, 2.38, 2.0 + i * 0.22), WardBuilder.glow_material([WardBuilder.NEON.cyan, WardBuilder.NEON.pink][i % 2], WardBuilder.EMISSION_SIGN))
 	map.add_block(_rect(HALF.x - 0.45, HALF.x, 1.8, 2.9))
 	# A photo of Mei on the left wall, a candle under it
 	b.box(root, Vector3(0.03, 0.45, 0.35), Vector3(-HALF.x + 0.03, 1.75, -0.8), WardBuilder.flat_material(Color(0.6, 0.55, 0.45), 0.6))
 	b.box(root, Vector3(0.02, 0.35, 0.27), Vector3(-HALF.x + 0.05, 1.75, -0.8), WardBuilder.flat_material(Color(0.25, 0.3, 0.32), 0.6))
-	b.sphere(root, 0.03, Vector3(-HALF.x + 0.1, 1.42, -0.8), WardBuilder.glow_material(Color(1.0, 0.7, 0.35), 3.0))
+	b.sphere(root, 0.03, Vector3(-HALF.x + 0.1, 1.42, -0.8), WardBuilder.glow_material(Color(1.0, 0.7, 0.35), WardBuilder.EMISSION_SIGN))
 	# Posters: a tide table and a faded koi festival bill
 	b.box(root, Vector3(0.02, 0.85, 0.6), Vector3(HALF.x - 0.02, 1.75, -1.3), WardBuilder.flat_material(Color(0.7, 0.66, 0.55), 0.8))
 	b.box(root, Vector3(0.02, 0.85, 0.6), Vector3(-HALF.x + 0.02, 1.75, 2.6), WardBuilder.flat_material(Color(0.6, 0.15, 0.18), 0.8))
@@ -160,7 +162,7 @@ func _build_lights(b: WardBuilder) -> void:
 	# Three red paper lanterns down the room, each a warm light
 	for x in [-2.6, 0.0, 2.6]:
 		b.cylinder(root, 0.008, 0.4, Vector3(x, HEIGHT - 0.2, -0.6), WardBuilder.flat_material(Color(0.05, 0.05, 0.05)), 4)
-		var lantern := b.sphere(root, 0.26, Vector3(x, HEIGHT - 0.6, -0.6), WardBuilder.glow_material(Color(0.9, 0.18, 0.15), 0.9))
+		var lantern := b.sphere(root, 0.26, Vector3(x, HEIGHT - 0.6, -0.6), WardBuilder.glow_material(Color(0.9, 0.18, 0.15), WardBuilder.EMISSION_FILL))
 		lantern.scale = Vector3(1, 1.25, 1)
 		b.light(root, Color(1.0, 0.55, 0.35), Vector3(x, HEIGHT - 0.95, -0.4), 0.7, 5.0)
 	b.light(root, Color(1.0, 0.7, 0.45), Vector3(0.5, 2.0, -2.6), 0.6, 3.5)  # Over the pot, behind the counter

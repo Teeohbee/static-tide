@@ -412,7 +412,7 @@ func street_signs(parent: Node3D, f: Transform3D, x0: float, w: float, h: float)
 			s.frame_color = NEON["cyan" if col == "pink" else "pink"]
 			s.show_frame = rng.randf() < 0.6
 			s.font_size = 44
-			s.glow_energy = 5.0
+			s.glow_energy = WardBuilder.EMISSION_SIGN
 			s.cast_light = rng.randf() < 0.25
 			s.light_range = 4.0
 			s.light_energy = 1.2
@@ -429,7 +429,7 @@ func street_signs(parent: Node3D, f: Transform3D, x0: float, w: float, h: float)
 			s.color = NEON[col]
 			s.show_frame = false
 			s.font_size = 40
-			s.glow_energy = 4.5
+			s.glow_energy = WardBuilder.EMISSION_SIGN
 			s.cast_light = false
 			s.flicker_seed = rng.randi_range(0, 100)
 			s.transform = f * Transform3D(Basis.IDENTITY, Vector3(x, rng.randf_range(2.9, 3.6), 0.12))

@@ -90,7 +90,7 @@ func _engine(kit: DistrictKit) -> void:
 				var flame := MeshInstance3D.new()
 				var cone := DistrictKit.cyl(0.1, 0.0, 0.35, 10)
 				flame.mesh = cone
-				flame.material_override = WardBuilder.glow_material(Color(0.25, 0.85, 1.0), 0.8)
+				flame.material_override = WardBuilder.glow_material(Color(0.25, 0.85, 1.0), WardBuilder.EMISSION_FILL)
 				flame.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				flame.material_override.albedo_color.a = 0.3
 				flame.position = p + Vector3(0, 0, 0.55)
@@ -131,7 +131,7 @@ func _sonar(kit: DistrictKit) -> void:
 		kit.G.add(DistrictKit.ball(0.04, 6), DistrictKit.at(base + Vector3(0.12, h + 0.46, 0)), kit.glow, Color(0.3, 1.0, 0.5, 2.0))
 	var blink := MeshInstance3D.new()
 	blink.mesh = DistrictKit.ball(0.045, 6)
-	blink.material_override = WardBuilder.glow_material(Color(1.0, 0.15, 0.15), 6.0)
+	blink.material_override = WardBuilder.glow_material(Color(1.0, 0.15, 0.15), WardBuilder.EMISSION_HERO)
 	blink.position = base + Vector3(0, h + 0.03, 0)
 	add_child(blink)
 	_sonar_light = blink
@@ -211,7 +211,7 @@ func _tank(kit: DistrictKit) -> void:
 		w.albedo_color = Color(0.1, 0.55, 0.65, 0.32)
 		w.emission_enabled = true
 		w.emission = Color(0.05, 0.45, 0.55)
-		w.emission_energy_multiplier = 0.9
+		w.emission_energy_multiplier = WardBuilder.EMISSION_FILL
 		w.roughness = 0.05
 		w.cull_mode = BaseMaterial3D.CULL_DISABLED
 		water.material_override = w
@@ -234,7 +234,7 @@ func _make_fish(color: Color, length: float) -> Node3D:
 	var body := MeshInstance3D.new()
 	body.mesh = DistrictKit.ball(0.5, 8)
 	body.scale = Vector3(length, length * 0.45, length * 0.25)
-	body.material_override = WardBuilder.glow_material(color, 0.7)
+	body.material_override = WardBuilder.glow_material(color, WardBuilder.EMISSION_FILL)
 	f.add_child(body)
 	var tail := MeshInstance3D.new()
 	tail.mesh = DistrictKit.cyl(0.0, 0.5, 1.0, 3)
@@ -340,14 +340,14 @@ func _rod_and_reel() -> void:
 			mi.material_override = WardBuilder.flat_material(rod_col, 0.4, 0.3 if lv("rod") == 2 else 0.0)
 	if lv("rod") == 2:
 		for k in 4:
-			_rod_part(DistrictKit.cyl(0.032, 0.032, 0.03, 8), Vector3(0, 0.8 + k * 0.45, 0), WardBuilder.glow_material(Color(1.0, 0.25, 0.6), 3.0))
+			_rod_part(DistrictKit.cyl(0.032, 0.032, 0.03, 8), Vector3(0, 0.8 + k * 0.45, 0), WardBuilder.glow_material(Color(1.0, 0.25, 0.6), WardBuilder.EMISSION_SIGN))
 	var reel_col: Color = [Color(0.4, 0.4, 0.42), Color(0.08, 0.08, 0.09), Color(0.8, 0.82, 0.85)][lv("reel")]
 	var reel := DistrictKit.cyl(0.07, 0.07, 0.06, 10)
 	var mi := _rod_part(reel, Vector3(0.06, 0.35, 0), WardBuilder.flat_material(reel_col, 0.35, 0.7))
 	mi.rotation.z = PI * 0.5
 	if lv("reel") >= 1:
 		var ring_col := Color(1.0, 0.6, 0.2) if lv("reel") == 1 else Color(0.3, 0.95, 1.0)
-		var ring := _rod_part(DistrictKit.cyl(0.074, 0.074, 0.015, 10), Vector3(0.095, 0.35, 0), WardBuilder.glow_material(ring_col, 2.5))
+		var ring := _rod_part(DistrictKit.cyl(0.074, 0.074, 0.015, 10), Vector3(0.095, 0.35, 0), WardBuilder.glow_material(ring_col, WardBuilder.EMISSION_SIGN))
 		ring.rotation.z = PI * 0.5
 
 func _rod_part(mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:

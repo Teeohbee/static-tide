@@ -195,7 +195,7 @@ func _build_arcade() -> void:
 		var lc: Color = screens[(k + 2) % screens.size()]
 		kit.fbox(f, Vector3(2.4, 1.6, 0.25), Vector3(lx, 6.2, 0.15), kit.paint, Color(0.05, 0.05, 0.06), 0.03)
 		kit.fbox(f, Vector3(2.2, 1.4, 0.02), Vector3(lx, 6.2, 0.29), kit.glow, Color(lc.r, lc.g, lc.b, 0.16), 0.005, Vector3.ZERO, kit.G)
-	b.neon_text(basin, "HI-SCORE", WardBuilder.NEON.pink, Vector3(ax, 10.8, front + 0.2), PI, 3.0, WardBuilder.NEON.cyan)
+	b.neon_text(basin, "HI-SCORE", WardBuilder.NEON.pink, Vector3(ax, 10.8, front + 0.2), PI, 3.0, WardBuilder.NEON.cyan, 1, WardBuilder.EMISSION_HERO)
 	b.neon_text(basin, "GAME CENTER", WardBuilder.NEON.cyan, Vector3(ax, 8.3, front + 0.2), PI, 1.3)
 	b.neon_text(basin, "INSERT COIN", WardBuilder.NEON.amber, Vector3(ax + 7.5, 4.6, front + 0.3), PI, 0.8, Color(0, 0, 0, 0), 2)
 	kit.omni(basin, Vector3(ax, 3.0, front - 3.0), Color(0.75, 0.4, 1.0), 2.5, 12.0, 1.0).name = "ArcadeGlow"
@@ -296,7 +296,7 @@ func _build_floodgate() -> void:
 			pts.append(Vector3(xm - 1.1, slab_y - 3.0 - j * 0.12, zz + sin(j * 1.3 + k) * 0.05))
 		kit.M.add(ProcMesh.tube(pts, 0.05, 4), Transform3D.IDENTITY, kit.paint, Color(0.1, 0.18, 0.08))  # Weed
 	kit.M.add(ProcMesh.rounded_box(Vector3(3.0, 1.2, c * 2.0 + 7.0), 0.06), DistrictKit.at(Vector3(xm, 20.4, 0)), kit.metal, Color(0.12, 0.12, 0.13))
-	b.neon_text(gate, "TIDEWARDEN", WardBuilder.NEON.red, Vector3(x0 + 2.9, slab_y + 0.3, 0), -PI / 2, 2.0, Color(0, 0, 0, 0), NeonSign.Flicker.BROKEN)
+	b.neon_text(gate, "TIDEWARDEN", WardBuilder.NEON.red, Vector3(x0 + 2.9, slab_y + 0.3, 0), -PI / 2, 2.0, Color(0, 0, 0, 0), NeonSign.Flicker.BROKEN, WardBuilder.EMISSION_HERO)
 	b.neon_text(gate, "SALTLIGHT WARD", WardBuilder.NEON.amber, Vector3(x1 - 2.9, slab_y + 0.3, 0), PI / 2, 1.4, WardBuilder.NEON.pink)
 	b.neon_text(gate, "SLUICE 03", WardBuilder.NEON.amber, Vector3(x0 - 0.15, 4.5, -c - 1.0), -PI / 2, 0.9)
 	b.neon_text(gate, "SLUICE 03", WardBuilder.NEON.amber, Vector3(x1 + 0.15, 4.5, c + 1.0), PI / 2, 0.9)
@@ -573,7 +573,7 @@ func _build_skyline() -> void:
 		var s := b.neon_text(city, spec[0], spec[1], spec[2], -PI / 2, 4.0)
 		s.cast_light = false
 		s.show_backboard = false
-		s.glow_energy = 14.0
+		s.glow_energy = WardBuilder.EMISSION_HERO
 		s.scale = Vector3.ONE * 5.0
 	# The Halcyon Bridge, low across the far side of the water: a deck, three pylons, and lights strung along it
 	var bx := 300.0
