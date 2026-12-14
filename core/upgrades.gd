@@ -163,12 +163,12 @@ static func offers(levels: Dictionary, shop: String, credits: int) -> Array:
 		var label: String = tier.name
 		if entry.kind != "decor":
 			# Tiers count from the base, unless the base is having none at all
-			label += "  " + roman(level(levels, entry.id) + (1 if entry.base.get("none", false) else 2))
+			label += " " + roman(level(levels, entry.id) + (1 if entry.base.get("none", false) else 2))
 		var desc: String = tier.get("desc", "")
 		if entry.kind == "decor":
-			desc += "  +%d comfort." % int(tier.get("comfort", 0))
+			desc += " +%d comfort." % int(tier.get("comfort", 0))
 		if short > 0:
-			desc += "  (%d CR short)" % short
+			desc += " (%d CR short)" % short
 		rows.append({"id": "buy:" + entry.id, "text": label, "value": "%d CR" % int(tier.cost),
 			"enabled": short <= 0, "desc": desc})
 	return rows

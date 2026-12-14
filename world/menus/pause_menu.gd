@@ -38,5 +38,5 @@ func choose(id: String) -> void:
 
 # How you stand with the locals
 func _friends_row() -> Dictionary:
-	var description := "Rui %s  Hex %s." % [Locals.heart_text(GameState.friendship.get("rui", 0)), Locals.heart_text(GameState.friendship.get("hex", 0))]
+	var description := "Rui %s, Hex %s" % [Locals.heart_text(GameState.friendship.get("rui", 0)), Locals.heart_text(GameState.friendship.get("hex", 0))]
 	return {"id": "friends", "text": "Friends", "desc": description}

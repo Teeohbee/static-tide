@@ -780,3 +780,26 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	assert_bool(saved.retro_filter).is_true()
 	assert_int(saved.crt).is_equal(2)
 
+
+# --- How the menus read ---
+
+const EXIT_ROW_IDS := ["back", "leave", "close"]
+
+# Every menu's rows and descriptions read cleanly: no double space where two sentences were joined, and the row
+# that leaves a menu is always called Back
+func test_every_menu_reads_cleanly_and_leaves_by_back() -> void:
+	await _start_new_game()
+	GameState.credits = 30  # Some rows a few credits short, which adds to their descriptions
+	GameState.record_catch("chrome_carp", 1.2)
+	GameState.cooler.append({"id": "chrome_carp", "weight": 1.2})
+	for menu: WardMenu in [RuiMenu.new(ward), HexMenu.new(ward), CabinMenu.new(ward), GiftMenu.new(ward, "rui"),
+			BaitMenu.new(ward), PauseMenu.new(ward), ShopMenu.new(ward, "rui"), ShopMenu.new(ward, "hex"), ShopMenu.new(ward, "catalogue")]:
+		ward.open_menu(menu)
+		var heading := _menu_heading()
+		for option in ward.menu.options:
+			var text: String = option.text
+			var desc: String = option.get("desc", "")
+			assert_bool(text.contains("  ") or desc.contains("  ")) \
+				.override_failure_message("%s / %s: a double space in '%s' / '%s'" % [heading, option.id, text, desc]).is_false()
+			if option.id in EXIT_ROW_IDS:
+				assert_str(text).override_failure_message("%s: the way out is '%s'" % [heading, text]).is_equal("Back")

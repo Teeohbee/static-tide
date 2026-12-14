@@ -13,7 +13,7 @@ func open(keep_row := 0) -> void:
 	rows.append({"id": "catalogue", "text": "Order for the barge", "value": shop_value("catalogue"),
 		"desc": "Junk and Joy delivers anything to anywhere, even a barge. Decor makes the cabin cosy."})
 	rows.append({"id": "terminal", "text": "Use the terminal", "desc": "The aft terminal, from anywhere: moored, at a quay or at a spot."})
-	rows.append({"id": "close", "text": "Back outside"})
+	rows.append({"id": "close", "text": "Back"})
 	show_rows("Cabin", rows, UiKit.AMBER, "YOUR BARGE  //  %d CR  //  COMFORT %d" % [GameState.credits, Upgrades.comfort(GameState.upgrades)], keep_row)
 
 func choose(id: String) -> void:
@@ -49,4 +49,4 @@ func _rest_description() -> String:
 
 func _cosy_note() -> String:
 	var sooner := roundi((1.0 - maxf(Upgrades.COMFORT_FLOOR, 1.0 - Upgrades.COMFORT_STEP * Upgrades.comfort(GameState.upgrades))) * 100)
-	return "  Your cosy cabin means bites come %d%% sooner." % sooner if sooner > 0 else ""
+	return " Your cosy cabin means bites come %d%% sooner." % sooner if sooner > 0 else ""
