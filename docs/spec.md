@@ -69,6 +69,10 @@ Static Tide's reel stays: cast, hook, reel against the fish's run, keep the line
 
 - **One persistent save.** Jobs in progress, the bank, home, upgrades, relationships and money all carry over. Nothing resets; it isn't a roguelite.
 - **Upgrades do everything:** reach new sites (engine), reach deeper records (winch), bring more jobs (antenna), comfort (decor) and perks. Number upgrades are allowed. Every upgrade is drawn on the barge.
+  - **Engine:** the rusty outboard holds a night in the canals and at the arcade; the rebuilt outboard holds against the sluice current at the Floodgate; the twin ion drives hold out on the open water at the Estuary Light. Any engine can sail anywhere and fish there by day.
+  - **Winch:** each record lies at a depth (1 to 3). The hand winch reaches 1, the geared winch 2, the deep-line winch 3. Records out of reach never come up, and the pity rule only counts records in reach. Job records sit at depth 1 for now.
+  - **Antenna:** a relay call can need an antenna to reach the barge. The seawall's call, which offers job 8, needs the relay mast.
+  - **Perks:** the reel (tension), rod (bites), cooler (space and price) and sonar. **Comfort:** cabin decor brings bites a little sooner. The tank is for watching.
 - **Money comes from** fish sales by day, salvage by night and job pay. It buys home, access and upgrades.
 - **Cut from today's game:** angler ranks (their perks become upgrades), Rui's order board and the aquarium tip jar.
 
