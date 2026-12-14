@@ -34,6 +34,11 @@ const CUES := {
 		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"data_catch": {"sound": "chime", "notes": [1568.0, 1047.0, 1568.0, 2093.0], "note_length": 0.06, "volume": 0.25,
 		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+	# On the water: the float going in, a fish at the bait, a fish coming out and onto the deck
+	"cast_plop": {"sound": "plop", "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.08},
+	"bite_splash": {"sound": "splash", "size": 0.0, "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.1},
+	"land_splash": {"sound": "splash", "size": 1.0, "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.06},
+	"fish_flop": {"sound": "flop", "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.1},
 	# The night haul: a messy record lands a fourth lower and shorter than a clean one
 	"data_messy": {"sound": "chime", "notes": [1175.0, 784.0, 1175.0], "note_length": 0.05, "volume": 0.22,
 		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
@@ -225,6 +230,12 @@ func _render_cue_variation(cue: Dictionary, variation_number: int) -> AudioStrea
 			return SoundKit.clank()
 		"snap":
 			return SoundKit.snap()
+		"splash":
+			return SoundKit.splash(cue.size)
+		"plop":
+			return SoundKit.plop()
+		"flop":
+			return SoundKit.flop()
 		_:
 			return SoundKit.chime(cue.notes, cue.note_length, cue.volume)
 

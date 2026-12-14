@@ -10,6 +10,7 @@ extends WardMode
 enum Step { PUSHING_IN, AT_THE_SCREEN, PULLING_OUT }
 
 const PUSH_SECONDS := 0.9
+const FLOP_AFTER_SPLASH_SECONDS := 0.35  # A landed fish: out of the water, then onto the deck
 const SCREEN_DISTANCE := 0.3  # Close enough that the 0.31 m-tall screen fills the 55-degree frame
 
 var step := Step.PUSHING_IN
@@ -100,12 +101,16 @@ func _play_the_reel(reel_app: ReelApp, input: WardInput) -> void:
 	var events := reel_app.last_events
 	if "cast" in events:
 		Audio.play_cue("blip")
+		Audio.play_cue("cast_plop")
 		ward.barge.show_line(ward.barge.cast_point(reel_app.session.cast_distance))
 	if "bite" in events:
 		Audio.play_cue("bite")
+		Audio.play_cue("bite_splash")
 		Input.start_joy_vibration(0, 0.3, 0.6, 0.25)
 	if "catch" in events:
 		Audio.play_cue("catch_fish")
+		Audio.play_cue("land_splash")
+		ward.get_tree().create_timer(FLOP_AFTER_SPLASH_SECONDS).timeout.connect(Audio.play_cue.bind("fish_flop"))
 		ward.barge.hide_line()
 	if "lose" in events:
 		Audio.play_cue("lose")

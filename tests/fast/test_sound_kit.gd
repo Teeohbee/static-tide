@@ -71,3 +71,25 @@ func test_a_clank_and_a_snap_hit_at_once() -> void:
 		for index in first_10_ms:
 			early_peak = maxi(early_peak, absi(_sample(wav, index)))
 		assert_int(early_peak).is_greater(_loudest_sample(wav) / 2)
+
+const SILENCE_AT_MINUS_60_DB := 33  # 32767 * 10^(-60/20)
+
+func _starts_at_once(wav: AudioStreamWAV) -> bool:
+	var early_peak := 0
+	for index in int(0.01 * SoundKit.MIX_RATE):
+		early_peak = maxi(early_peak, absi(_sample(wav, index)))
+	return early_peak > _loudest_sample(wav) / 2
+
+# The water: a plop as the float lands, splashes from small (a bite) to big (a fish landed), and a flop on deck
+func test_water_sounds_are_heard_at_once_and_end_in_silence() -> void:
+	for wav: AudioStreamWAV in [SoundKit.plop(), SoundKit.splash(0.0), SoundKit.splash(1.0), SoundKit.flop()]:
+		assert_int(_loudest_sample(wav)).is_greater(3000)
+		assert_bool(_starts_at_once(wav)).is_true()
+		assert_int(absi(_sample(wav, _frame_count(wav) - 1))).is_less(SILENCE_AT_MINUS_60_DB)
+		assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)
+
+func test_a_bigger_splash_lasts_longer() -> void:
+	var small := SoundKit.splash(0.0)
+	var big := SoundKit.splash(1.0)
+	assert_float(_frame_count(small) / SoundKit.MIX_RATE).is_between(0.29, 0.31)
+	assert_float(_frame_count(big) / SoundKit.MIX_RATE).is_between(0.59, 0.61)
