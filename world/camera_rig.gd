@@ -22,6 +22,7 @@ const FISHING_OFFSET := Vector3(6.5, 3.4, 1.5)  # Off the starboard side, to see
 const TURN_SPEED := 1.6  # How quickly the camera swings round behind the barge
 const WALK_OFFSET := Vector3(0, 2.2, 4.6)  # Behind and a little above the fisher on foot
 const FOLLOW_SPEED := 3.0  # How quickly the camera eases toward where it wants to be: 1 - exp(-k * dt), the same at any frame rate
+const WALL_CLEARANCE := 0.5  # How close the sail camera comes to a building's face over the water
 const LOOK_AHEAD := 3.0  # Metres the sail shot looks ahead of the barge at top speed
 const TITLE_DRIFT_SPEED := 0.06
 const FISH_EASE := 4.0  # The fishing shots ease as 1 - exp(-k * dt), so they settle the same at any frame rate
@@ -114,7 +115,7 @@ func _title_target() -> Transform3D:
 func _sail_target() -> Transform3D:
 	var turn := Basis(Vector3.UP, yaw)
 	var above := barge.position + Vector3(0, SAIL_OFFSET.y, 0)
-	var eye := pull_in(above, barge.position + turn * SAIL_OFFSET)
+	var eye := pull_in(above, barge.position + turn * SAIL_OFFSET, is_open_above)
 	var closeness := 1.0 - eye.distance_to(above) / Vector2(SAIL_OFFSET.x, SAIL_OFFSET.z).length()
 	eye.y += closeness * 2.0
 	var ahead := barge.velocity / maxf(barge.max_speed, 0.01) * LOOK_AHEAD
@@ -226,15 +227,26 @@ func clear_yaw(wanted_yaw: float) -> float:
 	return wanted_yaw
 
 # The furthest point toward want that the camera can see from without being inside a wall or a person
-func pull_in(from: Vector3, want: Vector3) -> Vector3:
+func pull_in(from: Vector3, want: Vector3, open_check := is_open) -> Vector3:
 	var eye := from
 	var steps := 24
 	for i in range(1, steps + 1):
 		var point := from.lerp(want, float(i) / steps)
-		if not is_open(point):
+		if not open_check.call(point):
 			break
 		eye = point
 	return eye
+
+# Whether the sail camera, up over the roofs of people and lamp posts, can be here: over a quay or the water, kept
+# clear of the walls
+func is_open_above(point: Vector3) -> bool:
+	var flat := Vector2(point.x, point.z)
+	if walk_map.is_open(flat, 0.3):
+		return true
+	for water: Rect2 in WardBuilder.WATER_RECTS + EXTRA_OPEN_WATER:
+		if water.grow(-WALL_CLEARANCE).has_point(flat):
+			return true
+	return false
 
 # Whether the camera can stand here ashore: not in a person, the moored barge or a wall
 func is_open(point: Vector3) -> bool:

@@ -180,3 +180,20 @@ func test_the_follow_camera_settles_the_same_at_thirty_and_sixty_frames_a_second
 func test_still_swinging_round_behind_the_barge_it_settles_within_a_few_centimetres() -> void:
 	var settled := _settle_from_far(0.0)
 	assert_float(settled[0].distance_to(settled[1])).is_less(0.05)
+
+func test_a_lamp_post_on_the_quay_behind_does_not_pull_the_sail_camera_in() -> void:
+	walk_map.add_area(Rect2(-20, WardBuilder.CANAL_HALF, 40, 8))
+	walk_map.add_circle(Vector2(0, 9.5), 0.25)
+	barge.position = Vector3(0, 0, 0)
+	barge.heading = 0.0
+	rig.yaw = 0.0
+	var eye := rig.target(CameraRig.Shot.SAIL).origin
+	assert_vector(eye).is_equal_approx(CameraRig.SAIL_OFFSET, Vector3.ONE * 0.001)
+
+func test_pulled_in_in_the_side_canal_the_sail_camera_keeps_clear_of_the_walls() -> void:
+	for heading in [PI / 2, -PI / 2]:
+		barge.position = Vector3(27, 0, -24)
+		barge.heading = heading
+		rig.yaw = heading
+		var eye := rig.target(CameraRig.Shot.SAIL).origin
+		assert_float(eye.x).is_between(WardBuilder.SIDE.x + 0.4, WardBuilder.SIDE.y - 0.4)
