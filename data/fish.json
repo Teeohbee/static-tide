@@ -7,7 +7,7 @@
 		"time": "any",
 		"weight": [0.1, 0.4],
 		"strength": 0.2,
-		"value": 8,
+		"value": 3,
 		"rarity": 40,
 		"color": [0.3, 1.0, 0.9],
 		"desc": "Tiny, bright and everywhere. Locals say they learned to glow from the signs."
@@ -20,7 +20,7 @@
 		"time": "night",
 		"weight": [0.05, 0.2],
 		"strength": 0.25,
-		"value": 30,
+		"value": 10,
 		"rarity": 35,
 		"color": [1.0, 0.35, 0.8],
 		"desc": "Its scales flicker in blocky squares, like a screen with a loose cable."
@@ -33,7 +33,7 @@
 		"time": "day",
 		"weight": [1.5, 4.5],
 		"strength": 0.5,
-		"value": 25,
+		"value": 9,
 		"rarity": 35,
 		"color": [0.8, 0.85, 0.95],
 		"desc": "Scales like polished hubcaps. Auntie Rui fries them with ginger and too much chilli."
@@ -46,7 +46,7 @@
 		"time": "any",
 		"weight": [0.4, 1.2],
 		"strength": 0.4,
-		"value": 15,
+		"value": 5,
 		"rarity": 30,
 		"color": [0.55, 0.55, 0.6],
 		"desc": "Grey, grumpy and entirely unbothered by anything else in the water."
@@ -60,7 +60,7 @@
 		"weight": [0.8, 2.2],
 		"strength": 0.6,
 		"glitch": true,
-		"value": 40,
+		"value": 14,
 		"rarity": 30,
 		"color": [0.5, 0.6, 1.0],
 		"desc": "Gives a small shock when you hold it. Hex wants one to power her soldering iron."
@@ -74,7 +74,7 @@
 		"weight": [4.0, 9.0],
 		"strength": 1.0,
 		"heavy": true,
-		"value": 90,
+		"value": 31,
 		"rarity": 20,
 		"color": [1.0, 0.6, 0.2],
 		"desc": "Jaws like wire cutters. It has bitten through three of Rui's lines and is proud of it."
@@ -88,7 +88,7 @@
 		"weight": [6.0, 14.0],
 		"strength": 1.05,
 		"heavy": true,
-		"value": 110,
+		"value": 38,
 		"rarity": 20,
 		"color": [0.75, 0.4, 0.25],
 		"desc": "Lives in the outflow pipe. Some say it is older than the flood."
@@ -102,7 +102,7 @@
 		"seasons": ["bloom"],
 		"weight": [0.8, 2.6],
 		"strength": 0.45,
-		"value": 45,
+		"value": 16,
 		"rarity": 25,
 		"color": [1.0, 0.6, 0.75],
 		"desc": "Glides in under the blossom-sign at the dock every Bloom Rain. Its wings shed pink scales like petals."
@@ -116,7 +116,7 @@
 		"seasons": ["typhoon"],
 		"weight": [1.2, 3.8],
 		"strength": 0.75,
-		"value": 55,
+		"value": 19,
 		"rarity": 25,
 		"color": [0.95, 0.3, 0.25],
 		"desc": "Rides the storm surge in from the estuary. Bites the hook, the float and occasionally the angler."
@@ -130,7 +130,7 @@
 		"weather": ["fog"],
 		"weight": [0.3, 0.9],
 		"strength": 0.35,
-		"value": 60,
+		"value": 21,
 		"rarity": 25,
 		"color": [1.0, 0.85, 0.35],
 		"desc": "Only shows its little light when the sea fog is too thick to see the signs. Then it is the sign."
@@ -144,7 +144,7 @@
 		"seasons": ["sleet"],
 		"weight": [0.1, 0.35],
 		"strength": 0.25,
-		"value": 22,
+		"value": 8,
 		"rarity": 35,
 		"color": [0.75, 0.9, 1.0],
 		"desc": "Comes up the canals in schools when the rain turns to slush. Rui pickles them in jars by the hundred."
@@ -159,7 +159,7 @@
 		"weight": [2.0, 5.5],
 		"strength": 0.85,
 		"glitch": true,
-		"value": 85,
+		"value": 30,
 		"rarity": 20,
 		"color": [0.55, 0.85, 1.0],
 		"desc": "Surfaces when lightning hits the towers. Its snout crackles. Hex swears it hums in B flat."
@@ -187,7 +187,7 @@
 		"time": "any",
 		"weight": [0.05, 0.15],
 		"strength": 0.25,
-		"value": 12,
+		"value": 4,
 		"rarity": 40,
 		"color": [1.0, 0.8, 0.3],
 		"desc": "Small, round and gold. They school in the arcade's flooded coin trays and scatter like a jackpot."
@@ -200,7 +200,7 @@
 		"time": "night",
 		"weight": [0.6, 1.8],
 		"strength": 0.45,
-		"value": 35,
+		"value": 12,
 		"rarity": 30,
 		"color": [0.9, 0.3, 0.4],
 		"desc": "Lives inside the sunken claw machines. Grabs anything that glows, then lets go just before you win it."
@@ -213,7 +213,7 @@
 		"time": "any",
 		"weight": [0.8, 2.5],
 		"strength": 0.5,
-		"value": 22,
+		"value": 8,
 		"rarity": 35,
 		"color": [0.6, 0.72, 0.66],
 		"desc": "Flat and stubborn. Holds its place in the gate's current all day, nose to the sea."
@@ -227,7 +227,7 @@
 		"weight": [8.0, 18.0],
 		"strength": 1.1,
 		"heavy": true,
-		"value": 140,
+		"value": 49,
 		"rarity": 18,
 		"color": [0.45, 0.42, 0.38],
 		"desc": "Plated like a riveted hull. It noses up from the estuary at night, when the gate lamps burn amber."
@@ -240,7 +240,7 @@
 		"time": "day",
 		"weight": [0.5, 1.4],
 		"strength": 0.55,
-		"value": 30,
+		"value": 10,
 		"rarity": 35,
 		"color": [0.55, 0.75, 0.95],
 		"desc": "Its flank mirrors the city across the water, tower by tower. Upper Halcyon pays a fortune for them. Rui fries them anyway."
@@ -254,7 +254,7 @@
 		"weight": [2.0, 6.0],
 		"strength": 0.75,
 		"glitch": true,
-		"value": 70,
+		"value": 24,
 		"rarity": 25,
 		"color": [1.0, 0.25, 0.25],
 		"desc": "Blinks red at the wingtips like an aircraft light. The ferries give it right of way."
@@ -267,7 +267,7 @@
 		"time": "night",
 		"weight": [0.2, 0.6],
 		"strength": 0.15,
-		"value": 45,
+		"value": 16,
 		"rarity": 28,
 		"color": [0.85, 0.6, 1.0],
 		"desc": "Drifts in on the tide, glowing softly, and weighs next to nothing. Hex keeps one in a jar as a desk lamp."
@@ -281,7 +281,7 @@
 		"weight": [20.0, 40.0],
 		"strength": 1.15,
 		"heavy": true,
-		"value": 300,
+		"value": 105,
 		"rarity": 6,
 		"color": [0.95, 0.82, 0.5],
 		"desc": "A grouper as long as a rowing boat, gold-scaled and half blind. It was here before the seawall and means to be here after."

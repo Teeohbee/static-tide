@@ -14,7 +14,7 @@
 		"job2_power_log"
 	],
 	"board": "res://data/boards/job_2.json",
-	"pay": 150,
+	"pay": 300,
 	"telling": [
 		{
 			"who": "Hex",

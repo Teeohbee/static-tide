@@ -15,7 +15,7 @@
 		"job8_log_1204"
 	],
 	"board": "res://data/boards/job_8.json",
-	"pay": 150,
+	"pay": 500,
 	"telling": [
 		{
 			"who": "TIDEWARDEN",

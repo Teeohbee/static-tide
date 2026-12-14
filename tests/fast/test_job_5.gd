@@ -49,7 +49,7 @@ func test_job_5_plays_from_the_floodgate_and_the_drain_with_the_geared_winch() -
 	dive_until_found("job_5", "floodgate", ["job5_incident_report", "job5_align_memo"])
 	dive_until_found("job_5", "drain", ["job5_claims_batch"])
 	solve("job_5", ANSWERS)
-	assert_int(tell("job_5")).is_equal(180)
+	assert_int(tell("job_5")).is_equal(int(JobBook.load_job("job_5").pay))
 	assert_bool(GameState.flag("job_5_told")).is_true()
 
 

@@ -37,7 +37,7 @@
 		"job7_log_0414"
 	],
 	"board": "res://data/boards/job_7.json",
-	"pay": 200,
+	"pay": 700,
 	"telling": [
 		{
 			"who": "Hex",

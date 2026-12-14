@@ -38,7 +38,7 @@ func test_job_2_plays_from_the_arcade_and_the_drain_to_sefa() -> void:
 	dive_until_found("job_2", "drain", ["job2_power_log"])
 	assert_str(Story.passerby("regular")[0].text).not_contains("framed")
 	solve("job_2", ANSWERS)
-	assert_int(tell("job_2")).is_equal(150)
+	assert_int(tell("job_2")).is_equal(int(JobBook.load_job("job_2").pay))
 	assert_str(Story.passerby("regular")[0].text).contains("framed")
 
 

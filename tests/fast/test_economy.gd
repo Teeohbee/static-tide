@@ -1,0 +1,27 @@
+extends GdUnitTestSuite
+# The economy's shape (plan K4, D12): money buys home, access and upgrades, and jobs are the main income. Played on
+# EconomyModel, a light player's run through the story: a few fish a day, one salvage a night, every job told.
+
+func test_jobs_pay_more_than_a_light_players_fishing_over_the_story() -> void:
+	var run := EconomyModel.story_run()
+	assert_int(run.job_pay).override_failure_message("jobs %d, fish %d" % [run.job_pay, run.fish]).is_greater_equal(run.fish)
+
+func test_each_access_upgrade_is_affordable_when_its_job_comes_up() -> void:
+	var run := EconomyModel.story_run()
+	for gate: Dictionary in run.gates:
+		assert_int(gate.cash_before).override_failure_message(
+			"%s for %s costs %d with %d in hand" % [gate.upgrade, gate.job, gate.cost, gate.cash_before]).is_greater_equal(gate.cost)
+
+func test_the_story_needs_the_access_upgrades_the_spec_names() -> void:
+	var gate_names: Array = EconomyModel.story_run().gates.map(func(gate: Dictionary) -> String: return gate.upgrade)
+	assert_array(gate_names).contains_exactly(["Rebuilt outboard", "Geared winch", "Twin ion drives", "Relay mast"])
+
+func test_a_player_cant_buy_everything_so_spending_is_a_choice() -> void:
+	var run := EconomyModel.story_run()
+	assert_int(run.earned).is_less(EconomyModel.everything_costs())
+
+func test_a_job_pays_more_than_a_day_of_fishing() -> void:
+	for job_id in JobBook.job_ids():
+		var sites := EconomyModel.job_sites(job_id)
+		var a_day := EconomyModel.LIGHT_DAY_CATCH * EconomyModel.day_catch_price(sites)
+		assert_float(float(JobBook.load_job(job_id).pay)).override_failure_message(job_id).is_greater(a_day)

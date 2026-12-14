@@ -14,7 +14,7 @@
 		"job4_shrine_card"
 	],
 	"board": "res://data/boards/job_4.json",
-	"pay": 160,
+	"pay": 350,
 	"telling": [
 		{
 			"who": "Hex",

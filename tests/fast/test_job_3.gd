@@ -36,7 +36,7 @@ func test_job_3_plays_from_the_floodgate_and_the_canal_to_ines() -> void:
 	dive_until_found("job_3", "canal", ["job3_buoy_card"])
 	assert_str(Story.passerby("watcher")[0].text).not_contains("Joon")
 	solve("job_3", ANSWERS)
-	assert_int(tell("job_3")).is_equal(160)
+	assert_int(tell("job_3")).is_equal(int(JobBook.load_job("job_3").pay))
 	assert_str(Story.passerby("watcher")[0].text).contains("Joon saw it coming")
 
 

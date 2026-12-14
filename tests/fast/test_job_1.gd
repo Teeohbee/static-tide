@@ -64,7 +64,7 @@ func solve_tell_and_visit_yuki() -> void:
 	var credits_before := GameState.credits
 	var telling := JobBook.telling(GameState.jobs, "job_1")
 	GameState.apply_story_effects(telling.effects)
-	assert_int(GameState.credits - credits_before).is_equal(120)
+	assert_int(GameState.credits - credits_before).is_equal(int(JobBook.load_job("job_1").pay))
 	assert_str(JobBook.state(GameState.jobs, "job_1")).is_equal(JobBook.TOLD)
 	var yuki := Story.yuki_visit()
 	assert_str(yuki.lines[-1].text).contains("Leave me the letter")

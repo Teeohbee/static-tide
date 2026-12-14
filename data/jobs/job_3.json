@@ -14,7 +14,7 @@
 		"job3_buoy_card"
 	],
 	"board": "res://data/boards/job_3.json",
-	"pay": 160,
+	"pay": 350,
 	"telling": [
 		{
 			"who": "Hex",
