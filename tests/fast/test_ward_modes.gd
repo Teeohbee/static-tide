@@ -111,6 +111,22 @@ func test_casting_puts_the_float_out_and_the_camera_follows_the_beat() -> void:
 	fishing.reel.session.state = FishingSession.State.REELING
 	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.FISH_FIGHT)
 
+func test_the_strike_knocks_jolts_and_snaps_the_rod_up() -> void:
+	await _sailing_at_a_spot_by_day()
+	_process_mode(WardInput.for_frame(true, false))
+	var fishing: FishMode = ward.mode_controllers[Ward.Mode.FISH]
+	var session := fishing.reel.session
+	session.fish = FishDb.get_fish("chrome_carp")
+	ward.barge.show_line(ward.barge.cast_point(15.0))
+	session.state = FishingSession.State.BITE
+	session.bite_left = session.bite_window
+	Haptics.history.clear()
+	_process_mode(WardInput.for_frame(true, false))  # Hook it
+	assert_int(session.state).is_equal(FishingSession.State.REELING)
+	assert_array(Audio.cue_history).contains(["hook_thunk"])
+	assert_array(Haptics.history).contains(["hook"])
+	assert_float(ward.barge.rod.rotation.x).is_greater(Barge.ROD_FIGHT)
+
 func test_the_terminal_still_opens_beside_a_spot() -> void:
 	await _sailing_at_a_spot_by_day()
 	ward.open_terminal()

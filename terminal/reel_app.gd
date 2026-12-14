@@ -25,7 +25,7 @@ var session: FishingSession  # This cast, or null at no spot
 var cast_bait := Bait.DEFAULT  # The bait on the hook for this cast
 var last_catch: Dictionary = {}  # {fish, weight, result} for the LANDED screen
 var message := ""  # Why the last fish got away, until the next cast goes out
-var last_events: Array[String] = []  # What happened on the last tick (cast, plop, nibble, spooked, bite, catch, lose), for sounds
+var last_events: Array[String] = []  # What happened on the last tick (cast, plop, nibble, spooked, bite, hook, run, jump, catch, lose), for sounds
 var _armed := false  # A fresh act press has been seen since this cast was set up
 var _landed_for := 0.0  # Seconds the catch has been on screen
 
@@ -98,6 +98,12 @@ func _tick_cast(delta: float, act_down: bool, act_pressed: bool, reel: float, st
 		last_events.append("spooked")
 	if "bite" in session.events:
 		last_events.append("bite")
+	if "hooked" in session.events:
+		last_events.append("hook")
+	if "run" in session.events:
+		last_events.append("run")
+	if "jump" in session.events:
+		last_events.append("jump")
 	if session.state == FishingSession.State.CAUGHT:
 		_land()
 	elif session.state == FishingSession.State.LOST:

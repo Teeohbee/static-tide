@@ -131,6 +131,8 @@ static func swish() -> AudioStreamWAV:
 		samples.append(clampf(band * envelope * 0.9, -1.0, 1.0))
 	return _to_wav(samples, false)
 
+const THUNK_SECONDS := 0.22
+const GRIND_LOOP_SECONDS := 0.4  # Twenty 20 Hz judders, so the loop seam falls between two
 const SPLASH_SECONDS_SMALL := 0.3
 const SPLASH_SECONDS_BIG := 0.6
 const PLOP_SECONDS := 0.25
@@ -173,6 +175,40 @@ static func plop() -> AudioStreamWAV:
 		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
 		samples.append(clampf((tick + drop) * fade_to_end, -1.0, 1.0))
 	return _to_wav(samples, false)
+
+# The hook setting: a hard knock with no attack (a tick of noise) and a low body that drops from 140 to 60 Hz,
+# like a fist on a boat's side
+static func thunk() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 909
+	var frame_count := int(THUNK_SECONDS * MIX_RATE)
+	var samples := PackedFloat32Array()
+	var phase := 0.0
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		var knock := (rng.randf() * 2.0 - 1.0) * exp(-seconds * 400.0) * 0.3
+		phase += lerpf(140.0, 60.0, minf(seconds / 0.06, 1.0)) / MIX_RATE
+		var body := sin(phase * TAU) * exp(-seconds * 18.0) * 0.6
+		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
+		samples.append(clampf((knock + body) * fade_to_end, -1.0, 1.0))
+	return _to_wav(samples, false)
+
+# Gears under too much load: dark noise judders at 20 Hz over a strained 90 Hz hum. Played under the winch as
+# the line nears breaking.
+static func grind_loop() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var loop_frames := int(GRIND_LOOP_SECONDS * MIX_RATE)
+	var frame_count := loop_frames + int(LOOP_CROSSFADE_SECONDS * MIX_RATE)
+	var samples := PackedFloat32Array()
+	var dark := 0.0
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		dark += ((rng.randf() * 2.0 - 1.0) - dark) * 0.12
+		var judder := 0.45 + 0.55 * pow(0.5 + 0.5 * sin(TAU * 20.0 * seconds), 3.0)
+		var hum := sin(TAU * 90.0 * seconds) * 0.25 + sin(TAU * 135.0 * seconds) * 0.1
+		samples.append((dark * 0.9 + hum) * judder * 0.7)
+	return _to_wav(_fold_into_loop(samples, loop_frames), true)
 
 # A fish landed on deck: two quick, low, wet thumps
 static func flop() -> AudioStreamWAV:

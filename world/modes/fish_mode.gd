@@ -8,6 +8,7 @@ extends WardMode
 const FLOP_AFTER_SPLASH_SECONDS := 0.35  # A landed fish: out of the water, then onto the deck
 const BITE_PUSH := 0.1  # The camera pushes in this share of the way to the float on a bite
 const PUSH_SPEED := 0.5  # ... over 0.2 s
+const HOOK_KICK := 0.035  # Radians (2 degrees): the camera jolts up as the hook sets
 
 var reel: ReelApp  # The casts at this spot, or null when not fishing
 
@@ -122,6 +123,18 @@ func _play(input: WardInput, reel_strength: float) -> void:
 		Audio.play_cue("bite_splash")
 		Haptics.play("bite")
 		barge.ripple(barge.bobber_target, 1.4)
+	if "hook" in events:
+		# The strike: a knock, a jolt in the hands, the camera kicked up and the rod snapped back
+		Audio.play_cue("hook_thunk")
+		Haptics.play("hook")
+		ward.camera_rig.kick(HOOK_KICK)
+		barge.set_hook()
+	if "run" in events:
+		Haptics.play("run_start")
+		barge.ripple(barge.bobber.global_position, 0.8)
+	if "jump" in events:
+		barge.leap(reel.session.fish, float(reel.session.fish_dir), FishingSession.JUMP_SECONDS)
+		Audio.play_cue("bite_splash")
 	if "catch" in events:
 		Audio.play_cue("catch_fish")
 		Audio.play_cue("land_splash")
@@ -134,17 +147,20 @@ func _play(input: WardInput, reel_strength: float) -> void:
 		ward.hud.toast(reel.message, 4.0)
 	if reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.REELING:
 		Audio.reel_winch(maxf(reel_strength, 1.0 if input.act_down else 0.0), reel.session.tension)
+		# The strain follows the tension the whole fight, and pulses in the red
 		var tension := reel.session.tension
 		if tension >= FishingHud.RED_LINE:
-			Haptics.hold("strain", 1.0 if fmod(ward.fishing_hud.time, 0.35) < 0.18 else 0.4)  # Pulses with the red line
-		elif reel.session.is_surging():
-			Haptics.hold("strain", 0.35 + tension * 0.65)
+			Haptics.hold("strain", 1.0 if fmod(ward.fishing_hud.time, 0.35) < 0.18 else 0.4)
+		elif tension > 0.1:
+			Haptics.hold("strain", tension * 0.6)
 
 # The rod winds back while charging; the camera leans in on a bite and eases back after
 func _pose(delta: float) -> void:
 	var charging := reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.CHARGING
 	if charging:
 		ward.barge.wind(reel.session.power)
+	elif reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.REELING:
+		ward.barge.strain(reel.session.tension, float(reel.session.fish_dir), delta)
 	var biting := reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.BITE
 	var rig := ward.camera_rig
 	rig.push_in = move_toward(rig.push_in, BITE_PUSH if biting else 0.0, delta * (PUSH_SPEED if biting else PUSH_SPEED * 0.4))

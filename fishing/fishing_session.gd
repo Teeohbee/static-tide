@@ -8,7 +8,9 @@ extends RefCounted
 #   WAITING   the float sits. A fish with a fight block nibbles a few times first (state_detail "nibble"), and
 #             pressing act then spooks it: it swims off, and another comes after a pause (event "spooked"; whoever
 #             picks fish picks a new one). For a fish without one, pressing act pulls the line in empty.
-#   BITE      the float dips; press act within BITE_WINDOW to hook
+#   BITE      the float dips; press act within BITE_WINDOW to hook. Hooking in the first QUICK_HOOK of the window
+#             is a quick hook and starts a fight fish's line slack; later starts it at LATE_HOOK_TENSION
+#             (signal hooked, with HOOK_QUICK or HOOK_LATE)
 #   REELING   hold reel to wind in. Reeling raises line tension, faster while the fish surges.
 #             Steering against the fish's run eases the tension. Let go to let the tension fall.
 #   CAUGHT / LOST
@@ -32,6 +34,12 @@ const SPOOK_PAUSE_SECONDS := 1.5  # After a spooked fish swims off, before anoth
 const SLACK_ESCAPE := 12.0  # Metres past the cast before a fish slips the hook
 const TENSION_EASE := 0.7  # Per second while not reeling
 const RED_LINE := 0.8  # Easy reel holds the tension here instead of snapping
+const QUICK_HOOK := 0.4  # The share of the bite window that counts as a quick hook
+const LATE_HOOK_TENSION := 0.15
+const HOOK_QUICK := "quick"
+const HOOK_LATE := "late"
+
+signal hooked(grade: String)
 const UNCOUNTERED := 2.2  # How much harder a run pulls when you don't steer against it
 const FIGHT_BASE := 0.12  # Tension a second from reeling at all
 const SNAP_GRACE := 0.25  # Seconds the line holds at full tension before it parts
@@ -62,7 +70,7 @@ var distance := 0.0
 var cast_distance := 0.0
 var flight_seconds := 0.0  # How long this cast is in the air
 var flight_left := 0.0
-var events: Array[String] = []  # What happened this update: landed, nibble, spooked, bite
+var events: Array[String] = []  # What happened this update: landed, nibble, spooked, bite, hooked, run, jump
 var fish_dir := 0  # -1 runs left, 1 runs right, 0 resting. Set during a tell, before the run starts.
 var _dir_left := 0.0
 var lost_reason := ""  # too_early, missed, snapped, slipped
@@ -236,7 +244,8 @@ func _spook() -> void:
 
 func _hook() -> void:
 	state = State.REELING
-	tension = 0.15
+	tension = LATE_HOOK_TENSION
+	var grade := HOOK_QUICK if bite_left >= bite_window * (1.0 - QUICK_HOOK) else HOOK_LATE
 	_dir_left = rng.randf_range(0.6, 1.2)
 	_fight = FishDb.fight(fish)
 	if not fish.is_empty() and fish.has("weight"):
@@ -244,6 +253,11 @@ func _hook() -> void:
 	if has_fight():
 		stamina_left = float(_fight.stamina)
 		_rest()
+		# Only a fight fish feels how quick you were; one without keeps the old reel exactly
+		if grade == HOOK_QUICK:
+			tension = 0.0
+	events.append("hooked")
+	hooked.emit(grade)
 
 # --- A fish without a fight block: the reel as it always was ---
 
@@ -337,6 +351,7 @@ func _advance_phase(delta: float, reeling: bool) -> void:
 				_flip_at = -1.0
 			if state_detail == "run" and _jump_at >= 0.0 and _run_time >= _jump_at:
 				state_detail = "jump"
+				events.append("jump")
 				_jump_at = -1.0
 				_phase_left = maxf(_phase_left, JUMP_SECONDS)
 				_jump_ends = _run_time + JUMP_SECONDS
@@ -357,6 +372,7 @@ func _rest() -> void:
 
 func _run() -> void:
 	state_detail = "run"
+	events.append("run")
 	_run_time = 0.0
 	_burst_left = BURST_SECONDS
 	_phase_left = _roll(_fight.run)

@@ -66,6 +66,12 @@ _Avoid_: collection, bestiary
 **Fight**:
 How a kind of fish behaves on the line: its pattern (calm, darter, sulker, jumper, glitch, heavy) and the timings in its `fight` block in `data/fish.json`.
 
+**Nibble**:
+A fish trying the bait before it bites: a small dip of the float. Striking on one spooks the fish.
+
+**Quick hook**:
+Striking in the first 40% of the bite. The line starts slack; a late hook starts it with some strain already on.
+
 **Run**:
 A fish pulling hard one way. Steer against it or the line takes far more strain.
 
