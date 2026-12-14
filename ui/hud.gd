@@ -20,6 +20,10 @@ var place_kana := ""
 var _place_t := 99.0
 var _time := 0.0
 var _shown_credits := 0.0
+# Solid plates behind the readout and the fish log, so they read over a bright sign as well as over the dark
+var _plate := UiKit.panel_style(UiKit.FAINT, PLATE_ALPHA, 12.0)
+const PLATE_ALPHA := 0.78
+const SECONDARY := Color(0.93, 0.9, 0.84, 0.7)  # Bone at 70%: the weather, an empty cooler
 
 # Kept so older code and tests can still find these
 var prompt_label: Label
@@ -76,13 +80,18 @@ func _draw() -> void:
 	# --- Readout, top left ---
 	var x := 34.0
 	var y := 30.0
-	# Dark gradient behind the readouts so they hold up over bright signs
-	_shade(Rect2(0, 0, 480, 220), true)
-	_shade(Rect2(size.x - 380, 0, 380, 120), false)
-	draw_rect(Rect2(x - 14, y - 6, 4, 136), UiKit.RED)
 	var date := "%s  //  DAY %02d" % [Calendar.date_text(GameState.day).to_upper(), GameState.day]
 	if Calendar.is_festival(GameState.day):
 		date = "LANTERN NIGHT  //  DAY %02d" % GameState.day
+	var w := GameState.weather()
+	var weather_text := "%s  %d%%" % [Calendar.WEATHER_NAMES[w].to_upper(), roundi(Calendar.RAIN[w] * 100)]
+	var cooler := GameState.cooler.size()
+	var cooler_text := "COOLER %d/%d" % [cooler, GameState.cooler_slots()]
+	var readout_right := maxf(maxf(x + mono.get_string_size(date, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x,
+			x + 160 + mono.get_string_size(weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x),
+			x + 130 + bold.get_string_size(cooler_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x)
+	_plate.draw(get_canvas_item(), Rect2(x - 24, y - 14, readout_right - x + 46, 152))
+	draw_rect(Rect2(x - 14, y - 6, 4, 136), UiKit.RED)
 	draw_string(mono, Vector2(x, y + 14), date, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.AMBER if Calendar.is_festival(GameState.day) else UiKit.DIM)
 	var h := int(GameState.hour)
 	var m := int((GameState.hour - h) * 60.0) / 10 * 10
@@ -94,12 +103,10 @@ func _draw() -> void:
 	var tag_w := bold.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	draw_rect(Rect2(x + 160, y + 30, tag_w + 16, 26), tag_col)
 	draw_string(bold, Vector2(x + 168, y + 50), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.INK)
-	var w := GameState.weather()
-	draw_string(mono, Vector2(x + 160, y + 76), "%s  %d%%" % [Calendar.WEATHER_NAMES[w].to_upper(), roundi(Calendar.RAIN[w] * 100)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.TEAL if w == "storm" else UiKit.DIM)
+	draw_string(mono, Vector2(x + 160, y + 76), weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.TEAL if w == "storm" else SECONDARY)
 	draw_string(bold, Vector2(x, y + 104), "%d CR" % roundi(_shown_credits), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UiKit.AMBER)
-	var cooler := GameState.cooler.size()
-	var cooler_col := UiKit.RED if GameState.cooler_full() else (UiKit.BONE if cooler > 0 else UiKit.FAINT)
-	draw_string(bold, Vector2(x + 130, y + 104), "COOLER %d/%d" % [cooler, GameState.cooler_slots()], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, cooler_col)
+	var cooler_col := UiKit.RED if GameState.cooler_full() else (UiKit.BONE if cooler > 0 else SECONDARY)
+	draw_string(bold, Vector2(x + 130, y + 104), cooler_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, cooler_col)
 	# --- Fish log cells, top right ---
 	var fish_list := []
 	for f in FishDb.all():
@@ -109,6 +116,7 @@ func _draw() -> void:
 	var gap := 6.0 if fish_list.size() <= 10 else 4.0
 	var right := size.x - 34.0
 	var cx := right - fish_list.size() * (cell + gap)
+	_plate.draw(get_canvas_item(), Rect2(cx - 18, 16, right - cx + 30, 72))
 	draw_string(mono, Vector2(cx, 44), "FISH LOG  %02d/%02d" % [GameState.species_caught(), GameState.species_total()], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
 	for i in fish_list.size():
 		var r := Rect2(cx + i * (cell + gap), 56 + (18.0 - cell) * 0.5, cell, cell)
@@ -139,10 +147,3 @@ func _draw() -> void:
 		draw_string(UiKit.DISPLAY_FONT, Vector2(34 + slide, py + 52), place_name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(UiKit.BONE, a))
 		draw_string(UiKit.DISPLAY_FONT, Vector2(36 + slide, py + 84), place_kana, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(UiKit.RED, a))
 
-# A soft dark fade from one corner, drawn as a quad with per-vertex alpha
-func _shade(r: Rect2, from_left: bool) -> void:
-	var dark := Color(0, 0, 0.02, 0.62)
-	var clear := Color(0, 0, 0.02, 0.0)
-	var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-	var cols := PackedColorArray([dark, clear, clear, clear]) if from_left else PackedColorArray([clear, dark, clear, clear])
-	draw_polygon(pts, cols)
