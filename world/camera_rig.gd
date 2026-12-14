@@ -11,6 +11,10 @@ enum Shot {
 	WALK,     # Behind the fisher on the quays, turned by the right stick
 	SHOP,     # Inside Rui's shop: a fixed view from the door that pans a little
 	TALK,     # Side on to the fisher and whoever they're talking to on the quay
+	FISH_CAST,   # Low over the fisher's shoulder, looking down the cast line
+	FISH_FLOAT,  # Watching the float from about six metres, with it on the left third so the overlay sits right
+	FISH_FIGHT,  # Pulled back, following the float as the fish runs left and right
+	FISH_LAND,   # Close on the bow as the fish comes out of the water
 }
 
 const SAIL_OFFSET := Vector3(0, 4.8, 9.5)  # Behind and above the barge, turned with it: low, to look along the canal
@@ -19,6 +23,8 @@ const TURN_SPEED := 1.6  # How quickly the camera swings round behind the barge
 const WALK_OFFSET := Vector3(0, 2.2, 4.6)  # Behind and a little above the fisher on foot
 const FOLLOW_SPEED := 3.0  # How quickly the camera eases toward where it wants to be
 const TITLE_DRIFT_SPEED := 0.06
+const FISH_EASE := 4.0  # The fishing shots ease as 1 - exp(-k * dt), so they settle the same at any frame rate
+const FLOAT_THIRD := 0.25  # How far right of the float the float shot looks, per metre away: the float sits left
 # Open water the barge can't reach, at the head of the side canal
 const EXTRA_OPEN_WATER := [Rect2(WardBuilder.SIDE.x, -50.6, WardBuilder.SIDE.y - WardBuilder.SIDE.x, 2.7)]
 
@@ -38,7 +44,10 @@ func _init(rig_camera: Camera3D, rig_barge: Barge, rig_walker: Walker, rig_walk_
 	walk_map = rig_walk_map
 
 static func is_afloat(shot: Shot) -> bool:
-	return shot in [Shot.TITLE, Shot.SAIL, Shot.FISHING]
+	return shot in [Shot.TITLE, Shot.SAIL, Shot.FISHING] or is_fishing(shot)
+
+static func is_fishing(shot: Shot) -> bool:
+	return shot in [Shot.FISH_CAST, Shot.FISH_FLOAT, Shot.FISH_FIGHT, Shot.FISH_LAND]
 
 # Jumps straight to the shot, facing the way the barge points when afloat
 func snap(shot: Shot) -> void:
@@ -55,6 +64,8 @@ func update(delta: float, shot: Shot) -> void:
 	if is_afloat(shot):
 		yaw = lerp_angle(yaw, barge.heading, clampf(delta * TURN_SPEED, 0.0, 1.0))
 	var weight := clampf(delta * FOLLOW_SPEED, 0.0, 1.0)
+	if is_fishing(shot):
+		weight = 1.0 - exp(-FISH_EASE * delta)
 	camera.global_transform = camera.global_transform.interpolate_with(target(shot), weight)
 
 func target(shot: Shot) -> Transform3D:
@@ -69,6 +80,14 @@ func target(shot: Shot) -> Transform3D:
 			return _shop_target()
 		Shot.TALK:
 			return _talk_target()
+		Shot.FISH_CAST:
+			return _fish_cast_target()
+		Shot.FISH_FLOAT:
+			return _fish_float_target()
+		Shot.FISH_FIGHT:
+			return _fish_fight_target()
+		Shot.FISH_LAND:
+			return _fish_land_target()
 	return _sail_target()
 
 func _title_target() -> Transform3D:
@@ -91,6 +110,55 @@ func _fishing_target() -> Transform3D:
 		offset = other_side
 	var focus := barge.cast_point(6.0) + Vector3(0, 0.5, 0)
 	var eye := barge.position + offset
+	return Transform3D(Basis.looking_at(focus - eye), eye)
+
+# --- Fishing from the bow ---
+
+# Which side of the barge the fishing shots stand on: starboard, unless only port has open water
+func _open_side() -> float:
+	var turn := Basis(Vector3.UP, barge.heading)
+	var starboard := barge.position + turn * Vector3(3.0, 0, -3.0)
+	var port := barge.position + turn * Vector3(-3.0, 0, -3.0)
+	if not WardBuilder.in_water(starboard, 0.5) and WardBuilder.in_water(port, 0.5):
+		return -1.0
+	return 1.0
+
+# A point on the barge, in its own frame (x to starboard, -z forward), turned with the barge's heading
+func _on_barge(local: Vector3) -> Vector3:
+	return barge.position + Basis(Vector3.UP, barge.heading) * local
+
+# Where the float is, or where a middling cast would land before it's out
+func _float_at() -> Vector3:
+	if barge.line_out:
+		return barge.bobber.global_position
+	return barge.cast_point(15.0)
+
+func _fish_cast_target() -> Transform3D:
+	var side := _open_side()
+	var eye := _on_barge(Vector3(-1.0 * side, 2.85, -0.9))  # Over the port shoulder, clear of the bow lantern
+	var focus := barge.cast_point(15.0) + Vector3(0, 0.4, 0)
+	return Transform3D(Basis.looking_at(focus - eye), eye)
+
+func _fish_float_target() -> Transform3D:
+	var side := _open_side()
+	var float_at := _float_at()
+	var eye := _on_barge(Vector3(1.7 * side, 2.7, -2.4))
+	var toward := float_at - eye
+	var right := toward.cross(Vector3.UP).normalized()
+	var focus := float_at + right * toward.length() * FLOAT_THIRD
+	return Transform3D(Basis.looking_at(focus - eye), eye)
+
+func _fish_fight_target() -> Transform3D:
+	var side := _open_side()
+	var float_at := _float_at()
+	var eye := _on_barge(Vector3(2.4 * side, 3.6, 0.6))
+	var focus := _on_barge(Barge.BOW_DECK).lerp(float_at, 0.65)
+	return Transform3D(Basis.looking_at(focus - eye), eye)
+
+func _fish_land_target() -> Transform3D:
+	var side := _open_side()
+	var eye := _on_barge(Vector3(1.7 * side, 2.0, -4.9))
+	var focus := _on_barge(Barge.BOW_DECK + Vector3(0, 0.9, -0.2))
 	return Transform3D(Basis.looking_at(focus - eye), eye)
 
 func _shop_target() -> Transform3D:

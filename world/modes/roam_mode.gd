@@ -1,7 +1,7 @@
 class_name RoamMode
 extends WardMode
 # Sailing the barge: the stick steers, the HUD names where you are, and act does whatever's nearest (step ashore,
-# talk, fish). X opens the cabin, Y the fish log, and pause the pause menu.
+# talk, fish from the bow). X opens the cabin, Y the fish log, and pause the pause menu.
 
 const TERMINAL_SPEED := 0.5  # Slower than this (m/s) the barge is near enough stopped to step aft to the terminal
 const LOCAL_PLACE_NAMES := {"rui": "Auntie Rui's", "hex": "Hex // Repair"}
@@ -38,7 +38,7 @@ func process(delta: float, input: WardInput) -> void:
 		elif spot != "" and GameState.night_dive != null:
 			ward.open_terminal()  # Moored for the dive: the terminal's SIGNAL TRACE
 		elif spot != "":
-			ward.open_terminal("reel")  # By day the terminal's REEL fishes the spot
+			ward.start_fishing()  # By day you fish the spot from the bow
 		elif _can_step_aft():
 			ward.open_terminal()
 	elif input.just_pressed("rest"):

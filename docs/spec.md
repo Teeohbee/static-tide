@@ -22,7 +22,7 @@ A cosy, finite detective fishing game. You live on a **barge** in Saltlight **Wa
 
 | Part | What you do | The decision |
 |---|---|---|
-| **Day** | Roam the ward by boat and on foot. Fish at the terminal, sell to Rui, buy upgrades, talk to regulars and passersby, read the day's messages | What to spend the day and the money on |
+| **Day** | Roam the ward by boat and on foot. Fish from the bow, sell to Rui, buy upgrades, talk to regulars and passersby, read the day's messages | What to spend the day and the money on |
 | **Dusk** | Sail the barge to tonight's **site**. The barge's location *is* the site | **Which site.** This is the decision that matters most |
 | **Night** | At the terminal: one **dive**, two or three **hauls** with the **Signal trace** | How well you haul |
 | **Rest** | Sleep on the barge. The next day brings new messages and visitors | - |
@@ -31,7 +31,7 @@ Nights differ through new messages and visitors, weather and season, the state o
 
 ## Fishing by day
 
-Static Tide's reel stays: cast, hook, reel against the fish's run, keep the line under the red. It moves from a 3D overlay into the terminal as its own interface, with a live camera feed of the float beside it (see Presentation). The fish log, star ratings, records and Rui's stall stay. Fish are steady money; they aren't the core verb, so the reel needs no extra skill depth.
+Static Tide's reel stays: cast, hook, reel against the fish's run, keep the line under the red. You fish from the bow, in the world, full screen, with the camera following each beat (cast, float, fight, landing) and a slim instrument overlay ([ADR 0004](adr/0004-fishing-in-the-world-hauling-on-the-terminal.md)). The fish log, star ratings, records and Rui's stall stay. Fish are steady money, and fishing is also where players spend their time, so the moment gets the polish: fish with their own fights, a catch worth seeing.
 
 ## Diving by night
 
@@ -97,7 +97,7 @@ The four passersby on the quays are dock regulars now: Pell the courier, Ines th
 
 - **Two visual languages, one boundary.** The world and its UI use the film-title look: bone-white type on near black, hard cut-corner panels. The terminal alone uses the green terminal look (IBM Plex Mono, CRT). They never mix on one screen element.
 - **The terminal is a place.** Walk up to it on the barge and press A: the camera pushes into the screen and input hands over. B backs out.
-- **Picture-in-picture.** Inside, the terminal is fullscreen with a live camera feed in its right column: the float by day, the winch line by night. Feed size, the push-in and how it reads on the Deck's 7-inch screen are to be iterated during the build.
+- **Picture-in-picture.** Inside, the terminal is fullscreen with a live camera feed in its right column: the winch line by night. Day fishing isn't on the terminal (ADR 0004). Feed size, the push-in and how it reads on the Deck's 7-inch screen are to be iterated during the build.
 - **Numbers show as figures:** credits and prices, fish weight and stars, line load and tension. How complete a record is shows as redactions, not a count.
 - **Portraits** for the regulars, generated in code, in dialogue and on relay calls.
 

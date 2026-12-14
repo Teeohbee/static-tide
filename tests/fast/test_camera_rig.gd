@@ -83,3 +83,37 @@ func test_the_title_shot_drifts_over_time() -> void:
 	var first := rig.target(CameraRig.Shot.TITLE).origin
 	rig.update(10.0, CameraRig.Shot.TITLE)
 	assert_vector(rig.target(CameraRig.Shot.TITLE).origin).is_not_equal(first)
+
+# The fishing shots keep the float in the picture wherever a cast lands, whichever way the barge points
+func test_every_fishing_shot_keeps_the_float_in_frame() -> void:
+	barge.position = WardBuilder.SPOTS.canal
+	for heading in [0.0, PI / 2, PI, -PI / 2]:
+		barge.heading = heading
+		barge.rotation.y = heading
+		for cast_distance in [10.0, 15.0, 20.0]:
+			for run in [-2.5, 0.0, 2.5]:
+				var float_at: Vector3 = barge.cast_point(cast_distance) + barge.basis.x * run
+				barge.show_line(float_at)
+				for shot in [CameraRig.Shot.FISH_CAST, CameraRig.Shot.FISH_FLOAT, CameraRig.Shot.FISH_FIGHT]:
+					camera.global_transform = rig.target(shot)
+					assert_bool(camera.is_position_in_frustum(float_at)) \
+						.override_failure_message("shot %s heading %s cast %s run %s" % [shot, heading, cast_distance, run]) \
+						.is_true()
+	barge.hide_line()
+
+func test_the_landing_shot_looks_at_the_bow() -> void:
+	barge.position = WardBuilder.SPOTS.canal
+	barge.heading = 0.0
+	camera.global_transform = rig.target(CameraRig.Shot.FISH_LAND)
+	assert_bool(camera.is_position_in_frustum(barge.to_global(Barge.BOW_DECK + Vector3(0, 0.8, 0)))).is_true()
+
+func test_the_fishing_shots_ease_toward_their_mark() -> void:
+	barge.position = WardBuilder.SPOTS.canal
+	barge.show_line(barge.cast_point(15.0))
+	camera.global_position = barge.position + Vector3(0, 40, 0)
+	var start_distance := camera.global_position.distance_to(rig.target(CameraRig.Shot.FISH_FLOAT).origin)
+	rig.update(1.0 / 60.0, CameraRig.Shot.FISH_FLOAT)
+	var distance := camera.global_position.distance_to(rig.target(CameraRig.Shot.FISH_FLOAT).origin)
+	assert_float(distance).is_less(start_distance)
+	assert_float(distance).is_greater(start_distance * 0.8)
+	barge.hide_line()
