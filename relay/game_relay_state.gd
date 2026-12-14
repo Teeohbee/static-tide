@@ -21,3 +21,6 @@ func has_flag(flag_name: String) -> bool:
 
 func has_fished_zone(zone_id: String) -> bool:
 	return GameState.dive_found.has(zone_id)
+
+func antenna_level() -> int:
+	return Upgrades.antenna_range(GameState.upgrades)

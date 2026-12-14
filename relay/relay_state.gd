@@ -26,3 +26,6 @@ extends RefCounted
 
 # Whether any finished dive was in this zone. Triggers with "after_fishing_zone" wait for it.
 @abstract func has_fished_zone(zone_id: String) -> bool
+
+# How far the barge's antenna hears (0 without one). Triggers with "min_antenna" wait for it.
+@abstract func antenna_level() -> int

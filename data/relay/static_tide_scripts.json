@@ -78,7 +78,8 @@
 			"channel": "call",
 			"trigger": {
 				"moment": "hub_arrival",
-				"after_flag": "ending_seen"
+				"after_flag": "ending_seen",
+				"min_antenna": 1
 			},
 			"steps": [
 				{

@@ -29,6 +29,10 @@ func process(delta: float, input: WardInput) -> void:
 			ward.fx.cut(ward.go_ashore.bind(dock))
 		elif local != "":
 			ward.talk_to(local)
+		elif spot != "" and phase == Clock.Phase.DUSK and not Upgrades.can_moor_at(GameState.upgrades, spot):
+			Audio.play_cue("ui_deny")
+			ward.hud.toast("The %s can't hold the barge here all night. Hex can fit a %s." % [
+				Upgrades.current(GameState.upgrades, "engine").name.to_lower(), Upgrades.engine_needed_for(spot)], 5.0)
 		elif spot != "" and phase == Clock.Phase.DUSK:
 			ward.start_night(spot)
 		elif spot != "" and GameState.night_dive != null:
@@ -63,6 +67,8 @@ func _show_prompts(dock: String, local: String, spot: String, phase: Clock.Phase
 		prompts.append(["A", "Step ashore"])
 	elif local != "":
 		prompts.append(["A", "Talk to " + ("Auntie Rui" if local == "rui" else "Hex")])
+	elif spot != "" and phase == Clock.Phase.DUSK and not Upgrades.can_moor_at(GameState.upgrades, spot):
+		prompts.append(["A", "Needs a " + Upgrades.engine_needed_for(spot)])
 	elif spot != "" and phase == Clock.Phase.DUSK:
 		prompts.append(["A", "Spend the night here"])
 	elif spot != "" and GameState.night_dive != null:

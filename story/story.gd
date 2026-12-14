@@ -133,6 +133,13 @@ static func hex_visit() -> StoryBeat:
 		return StoryBeat.new(lines, effects)
 	if GameState.flag("operator"):
 		return StoryBeat.new(_lines([[HEX, "The wall's quiet now. Content, I think. Funny, for a seawall. Bring me more junk sometime."]]))
+	if GameState.flag("ending_seen") and not GameState.flag("operator") \
+			and Upgrades.antenna_range(GameState.upgrades) == 0:
+		# The seawall's call (job 8) needs a relay mast to reach the barge (K3)
+		return StoryBeat.new(_lines([
+			[HEX, "My bench radio keeps catching something from out past the wall. Same carrier, every night. It's looking for you."],
+			[HEX, "Your barge can't hear it. Let me fit a relay mast and it will."],
+		]))
 	if GameState.flag(JOB_7_TOLD) and not GameState.flag("ending_seen"):
 		return StoryBeat.new(_lines([[HEX, "Don't look at me. Go and see Rui."]]))
 	var any_job_open := GameState.jobs.values().any(func(progress): return progress.get("state", "") == JobBook.OPEN)

@@ -45,13 +45,15 @@
 		"id": "engine",
 		"kind": "barge",
 		"shop": "hex",
-		"base": {"name": "Rusty outboard", "speed": 7.0, "accel": 5.0},
+		"base": {"name": "Rusty outboard", "speed": 7.0, "accel": 5.0, "sites": ["canal", "market", "drain", "arcade"]},
 		"tiers": [
 			{"name": "Rebuilt outboard", "cost": 300, "speed": 9.0, "accel": 6.2,
-				"desc": "Hex strips the old motor, cleans thirty years of silt out of it and puts it back faster.",
+				"sites": ["canal", "market", "drain", "arcade", "floodgate"],
+				"desc": "Hex strips the old motor, cleans thirty years of silt out of it and puts it back faster. Strong enough to hold the barge against the sluice current at the Floodgate all night.",
 				"says": "Your motor had a crab living in it. He's moved out. You go faster now."},
 			{"name": "Twin ion drives", "cost": 850, "speed": 11.5, "accel": 7.8,
-				"desc": "A pair of silent ion drives with cyan exhausts. The barge fairly skims along.",
+				"sites": ["canal", "market", "drain", "arcade", "floodgate", "estuary"],
+				"desc": "A pair of silent ion drives with cyan exhausts. The barge fairly skims along, and holds a mooring out on the open water at the Estuary Light.",
 				"says": "Ion drives. Quiet as rain. Try not to hit anything, they don't stop as quick as they go."}
 		]
 	},
@@ -70,14 +72,39 @@
 		]
 	},
 	{
+		"id": "winch",
+		"kind": "barge",
+		"shop": "hex",
+		"base": {"name": "Hand winch", "depth": 1},
+		"tiers": [
+			{"name": "Geared winch", "cost": 350, "depth": 2,
+				"desc": "A geared drum on the stern davit. The signal line reaches records lying deeper in the silt.",
+				"says": "Gears off a tram door. The line goes down further and comes back up without you."},
+			{"name": "Deep-line winch", "cost": 750, "depth": 3,
+				"desc": "A motor winch with a long armoured line. Reaches the deepest records at a site.",
+				"says": "Armoured line. It'll touch the bottom of anything in this ward. Even the parts nobody wanted found."}
+		]
+	},
+	{
+		"id": "antenna",
+		"kind": "barge",
+		"shop": "hex",
+		"base": {"name": "No antenna", "none": true, "range": 0},
+		"tiers": [
+			{"name": "Relay mast", "cost": 400, "range": 1,
+				"desc": "A tall mast on the cabin roof with a mesh dish. The relay hears calls from further off than the ward.",
+				"says": "A proper mast. Half the ward's been trying to reach you, and the other half's out past the wall."}
+		]
+	},
+	{
 		"id": "tank",
 		"kind": "barge",
 		"shop": "hex",
 		"base": {"name": "No tank", "none": true, "slots": 0},
 		"tiers": [
 			{"name": "Salvage tank", "cost": 300, "slots": 3,
-				"desc": "A glowing tank on the cabin roof for three fish from your cooler. People on the quay drop tips in the jar while you're out on the water.",
-				"says": "An old shop tank. I fixed the light. Put something pretty in it and people pay to look."},
+				"desc": "A glowing tank on the cabin roof for three fish from your cooler, to watch while the rain comes down.",
+				"says": "An old shop tank. I fixed the light. Put something pretty in it and the quay will stop to look."},
 			{"name": "Reef tank", "cost": 650, "slots": 5,
 				"desc": "Room for five fish, with a filter that hums and plants that sway.",
 				"says": "Bigger glass, better filter. The fish will thank you. They won't, they're fish."},

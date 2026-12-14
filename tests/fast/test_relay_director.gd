@@ -148,3 +148,11 @@ func test_the_director_offers_only_the_scripts_it_was_given_in_their_order() -> 
 	var fixture_director := RelayDirector.new(state, fixture_scripts)
 	assert_array(ids(fixture_director.due_texts(RelayScripts.TRIGGER_NEW_GAME))).contains_exactly(["second_text", "first_text"])
 	assert_dict(fixture_director.due_call(RelayScripts.TRIGGER_NEW_GAME)).is_empty()
+
+func test_a_far_call_waits_for_an_antenna_that_reaches_it() -> void:
+	var far_call: Dictionary = {"id": "far_call", "contact": "tidewarden", "channel": RelayScripts.CHANNEL_CALL,
+		"trigger": {"moment": RelayScripts.TRIGGER_HUB_ARRIVAL, "min_antenna": 1}, "steps": []}
+	var far_director := RelayDirector.new(state, [far_call] as Array[Dictionary])
+	assert_dict(far_director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
+	state.antenna = 1
+	assert_str(far_director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL).id).is_equal("far_call")

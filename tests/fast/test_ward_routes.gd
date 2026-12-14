@@ -428,6 +428,23 @@ func test_hex_takes_a_gift_and_the_gift_menu_backs_out_to_her() -> void:
 
 # --- Fishing ---
 
+func test_at_dusk_the_rusty_outboard_cant_hold_a_night_at_the_floodgate() -> void:
+	await _start_new_game()  # A new game opens at dusk
+	ward.barge.position = WardBuilder.SPOTS.floodgate
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Needs a Rebuilt outboard"])
+	await _press("act")
+	await runner.simulate_frames(30)
+	assert_str(GameState.night_site).is_empty()
+	assert_str(ward.hud.toast_label.text).contains("Rebuilt outboard")
+	# With the engine Hex rebuilds, the barge holds there for the night
+	GameState.upgrades["engine"] = 1
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Spend the night here"])
+	await _press("act")
+	await _wait_for_cut_to_start_and_finish()
+	assert_str(GameState.night_site).is_equal("floodgate")
+
 func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
 	await _start_new_game()
 	ward.barge.position = Vector3(27, 0, -44.5)  # The Storm Drain spot, within reach of the Drain Steps mooring

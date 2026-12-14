@@ -92,6 +92,7 @@ func test_hex_finishes_with_the_letter_before_he_offers_the_finale() -> void:
 func test_the_seawall_rings_after_the_ending_and_offers_job_8() -> void:
 	var director := RelayDirector.new(GameRelayState.new(), RelayScripts.all_scripts())
 	GameState.relay_played.append("marta_hello")
+	GameState.upgrades["antenna"] = 1  # The seawall is far off: its call needs an antenna (K3)
 	tell_job_1()
 	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
 	GameState.flags["ending_seen"] = true

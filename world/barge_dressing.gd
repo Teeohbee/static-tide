@@ -1,8 +1,9 @@
 class_name BargeDressing
 extends Node3D
 # What your upgrades look like on the barge: the outboard at the stern, the cooler on the roof, the sonar mast,
-# the aquarium tank with your fish swimming in it, the tip jar, the reel on the rod, and the cabin decor
-# (lanterns, planters, the deck chair, the neon koi, the radio, wind chimes and the roof hammock).
+# the relay antenna, the dive winch on the stern quarter, the aquarium tank with your fish swimming in it, the reel
+# on the rod, and the cabin decor (lanterns, planters, the deck chair, the neon koi, the radio, wind chimes and the
+# roof hammock).
 # The barge calls rebuild() whenever the upgrades or the tank change; everything is made from primitives.
 #
 # Built in the barge hull's frame: -z is the bow, y is up, the cabin roof is at Barge.ROOF_Y and the side and
@@ -32,6 +33,8 @@ func rebuild(p_levels: Dictionary, p_tank: Array) -> void:
 	_engine(kit)
 	_cooler(kit)
 	_sonar(kit)
+	_antenna(kit)
+	_winch(kit)
 	_tank(kit)
 	_decor(kit)
 	kit.commit(self)
@@ -133,6 +136,53 @@ func _sonar(kit: DistrictKit) -> void:
 	add_child(blink)
 	_sonar_light = blink
 
+# --- Antenna: a lattice mast at the front of the roof, starboard, with a mesh dish and a steady red top light ---
+
+func _antenna(kit: DistrictKit) -> void:
+	if lv("antenna") == 0:
+		return
+	var base := Vector3(0.7, Barge.ROOF_Y, -0.3)
+	var mast_height := 1.9
+	kit.M.add_box(Vector3(0.22, 0.06, 0.22), base + Vector3(0, 0.03, 0), kit.metal, Color(0.14, 0.14, 0.15), 0.01)
+	kit.M.add(DistrictKit.cyl(0.02, 0.04, mast_height, 6), DistrictKit.at(base + Vector3(0, mast_height * 0.5, 0)), kit.metal, Color(0.35, 0.35, 0.37))
+	for rung in 3:
+		var rung_height := 0.6 + rung * 0.45
+		var rung_width := 0.5 - rung * 0.12
+		kit.M.add_box(Vector3(rung_width, 0.025, 0.025), base + Vector3(0, rung_height, 0), kit.metal, Color(0.35, 0.35, 0.37), 0.005)
+	var dish := DistrictKit.ball(0.26, 10)
+	kit.M.add(dish, DistrictKit.at(base + Vector3(0.1, 1.2, 0.05), Vector3(0, 0, -1.1), Vector3(1, 0.25, 1)), kit.metal, Color(0.62, 0.64, 0.66))
+	kit.G.add(DistrictKit.ball(0.04, 6), DistrictKit.at(base + Vector3(0, mast_height + 0.03, 0)), kit.glow, Color(1.0, 0.2, 0.15, 3.0))
+
+# --- Winch: the dive line's davit on the stern quarter, starboard; a hand crank, a geared drum, then a motor ---
+
+func _winch(kit: DistrictKit) -> void:
+	var M := kit.M
+	var tier := lv("winch")
+	var base := Vector3(1.0, DECK_Y, STERN_Z + 0.3)
+	var drum_colour: Color = [Color(0.45, 0.32, 0.2), Color(0.3, 0.32, 0.35), Color(0.75, 0.55, 0.15)][tier]
+	var drum_radius: float = [0.08, 0.11, 0.13][tier]
+	# The frame and the drum of line, lying across the deck
+	M.add_box(Vector3(0.36, 0.05, 0.26), base + Vector3(0, 0.03, 0), kit.metal, Color(0.15, 0.14, 0.13), 0.01)
+	for side in [-0.15, 0.15]:
+		M.add_box(Vector3(0.03, 0.26, 0.2), base + Vector3(side, 0.16, 0), kit.metal, Color(0.2, 0.19, 0.18), 0.005)
+	M.add(DistrictKit.cyl(drum_radius, drum_radius, 0.27, 10), DistrictKit.at(base + Vector3(0, 0.22, 0), Vector3(0, 0, PI * 0.5)), kit.paint, drum_colour)
+	if tier == 0:
+		# A crank handle on the outboard side
+		M.add_box(Vector3(0.02, 0.14, 0.02), base + Vector3(0.18, 0.18, 0), kit.metal, Color(0.5, 0.5, 0.5), 0.003)
+		M.add(DistrictKit.cyl(0.015, 0.015, 0.08, 5), DistrictKit.at(base + Vector3(0.22, 0.12, 0), Vector3(0, 0, PI * 0.5)), kit.paint, Color(0.6, 0.2, 0.15))
+		return
+	# A davit: a post and an arm out over the water with a sheave, and the line hanging down from it
+	var post_height := 1.0 if tier == 1 else 1.25
+	M.add(DistrictKit.cyl(0.035, 0.045, post_height, 6), DistrictKit.at(base + Vector3(0.12, post_height * 0.5, -0.18)), kit.metal, Color(0.3, 0.3, 0.32))
+	var arm_end := base + Vector3(0.6, post_height, -0.18)
+	M.add_box(Vector3(0.5, 0.05, 0.05), base + Vector3(0.37, post_height, -0.18), kit.metal, Color(0.3, 0.3, 0.32), 0.01)
+	M.add(DistrictKit.cyl(0.06, 0.06, 0.03, 8), DistrictKit.at(arm_end, Vector3(PI * 0.5, 0, 0)), kit.metal, Color(0.55, 0.55, 0.58))
+	M.add(DistrictKit.cyl(0.006, 0.006, post_height + 0.6, 3), DistrictKit.at(arm_end + Vector3(0, -(post_height + 0.6) * 0.5, 0)), kit.metal, Color(0.1, 0.1, 0.1))
+	if tier == 2:
+		# The motor housing beside the drum, and an amber running light
+		M.add_box(Vector3(0.2, 0.22, 0.22), base + Vector3(-0.28, 0.14, 0), kit.paint, Color(0.75, 0.55, 0.15), 0.03)
+		kit.G.add(DistrictKit.ball(0.03, 6), DistrictKit.at(base + Vector3(-0.28, 0.28, -0.1)), kit.glow, Color(1.0, 0.65, 0.2, 2.5))
+
 # --- Tank: glass box on the roof with glowing water, plants and your fish ---
 
 func _tank(kit: DistrictKit) -> void:
@@ -178,11 +228,6 @@ func _tank(kit: DistrictKit) -> void:
 			var fish := FishDb.get_fish(tank[i].id)
 			var col: Array = fish.get("color", [0.5, 0.8, 1.0])
 			_fish.append(_make_fish(Color(col[0], col[1], col[2]), clampf(0.1 + float(tank[i].weight) * 0.025, 0.1, 0.18)))
-	# The tip jar sits by the cabin door at the stern, whether or not there's a tank yet
-	if n > 0:
-		var jar := Vector3(-0.85, DECK_Y, STERN_Z - 0.1)
-		kit.M.add(DistrictKit.cyl(0.09, 0.08, 0.2, 10), DistrictKit.at(jar + Vector3(0, 0.1, 0)), kit.paint, Color(0.55, 0.75, 0.8, 1.0))
-		kit.G.add(DistrictKit.cyl(0.07, 0.07, 0.06, 8), DistrictKit.at(jar + Vector3(0, 0.05, 0)), kit.glow, Color(1.0, 0.75, 0.3, 1.2))
 
 func _make_fish(color: Color, length: float) -> Node3D:
 	var f := Node3D.new()
