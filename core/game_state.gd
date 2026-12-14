@@ -142,7 +142,9 @@ func load_from_disk() -> void:
 	last_dive_snapped = bool(data.get("last_dive_snapped", false))
 	relay_played = data.get("relay_played", [])
 	relay_played_days = {}
-	hints_seen = data.get("hints_seen", [])
+	# A save from before onboarding that's under way has already met every first time
+	var under_way: bool = int(data.get("day", 1)) > 1 or not data.get("jobs", {}).is_empty()
+	hints_seen = data.get("hints_seen", Onboarding.HINTS.keys() if under_way else [])
 	var saved_days: Dictionary = data.get("relay_played_days", {})
 	for script_id in saved_days:
 		relay_played_days[script_id] = int(saved_days[script_id])
@@ -222,6 +224,7 @@ func take_hint(moment: String) -> String:
 	if moment in hints_seen or not Onboarding.HINTS.has(moment):
 		return ""
 	hints_seen.append(moment)
+	save()  # Seen is seen, even if the game is quit before the next save
 	return Onboarding.HINTS[moment]
 
 func mark_relay_played(script_id: String) -> void:

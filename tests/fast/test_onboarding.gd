@@ -15,9 +15,8 @@ func test_every_hint_has_something_to_say() -> void:
 		var text: String = Onboarding.HINTS[moment]
 		assert_str(text).override_failure_message(moment).is_not_empty()
 
-func test_hints_seen_survive_a_save() -> void:
+func test_a_hint_taken_stays_seen_without_another_save() -> void:
 	GameState.take_hint(Onboarding.FIRST_MORNING)
-	GameState.save()
 	GameState.load_from_disk()
 	assert_str(GameState.take_hint(Onboarding.FIRST_MORNING)).is_empty()
 	assert_str(GameState.take_hint(Onboarding.FIRST_NIGHT)).is_not_empty()
@@ -26,3 +25,23 @@ func test_a_new_game_starts_with_every_hint_unseen() -> void:
 	GameState.take_hint(Onboarding.FIRST_NIGHT)
 	GameState.reset()
 	assert_str(GameState.take_hint(Onboarding.FIRST_NIGHT)).is_not_empty()
+
+func test_an_older_save_under_way_shows_no_hints() -> void:
+	GameState.day = 30
+	GameState.save()
+	_drop_hints_from_the_save()
+	GameState.load_from_disk()
+	assert_str(GameState.take_hint(Onboarding.FIRST_NIGHT)).is_empty()
+
+func test_an_older_save_on_its_first_day_still_shows_them() -> void:
+	GameState.save()
+	_drop_hints_from_the_save()
+	GameState.load_from_disk()
+	assert_str(GameState.take_hint(Onboarding.FIRST_NIGHT)).is_not_empty()
+
+func _drop_hints_from_the_save() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GameState.save_file_path))
+	data.erase("hints_seen")
+	var file := FileAccess.open(GameState.save_file_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
