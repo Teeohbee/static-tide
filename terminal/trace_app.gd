@@ -10,7 +10,7 @@ signal landed(landing: Dictionary)
 
 enum Screen { READY, HAULING, LANDED, NIGHT_OVER }
 
-const REDACTED := "█████"
+const REDACTED := "■■■■■"
 
 var dive: DiveSession
 var screen := Screen.READY

@@ -18,7 +18,7 @@ const ACTIONS_FOR_BUTTON_LABEL := {
 	"RT": ["reel"],
 	"MENU": ["pause"],
 	"STICK": ["move_left", "move_right"],
-	"◀ ▶": ["move_left", "move_right"],
+	"← →": ["move_left", "move_right"],
 	"D-PAD": ["move_up", "move_down"],
 }
 
