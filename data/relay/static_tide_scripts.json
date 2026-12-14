@@ -73,6 +73,40 @@
 			]
 		},
 		{
+			"id": "marta_job_2",
+			"contact": "marta",
+			"channel": "call",
+			"trigger": {
+				"moment": "hub_arrival",
+				"after_flag": "job_1_told",
+				"after_script": "marta_hello"
+			},
+			"steps": [
+				{
+					"say": "told you i'd ring."
+				},
+				{
+					"say": "sefa. works the east docks, eats at rui's, three bowls a night."
+				},
+				{
+					"say": "his dad swore he won the arcade's grand prize the night of the flood. a scooter. nobody believed him. the quay still does the voice."
+				},
+				{
+					"say": "his dad's gone now. sefa wants to know. he'll pay."
+				},
+				{
+					"do": "open_job",
+					"job": "job_2"
+				},
+				{
+					"say": "the arcade went under with the rest. the scores and the prize counter went down with it. start there."
+				},
+				{
+					"say": "and if it turns out he lied, tell sefa gently. or let me. i'm good at that."
+				}
+			]
+		},
+		{
 			"id": "tidewarden_request",
 			"contact": "tidewarden",
 			"channel": "call",

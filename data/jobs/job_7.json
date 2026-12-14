@@ -4,7 +4,8 @@
 	"client": "rui",
 	"opens_after": {
 		"jobs_told": [
-			"job_1"
+			"job_1",
+			"job_2"
 		]
 	},
 	"offered_by": "hex",

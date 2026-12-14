@@ -97,8 +97,10 @@ func test_marta_rings_once_job_1_is_told_and_not_before() -> void:
 	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
 	GameState.flags["job_1_told"] = true
 	var call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
-	assert_str(call.get("contact", "")).is_equal("marta")
+	assert_str(call.get("id", "")).is_equal("marta_hello")
 	GameState.mark_relay_played(call.id)
+	assert_str(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL).get("id", "")).is_equal("marta_job_2")  # Then work
+	GameState.mark_relay_played("marta_job_2")
 	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
 
 func test_marta_speaks_lower_case_and_never_of_debt() -> void:

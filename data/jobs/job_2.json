@@ -1,0 +1,35 @@
+{
+	"id": "job_2",
+	"title": "The prize nobody believed",
+	"client": "sefa",
+	"opens_after": {
+		"jobs_told": [
+			"job_1"
+		]
+	},
+	"offered_by": "relay",
+	"records": [
+		"job2_score_log",
+		"job2_prize_ledger",
+		"job2_power_log"
+	],
+	"board": "res://data/boards/job_2.json",
+	"pay": 150,
+	"telling": [
+		{
+			"who": "Hex",
+			"text": "Tavita. Card name KESTREL. Nine hundred and ninety-eight thousand, at two minutes to eleven. He won it."
+		},
+		{
+			"who": "Hex",
+			"text": "The counter never logged the scooter because at eleven the hill cut the ward's power. Axiom Ops. Two hours before the water came."
+		},
+		{
+			"who": "Hex",
+			"text": "Thirty years the quay laughed at him. Go and tell Sefa. He's the one asleep on the bench in that ledger."
+		}
+	],
+	"telling_flags": [
+		"job_2_told"
+	]
+}
