@@ -102,3 +102,12 @@ func test_the_tank_has_no_tip_jar_any_more() -> void:
 	# The tip jar went with K1; the tank is for watching. Its description says so too.
 	for tier in Upgrades.get_entry("tank").tiers:
 		assert_str(tier.desc.to_lower()).not_contains("tip")
+
+func test_after_the_ending_hex_says_the_seawall_needs_an_antenna_to_reach_you() -> void:
+	GameState.talked_to["hex"] = true
+	GameState.flags["ending_seen"] = true
+	var lines := Story.hex_visit().lines.map(func(line) -> String: return line.text)
+	assert_str(" ".join(lines)).contains("mast")
+	GameState.upgrades["antenna"] = 1
+	lines = Story.hex_visit().lines.map(func(line) -> String: return line.text)
+	assert_str(" ".join(lines)).not_contains("mast")
