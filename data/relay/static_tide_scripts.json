@@ -209,6 +209,37 @@
 			]
 		},
 		{
+			"id": "marta_job_6",
+			"contact": "marta",
+			"channel": "call",
+			"trigger": {
+				"moment": "hub_arrival",
+				"after_script": "marta_job_5",
+				"days_after_script": 1
+			},
+			"steps": [
+				{
+					"say": "while you're digging up my past. one more, for old bo."
+				},
+				{
+					"say": "he listens to the tide line every night. mariana, reading the tides. the station closed in the flood."
+				},
+				{
+					"say": "bo says she's never missed a night in thirty years. bo would like to know who's paying her."
+				},
+				{
+					"do": "open_job",
+					"job": "job_6"
+				},
+				{
+					"say": "the station's booth was under the arcade. the transmitter's out at the estuary light, past the wall. you'll want hex's ion drives for a night out there."
+				},
+				{
+					"say": "he can't pay much. i'll make up the rest. don't tell him."
+				}
+			]
+		},
+		{
 			"id": "tidewarden_request",
 			"contact": "tidewarden",
 			"channel": "call",

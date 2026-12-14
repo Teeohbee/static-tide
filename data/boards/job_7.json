@@ -63,10 +63,10 @@
 					"kind": "name",
 					"answer": "TIDEWARDEN",
 					"decoys": [
+						"MARIANA",
+						"SOLACE-7",
 						"MEI",
-						"MIRA",
-						"KESTREL",
-						"PILOT"
+						"KESTREL"
 					]
 				}
 			]

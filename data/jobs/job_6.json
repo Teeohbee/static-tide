@@ -1,0 +1,36 @@
+{
+	"id": "job_6",
+	"title": "The voice on the tide line",
+	"client": "bo",
+	"opens_after": {
+		"jobs_told": [
+			"job_3",
+			"job_4"
+		]
+	},
+	"offered_by": "relay",
+	"records": [
+		"job6_talent_contract",
+		"job6_transmitter_log",
+		"job6_tide_table"
+	],
+	"board": "res://data/boards/job_6.json",
+	"pay": 180,
+	"telling": [
+		{
+			"who": "Hex",
+			"text": "Mariana Lo. She read a whole year of tides into a microphone in February and went home. They've been playing on a loop for thirty years."
+		},
+		{
+			"who": "Hex",
+			"text": "The station's dead. The transmitter runs off the seawall's reserve, and the thing routing the power is TIDEWARDEN."
+		},
+		{
+			"who": "Hex",
+			"text": "I thought the ward's lights stayed on because of my wiring. They didn't. Something's been looking after us. Go and tell Bo. I need a minute."
+		}
+	],
+	"telling_flags": [
+		"job_6_told"
+	]
+}
