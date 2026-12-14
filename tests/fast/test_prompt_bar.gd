@@ -18,11 +18,12 @@ func test_on_a_pad_a_face_button_draws_its_steam_deck_icon() -> void:
 	assert_str(glyph.kind).is_equal("pad_icon")
 	assert_object(glyph.icon).is_same(InputGlyphs.pad_icon("A"))
 
+# Every label the game uses has an icon (test_input_glyphs); one that doesn't still shows, as its label
 func test_on_a_pad_a_button_without_an_icon_draws_its_label() -> void:
 	InputGlyphs.set_mode(InputGlyphs.Mode.PAD)
-	var glyph: Dictionary = prompt_bar.glyph_for_button("RT")
+	var glyph: Dictionary = prompt_bar.glyph_for_button("L4")
 	assert_str(glyph.kind).is_equal("pad_label")
-	assert_str(glyph.text).is_equal("RT")
+	assert_str(glyph.text).is_equal("L4")
 
 func test_on_a_keyboard_a_button_draws_the_keycap_of_its_action() -> void:
 	var glyph: Dictionary = prompt_bar.glyph_for_button("A")

@@ -79,8 +79,8 @@ func _draw() -> void:
 	if not pressed_start:
 		var blink := 0.35 + 0.65 * absf(sin(_time * 2.2))
 		var col := Color(UiKit.BONE, blink)
-		UiKit.draw_glyph(self, Vector2(left + 16, menu_y + 6), "A", 17.0, col)
-		draw_string(UiKit.BOLD_FONT, Vector2(left + 46, menu_y + 16), "PRESS TO BEGIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, col)
+		var glyph_end := _draw_act_glyph(left - 1, menu_y + 6, col)
+		draw_string(UiKit.BOLD_FONT, Vector2(glyph_end + 14, menu_y + 16), "PRESS TO BEGIN", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, col)
 	else:
 		for i in options.size():
 			var y := menu_y + i * 52
@@ -116,3 +116,16 @@ func _draw() -> void:
 	draw_rect(Rect2(0, band.position.y, 150, band.size.y), UiKit.RED)
 	draw_string(UiKit.BOLD_FONT, Vector2(18, band.position.y + 32), "WARD NEWS", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UiKit.INK)
 	draw_rect(Rect2(150, band.position.y, 20, band.size.y), Color(0, 0, 0, 1))
+
+# The act button as the player's device shows it, its left edge at x: the Steam Deck A on a pad, its key on a
+# keyboard. Returns the glyph's right edge, so the words after it start clear of a wide keycap.
+func _draw_act_glyph(x: float, center_y: float, color: Color) -> float:
+	var icon := InputGlyphs.pad_icon("A")
+	if icon:
+		var drawn := PromptBar.PAD_ICON_DRAWN_SIZE * 1.1
+		draw_texture_rect(icon, Rect2(Vector2(x, center_y - drawn / 2.0), Vector2.ONE * drawn), false, color)
+		return x + drawn
+	var key := InputGlyphs.keycap("A")
+	var width := UiKit.keycap_width(key, 17.0)
+	UiKit.draw_keycap(self, Vector2(x + width / 2.0, center_y), key, 17.0, color)
+	return x + width

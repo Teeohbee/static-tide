@@ -11,7 +11,10 @@ glyph SVGs the prompts use.
 | `city-industrial/` | City Kit Industrial | 2.0 |
 | `retro-urban/` | Retro Urban Kit | 2.0 |
 | `watercraft/` | Watercraft Kit | 2.1 |
-| `input-glyphs/` | Input Prompts (Steam Deck SVGs: A, B, X, vertical d-pad) | 1.3 |
+| `input-glyphs/` | Input Prompts (Steam Deck SVGs: A, B, X, Y, R2, options, both sticks, both d-pad axes) | 1.5A |
+
+The d-pad glyphs keep 1.3's grey for the arms in use: 1.5A paints them red, which would stand out as a second
+red on the prompts (the vertical one is the 1.3 file; the horizontal one is 1.5A recoloured #E73246 to #5A5A5A).
 
 At night, use `KenneyKit.spawn()` (`world/look/props/kenney_kit.gd`): it swaps the models'
 materials for `world/look/props/kenney_night.gdshader`, which darkens and wets the colour map
