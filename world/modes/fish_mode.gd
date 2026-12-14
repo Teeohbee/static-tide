@@ -132,6 +132,9 @@ func _play(input: WardInput, reel_strength: float) -> void:
 	if "run" in events:
 		Haptics.play("run_start")
 		barge.ripple(barge.bobber.global_position, 0.8)
+	if "jump" in events:
+		barge.leap(reel.session.fish, float(reel.session.fish_dir), FishingSession.JUMP_SECONDS)
+		Audio.play_cue("bite_splash")
 	if "catch" in events:
 		Audio.play_cue("catch_fish")
 		Audio.play_cue("land_splash")

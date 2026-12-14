@@ -70,7 +70,7 @@ var distance := 0.0
 var cast_distance := 0.0
 var flight_seconds := 0.0  # How long this cast is in the air
 var flight_left := 0.0
-var events: Array[String] = []  # What happened this update: landed, nibble, spooked, bite, hooked, run
+var events: Array[String] = []  # What happened this update: landed, nibble, spooked, bite, hooked, run, jump
 var fish_dir := 0  # -1 runs left, 1 runs right, 0 resting. Set during a tell, before the run starts.
 var _dir_left := 0.0
 var lost_reason := ""  # too_early, missed, snapped, slipped
@@ -351,6 +351,7 @@ func _advance_phase(delta: float, reeling: bool) -> void:
 				_flip_at = -1.0
 			if state_detail == "run" and _jump_at >= 0.0 and _run_time >= _jump_at:
 				state_detail = "jump"
+				events.append("jump")
 				_jump_at = -1.0
 				_phase_left = maxf(_phase_left, JUMP_SECONDS)
 				_jump_ends = _run_time + JUMP_SECONDS

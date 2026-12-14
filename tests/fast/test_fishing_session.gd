@@ -397,6 +397,19 @@ func test_a_quick_hook_starts_the_line_slack_and_a_late_one_doesnt() -> void:
 	assert_array(grades).is_equal([FishingSession.HOOK_LATE])
 	assert_float(late.tension).is_equal(0.15)
 
+func test_a_jumper_announces_its_jump() -> void:
+	var session := _hooked("petal_ray")
+	var jumped := false
+	for frame in 60 * 60:
+		session.update(DT, false, false, 0.0, 0.0)
+		if "jump" in session.events:
+			jumped = true
+			assert_str(session.state_detail).is_equal("jump")
+			break
+		if session.is_over():
+			break
+	assert_bool(jumped).is_true()
+
 func test_each_run_announces_itself_as_it_starts() -> void:
 	var session := _hooked("chrome_carp")
 	session.state_detail = "tell"

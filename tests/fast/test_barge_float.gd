@@ -20,6 +20,17 @@ func test_a_float_dragged_fast_trails_a_wake_and_a_still_one_doesnt() -> void:
 	# Behind the float, not ahead of it
 	assert_float((barge._wake.global_position - barge.bobber.global_position).dot(barge.basis.x)).is_less(0.0)
 
+func test_a_jumper_clears_the_water_and_falls_back_in() -> void:
+	barge.leap(FishDb.get_fish("petal_ray"), 1.0, 0.6)
+	assert_bool(barge.is_leaping()).is_true()
+	var highest := -INF
+	for frame in 40:
+		barge._fly_the_leaper(1.0 / 60.0)
+		if barge.is_leaping():
+			highest = maxf(highest, barge._leaper.global_position.y)
+	assert_float(highest).is_greater(0.6)
+	assert_bool(barge.is_leaping()).is_false()
+
 func test_the_strike_snaps_the_rod_up_and_it_settles_bowed_by_the_tension() -> void:
 	barge.set_hook()
 	var struck := barge.rod.rotation.x
