@@ -27,6 +27,9 @@ Godot 4.7 for SteamOS (controller first).
 
 ## How it plays
 
+- **The barge.** Point the stick where you want to go and the barge steers there like a boat: it carries its
+  way, turns tighter at speed, and pulling back backs it up slowly. Simple steering (settings) drifts it straight
+  where you point instead.
 - **The map.** The main canal runs from Rui's stall at the west end out through the Floodgate, where TIDEWARDEN's
   sluice gate hangs over the water, into the Halcyon Estuary. Upper Halcyon, the dry city, lights up the far shore;
   its harbour boom marks the edge of the water you can sail. The side canal runs north to the storm drain, and the
@@ -67,7 +70,7 @@ Godot 4.7 for SteamOS (controller first).
   your best weight for a kind stamps a NEW RECORD on the catch.
 - **Gear does the work.** A better rod gives longer to hook, a better reel a calmer line, and a colder cooler keeps
   the catch fresh so Rui pays more. The pause menu has your friendships and the settings (volumes, quality, the retro
-  filter, the terminal's CRT, rumble, easy reel).
+  filter, the terminal's CRT, rumble, easy reel, simple steering).
 - **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
   bait, credits and lines only friends hear; Rui gives a family discount on bait from the first heart.
 

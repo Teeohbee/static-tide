@@ -24,6 +24,8 @@ func open(keep_row := 0) -> void:
 		"desc": "How hard the pad shakes on a bite, a run and a catch."})
 	rows.append({"id": "easy_reel", "text": "Easy reel", "value": "ON" if settings.easy_reel else "OFF",
 		"desc": "The line never snaps, and you get longer to see a fish's run coming."})
+	rows.append({"id": "simple_steering", "text": "Simple steering", "value": "ON" if settings.simple_steering else "OFF",
+		"desc": "The barge drifts straight where you point instead of steering like a boat."})
 	rows.append({"id": "back", "text": "Back"})
 	show_rows("Settings", rows, UiKit.TEAL, "A  CHANGE", keep_row)
 
@@ -42,6 +44,8 @@ func choose(id: String) -> void:
 			settings.rumble = GameSettings.next_rumble(settings.rumble)
 		"easy_reel":
 			settings.easy_reel = not settings.easy_reel
+		"simple_steering":
+			settings.simple_steering = not settings.simple_steering
 		"back":
 			back()
 			return

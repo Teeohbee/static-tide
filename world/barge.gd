@@ -1,18 +1,18 @@
 class_name Barge
 extends Node3D
-# Your home on the water: a little barge with a cabin, some pot plants and a lantern. It drifts where the stick
-# points (relative to the camera), turns to face the way it's going, and bobs on the rain-chopped water.
+# Your home on the water: a little barge with a cabin, some pot plants and a lantern. It steers like a boat toward
+# where the stick points (relative to the camera; BargeMotion has the rules) and bobs on the rain-chopped water.
 # It also carries the fisher, the rod, the line and the float.
 
 const MAX_SPEED := 7.0  # With the starter outboard; engine upgrades raise max_speed and accel
 const ACCEL := 5.0
-const DRAG := 2.2
-const TURN_SPEED := 2.6
+const DRAG := BargeMotion.DRAG
 
 var max_speed := MAX_SPEED
 var accel := ACCEL
 var velocity := Vector3.ZERO
 var can_move := true
+var simple_steering := false  # The Simple steering setting: the old drift instead of boat handling (BargeMotion)
 var heading := 0.0  # Radians about Y; 0 faces -z (north)
 var bob_time := 0.0
 
@@ -190,13 +190,10 @@ func _light_the_float(delta: float) -> void:
 func drive(move: Vector2, delta: float) -> void:
 	if not can_move:
 		move = Vector2.ZERO
-	var want := Vector3(move.x, 0, move.y) * max_speed
-	if want.length() > 0.1:
-		velocity = velocity.move_toward(want, accel * delta)
-		var target_heading := atan2(-want.x, -want.z)
-		heading = lerp_angle(heading, target_heading, clampf(TURN_SPEED * delta, 0.0, 1.0))
-	else:
-		velocity = velocity.move_toward(Vector3.ZERO, DRAG * delta)
+	var motion := BargeMotion.simple(velocity, heading, move, max_speed, accel, delta) if simple_steering \
+		else BargeMotion.boat(velocity, heading, move, max_speed, accel, delta)
+	velocity = motion.velocity
+	heading = motion.heading
 	var next := position + velocity * delta
 	# Stay on the water: slide along the quay walls by trying each axis on its own
 	if not WardBuilder.in_water(next):

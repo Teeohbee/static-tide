@@ -123,6 +123,7 @@ func test_signs_and_windows_turn_down_by_day() -> void:
 func test_the_barge_can_sail_down_the_washline_cut_to_the_arcade() -> void:
 	ward._start_game(true)
 	ward.barge.position = Vector3(-17, 0, 0)
+	ward.barge.heading = PI  # Bow down the cut: pulling the stick back from facing north would back up
 	for i in 900:
 		ward.barge.drive(Vector2(0, 1), 1.0 / 60.0)
 	assert_float(ward.barge.position.z).is_greater(60.0)
@@ -404,3 +405,13 @@ func test_freeing_the_ward_frees_its_builder() -> void:
 	assert_object(builder_ref.get_ref()).is_null()
 	assert_object(outer_ref.get_ref()).is_null()
 	assert_object(kit_ref.get_ref()).is_null()
+
+func test_starting_to_fish_under_way_brings_the_barge_up_short_at_the_spot() -> void:
+	ward._start_game(true)
+	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.heading = -PI / 2
+	ward.barge.velocity = Vector3(Barge.MAX_SPEED, 0, 0)
+	ward.start_fishing()
+	for frame in 120:
+		ward.barge.drive(Vector2.ZERO, 1.0 / 60.0)
+	assert_float(ward.barge.position.distance_to(WardBuilder.SPOTS.canal)).is_less(0.01)

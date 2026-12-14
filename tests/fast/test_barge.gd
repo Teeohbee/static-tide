@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
-# How the barge handles today: it drifts toward wherever the stick points and turns to face that way. D1 replaces
-# this with boat handling and keeps it as "Simple steering", so these pin it exactly.
+# Simple steering: the barge drifts toward wherever the stick points and turns to face that way, as it handled
+# before boat handling (BargeMotion.boat). Pinned exactly, plus the quay walls, which both models share.
 
 const STEP := 1.0 / 60.0
 const OPEN_WATER := Vector3(0, 0, 0)  # Mid main canal
@@ -11,6 +11,7 @@ func before_test() -> void:
 	barge = auto_free(Barge.new())
 	barge.position = OPEN_WATER
 	barge.heading = 0.0
+	barge.simple_steering = true
 
 func _drive_for(stick: Vector2, seconds: float) -> void:
 	for frame in roundi(seconds / STEP):
@@ -105,3 +106,19 @@ func test_the_barge_stays_on_the_waterline() -> void:
 	barge.position = Vector3(OPEN_WATER.x, 0.5, OPEN_WATER.z)
 	barge.drive(Vector2(1, 0), STEP)
 	assert_float(barge.position.y).is_equal(0.0)
+
+func test_boat_handling_is_the_default() -> void:
+	assert_bool(auto_free(Barge.new()).simple_steering).is_false()
+
+func test_boat_handling_also_stops_at_the_quay_and_stays_on_the_water() -> void:
+	barge.simple_steering = false
+	_drive_for(Vector2(0, -1), 8.0)
+	assert_bool(WardBuilder.in_water(barge.position)).is_true()
+	assert_float(barge.position.z).is_greater(-WardBuilder.CANAL_HALF)
+
+func test_boat_handling_thrusts_along_the_heading() -> void:
+	barge.simple_steering = false
+	barge.heading = -PI / 2
+	_drive_for(Vector2(1, 0), 1.0)
+	assert_float(barge.velocity.x).is_greater(1.0)
+	assert_float(barge.velocity.z).is_equal_approx(0.0, 0.0001)
