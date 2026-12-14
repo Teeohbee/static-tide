@@ -130,3 +130,53 @@ func test_a_kick_tips_the_camera_and_eases_back() -> void:
 		rig.update(1.0 / 60.0, CameraRig.Shot.FISH_FIGHT)
 	assert_float(rad_to_deg(camera.global_basis.z.angle_to(settled))).is_less(0.2)
 	barge.hide_line()
+
+# Where a shot's line of sight comes down to the height the sail shot looks at
+func _sight_point(shot_transform: Transform3D) -> Vector3:
+	var ahead := -shot_transform.basis.z
+	return shot_transform.origin + ahead * ((1.2 - shot_transform.origin.y) / ahead.y)
+
+func test_the_sail_camera_stays_over_open_water_turned_side_on_in_the_side_canal() -> void:
+	for z in range(-6, -46, -4):
+		for heading in [PI / 2, -PI / 2]:
+			barge.position = Vector3(27, 0, z)
+			barge.heading = heading
+			rig.yaw = heading
+			var eye := rig.target(CameraRig.Shot.SAIL).origin
+			assert_bool(rig.is_open(eye)).override_failure_message("side canal z=%d heading %.2f: camera at %s" % [z, heading, eye]).is_true()
+
+func test_the_sail_camera_keeps_its_full_distance_down_an_open_canal() -> void:
+	barge.position = Vector3(0, 0, 0)
+	barge.heading = -PI / 2
+	rig.yaw = barge.heading
+	var eye := rig.target(CameraRig.Shot.SAIL).origin
+	assert_vector(eye).is_equal_approx(barge.position + Basis(Vector3.UP, barge.heading) * CameraRig.SAIL_OFFSET, Vector3.ONE * 0.001)
+
+func test_under_way_the_sail_camera_looks_further_ahead() -> void:
+	barge.position = Vector3(0, 0, 0)
+	barge.heading = -PI / 2
+	rig.yaw = barge.heading
+	var still := _sight_point(rig.target(CameraRig.Shot.SAIL))
+	barge.velocity = barge.forward() * barge.max_speed
+	var moving := _sight_point(rig.target(CameraRig.Shot.SAIL))
+	assert_float(moving.x - still.x).is_between(2.5, 3.5)
+
+func _settle_from_far(start_yaw: float) -> Array:
+	barge.position = WardBuilder.BARGE_START
+	barge.heading = 0.6
+	var settled := []
+	for fps in [30, 60]:
+		camera.global_transform = Transform3D(Basis.IDENTITY, barge.position + Vector3(0, 30, 20))
+		rig.yaw = start_yaw
+		for frame in fps:
+			rig.update(1.0 / fps, CameraRig.Shot.SAIL)
+		settled.append(camera.global_position)
+	return settled
+
+func test_the_follow_camera_settles_the_same_at_thirty_and_sixty_frames_a_second() -> void:
+	var settled := _settle_from_far(0.6)
+	assert_float(settled[0].distance_to(settled[1])).is_less(0.01)
+
+func test_still_swinging_round_behind_the_barge_it_settles_within_a_few_centimetres() -> void:
+	var settled := _settle_from_far(0.0)
+	assert_float(settled[0].distance_to(settled[1])).is_less(0.05)
