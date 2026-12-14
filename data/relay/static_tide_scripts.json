@@ -173,6 +173,42 @@
 			]
 		},
 		{
+			"id": "marta_job_5",
+			"contact": "marta",
+			"channel": "call",
+			"trigger": {
+				"moment": "hub_arrival",
+				"after_flags": [
+					"job_3_told",
+					"job_4_told"
+				]
+			},
+			"steps": [
+				{
+					"say": "this one's mine. don't make it a thing."
+				},
+				{
+					"say": "before the relay, i adjusted claims for axiom. first desk they gave me was saltlight. the flood."
+				},
+				{
+					"say": "eight hundred households. i stamped every one. act of nature, nothing owed. i was twenty-two and i believed the report."
+				},
+				{
+					"say": "joon's gauge. venn's flowers. i don't believe it any more. i want to know if i signed a lie."
+				},
+				{
+					"do": "open_job",
+					"job": "job_5"
+				},
+				{
+					"say": "the incident report's in the records room under the floodgate. my batch went to the post office under the drain."
+				},
+				{
+					"say": "both lie deep. hex has a geared winch she pretends not to want to sell you. i'll pay for the job, not the winch."
+				}
+			]
+		},
+		{
 			"id": "tidewarden_request",
 			"contact": "tidewarden",
 			"channel": "call",

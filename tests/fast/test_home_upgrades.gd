@@ -42,12 +42,22 @@ func test_every_site_has_something_only_a_better_winch_brings_up() -> void:
 		var pool := DiveSession.site_pool(site)
 		assert_int(Upgrades.records_in_reach(pool, {}).size()).override_failure_message(site).is_less(pool.size())
 
-func test_no_job_record_is_out_of_the_hand_winchs_reach() -> void:
-	# Jobs are the story: none waits on the winch yet. Phase 8 may place deep job records on purpose.
+func test_the_early_jobs_never_wait_on_the_winch() -> void:
+	# Jobs 1-4 need no winch; job 5 is the first to send you to Hex for one (the plot outline's pacing)
+	var early_records := []
+	for job_id in ["job_1", "job_2", "job_3", "job_4"]:
+		early_records.append_array(JobBook.load_job(job_id).records)
+	for site in FishDb.SPOTS:
+		for record in DiveSession.site_pool(site):
+			if record.id in early_records:
+				assert_int(int(record.get("depth", 1))).override_failure_message(record.id).is_equal(1)
+
+func test_no_job_record_lies_deeper_than_the_geared_winch() -> void:
+	# The deep-line winch is for salvage; no job asks for the most expensive winch
 	for site in FishDb.SPOTS:
 		for record in DiveSession.site_pool(site):
 			if record.kind == "job":
-				assert_int(int(record.get("depth", 1))).override_failure_message(record.id).is_equal(1)
+				assert_int(int(record.get("depth", 1))).override_failure_message(record.id).is_less_equal(2)
 
 func test_a_night_dive_only_hauls_what_the_winch_reaches() -> void:
 	GameState.start_night("estuary")
