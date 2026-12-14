@@ -405,3 +405,13 @@ func test_freeing_the_ward_frees_its_builder() -> void:
 	assert_object(builder_ref.get_ref()).is_null()
 	assert_object(outer_ref.get_ref()).is_null()
 	assert_object(kit_ref.get_ref()).is_null()
+
+func test_starting_to_fish_under_way_brings_the_barge_up_short_at_the_spot() -> void:
+	ward._start_game(true)
+	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.heading = -PI / 2
+	ward.barge.velocity = Vector3(Barge.MAX_SPEED, 0, 0)
+	ward.start_fishing()
+	for frame in 120:
+		ward.barge.drive(Vector2.ZERO, 1.0 / 60.0)
+	assert_float(ward.barge.position.distance_to(WardBuilder.SPOTS.canal)).is_less(0.01)

@@ -629,6 +629,7 @@ func open_terminal(app_id := "") -> void:
 # Fishing from the bow at the spot the barge is at (FishMode); stop_fishing puts the rod away
 func start_fishing() -> void:
 	Audio.play_cue("ui_select")
+	barge.velocity = Vector3.ZERO  # Brought up at the spot, so the float stays where it was cast
 	_set_mode(Mode.FISH)
 
 func stop_fishing() -> void:
