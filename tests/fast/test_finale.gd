@@ -11,9 +11,9 @@ func before_test() -> void:
 	RelayScripts.use_file(RelayScripts.GAME_DATA_PATH)
 	seed(11)
 
-# Jobs 1-3 told, as the finale needs (jobs 4-6 join them as they're built)
+# Jobs 1-4 told, as the finale needs (jobs 5 and 6 join them as they're built)
 func tell_the_earlier_jobs() -> void:
-	for job_id in ["job_1", "job_2", "job_3"]:
+	for job_id in ["job_1", "job_2", "job_3", "job_4"]:
 		JobBook.close_job(GameState.jobs, job_id)
 		GameState.flags[job_id + "_told"] = true
 
@@ -93,7 +93,7 @@ func test_hex_finishes_with_the_letter_before_he_offers_the_finale() -> void:
 
 func test_the_seawall_rings_after_the_ending_and_offers_job_8() -> void:
 	var director := RelayDirector.new(GameRelayState.new(), RelayScripts.all_scripts())
-	GameState.relay_played.append_array(["marta_hello", "marta_job_2", "marta_job_3"])
+	GameState.relay_played.append_array(["marta_hello", "marta_job_2", "marta_job_3", "marta_job_4"])
 	GameState.upgrades["antenna"] = 1  # The seawall is far off: its call needs an antenna (K3)
 	tell_the_earlier_jobs()
 	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()

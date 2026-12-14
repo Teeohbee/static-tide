@@ -45,5 +45,6 @@
 	"CUT": "status",
 	"JOON": "name",
 	"SEVERE": "status",
-	"STAND DOWN": "status"
+	"STAND DOWN": "status",
+	"VENN": "name"
 }

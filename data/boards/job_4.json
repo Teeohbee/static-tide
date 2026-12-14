@@ -1,0 +1,63 @@
+{
+	"job": "job_4",
+	"lines": [
+		{
+			"text": "The flowers are sent by ___,",
+			"blanks": [
+				{
+					"kind": "name",
+					"answer": "VENN",
+					"decoys": [
+						"MEI",
+						"JOON",
+						"TAVITA",
+						"KENJI"
+					]
+				}
+			]
+		},
+		{
+			"text": "the night supervisor at ___ when the surge came.",
+			"blanks": [
+				{
+					"kind": "place",
+					"answer": "FLOODGATE OPS",
+					"decoys": [
+						"AXIOM OPS",
+						"HALCYON",
+						"SALTLIGHT"
+					]
+				}
+			]
+		},
+		{
+			"text": "He passed TIDEWARDEN's request for an ___ down to the sluice,",
+			"blanks": [
+				{
+					"kind": "name",
+					"answer": "OPERATOR",
+					"decoys": [
+						"TIDEWARDEN",
+						"PILOT",
+						"KESTREL"
+					]
+				}
+			]
+		},
+		{
+			"text": "and every year since, sends flowers to the one who rang the ___.",
+			"blanks": [
+				{
+					"kind": "thing",
+					"answer": "BELL",
+					"decoys": [
+						"SLUICE",
+						"TRAM",
+						"KOI",
+						"SECOND BELL"
+					]
+				}
+			]
+		}
+	]
+}

@@ -141,6 +141,38 @@
 			]
 		},
 		{
+			"id": "marta_job_4",
+			"contact": "marta",
+			"channel": "call",
+			"trigger": {
+				"moment": "hub_arrival",
+				"after_flag": "job_2_told",
+				"after_script": "marta_job_3",
+				"days_after_script": 1
+			},
+			"steps": [
+				{
+					"say": "another one. you can run two at once, the water doesn't mind."
+				},
+				{
+					"say": "pell. the courier with the bad knees and the good bike."
+				},
+				{
+					"say": "every 03-14 somebody up the hill pays for flowers to the drowned shrine. no name. thirty years of it. pell's carried them for six."
+				},
+				{
+					"say": "pell wants to know who. i'd like to know who pays in advance for thirty years. nobody pays me in advance."
+				},
+				{
+					"do": "open_job",
+					"job": "job_4"
+				},
+				{
+					"say": "the courier dispatch went under at the market. the shrine's in the canal. start with the paperwork, it always knows more than it should."
+				}
+			]
+		},
+		{
 			"id": "tidewarden_request",
 			"contact": "tidewarden",
 			"channel": "call",
