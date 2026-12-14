@@ -127,13 +127,19 @@ static func ready_to_offer(progress: Dictionary, flags: Dictionary) -> Array[Str
 
 
 ## A site's pool without the records of jobs still waiting to be offered, so the finale's logs can't come up (or be
-## pitied up) on the first night
+## pitied up) on the first night, and without a told job's leftovers, so they don't take the pity haul from a job
+## still open
 static func pool_in_play(pool: Array, progress: Dictionary) -> Array:
 	return pool.filter(func(record: Dictionary) -> bool:
 		if record.get("kind", "") != "job":
 			return true
 		var job_id := job_for_record(record.id)
-		return job_id == "" or not load_job(job_id).has("opens_after") or state(progress, job_id) != NOT_OFFERED)
+		if job_id == "":
+			return true
+		var job_state := state(progress, job_id)
+		if job_state == TOLD:
+			return false
+		return not load_job(job_id).has("opens_after") or job_state != NOT_OFFERED)
 
 
 ## Marks a job told. Closing a job that's already told changes nothing.
