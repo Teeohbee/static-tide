@@ -1,0 +1,78 @@
+extends GdUnitTestSuite
+# How the fisher walks today: quick to full pace, turns to face the stick, slides along whatever is in the way.
+# D7 slows the pace and adds the analogue curve; these pin today's numbers so that change is deliberate.
+
+const STEP := 1.0 / 60.0
+
+var walker: Walker
+var map: WalkMap
+
+func before_test() -> void:
+	map = WalkMap.new(1.2)
+	map.add_area(Rect2(-10, -10, 20, 20))
+	walker = auto_free(Walker.new())
+	walker.place(map, Vector3.ZERO, 0.0)
+
+func _walk_for(stick: Vector2, seconds: float) -> void:
+	for frame in roundi(seconds / STEP):
+		walker.walk(stick, STEP)
+
+func test_full_stick_reaches_walking_pace_in_about_a_fifth_of_a_second() -> void:
+	_walk_for(Vector2(1, 0), 0.2)
+	assert_float(walker.speed()).is_less(Walker.SPEED)
+	_walk_for(Vector2(1, 0), 0.05)
+	assert_float(walker.speed()).is_equal_approx(Walker.SPEED, 0.001)
+
+func test_the_pace_is_three_point_four_metres_a_second() -> void:
+	assert_float(Walker.SPEED).is_equal(3.4)
+	_walk_for(Vector2(0, -1), 1.0)
+	assert_float(walker.speed()).is_equal_approx(3.4, 0.001)
+
+func test_half_stick_walks_at_half_pace() -> void:
+	_walk_for(Vector2(0.5, 0), 1.0)
+	assert_float(walker.speed()).is_equal_approx(Walker.SPEED * 0.5, 0.001)
+
+func test_a_stick_pushed_past_its_edge_walks_no_faster() -> void:
+	_walk_for(Vector2(1, 1), 1.0)
+	assert_float(walker.speed()).is_equal_approx(Walker.SPEED, 0.001)
+
+func test_letting_go_stops_in_about_a_fifth_of_a_second() -> void:
+	_walk_for(Vector2(1, 0), 1.0)
+	_walk_for(Vector2.ZERO, 0.25)
+	assert_float(walker.speed()).is_equal(0.0)
+
+func test_the_walker_turns_to_face_the_way_it_walks() -> void:
+	_walk_for(Vector2(1, 0), 0.5)
+	assert_float(angle_difference(walker.heading, -PI / 2)).is_equal_approx(0.0, 0.01)
+
+func test_the_walker_stands_on_the_map_floor() -> void:
+	walker.walk(Vector2(1, 0), STEP)
+	assert_float(walker.position.y).is_equal_approx(1.2, 0.0001)
+
+func test_walking_into_the_quay_edge_stops_there() -> void:
+	_walk_for(Vector2(0, -1), 6.0)
+	assert_bool(map.can_stand(Vector2(walker.position.x, walker.position.z), Walker.RADIUS)).is_true()
+	assert_float(walker.speed()).is_equal(0.0)
+
+func test_a_slanting_walk_along_the_edge_slides_along_it() -> void:
+	_walk_for(Vector2(0, -1), 6.0)
+	var edge_z := walker.position.z
+	_walk_for(Vector2(0.7, -0.7), 0.5)
+	assert_float(walker.position.z).is_equal_approx(edge_z, Walker.SPEED * STEP)  # Stops up to a step short of the edge
+	assert_float(walker.velocity.x).is_greater(0.0)
+	assert_float(walker.velocity.z).is_equal(0.0)
+
+func test_a_lamp_post_stops_the_walker_rather_than_being_walked_through() -> void:
+	map.add_circle(Vector2(3, 0), 0.4)
+	_walk_for(Vector2(1, 0), 2.0)
+	assert_float(walker.position.x).is_less(3.0 - 0.4 - Walker.RADIUS + 0.01)
+
+func test_steps_fall_one_point_three_five_to_the_metre() -> void:
+	var steps := [0]
+	walker.stepped.connect(func() -> void: steps[0] += 1)
+	add_child(walker)
+	walker.velocity = Vector3(Walker.SPEED, 0, 0)
+	walker._stride = 1.0
+	for frame in 60:
+		walker._process(STEP)
+	assert_int(steps[0]).is_between(4, 5)
