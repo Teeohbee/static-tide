@@ -54,3 +54,20 @@ func test_the_water_lap_loop_never_clicks() -> void:
 
 func test_the_winch_loop_never_clicks() -> void:
 	_assert_loops_without_a_click(SoundKit.winch_loop())
+
+# The haul's metal: a clank when a surge hits the line, a crack when it snaps. Short, and ending in silence.
+func test_a_clank_and_a_snap_are_short_and_end_in_silence() -> void:
+	for wav: AudioStreamWAV in [SoundKit.clank(), SoundKit.snap()]:
+		assert_int(_loudest_sample(wav)).is_greater(3000)
+		assert_float(_frame_count(wav) / SoundKit.MIX_RATE).is_less(0.7)
+		assert_int(absi(_sample(wav, _frame_count(wav) - 1))).is_less(50)
+		assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)
+
+# Heard at once: the loudest moment is in the first 10 ms, not after a slow swell
+func test_a_clank_and_a_snap_hit_at_once() -> void:
+	for wav: AudioStreamWAV in [SoundKit.clank(), SoundKit.snap()]:
+		var first_10_ms := int(0.01 * SoundKit.MIX_RATE)
+		var early_peak := 0
+		for index in first_10_ms:
+			early_peak = maxi(early_peak, absi(_sample(wav, index)))
+		assert_int(early_peak).is_greater(_loudest_sample(wav) / 2)
