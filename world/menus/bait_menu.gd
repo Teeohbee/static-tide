@@ -16,7 +16,7 @@ func open(keep_row := 0) -> void:
 			"enabled": not have_lure and GameState.credits >= price,
 			"desc": "%s  (You have %s.)" % [info.desc, "it" if have_lure else str(owned)]})
 	rows.append({"id": "back", "text": "Back"})
-	show_rows("Bait", rows, UiKit.AMBER, "SWITCH BAIT WITH ◀ ▶ BEFORE YOU CAST  //  %d CR" % GameState.credits, keep_row)
+	show_rows("Bait", rows, UiKit.AMBER, "SWITCH BAIT WITH ← → BEFORE YOU CAST  //  %d CR" % GameState.credits, keep_row)
 
 func choose(id: String) -> void:
 	if id.begins_with("buy_"):

@@ -127,7 +127,7 @@ func test_keycaps_come_from_the_shortest_key_bound_to_each_action() -> void:
 
 func test_direction_labels_show_both_keys() -> void:
 	assert_str(input_glyphs.keycap("STICK")).is_equal("A/D")
-	assert_str(input_glyphs.keycap("◀ ▶")).is_equal("A/D")
+	assert_str(input_glyphs.keycap("← →")).is_equal("A/D")
 	assert_str(input_glyphs.keycap("D-PAD")).is_equal("W/S")
 
 func test_an_unknown_label_has_no_keycap() -> void:

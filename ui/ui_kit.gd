@@ -36,6 +36,12 @@ const SPEAKERS := {
 
 static var _theme: Theme
 
+# Only Dela Gothic One has Japanese. The other three fall back to it, so a place name or a speaker's kana
+# drawn in mono or body type shows its characters instead of empty boxes.
+static func _static_init() -> void:
+	for latin_only_font: FontFile in [BODY_FONT, BOLD_FONT, MONO_FONT]:
+		latin_only_font.fallbacks = [DISPLAY_FONT]
+
 # Which of PortraitKit's faces a speaker has, or "" for one drawn as their mark
 static func portrait_for(speaker: String) -> String:
 	return SPEAKERS.get(speaker, {}).get("portrait", "")
