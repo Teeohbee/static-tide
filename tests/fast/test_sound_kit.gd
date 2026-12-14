@@ -111,3 +111,6 @@ func test_the_hook_thunk_lands_at_once_and_ends_in_silence() -> void:
 
 func test_the_grind_loop_never_clicks() -> void:
 	_assert_loops_without_a_click(SoundKit.grind_loop())
+
+func test_the_creak_loop_never_clicks() -> void:
+	_assert_loops_without_a_click(SoundKit.creak_loop())

@@ -121,8 +121,21 @@ func _play_the_reel(reel_app: ReelApp, input: WardInput) -> void:
 		if reel_app.session.is_surging():
 			Haptics.hold("strain", 0.35 + reel_app.session.tension * 0.65)
 
-# The haul's sounds, and a jolt through the pad when the line takes a hit or parts
+# The haul's sounds, and a jolt through the pad when the line takes a hit or parts. The rig on the stern hears the
+# app's rig signals and follows the haul up.
 func _play_the_haul(trace_app: TraceApp) -> void:
+	var rig := ward.barge.rig
+	if not trace_app.rig_hit.is_connected(rig.hit):
+		trace_app.rig_hit.connect(rig.hit)
+		trace_app.rig_load.connect(rig.set_load)
+		trace_app.rig_landed.connect(rig.end)
+	if trace_app.screen == TraceApp.Screen.HAULING:
+		if not rig.hauling:
+			rig.begin()
+		var haul := trace_app.dive.haul
+		rig.progress = clampf(haul.progress(), 0.0, 1.0)
+		Audio.reel_winch(1.0 if trace_app.holding else 0.0, haul.line_load / 100.0)
+		Audio.strain_cable(haul.line_load / 100.0)
 	var cue := TraceApp.cue_for(trace_app.last_events, trace_app.last_landing.get("outcome", ""))
 	if cue.is_empty():
 		return

@@ -7,6 +7,11 @@ extends RefCounted
 # between hauls but not during one.
 
 signal landed(landing: Dictionary)
+# For the rig on the stern (NightRig), which only draws: a hit on the line (size, a share of the line's load), the
+# load each tick while hauling (0 to 1), and how the haul ended (HaulSim's clean, messy or snap)
+signal rig_hit(size: float)
+signal rig_load(value: float)
+signal rig_landed(kind: String)
 
 enum Screen { READY, HAULING, LANDED, NIGHT_OVER }
 
@@ -34,15 +39,24 @@ func tick(delta: float, act_down: bool, act_pressed: bool) -> void:
 				dive.begin_haul()
 				screen = Screen.HAULING
 				last_events = dive.haul.step(delta, act_down)
+				_tell_the_rig()
 		Screen.HAULING:
 			last_events = dive.haul.step(delta, act_down)
+			_tell_the_rig()
 			if dive.haul.phase == HaulSim.DONE:
+				rig_landed.emit(dive.haul.outcome)
 				last_landing = dive.finish_haul()
 				screen = Screen.LANDED
 				landed.emit(last_landing)
 		Screen.LANDED:
 			if act_pressed:
 				screen = Screen.NIGHT_OVER if dive.is_over() else Screen.READY
+
+func _tell_the_rig() -> void:
+	var haul := dive.haul
+	if "hit" in last_events:
+		rig_hit.emit(haul.hit_size / 100.0)
+	rig_load.emit(haul.line_load / 100.0)
 
 # The sound for a tick's haul events: the line snapping or a record landing (clean or messy) over a hit on the
 # same tick, or "" for a quiet one. outcome is the landing's.

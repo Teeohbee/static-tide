@@ -133,6 +133,7 @@ static func swish() -> AudioStreamWAV:
 
 const THUNK_SECONDS := 0.22
 const GRIND_LOOP_SECONDS := 0.4  # Twenty 20 Hz judders, so the loop seam falls between two
+const CREAK_LOOP_SECONDS := 1.6  # Two groans of the cable a loop
 const SPLASH_SECONDS_SMALL := 0.3
 const SPLASH_SECONDS_BIG := 0.6
 const PLOP_SECONDS := 0.25
@@ -208,6 +209,28 @@ static func grind_loop() -> AudioStreamWAV:
 		var judder := 0.45 + 0.55 * pow(0.5 + 0.5 * sin(TAU * 20.0 * seconds), 3.0)
 		var hum := sin(TAU * 90.0 * seconds) * 0.25 + sin(TAU * 135.0 * seconds) * 0.1
 		samples.append((dark * 0.9 + hum) * judder * 0.7)
+	return _to_wav(_fold_into_loop(samples, loop_frames), true)
+
+# A heavy cable under load: two slow groans a loop, a rough 60 Hz buzz with its harmonics, swelling and bending
+# up as the strain takes it, over the hiss of steel on the sheave
+static func creak_loop() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 64
+	var loop_frames := int(CREAK_LOOP_SECONDS * MIX_RATE)
+	var frame_count := loop_frames + int(LOOP_CROSSFADE_SECONDS * MIX_RATE)
+	var samples := PackedFloat32Array()
+	var phase := 0.0
+	var hiss := 0.0
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		var lap := fmod(seconds / CREAK_LOOP_SECONDS * 2.0, 1.0)  # Through each groan, 0 to 1
+		var groan := pow(sin(lap * PI), 4.0)
+		phase += (58.0 + 14.0 * groan) / MIX_RATE
+		var buzz := 0.0
+		for harmonic in [1.0, 2.0, 3.0, 5.0]:
+			buzz += sin(phase * TAU * harmonic) / harmonic
+		hiss += ((rng.randf() * 2.0 - 1.0) - hiss) * 0.3
+		samples.append((buzz * 0.45 * groan + hiss * 0.08 * (0.3 + groan)) * 0.8)
 	return _to_wav(_fold_into_loop(samples, loop_frames), true)
 
 # A fish landed on deck: two quick, low, wet thumps
