@@ -364,6 +364,26 @@ func test_rui_introduces_herself_once_then_opens_her_stall() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
 	assert_str(_menu_heading()).is_equal("BAIT & NOODLES")
 
+# The HUD's credits count up or down to a new total; under a shop menu, which shows its own, they match it at once
+func test_the_hud_credits_match_a_shop_menu_at_once() -> void:
+	await _start_new_game()
+	GameState.credits = 648
+	await runner.simulate_frames(1)
+	ward.open_menu(RuiMenu.new(ward))
+	await runner.simulate_frames(1)
+	assert_int(ward.hud.shown_credits()).is_equal(648)
+	GameState.credits = 640  # Something bought
+	await runner.simulate_frames(1)
+	assert_int(ward.hud.shown_credits()).is_equal(640)
+
+# Sailing up to the seawall the card names the Floodgate, not the ward you're leaving
+func test_sailing_up_to_the_seawall_names_the_floodgate() -> void:
+	await _start_new_game()
+	ward.barge.position = Vector3(64, 0, 1)
+	await runner.simulate_frames(3)
+	assert_str(ward.hud.place_name).is_equal("The Floodgate")
+	assert_str(ward.hud.place_kana).is_equal(Hud.PLACE_KANA.floodgate)
+
 func test_rui_buys_the_cooler_and_chats() -> void:
 	await _start_new_game()
 	await _visit("rui")

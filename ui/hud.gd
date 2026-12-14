@@ -26,6 +26,7 @@ var place_kana := ""
 var _place_t := 99.0
 var _time := 0.0
 var _shown_credits := 0.0
+var credits_at_once := false  # Under a shop menu, which shows its own total: no counting up to it
 # Solid plates behind the readout and the fish log, so they read over a bright sign as well as over the dark
 var _plate := UiKit.panel_style(UiKit.FAINT, PLATE_ALPHA, 12.0)
 const PLATE_ALPHA := 0.78
@@ -55,8 +56,15 @@ func _process(delta: float) -> void:
 	_time += delta
 	_toast_t += delta
 	_place_t += delta
-	_shown_credits = move_toward(_shown_credits, GameState.credits, maxf(1.0, absf(GameState.credits - _shown_credits)) * delta * 6.0)
+	if credits_at_once:
+		_shown_credits = GameState.credits
+	else:
+		_shown_credits = move_toward(_shown_credits, GameState.credits, maxf(1.0, absf(GameState.credits - _shown_credits)) * delta * 6.0)
 	queue_redraw()
+
+# The credits the readout shows right now
+func shown_credits() -> int:
+	return roundi(_shown_credits)
 
 func set_prompt(text: String) -> void:
 	prompt_label.text = text

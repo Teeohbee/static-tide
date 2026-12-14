@@ -165,7 +165,7 @@ func _foot_shots(ward: Ward) -> void:
 	ward.hud.toast("", 0.0)
 	await _shot("foot_jetty")
 	_walk(ward, Vector2(-40.0, -9.3))
-	_walk(ward, Vector2(-42.4, -12.1))
+	_walk(ward, Vector2(-42.4, -13.4))  # On the step, inside the door's reach, as a player walking up to it stands
 	ward.walker.heading = 0.0
 	ward.camera_rig.yaw = 0.35
 	ward.snap_camera()
