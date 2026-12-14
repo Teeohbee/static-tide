@@ -29,7 +29,7 @@ func open(keep_row := 0) -> void:
 		var known: bool = GameState.flag("taste_%s_%s" % [local, item.id])
 		rows.append({"id": "give_%d" % i, "text": fish.name, "value": "%.1f KG %s" % [item.weight, FishDb.star_text(FishDb.stars(fish, item.weight))],
 			"desc": ("%s %s" % [Locals.NAMES[local], {"love": "loves these.", "like": "likes these.", "neutral": "is polite about these."}[Locals.taste(local, item.id)]]) if known else "You don't know yet how %s feels about these." % Locals.NAMES[local]})
-	rows.append({"id": "back", "text": "Never mind"})
+	rows.append({"id": "back", "text": "Back"})
 	show_rows("Give a gift", rows, UiKit.RED, "%s  //  %s" % [Locals.NAMES[local].to_upper(), Locals.heart_text(GameState.friendship.get(local, 0))], keep_row)
 
 func choose(id: String) -> void:

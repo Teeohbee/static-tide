@@ -16,7 +16,7 @@ const HEX := "Hex"
 const LOG := "TIDEWARDEN"  # The seawall speaks in its own voice in the dialogue box
 const YUKI := "Yuki"
 const YUKI_READ_THE_LETTER := "yuki_read_the_letter"  # Job 1's letter has reached her
-const HEX_ON_THE_LETTER := "hex_on_the_letter"  # Hex has had his last word on job 1
+const HEX_ON_THE_LETTER := "hex_on_the_letter"  # Hex has had her last word on job 1
 const JOB_7_TOLD := "job_7_told"  # The finale is told; Rui is waiting to hear it
 
 static func _lines(pairs: Array) -> Array:

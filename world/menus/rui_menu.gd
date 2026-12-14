@@ -16,7 +16,7 @@ func open(keep_row := 0) -> void:
 	rows.append(gift_row("rui"))
 	rows.append({"id": "chat", "text": "Chat", "value": Locals.heart_text(GameState.friendship.get("rui", 0)),
 		"desc": "Rui always has something to say."})
-	rows.append({"id": "leave", "text": "Leave"})
+	rows.append({"id": "leave", "text": "Back"})
 	show_rows("Bait & Noodles", rows, UiKit.AMBER, "AUNTIE RUI'S %s  //  YOU HAVE %d CR" % ["SHOP" if ward.inside else "STALL", GameState.credits], keep_row)
 
 func choose(id: String) -> void:

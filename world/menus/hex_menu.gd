@@ -8,7 +8,7 @@ func open(keep_row := 0) -> void:
 			"desc": "Engines, sonar and tanks. Hex fixes anything with a wire in it, for a price."},
 		gift_row("hex"),
 		{"id": "chat", "text": "Chat", "value": Locals.heart_text(GameState.friendship.get("hex", 0)), "desc": "If she's in the mood."},
-		{"id": "leave", "text": "Leave"},
+		{"id": "leave", "text": "Back"},
 	], UiKit.TEAL, "HEX'S WORKSHOP  //  YOU HAVE %d CR" % GameState.credits, keep_row)
 
 func choose(id: String) -> void:

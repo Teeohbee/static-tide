@@ -14,7 +14,7 @@ func open(keep_row := 0) -> void:
 		var label: String = info.name if info.lure else "%s x%d" % [info.name, info.pack]
 		rows.append({"id": "buy_" + id, "text": label, "value": "OWNED" if have_lure else "%d CR" % price,
 			"enabled": not have_lure and GameState.credits >= price,
-			"desc": "%s  (You have %s.)" % [info.desc, "it" if have_lure else str(owned)]})
+			"desc": "%s (You have %s.)" % [info.desc, "it" if have_lure else str(owned)]})
 	rows.append({"id": "back", "text": "Back"})
 	show_rows("Bait", rows, UiKit.AMBER, "SWITCH BAIT WITH ← → BEFORE YOU CAST  //  %d CR" % GameState.credits, keep_row)
 
