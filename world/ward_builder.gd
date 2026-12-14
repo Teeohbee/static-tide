@@ -455,7 +455,7 @@ func _build_market_dock() -> void:
 	cylinder(market, 0.4, 0.5, stall + Vector3(1.3, 1.4, 0), flat_material(Color(0.2, 0.2, 0.22), 0.3, 0.8))
 	for x in [-1.5, -0.8, 0.0]:
 		cylinder(market, 0.18, 0.12, stall + Vector3(x, 1.22, 0.1), flat_material(Color(0.9, 0.9, 0.85), 0.3))
-	_add_steam(market, stall + Vector3(1.3, 1.7, 0))
+	kit.steam(market, stall + Vector3(1.3, 1.7, 0), 0.5)  # Off the noodle pot, sized like the one in her shop
 	neon_text(market, "BAIT & NOODLES", NEON.amber, stall + Vector3(0, 4.3, -0.4), 0.0, 1.3)
 	# Rui stands at the jetty end, by her stall
 	locals["rui"] = _make_rui(market, Vector3(-46, 0.68, -8.7))
@@ -504,7 +504,7 @@ func _build_storm_drain() -> void:
 	fall_material.emission = Color(0.15, 0.25, 0.35)
 	var fall := box(drain, Vector3(2.0, 0.15, 1.6), Vector3(23.5, 0.35, -48.9), fall_material)
 	fall.rotation.x = -0.9
-	_add_steam(drain, Vector3(23.5, 0.1, -48.2))
+	kit.steam(drain, Vector3(23.5, 0.1, -48.2), 1.0)  # Sized like the ward's vents
 	# Hex's workshop: a doorway full of screens in the tower behind the quay
 	box(drain, Vector3(3.6, 3.2, 0.3), Vector3(31, QUAY_HEIGHT + 1.6, -55.9), flat_material(Color(0.05, 0.08, 0.1), 0.5))
 	for i in 6:
@@ -587,29 +587,6 @@ func _make_hex(parent: Node3D, pos: Vector3) -> Node3D:
 		"trousers": Color(0.05, 0.06, 0.07), "hair": Color(0.25, 0.85, 0.5), "hair_style": "fin",
 		"eyes": "visor", "eye_color": NEON.green, "bag": Color(0.15, 0.15, 0.16),
 	})
-
-func _add_steam(parent: Node3D, pos: Vector3) -> void:
-	var steam := CPUParticles3D.new()
-	steam.position = pos
-	steam.amount = 16
-	steam.lifetime = 2.2
-	steam.direction = Vector3.UP
-	steam.spread = 12
-	steam.initial_velocity_min = 0.4
-	steam.initial_velocity_max = 0.7
-	steam.gravity = Vector3(0, 0.1, 0)
-	steam.scale_amount_min = 0.3
-	steam.scale_amount_max = 0.7
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.6, 0.6)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1, 1, 1, 0.12)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	quad.material = m
-	steam.mesh = quad
-	parent.add_child(steam)
 
 # Faint koi glows that circle the shrine at night once the story frees them
 func _build_koi() -> void:
