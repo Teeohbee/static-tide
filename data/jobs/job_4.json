@@ -1,0 +1,35 @@
+{
+	"id": "job_4",
+	"title": "Flowers for the shrine",
+	"client": "pell",
+	"opens_after": {
+		"jobs_told": [
+			"job_2"
+		]
+	},
+	"offered_by": "relay",
+	"records": [
+		"job4_standing_order",
+		"job4_shift_log",
+		"job4_shrine_card"
+	],
+	"board": "res://data/boards/job_4.json",
+	"pay": 160,
+	"telling": [
+		{
+			"who": "Hex",
+			"text": "Aurel Venn. Night supervisor at Floodgate Ops. The wall asked for someone to open the sluices, and he passed it down the line."
+		},
+		{
+			"who": "Hex",
+			"text": "He didn't write the order. He just signed it on. Thirty years of flowers for the one who rang the bell."
+		},
+		{
+			"who": "Hex",
+			"text": "He's old now. Lives up on the ridge road. Tell Pell. What goes back with the flowers is Pell's business."
+		}
+	],
+	"telling_flags": [
+		"job_4_told"
+	]
+}
