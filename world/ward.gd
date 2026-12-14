@@ -344,6 +344,7 @@ func _set_mode(new_mode: Mode) -> void:
 	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.DIALOGUE, Mode.MENU]
 	title.visible = mode == Mode.TITLE
 	dim.visible = mode in [Mode.MENU, Mode.LOG]
+	hud.credits_at_once = mode == Mode.MENU
 	if mode != Mode.ROAM:
 		hud.set_prompt("")
 	mode_controllers[mode].enter()

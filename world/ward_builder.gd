@@ -64,7 +64,9 @@ const LOCALS := {
 	"hex": Vector3(31, 0, -52.2),
 }
 # The larger parts of the map, named on the HUD as you sail into them
-const REGION_NAMES := {"saltlight": "Saltlight Ward", "washline": "Washline Cut", "halcyon": "Halcyon Estuary"}
+const REGION_NAMES := {"saltlight": "Saltlight Ward", "washline": "Washline Cut", "floodgate": "The Floodgate",
+	"halcyon": "Halcyon Estuary"}
+const FLOODGATE_APPROACH := 24.0  # The last stretch of the main canal before the seawall, under the TIDEWARDEN sign
 const BARGE_START := Vector3(10, 0, 1.5)
 const QUAY_HEIGHT := 0.7
 # Where the barge ties up so the fisher can step ashore: where the barge sits, which way it faces, and where the
@@ -166,6 +168,8 @@ static func in_water(p: Vector3, margin := 1.6) -> bool:
 static func region_at(p: Vector3) -> String:
 	if p.x > SEAWALL_X + 2.0:
 		return "halcyon"
+	if p.x > SEAWALL_X - FLOODGATE_APPROACH:
+		return "floodgate"
 	if p.z > CANAL_HALF + 1.0 and p.x > BASIN.position.x and p.x < BASIN.end.x:
 		return "washline"
 	return "saltlight"
