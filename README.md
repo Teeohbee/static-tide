@@ -96,7 +96,7 @@ Frame time: a scripted tour (sail, fish, haul, walk on a downpour night) on the 
 `frames.csv`, `summary.csv` and a still per leg. Needs a real display, not `--headless`; on macOS `open -g -n -W -a
 Godot --args ...` keeps it out of the way.
 
-    godot --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=high] [--seconds=15]
+    godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=high] [--seconds=15]
 
 Releases: push a `v*` tag. CI runs the tests, exports `StaticTide.x86_64` and publishes a GitHub Release, which
 the Steam Machine's launcher picks up (`steam/game.conf`).

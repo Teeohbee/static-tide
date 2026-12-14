@@ -1,6 +1,9 @@
 extends Node
 # A scripted tour for frame time, on the Deck preset at 800p unless told otherwise:
-#   godot --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=deck|high] [--seconds=15] [--settle=30]
+#   godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=deck|high]
+#     [--seconds=15] [--settle=30]
+# Start it windowed: the game starts fullscreen, and leaving fullscreen on macOS doesn't always stick. A frame drawn
+# at any size but 800p is left out and the window put back; if it can't be, the summary says INVALID.
 # Four legs on a downpour night: sail the main canal east, fight a fish at the Neon Canal, haul at the canal on the
 # terminal, walk from the jetty to Rui's door and into her shop. Each records every frame's time, draw calls and
 # VRAM to frames.csv and a still from halfway to <leg>.png, then writes summary.csv (one row per leg and one for the whole tour) and prints it.
@@ -19,6 +22,7 @@ var _legs := {}
 var _frames_csv: FileAccess
 var _settle_left := 0
 var _steer := Callable()
+var _resized_frames := 0
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -39,6 +43,13 @@ func _process(delta: float) -> void:
 		return
 	if _steer.is_valid():
 		_steer.call(delta)
+	if Vector2i(get_viewport().get_texture().get_size()) != RESOLUTION:
+		# Something outside the game resized the window (seen on macOS): put it back and leave these frames out
+		_resized_frames += 1
+		get_window().mode = Window.MODE_WINDOWED
+		get_window().size = RESOLUTION
+		_settle_left = 2
+		return
 	if _settle_left > 0:
 		_settle_left -= 1
 		return
@@ -184,5 +195,10 @@ func _write_summary() -> void:
 	file.close()
 	var budget_name := "Deck" if quality == GameSettings.QUALITY_DECK else "Steam Machine"
 	var budget := PerfStats.DECK_BUDGET if quality == GameSettings.QUALITY_DECK else PerfStats.STEAM_MACHINE_BUDGET
-	var rendered := get_viewport().get_texture().get_size()
+	if _resized_frames > 0:
+		print("%d frames rendered at the wrong size were put back to %dx%d and left out" % [_resized_frames, RESOLUTION.x, RESOLUTION.y])
+	var rendered := Vector2i(get_viewport().get_texture().get_size())
+	if rendered != RESOLUTION:
+		print("INVALID: rendering at %dx%d, not %dx%d" % [rendered.x, rendered.y, RESOLUTION.x, RESOLUTION.y])
+		return
 	print("%s preset at %dx%d, %s budget: %s" % [quality, rendered.x, rendered.y, budget_name, "met" if tour.meets(budget) else "MISSED"])
