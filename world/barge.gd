@@ -36,6 +36,16 @@ const ROD_LEAN := 0.22  # How far it swings toward a running fish
 const HOOK_LIFT := 0.55  # The strike: the rod snaps up this far, then settles into the fight
 const WAKE_FROM := 0.8  # Metres a second: a float moving faster than this trails a wake
 var _hook_lift := 0.0
+var line_material: StandardMaterial3D
+var float_kind := "quill"  # The float the rod's tier gives: quill, bite_light or camera
+var float_signal := ""  # What the bite light shows: "" idle, "nibble" blinking, "bite" burning (the ward sets it)
+var _float_light: StandardMaterial3D  # The bite light's material, or null for a float without one
+var _float_lens: StandardMaterial3D  # The camera float's lens, or null
+var _light_time := 0.0
+const FLOAT_KINDS := ["quill", "bite_light", "camera"]
+const FLOAT_LIGHT_IDLE := 0.4
+const FLOAT_LIGHT_BITE := 6.0
+const LINE_COLOURS := [Color(0.75, 0.8, 0.85, 0.4), Color(1.0, 0.78, 0.5, 0.55), Color(0.45, 0.95, 1.0, 0.75)]
 var _leaper: Node3D  # The fish out of the water mid-jump, or null
 var _leap_time := -1.0
 var _leap_seconds := 0.6
@@ -79,12 +89,8 @@ func _build() -> void:
 	rod.add_child(rod_tip)
 	b.sphere(rod_tip, 0.04, Vector3.ZERO, WardBuilder.glow_material(Color(0.3, 1.0, 0.9), WardBuilder.EMISSION_SIGN))
 	# The float and line live in world space, not on the barge
+	# Its look comes from the rod's tier (_dress_float)
 	bobber = MeshInstance3D.new()
-	var bob_mesh := SphereMesh.new()
-	bob_mesh.radius = 0.14
-	bob_mesh.height = 0.28
-	bobber.mesh = bob_mesh
-	bobber.material_override = WardBuilder.glow_material(Color(1.0, 0.3, 0.5), WardBuilder.EMISSION_SIGN)
 	bobber.top_level = true
 	bobber.visible = false
 	add_child(bobber)
@@ -92,7 +98,7 @@ func _build() -> void:
 	var line := MeshInstance3D.new()
 	line.mesh = line_mesh
 	line.top_level = true
-	var line_material := StandardMaterial3D.new()
+	line_material = StandardMaterial3D.new()
 	line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	line_material.albedo_color = Color(0.7, 0.9, 1.0, 0.6)
 	line_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -109,6 +115,70 @@ func dress(levels: Dictionary, tank: Array) -> void:
 	max_speed = Upgrades.stat(levels, "engine", "speed", MAX_SPEED)
 	accel = Upgrades.stat(levels, "engine", "accel", ACCEL)
 	dressing.rebuild(levels, tank)
+	_dress_float(Upgrades.level(levels, "rod"))
+	_dress_line(Upgrades.level(levels, "reel"))
+
+# The float by the rod's tier: a plain quill float on the bamboo rod; a slim float with a bite light on the
+# Glasswhip, blinking for a nibble and burning on the bite; and on the Signal rod a camera float, a dark pod with a
+# lens that catches the light, and the same bite light on top
+func _dress_float(level: int) -> void:
+	for part in bobber.get_children():
+		part.queue_free()
+	_float_light = null
+	_float_lens = null
+	float_kind = FLOAT_KINDS[clampi(level, 0, FLOAT_KINDS.size() - 1)]
+	var b := WardBuilder.new(bobber)
+	match float_kind:
+		"quill":
+			b.sphere(bobber, 0.1, Vector3(0, -0.02, 0), WardBuilder.glow_material(Color(0.95, 0.92, 0.85), WardBuilder.EMISSION_FILL))
+			b.cylinder(bobber, 0.05, 0.22, Vector3(0, 0.12, 0), WardBuilder.glow_material(Color(1.0, 0.3, 0.5), WardBuilder.EMISSION_SIGN))
+		"bite_light":
+			b.cylinder(bobber, 0.06, 0.26, Vector3(0, 0.02, 0), WardBuilder.glow_material(Color(0.95, 0.92, 0.85), WardBuilder.EMISSION_FILL))
+			b.cylinder(bobber, 0.065, 0.06, Vector3(0, -0.12, 0), WardBuilder.flat_material(Color(0.08, 0.08, 0.1), 0.4, 0.0))
+			_float_light = _float_bulb(b, Vector3(0, 0.2, 0))
+		"camera":
+			var pod := b.sphere(bobber, 0.13, Vector3.ZERO, WardBuilder.flat_material(Color(0.06, 0.06, 0.08), 0.3, 0.6))
+			pod.scale = Vector3(1.0, 0.8, 1.0)
+			_float_lens = StandardMaterial3D.new()
+			_float_lens.albedo_color = Color(0.2, 0.9, 1.0)
+			_float_lens.emission_enabled = true
+			_float_lens.emission = Color(0.2, 0.9, 1.0)
+			_float_lens.emission_energy_multiplier = 1.5
+			var lens := b.cylinder(bobber, 0.055, 0.03, Vector3(0, 0.02, 0.115), _float_lens)
+			lens.rotation.x = PI * 0.5
+			b.cylinder(bobber, 0.012, 0.16, Vector3(0, 0.17, 0), WardBuilder.flat_material(Color(0.1, 0.1, 0.12), 0.4, 0.6))
+			_float_light = _float_bulb(b, Vector3(0, 0.27, 0))
+
+func _float_bulb(b: WardBuilder, at: Vector3) -> StandardMaterial3D:
+	var light := StandardMaterial3D.new()
+	light.albedo_color = Color(1.0, 0.2, 0.3)
+	light.emission_enabled = true
+	light.emission = Color(1.0, 0.2, 0.3)
+	b.sphere(bobber, 0.035, at, light)
+	return light
+
+# The line by the reel's tier: a plain grey thread, then a faint amber, then a teal that glows
+func _dress_line(level: int) -> void:
+	line_material.albedo_color = LINE_COLOURS[clampi(level, 0, LINE_COLOURS.size() - 1)]
+
+# How bright the float's bite light is now (0 for a float without one)
+func float_light_energy() -> float:
+	return _float_light.emission_energy_multiplier if _float_light != null else 0.0
+
+# The bite light follows float_signal; the camera float's lens glints now and then
+func _light_the_float(delta: float) -> void:
+	_light_time += delta
+	if _float_light != null:
+		var energy := FLOAT_LIGHT_IDLE
+		match float_signal:
+			"nibble":
+				energy = FLOAT_LIGHT_BITE * 0.6 if fmod(_light_time, 0.16) < 0.08 else FLOAT_LIGHT_IDLE
+			"bite":
+				energy = FLOAT_LIGHT_BITE
+		_float_light.emission_energy_multiplier = energy
+	if _float_lens != null:
+		var glint := maxf(0.0, sin(_light_time * 1.3)) ** 24.0  # A brief flare every five seconds or so
+		_float_lens.emission_energy_multiplier = 1.5 + glint * 10.0
 
 # move: the stick, x right and y down, already relative to the camera's view (-z is up the screen)
 func drive(move: Vector2, delta: float) -> void:
@@ -145,6 +215,7 @@ func _process(delta: float) -> void:
 	hull.rotation.x = sin(bob_time * 1.1 + 1.0) * 0.02
 	_fly_the_float(delta)
 	_trail_the_float(delta)
+	_light_the_float(delta)
 	_fly_the_leaper(delta)
 	_lift_the_catch(delta)
 	_spread_ripples(delta)

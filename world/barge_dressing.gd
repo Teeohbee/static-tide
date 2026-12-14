@@ -329,6 +329,12 @@ func _rod_and_reel() -> void:
 	for mi in rod.get_children():
 		if mi is MeshInstance3D and not mi.has_meta("dressing") and mi.position.y > 0.5:
 			mi.material_override = WardBuilder.flat_material(rod_col, 0.4, 0.3 if lv("rod") == 2 else 0.0)
+	if lv("rod") == 0:
+		# Bamboo: darker joints, and electrical tape wound where it's split
+		for y in [0.75, 1.45, 2.1]:
+			_rod_part(DistrictKit.cyl(0.03, 0.03, 0.025, 8), Vector3(0, y, 0), WardBuilder.flat_material(Color(0.32, 0.24, 0.12), 0.6, 0.0))
+		for y in [1.1, 1.75]:
+			_rod_part(DistrictKit.cyl(0.032, 0.032, 0.09, 8), Vector3(0, y, 0), WardBuilder.flat_material(Color(0.05, 0.05, 0.06), 0.35, 0.0))
 	if lv("rod") == 2:
 		for k in 4:
 			_rod_part(DistrictKit.cyl(0.032, 0.032, 0.03, 8), Vector3(0, 0.8 + k * 0.45, 0), WardBuilder.glow_material(Color(1.0, 0.25, 0.6), WardBuilder.EMISSION_SIGN))
@@ -336,6 +342,12 @@ func _rod_and_reel() -> void:
 	var reel := DistrictKit.cyl(0.07, 0.07, 0.06, 10)
 	var mi := _rod_part(reel, Vector3(0.06, 0.35, 0), WardBuilder.flat_material(reel_col, 0.35, 0.7))
 	mi.rotation.z = PI * 0.5
+	if lv("reel") == 0:
+		# Salvaged: a rusted side plate and a bent handle
+		var plate := _rod_part(DistrictKit.cyl(0.05, 0.05, 0.012, 8), Vector3(0.096, 0.35, 0), WardBuilder.flat_material(Color(0.45, 0.2, 0.08), 0.8, 0.3))
+		plate.rotation.z = PI * 0.5
+		var handle := _rod_part(DistrictKit.cyl(0.008, 0.008, 0.08, 5), Vector3(0.11, 0.38, 0.03), WardBuilder.flat_material(Color(0.3, 0.3, 0.32), 0.5, 0.6))
+		handle.rotation.x = 0.9
 	if lv("reel") >= 1:
 		var ring_col := Color(1.0, 0.6, 0.2) if lv("reel") == 1 else Color(0.3, 0.95, 1.0)
 		var ring := _rod_part(DistrictKit.cyl(0.074, 0.074, 0.015, 10), Vector3(0.095, 0.35, 0), WardBuilder.glow_material(ring_col, WardBuilder.EMISSION_SIGN))
