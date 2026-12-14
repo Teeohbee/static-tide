@@ -45,3 +45,27 @@ func _drop_hints_from_the_save() -> void:
 	var file := FileAccess.open(GameState.save_file_path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(data))
 	file.close()
+
+# The toast wraps instead of running off the edge; at the Deck's 1280 px a hint must still fit its three lines
+func test_every_hint_fits_the_toast_on_a_deck() -> void:
+	for moment in Onboarding.HINTS:
+		var lines := Hud.wrap_toast(Onboarding.HINTS[moment], Hud.toast_text_width(1280.0))
+		assert_int(lines.size()).override_failure_message("%s wraps to %d lines" % [moment, lines.size()]).is_less_equal(Hud.TOAST_MAX_LINES)
+
+func test_a_wrapped_toast_keeps_every_word_in_order() -> void:
+	var text: String = Onboarding.HINTS[Onboarding.FIRST_NIGHT]
+	var lines := Hud.wrap_toast(text, Hud.toast_text_width(1280.0))
+	assert_int(lines.size()).is_greater(1)
+	assert_str(" ".join(lines)).is_equal(text)
+
+func test_each_line_of_a_wrapped_toast_fits_its_width() -> void:
+	var width := Hud.toast_text_width(1280.0)
+	for line in Hud.wrap_toast(Onboarding.HINTS[Onboarding.FIRST_MORNING], width):
+		assert_float(UiKit.BOLD_FONT.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, Hud.TOAST_FONT_SIZE).x).is_less_equal(width)
+
+func test_a_longer_toast_stays_up_longer() -> void:
+	var width := Hud.toast_text_width(1280.0)
+	assert_float(Hud.toast_seconds("Short.", 3.5, width)).is_equal(3.5)
+	var long_hint: String = Onboarding.HINTS[Onboarding.FIRST_NIGHT]
+	var extra_lines := Hud.wrap_toast(long_hint, width).size() - 1
+	assert_float(Hud.toast_seconds(long_hint, 7.0, width)).is_equal(7.0 + Hud.EXTRA_LINE_SECONDS * extra_lines)

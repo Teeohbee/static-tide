@@ -11,8 +11,14 @@ const PLACE_KANA := {
 	"jetty": "市場の桟橋", "home": "家の桟橋", "rui_shop": "ルイの店",
 }
 
+const TOAST_FONT_SIZE := 26
+const TOAST_MAX_LINES := 3
+const TOAST_LINE_HEIGHT := 30.0
+const EXTRA_LINE_SECONDS := 1.5  # Each line past the first holds the toast this much longer, to read it
+
 var prompt_bar: PromptBar
 var toast_text := ""
+var _toast_lines := PackedStringArray()
 var _toast_t := 99.0
 var _toast_len := 3.5
 var place_name := ""
@@ -64,8 +70,35 @@ func set_prompts(p: Array) -> void:
 func toast(text: String, seconds := 3.5) -> void:
 	toast_label.text = text
 	toast_text = text
-	_toast_len = seconds
+	var width := toast_text_width(size.x if size.x > 0.0 else 1280.0)
+	_toast_lines = wrap_toast(text, width)
+	_toast_len = toast_seconds(text, seconds, width)
 	_toast_t = 0.0
+
+# Room for the toast's words: the strip spans the screen less 60 px each side, the words 20 px inside that
+static func toast_text_width(screen_width: float) -> float:
+	return screen_width - 120.0 - 40.0
+
+# Breaks a toast into lines at spaces, each no wider than width; a word too long for a line gets one to itself
+static func wrap_toast(text: String, width: float) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var line := ""
+	for word in text.split(" ", false):
+		var tried := word if line.is_empty() else line + " " + word
+		if line.is_empty() or _toast_text_size(tried) <= width:
+			line = tried
+		else:
+			lines.append(line)
+			line = word
+	if not line.is_empty():
+		lines.append(line)
+	return lines
+
+static func toast_seconds(text: String, seconds: float, width: float) -> float:
+	return seconds + EXTRA_LINE_SECONDS * maxi(0, wrap_toast(text, width).size() - 1)
+
+static func _toast_text_size(text: String) -> float:
+	return UiKit.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TOAST_FONT_SIZE).x
 
 func show_place(id: String, title: String) -> void:
 	if title == place_name and _place_t < 4.0:
@@ -130,14 +163,19 @@ func _draw() -> void:
 		var t_in := clampf(_toast_t / 0.2, 0.0, 1.0)
 		var t_out := clampf((_toast_len + 0.3 - _toast_t) / 0.3, 0.0, 1.0)
 		var a := minf(t_in, t_out)
-		var tw := minf(bold.get_string_size(toast_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 60, size.x - 120)
+		var widest := 0.0
+		for line in _toast_lines:
+			widest = maxf(widest, _toast_text_size(line))
+		var tw := minf(widest + 60, size.x - 120)
+		var th := 56.0 + TOAST_LINE_HEIGHT * maxi(0, _toast_lines.size() - 1)
 		var tx := (size.x - tw) / 2.0
 		var ty := lerpf(110, 150, ease(t_in, 0.4))
-		draw_rect(Rect2(tx, ty, tw, 56), Color(0.02, 0.02, 0.04, 0.9 * a))
-		draw_rect(Rect2(tx, ty, 6, 56), Color(UiKit.AMBER, a))
-		draw_rect(Rect2(tx, ty + 55, tw * clampf(1.0 - _toast_t / _toast_len, 0, 1), 1), Color(UiKit.AMBER, 0.6 * a))
+		draw_rect(Rect2(tx, ty, tw, th), Color(0.02, 0.02, 0.04, 0.9 * a))
+		draw_rect(Rect2(tx, ty, 6, th), Color(UiKit.AMBER, a))
+		draw_rect(Rect2(tx, ty + th - 1, tw * clampf(1.0 - _toast_t / _toast_len, 0, 1), 1), Color(UiKit.AMBER, 0.6 * a))
 		draw_string(mono, Vector2(tx + 22, ty + 20), "COMMS", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(UiKit.AMBER, a))
-		draw_string(bold, Vector2(tx + 22, ty + 45), toast_text, HORIZONTAL_ALIGNMENT_LEFT, tw - 40, 26, Color(UiKit.BONE, a))
+		for i in _toast_lines.size():
+			draw_string(bold, Vector2(tx + 22, ty + 45 + TOAST_LINE_HEIGHT * i), _toast_lines[i], HORIZONTAL_ALIGNMENT_LEFT, tw - 40, TOAST_FONT_SIZE, Color(UiKit.BONE, a))
 	# --- Place card, bottom left, when you arrive somewhere ---
 	if _place_t < 3.2 and place_name != "":
 		var a := clampf(_place_t / 0.25, 0, 1) * clampf((3.2 - _place_t) / 0.5, 0, 1)
