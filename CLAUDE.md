@@ -18,8 +18,9 @@ A cosy cyberpunk fishing RPG for SteamOS in Godot 4.7.2 (GDScript, Forward+). Re
   `move_*`, `act` and `back`, never the mouse. Keyboard bindings mirror them.
 - **Rules live in nodeless classes** (`FishingSession`, `FishDb`, `Story`, `GameState`) so tests can play them.
   The ward and UI only draw and route input.
-- **Fish and shards are data** in `data/fish.json`. After changing strength, heavy or the reel maths, run
-  `tools/reel_balance.gd` and keep `tests/fast/test_fishing_session.gd` green.
+- **Fish and shards are data** in `data/fish.json`. After changing strength, heavy, a `fight` block or the reel
+  maths, run `tools/reel_balance.gd` and keep `tests/fast/test_fishing_session.gd` and `tests/run.sh slow` (the
+  D3 landing targets, played by `ReelPlayer`) green.
 - **Green means** `tests/run.sh` passes.
 - **Look checks:** `tools/screenshot.tscn` saves stills under a virtual display. In a cloud container use
   `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run ...`; it's slow (about three minutes).

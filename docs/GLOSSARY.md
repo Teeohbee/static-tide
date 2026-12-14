@@ -63,6 +63,18 @@ A living catch, sold to Rui or kept in the tank. Each kind has a fish log entry.
 The record of every kind of fish caught, with sizes and stars.
 _Avoid_: collection, bestiary
 
+**Fight**:
+How a kind of fish behaves on the line: its pattern (calm, darter, sulker, jumper, glitch, heavy) and the timings in its `fight` block in `data/fish.json`.
+
+**Run**:
+A fish pulling hard one way. Steer against it or the line takes far more strain.
+
+**Tell**:
+The moment before a run, when the fish shows which way it's going. The chevrons flicker by the float.
+
+**Tired**:
+A fish worn down by reeling while it rests: no runs, and the reel winds faster, until it gets its breath back.
+
 **Shard**:
 One of six data fragments of TIDEWARDEN that tell why the ward flooded.
 

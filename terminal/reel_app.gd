@@ -13,6 +13,7 @@ extends RefCounted
 
 signal landed  # A fish went in the log; whoever owns the save saves
 
+static var easy_reel := false  # The Easy reel setting (GameSettings.easy_reel), set by the ward
 const IGNORE_PRESSES_SECONDS := 0.4  # On the catch, so a tap meant for the reel doesn't skip it (as the old catch card did)
 
 enum Screen { NO_SPOT, CASTING, LANDED }
@@ -40,6 +41,8 @@ static func new_session(cast_rng: RandomNumberGenerator) -> FishingSession:
 	fresh.bite_window = Upgrades.bite_window(GameState.upgrades)
 	fresh.tension_scale = Upgrades.tension_scale(GameState.upgrades)
 	fresh.wait_scale = Upgrades.wait_scale(GameState.upgrades) * Calendar.BITE_WAIT[GameState.weather()]
+	fresh.size_bias = Bait.size_bias(GameState.current_bait)
+	fresh.easy = easy_reel
 	return fresh
 
 static func pick_fish(fishing_spot: String, bait: String, cast_rng: RandomNumberGenerator) -> Dictionary:
@@ -81,6 +84,7 @@ func _tick_cast(delta: float, act_down: bool, act_pressed: bool, reel: float, st
 		if GameState.current_bait != cast_bait:
 			cast_bait = GameState.current_bait
 			session.fish = pick_fish(spot, cast_bait, rng)
+			session.size_bias = Bait.size_bias(cast_bait)
 		GameState.use_bait()
 		message = ""
 		last_events.append("cast")
@@ -96,7 +100,8 @@ func _tick_cast(delta: float, act_down: bool, act_pressed: bool, reel: float, st
 
 func _land() -> void:
 	var fish := session.fish
-	var weight := FishDb.roll_weight(fish, rng, Bait.size_bias(cast_bait))
+	# Rolled at the hook, so the fight pulled like the fish it was
+	var weight := session.weight if session.weight > 0.0 else FishDb.roll_weight(fish, rng, Bait.size_bias(cast_bait))
 	var result := GameState.land_catch(fish.id, weight)
 	last_catch = {"fish": fish, "weight": weight, "result": result, "released": GameState.released_last}
 	screen = Screen.LANDED

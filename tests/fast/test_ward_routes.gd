@@ -745,7 +745,7 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	await _start_new_game()
 	await _press("pause")
 	await _choose("settings")
-	assert_array(_option_ids()).is_equal(["music", "effects", "ambience", "quality", "retro", "crt", "rumble", "back"])
+	assert_array(_option_ids()).is_equal(["music", "effects", "ambience", "quality", "retro", "crt", "rumble", "easy_reel", "back"])
 	# Music steps round from full to off, keeping its row
 	await _choose("music")
 	assert_int(ward.settings.music).is_equal(0)
@@ -774,6 +774,8 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	# Rumble steps from normal to strong
 	await _choose("rumble")
 	assert_int(Haptics.strength).is_equal(3)
+	await _choose("easy_reel")
+	assert_bool(ReelApp.easy_reel).is_true()
 	# All of it is saved for next time
 	var saved := GameSettings.load_from(Ward.settings_path)
 	assert_int(saved.ambience).is_equal(0)
@@ -783,6 +785,7 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	assert_bool(saved.retro_filter).is_true()
 	assert_int(saved.crt).is_equal(2)
 	assert_int(saved.rumble).is_equal(3)
+	assert_bool(saved.easy_reel).is_true()
 
 
 # --- How the menus read ---
