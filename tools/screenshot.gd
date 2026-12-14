@@ -5,7 +5,8 @@ extends Node
 # the Sunken Arcade, the Floodgate, the estuary and Upper Halcyon by night and day, and a cast, then the barge with
 # every upgrade, the cabin and Hex's workshop, then the RPG layer. --only=barge or --only=rpg skips straight to
 # those. --only=foot (or --set=foot) takes only the on-foot pictures: the jetty, Rui's door, inside her shop,
-# Hex's, a local. --set=fish takes only fishing from the bow, one still per beat.
+# Hex's, a local. --set=fish takes only fishing from the bow, one still per beat. --set=probes takes the canal's
+# reflections before and after the hour changes, for checking the reflection probes follow the day.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
@@ -57,6 +58,10 @@ func _run() -> void:
 		ward._start_game(true)
 		GameState.credits = credits
 		await _fish_shots(ward)
+		get_tree().quit()
+		return
+	if only == "probes":
+		await _probe_shots(ward)
 		get_tree().quit()
 		return
 	if only == "rpg":
@@ -445,6 +450,22 @@ func _fish_shots(ward: Ward) -> void:
 			await _shot("fish_log_%s" % ["koi", "lantern"][selected], 30)
 		ward.fish_log.visible = false
 		ward._set_mode(Ward.Mode.ROAM)
+
+# The canal's reflections at the start hour, then after the clock moves to the other end of the day (21:00 and
+# 13:00 swap). Shot once from each start, probes_after_21 should match probes_start_13 and the other way round,
+# unless the reflection probes kept the light they first captured.
+func _probe_shots(ward: Ward) -> void:
+	ward._start_game(true)
+	GameState.hour = hour
+	ward._apply_time_of_day(true)
+	ward.barge.position = Vector3(13, 0, 0)
+	ward.barge.heading = -PI / 2
+	ward.hud.toast("", 0.0)
+	ward.snap_camera()
+	await _shot("probes_start_%02d" % int(hour), 60)
+	GameState.hour = 13.0 if hour >= 18.0 or hour < 6.0 else 21.0
+	ward._apply_time_of_day(true)
+	await _shot("probes_after_%02d" % int(hour), 60)
 
 # Fishing from the bow at the canal (the review's REEL stills, since REEL left the terminal)
 func _open_reel(ward: Ward) -> ReelApp:
