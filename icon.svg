@@ -1,9 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="20" fill="#0a0814"/>
-  <path d="M14 84 Q34 74 54 84 T94 84 T124 84" stroke="#4cf2ff" stroke-width="5" fill="none"/>
-  <path d="M14 98 Q34 88 54 98 T94 98 T124 98" stroke="#ff4fb5" stroke-width="4" fill="none" opacity="0.8"/>
-  <path d="M40 60 Q64 36 92 58 Q64 76 40 60 Z" fill="#ff4fb5"/>
-  <path d="M92 58 L106 48 L104 68 Z" fill="#ff4fb5"/>
-  <circle cx="52" cy="58" r="3" fill="#0a0814"/>
-  <g stroke="#7f9cff" stroke-width="2" opacity="0.6"><line x1="20" y1="10" x2="16" y2="30"/><line x1="70" y1="6" x2="66" y2="26"/><line x1="110" y1="14" x2="106" y2="34"/></g>
+  <!-- Static Tide: a low-poly fish in bone white on near black, one red eye, two corners cut like the UI's panels -->
+  <path d="M22 0 H128 V106 L106 128 H0 V22 Z" fill="#07070c"/>
+  <path d="M22.5 1.5 H126.5 V105.4 L105.4 126.5 H1.5 V22.5 Z" fill="none" stroke="#ede6d6" stroke-opacity="0.22" stroke-width="2"/>
+  <!-- Body facets: back, flank, belly -->
+  <path d="M18 60 L48 36 L84 40 L98 58 Z" fill="#ede6d6"/>
+  <path d="M18 60 L98 58 L82 74 L46 78 Z" fill="#c9c2b3"/>
+  <path d="M48 36 L60 26 L76 38 Z" fill="#ede6d6"/>
+  <!-- Tail -->
+  <path d="M96 58 L116 38 L110 58 L116 80 Z" fill="#ede6d6"/>
+  <!-- Gill cut -->
+  <path d="M42 44 L36 60 L44 74" fill="none" stroke="#07070c" stroke-width="3" stroke-linejoin="miter"/>
+  <!-- The one red: the eye -->
+  <rect x="27" y="52" width="6" height="6" fill="#ff2b3b"/>
+  <!-- The tide, stepped like a signal trace -->
+  <path d="M10 98 H34 L40 92 H62 L68 104 H88 L94 98 H118" fill="none" stroke="#ede6d6" stroke-opacity="0.45" stroke-width="3"/>
 </svg>
