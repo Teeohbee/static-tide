@@ -54,6 +54,10 @@ func status_lines() -> Array[String]:
 	match app.screen:
 		TraceApp.Screen.READY:
 			lines.append("HAUL %d OF %d" % [app.dive.hauls_tonight - app.dive.hauls_left() + 1, app.dive.hauls_tonight])
+			if app.dive.landings.is_empty():
+				var mood := DiveSession.site_mood(app.dive.site)
+				if mood != "":
+					lines.append(mood)  # Sets the scene before the night's first haul
 			lines.append("Press A to start the winch. Hold A to haul, let go on amber.")
 			lines.append("B: back to the terminal.")
 		TraceApp.Screen.HAULING:

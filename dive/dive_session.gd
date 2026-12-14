@@ -44,6 +44,13 @@ func _init(site_id: String, site_pool: Array, found_before: Dictionary, haul_cou
 
 const SITES_PATH := "res://data/dive_sites.json"
 
+## A line that sets the scene at a site, from the "_moods" in data/dive_sites.json; "" for a site with none
+static func site_mood(site_id: String) -> String:
+	var sites: Variant = JSON.parse_string(FileAccess.get_file_as_string(SITES_PATH))
+	if not sites is Dictionary:
+		return ""
+	return String(sites.get("_moods", {}).get(site_id, ""))
+
 # The records a site holds (data/dive_sites.json), or [] for a site with none
 static func site_pool(site_id: String) -> Array:
 	var sites: Variant = JSON.parse_string(FileAccess.get_file_as_string(SITES_PATH))
