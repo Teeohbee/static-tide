@@ -89,6 +89,12 @@ Screenshots without a controller (uses a virtual display; needs a Vulkan driver)
     xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --set=foot   # just the on-foot shots
     tools/review_shots.sh /tmp/shots   # the look review's night, day and on-foot sets, pad glyphs, for before/after
 
+Frame time: a scripted tour (sail, fish, haul, walk on a downpour night) on the Deck preset at 800p, writing
+`frames.csv`, `summary.csv` and a still per leg. Needs a real display, not `--headless`; on macOS `open -g -n -W -a
+Godot --args ...` keeps it out of the way.
+
+    godot --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=high] [--seconds=15]
+
 Releases: push a `v*` tag. CI runs the tests, exports `StaticTide.x86_64` and publishes a GitHub Release, which
 the Steam Machine's launcher picks up (`steam/game.conf`).
 
