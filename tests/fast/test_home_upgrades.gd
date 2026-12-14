@@ -1,6 +1,7 @@
 extends GameSuite
 # The barge as home (plan K3, docs/spec.md "Home and upgrades"): the engine reaches new sites for the night, the
-# winch reaches deeper records, and the antenna brings in calls from further off.
+# winch reaches deeper records, the antenna brings in calls from further off, and every upgrade is drawn on the
+# barge.
 
 func record_ids(records: Array) -> Array:
 	return records.map(func(record: Dictionary) -> String: return record.id)
@@ -68,3 +69,36 @@ func test_the_seawall_cant_reach_the_barge_without_an_antenna() -> void:
 func test_hex_sells_the_engine_winch_and_antenna() -> void:
 	var ids := Upgrades.offers({}, "hex", 0).map(func(row: Dictionary) -> String: return row.id)
 	assert_array(ids).contains(["buy:engine", "buy:winch", "buy:antenna"])
+
+# --- every upgrade is drawn on ---
+
+# What the dressing draws for these levels, boiled down: its corners added up (so a part that moves or grows counts)
+# and its lights
+func drawn(levels: Dictionary) -> Array:
+	var dressing: BargeDressing = auto_free(BargeDressing.new())
+	dressing.rebuild(levels, [])
+	var corners := Vector3.ZERO
+	var lights := 0
+	for node in dressing.find_children("*", "", true, false):
+		if node is MeshInstance3D and node.mesh != null:
+			for corner in node.mesh.get_faces():
+				corners += node.transform * corner
+		elif node is Light3D:
+			lights += 1
+	return [corners.snappedf(0.001), lights]
+
+func test_every_barge_upgrade_and_decor_changes_how_the_barge_looks() -> void:
+	var plain := drawn({})
+	for entry in Upgrades.all():
+		if entry.kind == "gear":
+			continue  # The rod and reel are drawn on the rod itself
+		var previous := plain
+		for tier in range(1, Upgrades.max_level(entry.id) + 1):
+			var now := drawn({entry.id: tier})
+			assert_bool(now != previous).override_failure_message("%s tier %d looks the same" % [entry.id, tier]).is_true()
+			previous = now
+
+func test_the_tank_has_no_tip_jar_any_more() -> void:
+	# The tip jar went with K1; the tank is for watching. Its description says so too.
+	for tier in Upgrades.get_entry("tank").tiers:
+		assert_str(tier.desc.to_lower()).not_contains("tip")
