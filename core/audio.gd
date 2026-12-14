@@ -41,6 +41,16 @@ const CUES := {
 	"cast_plop": {"sound": "plop", "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.08},
 	"bite_splash": {"sound": "splash", "size": 0.0, "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.1},
 	"land_splash": {"sound": "splash", "size": 1.0, "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.06},
+	# The catch card: each star a step up, the stamp of a new entry, the sting of a record
+	"star_1": {"sound": "chime", "notes": [1047.0], "note_length": 0.09, "volume": 0.22,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"star_2": {"sound": "chime", "notes": [1319.0], "note_length": 0.09, "volume": 0.22,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"star_3": {"sound": "chime", "notes": [1568.0, 2093.0], "note_length": 0.09, "volume": 0.24,
+		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"stamp": {"sound": "thunk", "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.5, "pitch_variation": 0.03},
+	"record_sting": {"sound": "chime", "notes": [784.0, 1175.0, 1568.0, 2349.0], "note_length": 0.06, "volume": 0.32,
+		"bus": SFX_BUS, "volume_db": -4.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"hook_thunk": {"sound": "thunk", "bus": SFX_BUS, "volume_db": -4.0, "pitch": 1.0, "pitch_variation": 0.05},
 	"fish_flop": {"sound": "flop", "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.1},
 	# The night haul: a messy record lands a fourth lower and shorter than a clean one

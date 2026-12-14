@@ -310,7 +310,8 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 
 # REEL on the terminal at the canal spot, already at the screen (no push-in)
 # Fishing from the bow at the Neon Canal: one still for each beat's camera shot (fish_cast, fish_flight, fish_wait,
-# fish_bite, fish_fight, fish_run, fish_jump, fish_land). The day or night comes from --hour.
+# fish_bite, fish_fight, fish_run, fish_jump, fish_land,
+# catch_card_new, catch_card_record, catch_card_repeat). The day or night comes from --hour.
 func _fish_shots(ward: Ward) -> void:
 	GameState.hour = hour
 	ward.barge.position = WardBuilder.SPOTS.canal
@@ -351,8 +352,30 @@ func _fish_shots(ward: Ward) -> void:
 	ward.barge.leap(FishDb.get_fish("skyline_mackerel"), 1.0, 8.0)
 	ward.barge._leap_time = 3.5
 	await _shot("fish_jump", 30)
+	# The catch: lifted out on the line (held mid-swing), then its card for a new entry, a record and a repeat
+	var reel := fishing.reel
+	var carp := FishDb.get_fish("chrome_carp")
+	session.fish = carp
+	session.weight = float(carp.weight[1]) * 0.8
 	session.state = FishingSession.State.CAUGHT
-	await _shot("fish_land", 60)
+	await get_tree().process_frame
+	reel._landed_for = -999.0
+	ward.barge._lift_seconds = 20.0
+	ward.barge._lift_time = 12.0
+	await _shot("fish_land", 20)
+	reel._landed_for = ReelApp.LIFT_SECONDS - 0.01
+	await _shot("catch_card_new", 45)
+	for landing in [["catch_card_record", float(carp.weight[1]) * 0.98, 45], ["catch_card_repeat", float(carp.weight[0]) * 1.1, 8]]:
+		reel._new_cast()
+		session = reel.session
+		if landing[0] == "catch_card_repeat":
+			GameState.caught[carp.id].count = ReelApp.COMPACT_AFTER
+		session.fish = carp
+		session.weight = landing[1]
+		session.state = FishingSession.State.CAUGHT
+		await get_tree().process_frame
+		reel._landed_for = ReelApp.LIFT_SECONDS - 0.01
+		await _shot(landing[0], landing[2])
 	ward.stop_fishing()
 	ward.hud.toast("", 0.0)
 	if only == "fish":

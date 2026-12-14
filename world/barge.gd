@@ -40,6 +40,12 @@ var _leaper: Node3D  # The fish out of the water mid-jump, or null
 var _leap_time := -1.0
 var _leap_seconds := 0.6
 var _leap_dir := Vector3.RIGHT
+var _catch: Node3D  # The landed fish: lifted out on the line, then lying on the bow deck until the next cast
+var _lift_time := -1.0
+var _lift_seconds := 1.0
+var _lift_from := Vector3.ZERO
+var _catch_hit_deck := false
+const LIFT_LANDS_AT := 0.85  # The share of the lift spent in the air; the rest it lies on deck
 var _leap_from := Vector3.ZERO
 const LEAP_HEIGHT := 1.1
 var _wake: MeshInstance3D
@@ -140,6 +146,7 @@ func _process(delta: float) -> void:
 	_fly_the_float(delta)
 	_trail_the_float(delta)
 	_fly_the_leaper(delta)
+	_lift_the_catch(delta)
 	_spread_ripples(delta)
 	_draw_line()
 
@@ -235,6 +242,67 @@ func _fly_the_leaper(delta: float) -> void:
 		ripple(_leap_from + _leap_dir * reach, 1.1)
 		_leaper.queue_free()
 		_leaper = null
+
+# A catch coming in: the fish (FishKit) rises out of the water at the float, swings once on the line as it comes
+# over the rail, and drops on the bow deck, where it lies until clear_catch
+func lift_catch(fish: Dictionary, seconds: float) -> void:
+	clear_catch()
+	if FishKit.shape(fish).is_empty():
+		return
+	_catch = FishKit.make(fish, clampf(float(FishKit.shape(fish).get("length", 0.4)), 0.3, 0.9))
+	_catch.top_level = true
+	add_child(_catch)
+	_lift_from = Vector3(bobber.global_position.x, -0.1, bobber.global_position.z)
+	_lift_seconds = seconds
+	_lift_time = 0.0
+	_catch_hit_deck = false
+	ripple(_lift_from, 1.0)
+	_lift_the_catch(0.0)
+
+# Skipping the lift: straight onto the deck
+func finish_lift() -> void:
+	if _catch != null and _lift_time >= 0.0:
+		_lift_the_catch(_lift_seconds)
+
+func clear_catch() -> void:
+	if _catch != null:
+		_catch.queue_free()
+	_catch = null
+	_lift_time = -1.0
+
+func has_catch() -> bool:
+	return _catch != null
+
+func catch_position() -> Vector3:
+	return _catch.global_position if _catch != null else Vector3.INF
+
+# True once, the frame the lifted fish lands on the deck (for its flop)
+func take_catch_hit_deck() -> bool:
+	var hit := _catch_hit_deck
+	_catch_hit_deck = false
+	return hit
+
+func _deck_spot() -> Vector3:
+	return hull.to_global(BOW_DECK + Vector3(-0.35, 0.08, -0.25))
+
+func _lift_the_catch(delta: float) -> void:
+	if _catch == null or _lift_time < 0.0:
+		return
+	_lift_time = minf(_lift_time + delta, _lift_seconds)
+	var t := clampf(_lift_time / (_lift_seconds * LIFT_LANDS_AT), 0.0, 1.0)
+	var deck := _deck_spot()
+	if t < 1.0:
+		# Up out of the water, over toward the rail and down: a hanging arc, swinging once under the line
+		var at := _lift_from.lerp(deck, ease(t, -1.6)) + Vector3(0, sin(t * PI) * 1.1, 0)
+		var swing := sin(t * TAU) * 0.6 * (1.0 - t)
+		_catch.global_transform = Transform3D(Basis(Vector3.BACK, PI * 0.5 + swing).rotated(Vector3.UP, heading), at)
+	else:
+		if not _catch_hit_deck and _lift_time - delta < _lift_seconds * LIFT_LANDS_AT:
+			_catch_hit_deck = true
+		# On its side on the deck
+		_catch.global_transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5).rotated(Vector3.UP, heading + 0.6), deck)
+	if _lift_time >= _lift_seconds:
+		_lift_time = -1.0
 
 # A streak of churned water behind the float when a fish drags it fast, fading as it slows
 func _trail_the_float(delta: float) -> void:

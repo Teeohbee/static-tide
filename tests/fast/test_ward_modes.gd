@@ -127,6 +127,35 @@ func test_the_strike_knocks_jolts_and_snaps_the_rod_up() -> void:
 	assert_array(Haptics.history).contains(["hook"])
 	assert_float(ward.barge.rod.rotation.x).is_greater(Barge.ROD_FIGHT)
 
+func test_a_catch_is_lifted_aboard_then_its_card_comes_up_and_the_next_cast_clears_both() -> void:
+	await _sailing_at_a_spot_by_day()
+	_process_mode(WardInput.for_frame(true, false))
+	var fishing: FishMode = ward.mode_controllers[Ward.Mode.FISH]
+	var session := fishing.reel.session
+	session.fish = FishDb.get_fish("chrome_carp")
+	session.weight = 2.0
+	session.state = FishingSession.State.CAUGHT
+	Haptics.history.clear()
+	_process_mode(WardInput.for_frame(false, false))
+	assert_bool(ward.barge.has_catch()).is_true()
+	assert_bool(ward.catch_card.visible).is_false()  # Still in the air
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.FISH_LAND)
+	for frame in int(ReelApp.LIFT_SECONDS * 60.0) + 2:
+		_process_mode(WardInput.for_frame(false, false))
+	assert_bool(ward.catch_card.visible).is_true()
+	assert_str(ward.catch_card.stamp_text()).is_equal("NEW ENTRY")
+	assert_array(Haptics.history).contains(["catch_big"])
+	for frame in int(ReelApp.IGNORE_PRESSES_SECONDS * 60.0) + 2:
+		_process_mode(WardInput.for_frame(false, false))
+	_process_mode(WardInput.for_frame(true, false))  # Done with the card
+	assert_int(fishing.reel.screen).is_equal(ReelApp.Screen.CASTING)
+	_process_mode(WardInput.for_frame(true, false))
+	for frame in 20:
+		_process_mode(WardInput.for_frame(true, true))
+	_process_mode(WardInput.for_frame(false, true))  # The next cast
+	assert_bool(ward.catch_card.visible).is_false()
+	assert_bool(ward.barge.has_catch()).is_false()
+
 func test_the_terminal_still_opens_beside_a_spot() -> void:
 	await _sailing_at_a_spot_by_day()
 	ward.open_terminal()

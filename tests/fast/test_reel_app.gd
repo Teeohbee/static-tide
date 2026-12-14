@@ -62,6 +62,12 @@ func test_a_landed_fish_is_logged_and_shown_until_act() -> void:
 	assert_array(app.last_events).contains(["catch"])
 	app.tick(0.016, true, true)  # A tap meant for the reel, a frame after the catch
 	assert_int(app.screen).is_equal(ReelApp.Screen.LANDED)
+	assert_bool(app.showing_card()).is_false()  # Still coming up out of the water
+	app.tick(ReelApp.LIFT_SECONDS, false, false)
+	assert_bool(app.showing_card()).is_true()
+	assert_array(app.last_events).contains(["card"])
+	app.tick(0.016, true, true)  # Too soon after the card came up
+	assert_int(app.screen).is_equal(ReelApp.Screen.LANDED)
 	app.tick(ReelApp.IGNORE_PRESSES_SECONDS, false, false)
 	app.tick(0.016, true, true)
 	assert_int(app.screen).is_equal(ReelApp.Screen.CASTING)
@@ -162,3 +168,51 @@ func test_a_spooked_fish_is_replaced_by_another_from_the_spot() -> void:
 	assert_array(app.last_events).contains(["spooked"])
 	assert_int(app.session.state).is_equal(FishingSession.State.WAITING)
 	assert_bool(app.session.fish.spots.has("canal")).is_true()
+
+# --- The reveal ---
+
+func _land(app: ReelApp, id: String, weight: float) -> void:
+	app.session.fish = FishDb.get_fish(id)
+	app.session.weight = weight
+	app.session.state = FishingSession.State.CAUGHT
+	app.tick(0.016, false, false)
+
+func test_the_lift_can_be_skipped_but_not_at_once() -> void:
+	var app := app_at("canal")
+	_land(app, "chrome_carp", 2.0)
+	app.tick(0.016, true, true)
+	assert_bool(app.showing_card()).is_false()
+	app.tick(ReelApp.LIFT_SKIP_AFTER, false, false)
+	app.tick(0.016, true, true)
+	assert_bool(app.showing_card()).is_true()
+	assert_int(app.screen).is_equal(ReelApp.Screen.LANDED)  # The skip didn't also dismiss the card
+
+func test_a_landed_catch_says_what_it_means() -> void:
+	var app := app_at("canal")
+	_land(app, "chrome_carp", 2.0)
+	assert_bool(app.last_catch.is_new).is_true()
+	assert_bool(app.last_catch.is_record).is_false()
+	assert_float(app.last_catch.old_best).is_equal(0.0)
+	assert_int(app.last_catch.count).is_equal(1)
+	app._new_cast()
+	_land(app, "chrome_carp", 3.0)
+	assert_bool(app.last_catch.is_new).is_false()
+	assert_bool(app.last_catch.is_record).is_true()
+	assert_float(app.last_catch.old_best).is_equal(2.0)
+	assert_int(app.last_catch.count).is_equal(2)
+
+func test_after_the_tenth_of_a_kind_the_card_is_compact_and_moves_on_by_itself() -> void:
+	var app := app_at("canal")
+	for i in ReelApp.COMPACT_AFTER:
+		_land(app, "chrome_carp", 5.0 - i * 0.1)
+		assert_bool(app.last_catch.compact).override_failure_message("catch %d" % (i + 1)).is_false()
+		app._new_cast()
+	_land(app, "chrome_carp", 1.0)
+	assert_bool(app.last_catch.compact).is_true()
+	app.tick(ReelApp.LIFT_SECONDS, false, false)
+	app.tick(ReelApp.COMPACT_SECONDS, false, false)
+	assert_int(app.screen).is_equal(ReelApp.Screen.CASTING)
+	# A record is never compact
+	app._new_cast()
+	_land(app, "chrome_carp", 9.0)
+	assert_bool(app.last_catch.compact).is_false()
