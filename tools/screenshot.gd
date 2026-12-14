@@ -6,10 +6,15 @@ extends Node
 # every upgrade, the cabin and Hex's workshop, then the RPG layer. --only=barge or --only=rpg skips straight to
 # those. --only=foot (or --set=foot) takes only the on-foot pictures: the jetty, Rui's door, inside her shop,
 # Hex's, a local.
+#   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
+#   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
+# tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
 
 var out_dir := "/tmp/shots"
 var hour := 21.0
 var only := ""
+var pad := false
+var credits := 640
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -21,6 +26,10 @@ func _ready() -> void:
 			hour = float(arg.trim_prefix("--hour="))
 		elif arg.begins_with("--set="):
 			only = arg.trim_prefix("--set=")
+		elif arg == "--pad":
+			pad = true
+		elif arg.begins_with("--credits="):
+			credits = int(arg.trim_prefix("--credits="))
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_run.call_deferred()
 
@@ -38,17 +47,21 @@ func _run() -> void:
 	game_state.hour = hour
 	var ward: Ward = load("res://world/ward.tscn").instantiate()
 	add_child(ward)
+	if pad:
+		InputGlyphs.set_mode(InputGlyphs.Mode.PAD)
 	if only == "foot":
 		await _foot_shots(ward)
 		get_tree().quit()
 		return
 	if only == "rpg":
 		ward._start_game(true)
+		GameState.credits = credits
 		await _rpg_shots(ward, game_state)
 		get_tree().quit()
 		return
 	if only == "barge":
 		ward._start_game(true)
+		GameState.credits = credits
 		game_state.hour = hour
 		await _barge(ward)
 		get_tree().quit()
@@ -57,11 +70,13 @@ func _run() -> void:
 	ward.title.press()
 	await _shot("title", 10)
 	ward._start_game(true)
+	GameState.credits = credits
 	game_state.hour = hour
 	ward.barge.heading = PI / 2
 	ward.snap_camera()
 	ward.hud.toast("The Saltlight Ward. Rain again. Auntie Rui's stall is at the west end.", 6.0)
 	await _shot("roam")
+	ward.hud.toast("", 0.0)  # The roam toast would otherwise hang over every place shot after it
 	ward.barge.position = Vector3(-40, 0, -2)
 	ward.barge.heading = PI / 2
 	ward.snap_camera()
@@ -91,6 +106,7 @@ func _run() -> void:
 	await _shot("casting", 5)
 	reel.session.fish = FishDb.get_fish("chrome_carp")
 	reel.session.state = FishingSession.State.CAUGHT
+	ward.barge.hide_line()  # Landed: the float is out of the water
 	reel.tick(0.016, false, false)
 	await _shot("catch", 10)
 	_close_reel(ward)
@@ -143,6 +159,7 @@ func _walk(ward: Ward, to: Vector2, frames := 600) -> void:
 
 func _foot_shots(ward: Ward) -> void:
 	ward._start_game(true)
+	GameState.credits = credits
 	GameState.hour = hour
 	ward.go_ashore("jetty")
 	ward.hud.toast("", 0.0)
@@ -202,6 +219,7 @@ func _barge(ward: Ward) -> void:
 		game_state.record_catch(id, FishDb.get_fish(id).weight[1])
 	while game_state.stock_tank(0):
 		pass
+	game_state.credits = credits  # Not the 99,999 that bought everything
 	_look_at_barge(ward, Vector3(3.2, 3.6, 5.5))
 	await _shot("barge_upgraded")
 	_look_at_barge(ward, Vector3(-5.5, 2.6, 1.0))
