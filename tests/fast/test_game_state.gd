@@ -208,3 +208,11 @@ func test_an_empty_list_of_story_effects_changes_nothing() -> void:
 	assert_dict(GameState.talked_to).is_empty()
 	assert_dict(GameState.flags).is_empty()
 	assert_dict(GameState.jobs).is_empty()
+
+
+func test_the_day_a_relay_call_was_heard_survives_a_save() -> void:
+	GameState.day = 6
+	GameState.mark_relay_played("marta_hello")
+	GameState.save()
+	GameState.load_from_disk()
+	assert_int(GameState.relay_played_days.get("marta_hello", 0)).is_equal(6)

@@ -24,3 +24,9 @@ func has_fished_zone(zone_id: String) -> bool:
 
 func antenna_level() -> int:
 	return Upgrades.antenna_range(GameState.upgrades)
+
+func today() -> int:
+	return GameState.day
+
+func day_played(script_id: String) -> int:
+	return int(GameState.relay_played_days.get(script_id, 0))

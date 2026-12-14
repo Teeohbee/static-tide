@@ -79,7 +79,8 @@
 			"trigger": {
 				"moment": "hub_arrival",
 				"after_flag": "job_1_told",
-				"after_script": "marta_hello"
+				"after_script": "marta_hello",
+				"days_after_script": 1
 			},
 			"steps": [
 				{

@@ -81,6 +81,8 @@ func test_marta_rings_with_job_2_on_the_call_after_her_hello() -> void:
 	tell_job_1()
 	assert_str(answer_the_call(director).id).is_equal("marta_hello")
 	assert_str(JobBook.state(GameState.jobs, "job_2")).is_equal(JobBook.NOT_OFFERED)
+	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()  # "i'll ring when there is": not today
+	GameState.day += 1
 	var call := answer_the_call(director)
 	assert_str(call.id).is_equal("marta_job_2")
 	assert_str(JobBook.state(GameState.jobs, "job_2")).is_equal(JobBook.OPEN)
