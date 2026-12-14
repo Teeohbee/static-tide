@@ -158,3 +158,21 @@ func test_what_a_site_has_given_up_is_kept_across_a_reload() -> void:
 	DirAccess.remove_absolute(scratch)
 	GameState.save_file_path = real_path
 	GameState.reset()
+
+# --- What the haul sounds like ---
+
+func test_a_clean_record_lands_with_the_data_chime() -> void:
+	assert_str(TraceApp.cue_for(["land"], HaulSim.CLEAN)).is_equal("data_catch")
+
+func test_a_messy_record_lands_with_a_lower_chime() -> void:
+	assert_str(TraceApp.cue_for(["hit", "land"], HaulSim.MESSY)).is_equal("data_messy")
+
+func test_a_hit_on_the_line_clanks() -> void:
+	assert_str(TraceApp.cue_for(["tell", "hit"], "")).is_equal("line_hit")
+
+func test_a_snapped_line_cracks_even_on_the_tick_it_was_hit() -> void:
+	assert_str(TraceApp.cue_for(["hit", "red", "snap"], HaulSim.SNAP)).is_equal("line_snap")
+
+func test_a_quiet_tick_has_no_cue() -> void:
+	assert_str(TraceApp.cue_for(["tell"], "")).is_empty()
+	assert_str(TraceApp.cue_for([], "")).is_empty()

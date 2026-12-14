@@ -44,6 +44,10 @@ func test_every_cue_has_a_rendered_sound() -> void:
 		for stream: AudioStream in variations:
 			assert_object(stream).is_not_null()
 
+func test_the_night_haul_has_its_own_sounds() -> void:
+	for cue_name in ["data_catch", "data_messy", "line_hit", "line_snap"]:
+		assert_bool(Audio.CUES.has(cue_name)).override_failure_message(cue_name).is_true()
+
 func test_every_cue_routes_to_an_existing_bus() -> void:
 	for cue_name: String in Audio.CUES:
 		var bus_name: String = Audio.CUES[cue_name].bus
