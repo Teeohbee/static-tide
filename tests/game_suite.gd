@@ -12,15 +12,20 @@ func before_test() -> void:
 	Ward.settings_path = SCRATCH_SETTINGS_PATH  # So a test that changes a setting never touches the player's
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_SETTINGS_PATH))
 	GameState.save_file_path = scratch_path
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch_path))
+	_remove_scratch_saves()
 	GameState.reset()
 
 func after_test() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_SETTINGS_PATH))
 	Ward.settings_path = GameSettings.DEFAULT_PATH
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch_path))
+	_remove_scratch_saves()
 	GameState.save_file_path = real_path
 	GameState.reset()
+
+# The save and the copies GameState keeps beside it
+func _remove_scratch_saves() -> void:
+	for path in [scratch_path, scratch_path + ".tmp", scratch_path + ".bak", scratch_path.get_basename() + "_previous.json"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 # Ward suites play sounds; leave none for the audio server to report as leaked at exit (see AudioSettle)
 func after() -> void:

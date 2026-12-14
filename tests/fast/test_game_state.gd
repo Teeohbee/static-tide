@@ -183,13 +183,49 @@ func test_a_save_comes_back_the_same() -> void:
 	GameState.load_from_disk()
 	assert_dict(GameState.to_dict()).is_equal(saved)
 
-func test_a_broken_save_starts_fresh() -> void:
+func test_a_broken_save_with_no_backup_starts_fresh() -> void:
 	var file := FileAccess.open(GameState.save_file_path, FileAccess.WRITE)
 	file.store_string("{not json")
 	file.close()
 	GameState.load_from_disk()
 	assert_int(GameState.credits).is_equal(0)
 	assert_dict(GameState.caught).is_empty()
+
+# --- Saving safely: a power cut mid-write loses the last action, not the save ---
+
+func test_a_save_leaves_no_half_written_file_behind() -> void:
+	GameState.credits = 12
+	GameState.save()
+	assert_bool(FileAccess.file_exists(GameState.save_file_path + ".tmp")).is_false()
+	assert_int(int(JSON.parse_string(FileAccess.get_file_as_string(GameState.save_file_path)).credits)).is_equal(12)
+
+func test_saving_keeps_the_save_before_as_a_backup() -> void:
+	GameState.credits = 5
+	GameState.save()
+	GameState.credits = 9
+	GameState.save()
+	var backup: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GameState.backup_path()))
+	assert_int(int(backup.credits)).is_equal(5)
+
+func test_a_broken_save_falls_back_to_the_backup() -> void:
+	GameState.credits = 40
+	GameState.save()
+	GameState.save()  # The backup is now a good copy too
+	var file := FileAccess.open(GameState.save_file_path, FileAccess.WRITE)
+	file.store_string("{not js")  # Cut off mid-write
+	file.close()
+	GameState.load_from_disk()
+	assert_int(GameState.credits).is_equal(40)
+
+func test_starting_over_keeps_the_save_it_replaces() -> void:
+	GameState.credits = 33
+	GameState.save()
+	var kept := GameState.keep_previous_save()
+	assert_str(kept).is_equal(GameState.previous_save_path())
+	assert_int(int(JSON.parse_string(FileAccess.get_file_as_string(kept)).credits)).is_equal(33)
+
+func test_with_no_save_there_is_nothing_to_keep() -> void:
+	assert_str(GameState.keep_previous_save()).is_empty()
 
 # --- Story effects ---
 

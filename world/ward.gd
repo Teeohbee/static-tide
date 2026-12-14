@@ -511,6 +511,7 @@ func _redress() -> void:
 	barge.dress(GameState.upgrades, GameState.tank)
 
 const OLD_SAVE_NOTE := "Your save is from an older Static Tide and can't be continued. New game keeps a copy of it."
+const START_OVER_NOTE := "Start over? Your ward, your log and your jobs go."
 
 func _open_title() -> void:
 	current_menu = null
@@ -528,10 +529,35 @@ func _on_title_chosen(id: String) -> void:
 		"continue":
 			fx.cut(_start_game.bind(false), "DAY %02d" % GameState.day, "SALTLIGHT WARD  //  %s" % GameState.clock_text().right(5), 0.8)
 		"new":
-			fx.cut(_start_game.bind(true), "SALTLIGHT WARD", "塩光区  //  DAY 01  //  18:00", 1.4)
+			if GameState.can_continue():
+				_ask_start_over()
+			else:
+				_cut_to_new_game()
+		"start_over":
+			GameState.keep_previous_save()
+			_cut_to_new_game()
+		"never_mind":
+			title_back()
 		"quit":
 			Lifecycle.write("quit from the title")  # quit() sends no close request, so say where it came from
 			get_tree().quit()
+
+# New game over a save that could be continued asks first, with the safe answer under the thumb
+func _ask_start_over() -> void:
+	title.open([{"id": "never_mind", "text": "Never mind"}, {"id": "start_over", "text": "Start over"}])
+	title.pressed_start = true
+	title.note = START_OVER_NOTE
+
+# Back on the title: from the start-over question, the title's own rows again; otherwise nothing
+func title_back() -> void:
+	if title.note != START_OVER_NOTE:
+		return
+	_open_title()
+	title.pressed_start = true
+	title.selected = 1  # Back on New game, where the question came from
+
+func _cut_to_new_game() -> void:
+	fx.cut(_start_game.bind(true), "SALTLIGHT WARD", "塩光区  //  DAY 01  //  18:00", 1.4)
 
 # --- Menus ---
 

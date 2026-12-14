@@ -98,6 +98,22 @@ func keep_old_save() -> String:
 	old_save_found = false
 	return backup
 
+# The last good save, kept each time a new one is written; read when the save itself won't parse
+func backup_path() -> String:
+	return save_file_path + ".bak"
+
+# Where a confirmed new game puts the save it replaces
+func previous_save_path() -> String:
+	return save_file_path.get_basename() + "_previous.json"
+
+# Copies the save aside before a new game writes over it; returns where it went, or "" if there was none
+func keep_previous_save() -> String:
+	if not has_save():
+		return ""
+	var kept := previous_save_path()
+	DirAccess.copy_absolute(save_file_path, kept)
+	return kept
+
 func to_dict() -> Dictionary:
 	return {
 		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "hour": hour, "day": day, "cooler": cooler,
@@ -108,20 +124,42 @@ func to_dict() -> Dictionary:
 		"word_bank": word_bank, "jobs": jobs,
 	}
 
+# Writes a whole new file beside the save, then swaps it in, so losing power mid-write (a Deck's battery running
+# out) loses the last action, not the save. The save it replaces is kept as the backup.
 func save() -> void:
-	var file := FileAccess.open(save_file_path, FileAccess.WRITE)
-	if file:
-		file.store_string(JSON.stringify(to_dict(), "\t"))
+	var temp_path := save_file_path + ".tmp"
+	var file := FileAccess.open(temp_path, FileAccess.WRITE)
+	if file == null:
+		push_error("Couldn't write the save (%s): %s" % [temp_path, error_string(FileAccess.get_open_error())])
+		return
+	file.store_string(JSON.stringify(to_dict(), "\t"))
+	file.close()
+	var live := ProjectSettings.globalize_path(save_file_path)
+	if has_save():
+		DirAccess.copy_absolute(live, ProjectSettings.globalize_path(backup_path()))
+	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(temp_path), live)
+	if err != OK:
+		push_error("Couldn't swap in the new save: %s" % error_string(err))
+
+# A save file's contents, or null if it's missing or won't parse
+func _read_save_file(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data if typeof(data) == TYPE_DICTIONARY else null
 
 func load_from_disk() -> void:
 	reset()
 	old_save_found = false
 	if not has_save():
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(save_file_path))
-	if typeof(data) != TYPE_DICTIONARY:
-		push_warning("Save file unreadable, starting fresh")
-		return
+	var data = _read_save_file(save_file_path)
+	if data == null:
+		data = _read_save_file(backup_path())
+		if data == null:
+			push_warning("Save file unreadable and no good backup, starting fresh")
+			return
+		push_warning("Save file unreadable, loaded the backup (%s)" % backup_path())
 	if int(data.get("version", 0)) < SAVE_VERSION:
 		old_save_found = true  # The title offers a new game instead, keeping a copy of this one
 		changed.emit()
