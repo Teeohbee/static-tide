@@ -344,6 +344,17 @@ func _fish_shots(ward: Ward) -> void:
 	await _shot("fish_land", 60)
 	ward.stop_fishing()
 	ward.hud.toast("", 0.0)
+	if only == "fish":
+		# The log draws each kind from its shape: a sail-finned koi, a lure-lit lanternfish, a whip-tailed eel
+		for id in ["ghost_koi", "smog_lantern", "static_eel", "typhoon_snapper"]:
+			GameState.record_catch(id, FishDb.get_fish(id).weight[1])
+		for selected in [0, 1]:
+			ward.fish_log.selected = FishDb.all().find_custom(func(f): return f.id == ["ghost_koi", "smog_lantern"][selected])
+			ward.fish_log.open()
+			ward._set_mode(Ward.Mode.LOG)
+			await _shot("fish_log_%s" % ["koi", "lantern"][selected], 30)
+		ward.fish_log.visible = false
+		ward._set_mode(Ward.Mode.ROAM)
 
 func _open_reel(ward: Ward) -> ReelApp:
 	ward.barge.position = WardBuilder.SPOTS.canal

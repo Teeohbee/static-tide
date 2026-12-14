@@ -226,23 +226,14 @@ func _tank(kit: DistrictKit) -> void:
 			kit.G.add(ProcMesh.rounded_box(Vector3(size.x + 0.1, 0.05, 0.05), 0.01), DistrictKit.at(Vector3(c.x, c.y + size.y * 0.5 + 0.6, c.z)), kit.glow, Color(1.0, 0.25, 0.65, 2.5))
 		for i in tank.size():
 			var fish := FishDb.get_fish(tank[i].id)
-			var col: Array = fish.get("color", [0.5, 0.8, 1.0])
-			_fish.append(_make_fish(Color(col[0], col[1], col[2]), clampf(0.1 + float(tank[i].weight) * 0.025, 0.1, 0.18)))
+			_fish.append(_make_fish(fish, clampf(0.1 + float(tank[i].weight) * 0.025, 0.1, 0.18)))
 
-func _make_fish(color: Color, length: float) -> Node3D:
-	var f := Node3D.new()
-	var body := MeshInstance3D.new()
-	body.mesh = DistrictKit.ball(0.5, 8)
-	body.scale = Vector3(length, length * 0.45, length * 0.25)
-	body.material_override = WardBuilder.glow_material(color, WardBuilder.EMISSION_FILL)
-	f.add_child(body)
-	var tail := MeshInstance3D.new()
-	tail.mesh = DistrictKit.cyl(0.0, 0.5, 1.0, 3)
-	tail.scale = Vector3(length * 0.5, length * 0.35, length * 0.06)
-	tail.rotation.z = PI * 0.5
-	tail.position.x = -length * 0.6
-	tail.material_override = body.material_override
-	f.add_child(tail)
+# A tank-sized model of the fish (FishKit), lifted a little so it reads through the glass at night
+func _make_fish(fish: Dictionary, length: float) -> Node3D:
+	var f := FishKit.make(fish, length * 1.3)
+	for part in f.get_children():
+		if part is GeometryInstance3D and part.name.begins_with("Body"):
+			(part as GeometryInstance3D).set_instance_shader_parameter("lift", 0.35)
 	f.position = _tank_box.get_center()
 	add_child(f)
 	return f
