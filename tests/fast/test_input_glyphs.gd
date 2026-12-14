@@ -98,6 +98,18 @@ func test_the_face_buttons_and_d_pad_have_steam_deck_icons() -> void:
 		assert_object(input_glyphs.pad_icon(button_label)) \
 			.override_failure_message("%s has no pad icon" % button_label).is_not_null()
 
+# The prompt bar only holds an icon while it draws. Godot's resource cache doesn't keep a texture alive, so if
+# nothing else holds it the texture is freed after the draw and the canvas shows a blank square in its place.
+func test_a_pad_icon_outlives_the_caller_that_asked_for_it() -> void:
+	press_pad_button(JOY_BUTTON_A)
+	for button_label in input_glyphs.button_labels_with_pad_icons():
+		var icon_id := _icon_id_dropping_the_reference(button_label)
+		assert_bool(is_instance_id_valid(icon_id)) \
+			.override_failure_message("the %s icon was freed once the caller let go" % button_label).is_true()
+
+func _icon_id_dropping_the_reference(button_label: String) -> int:
+	return input_glyphs.pad_icon(button_label).get_instance_id()
+
 func test_a_label_without_an_icon_has_no_pad_icon() -> void:
 	input_glyphs.set_mode(input_glyphs.Mode.PAD)
 	assert_object(input_glyphs.pad_icon("nope")).is_null()
