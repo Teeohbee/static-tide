@@ -48,6 +48,10 @@ func test_the_night_haul_has_its_own_sounds() -> void:
 	for cue_name in ["data_catch", "data_messy", "line_hit", "line_snap"]:
 		assert_bool(Audio.CUES.has(cue_name)).override_failure_message(cue_name).is_true()
 
+func test_fishing_has_water_sounds() -> void:
+	for cue_name in ["cast_plop", "bite_splash", "land_splash", "fish_flop"]:
+		assert_bool(Audio.CUES.has(cue_name)).override_failure_message(cue_name).is_true()
+
 func test_every_cue_routes_to_an_existing_bus() -> void:
 	for cue_name: String in Audio.CUES:
 		var bus_name: String = Audio.CUES[cue_name].bus

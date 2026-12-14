@@ -106,6 +106,69 @@ static func snap() -> AudioStreamWAV:
 		samples.append(clampf((click + pluck) * fade_to_end, -1.0, 1.0))
 	return _to_wav(samples, false)
 
+const SPLASH_SECONDS_SMALL := 0.3
+const SPLASH_SECONDS_BIG := 0.6
+const PLOP_SECONDS := 0.25
+const FLOP_SECONDS := 0.32
+
+# Water thrown up and falling back: noise with a 3 ms attack, darker and longer the bigger it is (size 0 is a
+# bite at the float, 1 a fish coming out of the water), with a low gulp under the big ones
+static func splash(size: float) -> AudioStreamWAV:
+	size = clampf(size, 0.0, 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7 + int(size * 100.0)
+	var frame_count := int(lerpf(SPLASH_SECONDS_SMALL, SPLASH_SECONDS_BIG, size) * MIX_RATE)
+	var smoothing := lerpf(0.5, 0.18, size)  # How much of each new noise sample gets through: less is darker
+	var decay := lerpf(16.0, 8.0, size)
+	var samples := PackedFloat32Array()
+	var water := 0.0
+	var gulp_phase := 0.0
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		water += ((rng.randf() * 2.0 - 1.0) - water) * smoothing
+		var envelope := minf(seconds / 0.003, 1.0) * exp(-seconds * decay)
+		gulp_phase += lerpf(220.0, 90.0, minf(seconds / 0.12, 1.0)) / MIX_RATE
+		var gulp := sin(gulp_phase * TAU) * exp(-seconds * 22.0) * 0.35 * size
+		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
+		samples.append(clampf((water * 0.9 * envelope + gulp) * fade_to_end, -1.0, 1.0))
+	return _to_wav(samples, false)
+
+# The float landing: a tick of noise as it hits, and a drop of pitch from 600 to 180 Hz as it goes under
+static func plop() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 600
+	var frame_count := int(PLOP_SECONDS * MIX_RATE)
+	var samples := PackedFloat32Array()
+	var phase := 0.0
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		var tick := (rng.randf() * 2.0 - 1.0) * exp(-seconds * 600.0) * 0.4
+		phase += lerpf(600.0, 180.0, minf(seconds / 0.08, 1.0)) / MIX_RATE
+		var drop := sin(phase * TAU) * minf(seconds / 0.002, 1.0) * exp(-seconds * 24.0) * 0.6
+		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
+		samples.append(clampf((tick + drop) * fade_to_end, -1.0, 1.0))
+	return _to_wav(samples, false)
+
+# A fish landed on deck: two quick, low, wet thumps
+static func flop() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 140
+	var frame_count := int(FLOP_SECONDS * MIX_RATE)
+	var samples := PackedFloat32Array()
+	var smack := 0.0
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		smack += ((rng.randf() * 2.0 - 1.0) - smack) * 0.3
+		var sound := 0.0
+		for thump in [[0.0, 1.0], [0.11, 0.7]]:
+			var since: float = seconds - thump[0]
+			if since >= 0.0:
+				var thump_hz := lerpf(150.0, 70.0, minf(since / 0.05, 1.0))
+				sound += (sin(TAU * thump_hz * since) * 0.7 + smack * 0.3) * exp(-since * 40.0) * thump[1]
+		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
+		samples.append(clampf(sound * fade_to_end, -1.0, 1.0))
+	return _to_wav(samples, false)
+
 # A two-pole band-pass: rings at its frequency when struck; decay near 1 rings longer
 class _Resonator:
 	var a1: float
