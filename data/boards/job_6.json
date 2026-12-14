@@ -1,0 +1,50 @@
+{
+	"job": "job_6",
+	"lines": [
+		{
+			"text": "The voice on the tide line is ___, recorded a year ahead.",
+			"blanks": [
+				{
+					"kind": "name",
+					"answer": "MARIANA",
+					"decoys": [
+						"MEI",
+						"MIRA",
+						"MARTA",
+						"YUKI"
+					]
+				}
+			]
+		},
+		{
+			"text": "The transmitter runs on the seawall's ___,",
+			"blanks": [
+				{
+					"kind": "thing",
+					"answer": "RESERVE",
+					"decoys": [
+						"TIDE",
+						"SLUICE",
+						"KOI",
+						"BELL"
+					]
+				}
+			]
+		},
+		{
+			"text": "and ___ keeps it on the air for the ward.",
+			"blanks": [
+				{
+					"kind": "name",
+					"answer": "TIDEWARDEN",
+					"decoys": [
+						"OPERATOR",
+						"VENN",
+						"SOLACE-7",
+						"KESTREL"
+					]
+				}
+			]
+		}
+	]
+}
