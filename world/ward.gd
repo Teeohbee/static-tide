@@ -358,7 +358,8 @@ func rest() -> void:
 		GameState.save()
 		_apply_time_of_day(true)
 	, "DAY %02d" % to.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(to.day).to_upper(), to.hour, Calendar.WEATHER_NAMES[Calendar.weather(to.day)].to_upper()], 1.0)
-	hud.toast(_wake_line(when))
+	var first_morning := GameState.take_hint(Onboarding.FIRST_MORNING) if when == "morning" else ""
+	hud.toast(first_morning if first_morning != "" else _wake_line(when), 7.0 if first_morning != "" else 3.5)
 
 func _wake_line(when: String) -> String:
 	if when == "dusk":
@@ -381,7 +382,8 @@ func start_night(site: String) -> void:
 		GameState.save()
 		_apply_time_of_day(true)
 	, "NIGHT %02d" % GameState.day, FishDb.SPOT_NAMES.get(site, site).to_upper(), 1.0)
-	hud.toast("Moored for the night. Dive the site from the terminal (in the cabin), fish, then sleep.", 5.0)
+	var first_night := GameState.take_hint(Onboarding.FIRST_NIGHT)
+	hud.toast(first_night if first_night != "" else "Moored for the night. Dive the site from the terminal (in the cabin), fish, then sleep.", 7.0 if first_night != "" else 5.0)
 
 func nearest_spot() -> String:
 	for spot in WardBuilder.SPOTS:
@@ -452,9 +454,19 @@ func tell_or_resume() -> void:
 	var job_id := JobBook.job_to_tell(GameState.jobs)
 	if job_id == "":
 		_resume_free()
+		_point_to_the_board()
 		return
 	var telling := JobBook.telling(GameState.jobs, job_id)
 	play_dialogue(telling.lines, _finish_telling.bind(telling.effects))
+
+# The first time you step back with a job open, a hint says where its blanks are
+func _point_to_the_board() -> void:
+	var any_job_open := GameState.jobs.keys().any(func(job_id): return JobBook.state(GameState.jobs, job_id) == JobBook.OPEN)
+	if not any_job_open:
+		return
+	var hint := GameState.take_hint(Onboarding.FIRST_JOB)
+	if hint != "":
+		hud.toast(hint, 7.0)
 
 func _finish_telling(effects: Array) -> void:
 	GameState.apply_story_effects(effects)

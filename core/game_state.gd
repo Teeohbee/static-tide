@@ -35,6 +35,7 @@ var jobs: Dictionary = {}  # job id -> its progress (plan row X4)
 var old_save_found := false  # The save on disk is from before SAVE_VERSION, so it wasn't loaded
 var relay_played: Array = []  # Relay script ids heard to the end, so they aren't offered again
 var relay_played_days: Dictionary = {}  # Relay script id -> the day it was heard (optional v3 key)
+var hints_seen: Array = []  # Onboarding hints already shown (optional v3 key)
 var dive_found: Dictionary = {}  # site -> record id -> words still redacted, saved so a landed record stays landed
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
 var caught: Dictionary = {}  # id -> {count, best}
@@ -63,6 +64,7 @@ func reset() -> void:
 	last_dive_snapped = false
 	relay_played = []
 	relay_played_days = {}
+	hints_seen = []
 	word_bank = []
 	jobs = {}
 	cooler = []
@@ -102,7 +104,7 @@ func to_dict() -> Dictionary:
 		"caught": caught, "flags": flags,
 		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "friendship": friendship,
 		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded,
-		"dive_found": dive_found, "dives_done": dives_done, "last_dive_snapped": last_dive_snapped, "relay_played": relay_played, "relay_played_days": relay_played_days,
+		"dive_found": dive_found, "dives_done": dives_done, "last_dive_snapped": last_dive_snapped, "relay_played": relay_played, "relay_played_days": relay_played_days, "hints_seen": hints_seen,
 		"word_bank": word_bank, "jobs": jobs,
 	}
 
@@ -140,6 +142,9 @@ func load_from_disk() -> void:
 	last_dive_snapped = bool(data.get("last_dive_snapped", false))
 	relay_played = data.get("relay_played", [])
 	relay_played_days = {}
+	# A save from before onboarding that's under way has already met every first time
+	var under_way: bool = int(data.get("day", 1)) > 1 or not data.get("jobs", {}).is_empty()
+	hints_seen = data.get("hints_seen", Onboarding.HINTS.keys() if under_way else [])
 	var saved_days: Dictionary = data.get("relay_played_days", {})
 	for script_id in saved_days:
 		relay_played_days[script_id] = int(saved_days[script_id])
@@ -213,6 +218,14 @@ func record_landing(landing: Dictionary) -> void:
 # What the relay's "only_if" steps may ask about the game
 func relay_flags() -> Dictionary:
 	return {RelayScripts.FLAG_LAST_DIVE_SNAPPED: last_dive_snapped}
+
+# An onboarding hint the first time its moment comes, and "" after that (or for a moment with none)
+func take_hint(moment: String) -> String:
+	if moment in hints_seen or not Onboarding.HINTS.has(moment):
+		return ""
+	hints_seen.append(moment)
+	save()  # Seen is seen, even if the game is quit before the next save
+	return Onboarding.HINTS[moment]
 
 func mark_relay_played(script_id: String) -> void:
 	if not script_id in relay_played:
