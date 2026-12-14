@@ -1,7 +1,7 @@
 class_name GameSettings
 extends RefCounted
 # The player's settings, kept in their own file outside the save so a new game keeps them: music, effects and
-# ambience volumes, the quality preset, the retro filter and the terminal's CRT. The ward loads them at start and
+# ambience volumes, the quality preset, the retro filter, the terminal's CRT and how hard the pad rumbles. The ward loads them at start and
 # applies them (Ward.apply_settings); SettingsMenu steps them and saves.
 
 const DEFAULT_PATH := "user://settings.cfg"
@@ -13,6 +13,8 @@ const QUALITY_HIGH := "high"
 const QUALITIES: Array[String] = [QUALITY_AUTO, QUALITY_DECK, QUALITY_HIGH]
 const CRT_SCAN_ALPHAS: Array[float] = [0.0, 0.05, 0.1, 0.16]  # Off, low (Deadcast's), medium, high
 const CRT_NAMES: Array[String] = ["OFF", "LOW", "MEDIUM", "HIGH"]
+const RUMBLE_NAMES: Array[String] = ["OFF", "LOW", "NORMAL", "STRONG"]  # Haptics.STRENGTH_SCALES
+const RUMBLE_NORMAL := 2
 
 var path := DEFAULT_PATH
 var music := VOLUME_STEPS
@@ -21,6 +23,7 @@ var ambience := VOLUME_STEPS
 var quality := QUALITY_AUTO
 var retro_filter := false
 var crt := 1
+var rumble := RUMBLE_NORMAL
 
 static func load_from(settings_path: String) -> GameSettings:
 	var settings := GameSettings.new()
@@ -36,6 +39,7 @@ static func load_from(settings_path: String) -> GameSettings:
 		settings.quality = QUALITY_AUTO
 	settings.retro_filter = bool(file.get_value("display", "retro_filter", false))  # The key from before this menu
 	settings.crt = clampi(int(file.get_value("display", "crt", 1)), 0, CRT_SCAN_ALPHAS.size() - 1)
+	settings.rumble = clampi(int(file.get_value("controls", "rumble", RUMBLE_NORMAL)), 0, RUMBLE_NAMES.size() - 1)
 	return settings
 
 func save() -> void:
@@ -46,6 +50,7 @@ func save() -> void:
 	file.set_value("display", "quality", quality)
 	file.set_value("display", "retro_filter", retro_filter)
 	file.set_value("display", "crt", crt)
+	file.set_value("controls", "rumble", rumble)
 	var error := file.save(path)
 	if error != OK:
 		push_warning("GameSettings: couldn't save %s (error %d)" % [path, error])
@@ -64,6 +69,9 @@ static func next_quality(current: String) -> String:
 
 static func next_crt(level: int) -> int:
 	return (level + 1) % CRT_SCAN_ALPHAS.size()
+
+static func next_rumble(level: int) -> int:
+	return (level + 1) % RUMBLE_NAMES.size()
 
 static func uses_deck_preset(chosen_quality: String, on_a_deck_screen: bool) -> bool:
 	match chosen_quality:

@@ -20,6 +20,8 @@ func open(keep_row := 0) -> void:
 	rows.append({"id": "retro", "text": "Retro filter", "value": "ON" if settings.retro_filter else "OFF"})
 	rows.append({"id": "crt", "text": "Terminal CRT", "value": GameSettings.CRT_NAMES[settings.crt],
 		"desc": "Scanlines on the barge's terminal."})
+	rows.append({"id": "rumble", "text": "Rumble", "value": GameSettings.RUMBLE_NAMES[settings.rumble],
+		"desc": "How hard the pad shakes on a bite, a run and a catch."})
 	rows.append({"id": "back", "text": "Back"})
 	show_rows("Settings", rows, UiKit.TEAL, "A  CHANGE", keep_row)
 
@@ -34,6 +36,8 @@ func choose(id: String) -> void:
 			settings.retro_filter = not settings.retro_filter
 		"crt":
 			settings.crt = GameSettings.next_crt(settings.crt)
+		"rumble":
+			settings.rumble = GameSettings.next_rumble(settings.rumble)
 		"back":
 			back()
 			return

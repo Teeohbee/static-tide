@@ -26,6 +26,7 @@ GameState="*res://core/game_state.gd"
 Ambience="*res://core/ambience.gd"
 InputGlyphs="*res://ui/input_glyphs.gd"
 Audio="*res://core/audio.gd"
+Haptics="*res://core/haptics.gd"
 
 [display]
 

@@ -144,7 +144,7 @@ func _chosen_quality() -> NightRainEnvironment.Quality:
 		return NightRainEnvironment.Quality.STEAM_DECK
 	return NightRainEnvironment.Quality.HIGH
 
-# Puts the settings into effect: the three volumes, the quality preset (live), the retro filter and the CRT
+# Puts the settings into effect: the three volumes, the quality preset (live), the retro filter, the CRT and rumble
 func apply_settings() -> void:
 	Ambience.music_volume_db = Ambience.MUSIC_DB + GameSettings.volume_offset_db(settings.music)
 	_set_bus_volume(Audio.SFX_BUS, GameSettings.volume_offset_db(settings.effects))
@@ -156,6 +156,7 @@ func apply_settings() -> void:
 		_apply_light_quality()
 	set_retro_filter(settings.retro_filter, false)
 	terminal_view.crt_material.set_shader_parameter("scan_alpha", GameSettings.CRT_SCAN_ALPHAS[settings.crt])
+	Haptics.strength = settings.rumble
 
 func _set_bus_volume(bus_name: String, volume_db: float) -> void:
 	var bus_index := AudioServer.get_bus_index(bus_name)

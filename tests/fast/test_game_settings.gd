@@ -61,3 +61,14 @@ func test_auto_quality_follows_the_screen_and_a_choice_overrides_it() -> void:
 
 func test_a_crt_step_off_is_no_scanlines() -> void:
 	assert_float(GameSettings.CRT_SCAN_ALPHAS[0]).is_equal(0.0)
+
+func test_rumble_strength_is_kept_and_starts_at_normal() -> void:
+	var path := "user://test_settings_rumble.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var settings := GameSettings.load_from(path)
+	assert_int(settings.rumble).is_equal(2)
+	settings.rumble = GameSettings.next_rumble(settings.rumble)
+	settings.save()
+	assert_int(GameSettings.load_from(path).rumble).is_equal(3)
+	assert_int(GameSettings.next_rumble(3)).is_equal(0)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

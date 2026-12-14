@@ -81,7 +81,7 @@ func _play(input: WardInput, reel_strength: float) -> void:
 	if "bite" in events:
 		Audio.play_cue("bite")
 		Audio.play_cue("bite_splash")
-		Input.start_joy_vibration(0, 0.3, 0.6, 0.25)
+		Haptics.play("bite")
 	if "catch" in events:
 		Audio.play_cue("catch_fish")
 		Audio.play_cue("land_splash")
@@ -95,7 +95,7 @@ func _play(input: WardInput, reel_strength: float) -> void:
 	if reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.REELING:
 		Audio.reel_winch(maxf(reel_strength, 1.0 if input.act_down else 0.0), reel.session.tension)
 		if reel.session.is_surging():
-			Input.start_joy_vibration(0, 0.0, 0.15 + reel.session.tension * 0.3, 0.05)
+			Haptics.hold("strain", 0.35 + reel.session.tension * 0.65)
 
 # The catch in one line, until the catch card has its own moment
 static func catch_line(landed: Dictionary) -> String:

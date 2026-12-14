@@ -106,7 +106,7 @@ func _play_the_reel(reel_app: ReelApp, input: WardInput) -> void:
 	if "bite" in events:
 		Audio.play_cue("bite")
 		Audio.play_cue("bite_splash")
-		Input.start_joy_vibration(0, 0.3, 0.6, 0.25)
+		Haptics.play("bite")
 	if "catch" in events:
 		Audio.play_cue("catch_fish")
 		Audio.play_cue("land_splash")
@@ -119,7 +119,7 @@ func _play_the_reel(reel_app: ReelApp, input: WardInput) -> void:
 		var reel_effort := maxf(Input.get_action_strength("reel"), 1.0 if input.act_down else 0.0)
 		Audio.reel_winch(reel_effort, reel_app.session.tension)
 		if reel_app.session.is_surging():
-			Input.start_joy_vibration(0, 0.0, 0.15 + reel_app.session.tension * 0.3, 0.05)
+			Haptics.hold("strain", 0.35 + reel_app.session.tension * 0.65)
 
 # The haul's sounds, and a jolt through the pad when the line takes a hit or parts
 func _play_the_haul(trace_app: TraceApp) -> void:
@@ -129,9 +129,11 @@ func _play_the_haul(trace_app: TraceApp) -> void:
 	Audio.play_cue(cue)
 	match cue:
 		"line_hit":
-			Input.start_joy_vibration(0, 0.5, 0.3, 0.12)
+			Haptics.play("haul_hit")
 		"line_snap":
-			Input.start_joy_vibration(0, 0.9, 0.7, 0.35)
+			Haptics.play("haul_snap")
+		"data_catch", "data_messy":
+			Haptics.play("haul_land")
 
 # Eased in and out, like Deadcast's push
 func _place_camera() -> void:
