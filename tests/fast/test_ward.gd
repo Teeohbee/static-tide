@@ -123,6 +123,7 @@ func test_signs_and_windows_turn_down_by_day() -> void:
 func test_the_barge_can_sail_down_the_washline_cut_to_the_arcade() -> void:
 	ward._start_game(true)
 	ward.barge.position = Vector3(-17, 0, 0)
+	ward.barge.heading = PI  # Bow down the cut: pulling the stick back from facing north would back up
 	for i in 900:
 		ward.barge.drive(Vector2(0, 1), 1.0 / 60.0)
 	assert_float(ward.barge.position.z).is_greater(60.0)

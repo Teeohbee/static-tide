@@ -62,6 +62,13 @@ func test_auto_quality_follows_the_screen_and_a_choice_overrides_it() -> void:
 func test_a_crt_step_off_is_no_scanlines() -> void:
 	assert_float(GameSettings.CRT_SCAN_ALPHAS[0]).is_equal(0.0)
 
+func test_simple_steering_starts_off_and_is_kept() -> void:
+	var settings := GameSettings.load_from(SCRATCH_PATH)
+	assert_bool(settings.simple_steering).is_false()
+	settings.simple_steering = true
+	settings.save()
+	assert_bool(GameSettings.load_from(SCRATCH_PATH).simple_steering).is_true()
+
 func test_rumble_strength_is_kept_and_starts_at_normal() -> void:
 	var path := "user://test_settings_rumble.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
