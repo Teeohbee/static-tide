@@ -20,14 +20,22 @@ const ACTIONS_FOR_BUTTON_LABEL := {
 	"STICK": ["move_left", "move_right"],
 	"← →": ["move_left", "move_right"],
 	"D-PAD": ["move_up", "move_down"],
+	"R-STICK": ["look_left", "look_right"],
 }
 
-# Steam Deck icons for the labels that have one; the rest keep the drawn label on a pad.
+# The Steam Deck icon for every label above (a test holds it to that). A label passed in that isn't here, which
+# no caller should do, falls back to a drawn ring with the label in it.
 const PAD_ICON_PATH_FOR_BUTTON_LABEL := {
 	"A": "res://assets/kenney/input-glyphs/steamdeck_button_a.svg",
 	"B": "res://assets/kenney/input-glyphs/steamdeck_button_b.svg",
 	"X": "res://assets/kenney/input-glyphs/steamdeck_button_x.svg",
+	"Y": "res://assets/kenney/input-glyphs/steamdeck_button_y.svg",
+	"RT": "res://assets/kenney/input-glyphs/steamdeck_button_r2.svg",
+	"MENU": "res://assets/kenney/input-glyphs/steamdeck_button_options.svg",
+	"STICK": "res://assets/kenney/input-glyphs/steamdeck_stick_l.svg",
+	"← →": "res://assets/kenney/input-glyphs/steamdeck_dpad_horizontal.svg",
 	"D-PAD": "res://assets/kenney/input-glyphs/steamdeck_dpad_vertical.svg",
+	"R-STICK": "res://assets/kenney/input-glyphs/steamdeck_stick_r.svg",
 }
 
 # Key names too long for a keycap

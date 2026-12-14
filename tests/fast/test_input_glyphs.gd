@@ -110,6 +110,25 @@ func test_a_pad_icon_outlives_the_caller_that_asked_for_it() -> void:
 func _icon_id_dropping_the_reference(button_label: String) -> int:
 	return input_glyphs.pad_icon(button_label).get_instance_id()
 
+# On a pad, every action the game binds shows a Steam Deck icon, never a drawn ring with letters in it
+func test_every_bound_action_has_a_pad_icon() -> void:
+	input_glyphs.set_mode(input_glyphs.Mode.PAD)
+	var actions_with_icons := {}
+	for button_label in input_glyphs.button_labels_with_pad_icons():
+		for action_name in input_glyphs.ACTIONS_FOR_BUTTON_LABEL.get(button_label, []):
+			actions_with_icons[action_name] = true
+	for action_name in InputMap.get_actions():
+		if String(action_name).begins_with("ui_"):
+			continue  # Godot's own, for its built-in controls
+		assert_bool(actions_with_icons.has(action_name)) \
+			.override_failure_message("%s has no pad icon" % action_name).is_true()
+
+func test_every_prompt_label_has_a_pad_icon() -> void:
+	input_glyphs.set_mode(input_glyphs.Mode.PAD)
+	for button_label in input_glyphs.ACTIONS_FOR_BUTTON_LABEL:
+		assert_object(input_glyphs.pad_icon(button_label)) \
+			.override_failure_message("%s has no pad icon" % button_label).is_not_null()
+
 func test_a_label_without_an_icon_has_no_pad_icon() -> void:
 	input_glyphs.set_mode(input_glyphs.Mode.PAD)
 	assert_object(input_glyphs.pad_icon("nope")).is_null()
@@ -129,6 +148,8 @@ func test_direction_labels_show_both_keys() -> void:
 	assert_str(input_glyphs.keycap("STICK")).is_equal("A/D")
 	assert_str(input_glyphs.keycap("← →")).is_equal("A/D")
 	assert_str(input_glyphs.keycap("D-PAD")).is_equal("W/S")
+	assert_str(input_glyphs.keycap("R-STICK")).is_equal(
+		"%s/%s" % [input_glyphs.shortest_key_name_for_action("look_left"), input_glyphs.shortest_key_name_for_action("look_right")])
 
 func test_an_unknown_label_has_no_keycap() -> void:
 	assert_str(input_glyphs.keycap("nope")).is_empty()
