@@ -42,6 +42,7 @@ const STICK_WAKE_AXIS_VALUE := 0.5
 const MOUSE_WAKE_PIXELS := 8.0
 
 var mode: int = Mode.KEY
+var _pad_icons := {}  # button label -> Texture2D, see pad_icon
 
 func _ready() -> void:
 	# A pad already connected at launch (the Steam Machine) shows pad prompts from the first screen.
@@ -80,11 +81,15 @@ static func mouse_mode_for(device_mode: int) -> Input.MouseMode:
 		return Input.MOUSE_MODE_HIDDEN
 	return Input.MOUSE_MODE_VISIBLE
 
-# The Steam Deck icon for a button label, or null on a keyboard or for a label without one.
+# The Steam Deck icon for a button label, or null on a keyboard or for a label without one. Kept here once
+# loaded: callers only hold an icon while they draw, and Godot's resource cache doesn't keep it alive, so a
+# texture nobody holds is freed after the draw and the canvas shows a blank square where it was.
 func pad_icon(button_label: String) -> Texture2D:
 	if mode != Mode.PAD or not PAD_ICON_PATH_FOR_BUTTON_LABEL.has(button_label):
 		return null
-	return load(PAD_ICON_PATH_FOR_BUTTON_LABEL[button_label]) as Texture2D
+	if not _pad_icons.has(button_label):
+		_pad_icons[button_label] = load(PAD_ICON_PATH_FOR_BUTTON_LABEL[button_label]) as Texture2D
+	return _pad_icons[button_label]
 
 func button_labels_with_pad_icons() -> Array:
 	return PAD_ICON_PATH_FOR_BUTTON_LABEL.keys()
