@@ -445,6 +445,26 @@ func test_at_dusk_the_rusty_outboard_cant_hold_a_night_at_the_floodgate() -> voi
 	await _wait_for_cut_to_start_and_finish()
 	assert_str(GameState.night_site).is_equal("floodgate")
 
+func test_the_first_night_moored_gives_the_dive_hint_and_later_nights_dont() -> void:
+	await _start_new_game()
+	ward.barge.position = WardBuilder.SPOTS.canal
+	await ward.start_night("canal")
+	assert_str(ward.hud.toast_label.text).contains("SIGNAL TRACE")
+	GameState.night_site = ""
+	GameState.night_dive = null
+	GameState.hour = Clock.DUSK_START
+	await ward.start_night("canal")
+	assert_str(ward.hud.toast_label.text).not_contains("SIGNAL TRACE")
+
+func test_stepping_back_with_a_new_job_points_to_the_board_once() -> void:
+	await _start_new_game()
+	JobBook.open_job(GameState.jobs, "job_1")
+	ward.tell_or_resume()
+	assert_str(ward.hud.toast_label.text).contains("BOARD")
+	ward.hud.toast("")
+	ward.tell_or_resume()
+	assert_str(ward.hud.toast_label.text).not_contains("BOARD")
+
 func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
 	await _start_new_game()
 	ward.barge.position = Vector3(27, 0, -44.5)  # The Storm Drain spot, within reach of the Drain Steps mooring
