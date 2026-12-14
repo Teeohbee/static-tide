@@ -60,7 +60,8 @@ func _draw() -> void:
 			_draw_power()
 		FishingSession.State.WAITING:
 			if float_on_screen:
-				_draw_bracket(float_at, UiKit.BONE, 0.55)
+				var nibbling := session.state_detail == "nibble"
+				_draw_bracket(float_at, UiKit.AMBER if nibbling else UiKit.BONE, 0.9 if nibbling else 0.55, 1.1 if nibbling else 1.0)
 		FishingSession.State.BITE:
 			if float_on_screen:
 				var flash := UiKit.RED if fmod(time, 0.24) < 0.12 else UiKit.AMBER

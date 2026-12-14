@@ -426,9 +426,11 @@ func _animate_world(delta: float) -> void:
 		builder.koi_lights.rotation.y += delta * 0.4
 	# The float bobs, dips hard on a bite and darts about with the fish while reeling
 	var session := reel.session if reel != null else null
-	if session and barge.line_out:
+	if session and barge.line_out and not barge.is_casting():
 		var base := barge.bobber_target
 		var y := sin(t * 2.5) * 0.04
+		if session.state_detail == "nibble":
+			y = -0.05 + sin(t * 40.0) * 0.015  # A fish at the bait: a small, quick dip
 		match session.state:
 			FishingSession.State.BITE:
 				y = -0.25 + sin(t * 30.0) * 0.08

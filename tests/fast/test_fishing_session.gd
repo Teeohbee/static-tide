@@ -13,9 +13,9 @@ func cast_and_hook(session: FishingSession) -> void:
 	for i in 24:
 		session.update(DT, true, i == 0, 0.0, 0.0)
 	session.update(DT, false, false, 0.0, 0.0)
-	assert_int(session.state).is_equal(FishingSession.State.WAITING)
+	assert_int(session.state).is_equal(FishingSession.State.FLYING)
 	var guard := 0
-	while session.state == FishingSession.State.WAITING and guard < 6000:
+	while session.state in [FishingSession.State.FLYING, FishingSession.State.WAITING] and guard < 6000:
 		session.update(DT, false, false, 0.0, 0.0)
 		guard += 1
 	assert_int(session.state).is_equal(FishingSession.State.BITE)
@@ -78,10 +78,19 @@ func test_heavy_fish_need_the_upgraded_reel() -> void:
 	assert_float(land_rate("rustback_catfish", 2)).is_greater_equal(0.8)
 	assert_float(land_rate("cablejaw_pike", 2)).is_greater_equal(0.8)
 
+# A fish without a fight block, waiting on the float
+func _legacy_waiting() -> FishingSession:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var session := FishingSession.new(_without_fight("glowfin_minnow"), 1, rng)
+	session.power = 0.5
+	session.cast()
+	session.update(FishingSession.MAX_FLIGHT_SECONDS + DT, false, false, 0.0, 0.0)
+	assert_int(session.state).is_equal(FishingSession.State.WAITING)
+	return session
+
 func test_pressing_before_the_bite_pulls_in_empty() -> void:
-	var session := make_session("glowfin_minnow", 1, 3)
-	session.update(DT, true, true, 0.0, 0.0)
-	session.update(DT, false, false, 0.0, 0.0)
+	var session := _legacy_waiting()
 	session.update(DT, true, true, 0.0, 0.0)
 	assert_str(session.lost_reason).is_equal("too_early")
 
@@ -288,3 +297,70 @@ func test_easy_reel_never_snaps() -> void:
 		session.update(DT, false, false, 1.0, 0.0)
 	assert_str(session.lost_reason).is_not_equal("snapped")
 	assert_float(session.tension).is_less_equal(FishingSession.RED_LINE)
+
+# --- The cast and the wait ---
+
+# A cast at half power, just let go
+func _cast(id: String, seed_value := 4) -> FishingSession:
+	var session := make_session(id, 1, seed_value)
+	session.update(0.4, true, true, 0.0, 0.0)
+	session.update(DT, false, false, 0.0, 0.0)
+	return session
+
+func test_the_float_flies_before_it_lands_and_nothing_bites_in_the_air() -> void:
+	var session := _cast("chrome_carp")
+	assert_int(session.state).is_equal(FishingSession.State.FLYING)
+	assert_float(session.flight_seconds).is_between(FishingSession.MIN_FLIGHT_SECONDS, FishingSession.MAX_FLIGHT_SECONDS)
+	session.wait_left = 0.0
+	session.update(DT, false, false, 0.0, 0.0)
+	assert_int(session.state).is_equal(FishingSession.State.FLYING)
+	session.update(session.flight_seconds, false, false, 0.0, 0.0)
+	assert_int(session.state).is_equal(FishingSession.State.WAITING)
+	assert_array(session.events).contains(["landed"])
+
+func test_a_longer_cast_flies_longer() -> void:
+	assert_float(FishingSession.flight_seconds_for(20.0)).is_greater(FishingSession.flight_seconds_for(10.0))
+
+# Waits out a cast without touching it, counting the nibbles before the bite
+func _nibbles_before_the_bite(id: String, seed_value: int) -> int:
+	var session := _cast(id, seed_value)
+	var nibbles := 0
+	var guard := 0
+	while session.state != FishingSession.State.BITE and guard < 60 * 30:
+		session.update(DT, false, false, 0.0, 0.0)
+		if "nibble" in session.events:
+			nibbles += 1
+		guard += 1
+	assert_int(session.state).is_equal(FishingSession.State.BITE)
+	return nibbles
+
+func test_each_kind_nibbles_its_own_number_of_times_before_the_bite() -> void:
+	for id in ["smog_perch", "glowfin_minnow", "chrome_carp"]:
+		var span: Array = FishDb.fight(FishDb.get_fish(id)).nibbles
+		for seed_value in 12:
+			assert_int(_nibbles_before_the_bite(id, seed_value)).override_failure_message(id) \
+				.is_between(int(span[0]), int(span[1]))
+	assert_int(_nibbles_before_the_bite("smog_perch", 1)).is_equal(1)  # A sulker tries the bait once
+
+func test_a_on_a_nibble_spooks_the_fish_without_pulling_the_line_in() -> void:
+	var session := _cast("glowfin_minnow")
+	var guard := 0
+	while session.state_detail != "nibble" and guard < 60 * 30:
+		session.update(DT, false, false, 0.0, 0.0)
+		guard += 1
+	assert_str(session.state_detail).is_equal("nibble")
+	session.update(DT, true, true, 0.0, 0.0)
+	assert_int(session.state).is_equal(FishingSession.State.WAITING)
+	assert_array(session.events).contains(["spooked"])
+	assert_str(session.lost_reason).is_not_equal("too_early")
+	assert_float(session.wait_left).is_greater(FishingSession.SPOOK_PAUSE_SECONDS - DT)
+
+func test_a_on_the_bite_hooks() -> void:
+	var session := _cast("glowfin_minnow")
+	session.update(FishingSession.MAX_FLIGHT_SECONDS, false, false, 0.0, 0.0)
+	session.wait_left = 0.0
+	session._nibbles.clear()
+	session.update(DT, false, false, 0.0, 0.0)
+	assert_int(session.state).is_equal(FishingSession.State.BITE)
+	session.update(DT, true, true, 0.0, 0.0)
+	assert_int(session.state).is_equal(FishingSession.State.REELING)

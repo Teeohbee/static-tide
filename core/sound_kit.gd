@@ -106,6 +106,31 @@ static func snap() -> AudioStreamWAV:
 		samples.append(clampf((click + pluck) * fade_to_end, -1.0, 1.0))
 	return _to_wav(samples, false)
 
+const SWISH_SECONDS := 0.32
+
+# A rod whipped through the air: noise through a resonant band-pass that sweeps from 700 Hz up to 3 kHz, quick
+# to swell and quicker to die
+static func swish() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 330
+	var frame_count := int(SWISH_SECONDS * MIX_RATE)
+	var samples := PackedFloat32Array()
+	var low := 0.0
+	var band := 0.0
+	for frame in frame_count:
+		var seconds := frame / MIX_RATE
+		var t := seconds / SWISH_SECONDS
+		var centre := lerpf(700.0, 3000.0, t * t)
+		var f := 2.0 * sin(PI * centre / MIX_RATE)
+		var damping := 0.35  # A narrow band: a whistle more than a hiss
+		var noise := rng.randf() * 2.0 - 1.0
+		var high := noise - low - damping * band
+		band += f * high
+		low += f * band
+		var envelope := smoothstep(0.0, 0.35, t) * pow(1.0 - t, 2.0)
+		samples.append(clampf(band * envelope * 0.9, -1.0, 1.0))
+	return _to_wav(samples, false)
+
 const SPLASH_SECONDS_SMALL := 0.3
 const SPLASH_SECONDS_BIG := 0.6
 const PLOP_SECONDS := 0.25
