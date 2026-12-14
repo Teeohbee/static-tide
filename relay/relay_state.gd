@@ -21,7 +21,7 @@ extends RefCounted
 # Whether the game has been won. Triggers with "requires_victory" wait for it.
 @abstract func has_won() -> bool
 
-# Whether a story flag is set. Triggers with "after_flag" wait for it.
+# Whether a story flag is set. Triggers with "after_flag" wait for it, and with "after_flags" for every one listed.
 @abstract func has_flag(flag_name: String) -> bool
 
 # Whether any finished dive was in this zone. Triggers with "after_fishing_zone" wait for it.

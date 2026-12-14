@@ -1,0 +1,62 @@
+{
+	"job": "job_5",
+	"lines": [
+		{
+			"text": "The Saltlight claims were signed off by ___,",
+			"blanks": [
+				{
+					"kind": "name",
+					"answer": "MARTA",
+					"decoys": [
+						"MEI",
+						"VENN",
+						"JOON",
+						"MIRA"
+					]
+				}
+			]
+		},
+		{
+			"text": "and every one was ___",
+			"blanks": [
+				{
+					"kind": "status",
+					"answer": "DENIED",
+					"decoys": [
+						"HELD",
+						"CANCELLED",
+						"PASSED",
+						"CUT"
+					]
+				}
+			]
+		},
+		{
+			"text": "as an ___,",
+			"blanks": [
+				{
+					"kind": "thing",
+					"answer": "ACT OF NATURE",
+					"decoys": [
+						"TIDE",
+						"SLUICE",
+						"RESERVE"
+					]
+				}
+			]
+		},
+		{
+			"text": "on an incident report filed on ___, the day before the surge.",
+			"blanks": [
+				{
+					"kind": "thing",
+					"answer": "03-13",
+					"decoys": [
+						"03-14",
+						"03-15"
+					]
+				}
+			]
+		}
+	]
+}

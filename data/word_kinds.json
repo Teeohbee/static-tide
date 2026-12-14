@@ -46,5 +46,11 @@
 	"JOON": "name",
 	"SEVERE": "status",
 	"STAND DOWN": "status",
-	"VENN": "name"
+	"VENN": "name",
+	"MARTA": "name",
+	"DENIED": "status",
+	"ACT OF NATURE": "thing",
+	"03-13": "thing",
+	"03-14": "thing",
+	"03-15": "thing"
 }

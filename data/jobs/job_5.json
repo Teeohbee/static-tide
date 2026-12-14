@@ -1,0 +1,36 @@
+{
+	"id": "job_5",
+	"title": "Act of nature",
+	"client": "marta",
+	"opens_after": {
+		"jobs_told": [
+			"job_3",
+			"job_4"
+		]
+	},
+	"offered_by": "relay",
+	"records": [
+		"job5_incident_report",
+		"job5_align_memo",
+		"job5_claims_batch"
+	],
+	"board": "res://data/boards/job_5.json",
+	"pay": 180,
+	"telling": [
+		{
+			"who": "Hex",
+			"text": "Eight hundred claims, every one denied. Act of nature. Junior adjuster's signature on the lot: Marta."
+		},
+		{
+			"who": "Hex",
+			"text": "And the report she aligned them with was filed at twenty past four on the thirteenth. The day before the water."
+		},
+		{
+			"who": "Hex",
+			"text": "She signed a lie, but somebody wrote it first. I'll ring her. You've done enough of the hard part."
+		}
+	],
+	"telling_flags": [
+		"job_5_told"
+	]
+}
