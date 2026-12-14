@@ -5,7 +5,8 @@
 	"opens_after": {
 		"jobs_told": [
 			"job_1",
-			"job_2"
+			"job_2",
+			"job_3"
 		]
 	},
 	"offered_by": "hex",

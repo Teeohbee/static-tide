@@ -108,6 +108,39 @@
 			]
 		},
 		{
+			"id": "marta_job_3",
+			"contact": "marta",
+			"channel": "call",
+			"trigger": {
+				"moment": "hub_arrival",
+				"after_flag": "job_2_told"
+			},
+			"steps": [
+				{
+					"say": "sefa's been telling the whole quay. loudly. you're good for business."
+				},
+				{
+					"say": "next one's quieter. ines. sits on the canal wall every night, watching the water."
+				},
+				{
+					"say": "her husband joon read the gauge at the floodgate. the ward says the gauge crew never saw it coming. he never argued."
+				},
+				{
+					"say": "she doesn't want an argument. she wants to know if he saw it."
+				},
+				{
+					"do": "open_job",
+					"job": "job_3"
+				},
+				{
+					"say": "the gauge house is under the floodgate. hex says the current there wants a better engine than yours."
+				},
+				{
+					"say": "bring her something true. that's the whole fee."
+				}
+			]
+		},
+		{
 			"id": "tidewarden_request",
 			"contact": "tidewarden",
 			"channel": "call",
