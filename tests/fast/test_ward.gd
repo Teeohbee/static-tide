@@ -39,14 +39,13 @@ func test_fish_land_sell_and_meet_hex() -> void:
 	ward._start_game(true)
 	ward.barge.position = WardBuilder.SPOTS.canal
 	assert_str(ward.nearest_spot()).is_equal("canal")
-	ward.open_terminal("reel")
-	var reel: ReelApp = ward.terminal.reel_app
+	ward.start_fishing()
+	var reel: ReelApp = ward.active_reel()
 	reel.session.fish = FishDb.get_fish("glowfin_minnow")
 	reel.session.state = FishingSession.State.CAUGHT
 	reel.tick(0.016, false, false)
 	assert_int(reel.screen).is_equal(ReelApp.Screen.LANDED)
-	ward.terminal.close_app()
-	ward._set_mode(Ward.Mode.ROAM)
+	ward.stop_fishing()
 	assert_int(GameState.cooler.size()).is_equal(1)
 	# Rui: the first visit is her introduction, then the stall menu
 	ward.talk_to("rui")
@@ -298,8 +297,8 @@ func test_the_bait_is_chosen_while_charging_and_used_by_the_cast() -> void:
 	GameState.current_bait = "shrimp"
 	ward.barge.position = WardBuilder.SPOTS.canal
 	GameState.current_bait = "worm"
-	ward.open_terminal("reel")
-	var reel: ReelApp = ward.terminal.reel_app
+	ward.start_fishing()
+	var reel: ReelApp = ward.active_reel()
 	assert_bool(reel.session.fish.is_empty()).is_false()
 	GameState.cycle_bait(1)
 	# Charge, then let go: the cast picks again for the shrimp and uses one
@@ -370,24 +369,25 @@ func test_the_fishing_session_gets_the_rod_and_sonar() -> void:
 	ward._start_game(true)
 	GameState.upgrades = {"rod": 2, "sonar": 1, "hammock": 1}
 	ward.barge.position = WardBuilder.SPOTS.canal
-	ward.open_terminal("reel")
-	var session: FishingSession = ward.terminal.reel_app.session
+	ward.start_fishing()
+	var session: FishingSession = ward.active_reel().session
 	assert_float(session.bite_window).is_equal(Upgrades.bite_window(GameState.upgrades))
 	assert_float(session.wait_scale).is_less(0.75)
-	session.state = FishingSession.State.REELING
-	assert_str(ward.terminal.reel_view.status_lines()[0]).contains(String(session.fish.name).to_upper())
+	ward.mode_controllers[Ward.Mode.FISH].process(1.0 / 60.0, WardInput.for_frame(false, false))
+	assert_str(ward.fishing_hud.fish_name).is_equal(String(session.fish.name))  # The sonar names what's there
 	assert_str(ward.sonar_report("market")).starts_with("SONAR")
 
-# Q5c: REEL fills the screen, with a live camera on the float beside it. It only renders while REEL is open.
-func test_reel_shows_a_live_camera_on_the_float() -> void:
+# The Signal trace shows CAM 02, a live camera on the rig at the stern. It only renders while the trace is open.
+func test_the_trace_shows_a_live_camera_on_the_rig() -> void:
 	ward._start_game(true)
 	ward.barge.position = WardBuilder.SPOTS.canal
 	assert_int(ward.feed.render_target_update_mode).is_equal(SubViewport.UPDATE_DISABLED)
-	ward.open_terminal("reel")
+	GameState.start_night("canal")
+	ward.open_terminal("trace")
 	ward._animate_world(0.016)
-	assert_object(ward.terminal.reel_view.feed).is_same(ward.feed.get_texture())
+	assert_object(ward.terminal.trace_view.feed).is_same(ward.feed.get_texture())
 	assert_int(ward.feed.render_target_update_mode).is_equal(SubViewport.UPDATE_ALWAYS)
-	assert_bool(ward.feed_camera.global_transform.is_equal_approx(ward.camera_rig.target(CameraRig.Shot.FISHING))).is_true()
+	assert_bool(ward.feed_camera.global_transform.is_equal_approx(ward.rig_camera())).is_true()
 	ward.terminal.close_app()
 	ward._animate_world(0.016)
 	assert_int(ward.feed.render_target_update_mode).is_equal(SubViewport.UPDATE_DISABLED)

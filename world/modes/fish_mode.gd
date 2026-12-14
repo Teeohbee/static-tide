@@ -1,7 +1,7 @@
 class_name FishMode
 extends WardMode
 # Fishing from the bow, in the world (ADR 0004): A at a spot by day starts it, B leaves when nothing's biting or on
-# the line. Each cast is ReelApp's, the same rules the terminal's REEL plays; this mode hands it the pad, plays its
+# the line. Each cast is ReelApp's; this mode hands it the pad, plays its
 # sounds and rumble, puts the float out on the water and names the camera's shot for each beat
 # (Ward.camera_shot asks shot()).
 

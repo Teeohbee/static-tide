@@ -33,7 +33,7 @@ var fish_log: FishLog
 var title: TitleScreen
 var terminal: TerminalScreen  # The barge's terminal, drawn in its own viewport
 var terminal_view: TerminalView  # The terminal filling the screen while it's in use
-var feed: SubViewport  # REEL's camera on the float (Q5c), rendering only while REEL is open
+var feed: SubViewport  # CAM 02, the night rig's camera, rendering only while the Signal trace is open
 var feed_camera: Camera3D
 var fx: ScreenFx
 var dim: ColorRect
@@ -214,27 +214,22 @@ func _build_ui() -> void:
 	add_child(fx)
 	catch_card.fx = fx
 
-# REEL's camera on the float: a small viewport onto the same world, watching from the fishing shot (open water side)
+# CAM 02: a small viewport onto the same world, watching the night rig on the stern
 func _build_feed() -> void:
 	feed = SubViewport.new()
-	feed.size = ReelView.FEED_SIZE
+	feed.size = TraceView.FEED_SIZE
 	feed.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(feed)
 	feed_camera = Camera3D.new()
 	feed_camera.fov = 50.0
 	feed.add_child(feed_camera)
-	terminal.reel_view.feed = feed.get_texture()
 	terminal.trace_view.feed = feed.get_texture()
 
-# The feed renders only while REEL (the float) or the Signal trace (the rig on the stern) is open, so it costs
-# nothing the rest of the time
-func _update_feed(reel: ReelApp) -> void:
-	var tracing := terminal.trace_app != null and mode == Mode.TERMINAL
-	var live := (reel != null or tracing) and mode == Mode.TERMINAL
+# The feed renders only while the Signal trace is open, so it costs nothing the rest of the time
+func _update_feed() -> void:
+	var live := terminal.trace_app != null and mode == Mode.TERMINAL
 	feed.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_DISABLED
-	if reel != null and live:
-		feed_camera.global_transform = camera_rig.target(CameraRig.Shot.FISHING)
-	elif tracing:
+	if live:
 		feed_camera.global_transform = rig_camera()
 
 # CAM 02: out over the water off the starboard quarter, looking back at the davit and down the cable into the water
@@ -424,15 +419,15 @@ func nearest_local() -> String:
 			return local
 	return ""
 
-# The casts in play: fishing from the bow, or the terminal's REEL while it's open
+# The casts in play while fishing from the bow, or null
 func active_reel() -> ReelApp:
 	if mode == Mode.FISH:
 		return (mode_controllers[Mode.FISH] as FishMode).reel
-	return terminal.reel_app
+	return null
 
 func _animate_world(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
-	_update_feed(terminal.reel_app)
+	_update_feed()
 	var reel := active_reel()
 	for spot in builder.spot_markers:
 		var marker: Node3D = builder.spot_markers[spot]

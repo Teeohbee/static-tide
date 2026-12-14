@@ -28,6 +28,7 @@ var since_hit := 9.0  # Seconds since the last hit landed, for the flash
 var font: Font = load(TerminalStyle.FONT_PATH)
 var feed: Texture2D  # CAM 02, the rig on the stern, or null (no picture, just the frame)
 const FEED_RECT := Rect2(LEFT, 440, LEFT_COLUMN_WIDTH, 262)
+const FEED_SIZE := Vector2i(448, 280)  # The camera's picture, scaled into FEED_RECT
 
 func _init() -> void:
 	size = DESIGN
