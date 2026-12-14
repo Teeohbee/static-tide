@@ -12,6 +12,8 @@ A cosy cyberpunk fishing RPG for SteamOS in Godot 4.7.2 (GDScript, Forward+). Re
 - **Sound effects are named cues**: play them with `Audio.play_cue("name")` (`core/audio.gd`), never a player of
   your own. Add a cue to `Audio.CUES`; footsteps, the engine and the water hook in by themselves, and the fishing
   mode feeds the winch.
+- **Rumble is named cues too**: `Haptics.play("name")` or `Haptics.hold("name", amount)` each frame for a
+  continuous one (`core/haptics.gd`), never `Input.start_joy_vibration`. Add a cue to `Haptics.CUES`.
 - **Controller first.** Every action has a gamepad binding (Steam Deck / Steam Machine), and UI is driven by
   `move_*`, `act` and `back`, never the mouse. Keyboard bindings mirror them.
 - **Rules live in nodeless classes** (`FishingSession`, `FishDb`, `Story`, `GameState`) so tests can play them.
