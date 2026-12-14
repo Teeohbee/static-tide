@@ -1,5 +1,5 @@
 extends GameSuite
-# Day fishing at the terminal: the REEL app plays FishingSession's casts for the spot the barge is at. Charge and
+# Day fishing from the bow: ReelApp plays FishingSession's casts for the spot the barge is at. Charge and
 # cast with act, change bait with left and right while charging, hook the bite, reel it in. A catch goes in the log
 # and the cooler and shows until act; a lost fish says why, and the next cast is ready.
 
@@ -109,55 +109,10 @@ func test_you_cannot_walk_away_from_a_fish_on_the_line() -> void:
 	app.session.state = FishingSession.State.REELING
 	assert_bool(app.can_leave()).is_false()
 
-# --- on the terminal ---
+# --- not on the terminal ---
 
-func test_the_terminal_runs_reel() -> void:
-	assert_int(TerminalScreen.APPS.find_custom(func(app): return app.id == "reel")).is_not_equal(-1)
-
-func test_reel_opens_for_the_spot_the_barge_is_at() -> void:
-	var screen: TerminalScreen = auto_free(TerminalScreen.new())
-	add_child(screen)
-	screen.spot_here = "drain"
-	screen.selected = TerminalScreen.APPS.find_custom(func(app): return app.id == "reel")
-	screen.pick()
-	assert_object(screen.reel_app).is_not_null()
-	assert_str(screen.reel_app.spot).is_equal("drain")
-	assert_bool(screen.close_app()).is_true()
-	assert_object(screen.reel_app).is_null()
-
-func test_no_fishing_during_a_night_dive() -> void:
-	var screen: TerminalScreen = auto_free(TerminalScreen.new())
-	add_child(screen)
-	screen.spot_here = "drain"
-	GameState.start_night("drain")
-	screen.selected = TerminalScreen.APPS.find_custom(func(app): return app.id == "reel")
-	screen.pick()
-	assert_object(screen.reel_app).is_null()
-	assert_str(screen.status_label.text).contains("dive")
-
-func test_the_view_has_words_for_every_moment_of_a_cast() -> void:
-	var view: ReelView = auto_free(ReelView.new())
-	view.app = app_at("")
-	assert_array(view.status_lines()).is_not_empty()
-	view.app = app_at("canal")
-	for state in [FishingSession.State.CHARGING, FishingSession.State.WAITING, FishingSession.State.BITE,
-			FishingSession.State.REELING]:
-		view.app.session.state = state
-		assert_array(view.status_lines()).override_failure_message(str(state)).is_not_empty()
-	view.app.session.state = FishingSession.State.CAUGHT
-	view.app.tick(0.016, false, false)
-	assert_str(view.status_lines()[0]).starts_with("CAUGHT")
-
-func test_steering_on_reel_never_moves_the_home_screen_selection() -> void:
-	var screen: TerminalScreen = auto_free(TerminalScreen.new())
-	add_child(screen)
-	screen.spot_here = "canal"
-	screen.open_app("reel")
-	var reel_row := screen.selected
-	screen.move(1)
-	screen.move(-1)
-	screen.move(1)
-	assert_int(screen.selected).is_equal(reel_row)
+func test_fishing_is_no_longer_a_terminal_app() -> void:
+	assert_int(TerminalScreen.APPS.find_custom(func(app): return app.id == "reel")).is_equal(-1)
 
 func test_a_spooked_fish_is_replaced_by_another_from_the_spot() -> void:
 	var app := app_at("canal")

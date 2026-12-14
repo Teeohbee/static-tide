@@ -279,7 +279,7 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	ward.barge.heading = PI / 2
 	game_state.add_bait("shrimp", 7)
 	game_state.current_bait = "shrimp"
-	var reel := _open_reel(ward)  # Still charging: the bait shows in REEL's header
+	var reel := _open_reel(ward)  # Still charging: the bait shows on the power arc's chip
 	await _shot("rpg_bait", 20)
 	game_state.record_catch("chrome_carp", 2.1)
 	reel.session.fish = FishDb.get_fish("chrome_carp")
@@ -355,7 +355,6 @@ func _haul_shots(ward: Ward) -> void:
 	ward.feed.get_texture().get_image().save_png("%s/haul_rig_rising.png" % out_dir)
 	print("saved haul_rig_rising")
 
-# REEL on the terminal at the canal spot, already at the screen (no push-in)
 # Fishing from the bow at the Neon Canal: one still for each beat's camera shot (fish_cast, fish_flight, fish_wait,
 # fish_wait_tier2, fish_wait_tier3, fish_bite_tier3, fish_bite, fish_fight, fish_run, fish_jump, fish_land,
 # catch_card_new, catch_card_record, catch_card_repeat). The day or night comes from --hour.
@@ -447,14 +446,12 @@ func _fish_shots(ward: Ward) -> void:
 		ward.fish_log.visible = false
 		ward._set_mode(Ward.Mode.ROAM)
 
+# Fishing from the bow at the canal (the review's REEL stills, since REEL left the terminal)
 func _open_reel(ward: Ward) -> ReelApp:
 	ward.barge.position = WardBuilder.SPOTS.canal
-	ward.open_terminal("reel")
-	var terminal_mode: TerminalMode = ward.mode_controllers[Ward.Mode.TERMINAL]
-	terminal_mode.step = TerminalMode.Step.AT_THE_SCREEN
-	ward.terminal_view.visible = true
-	return ward.terminal.reel_app
+	ward.start_fishing()
+	var fishing: FishMode = ward.mode_controllers[Ward.Mode.FISH]
+	return fishing.reel
 
 func _close_reel(ward: Ward) -> void:
-	ward.terminal.close_app()
-	ward._set_mode(Ward.Mode.ROAM)
+	ward.stop_fishing()

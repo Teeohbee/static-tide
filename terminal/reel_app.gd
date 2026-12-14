@@ -1,8 +1,8 @@
 class_name ReelApp
 extends RefCounted
-# The terminal's REEL app: day fishing at the spot the barge is at (docs/spec.md, Q5: fish by day, data by night,
-# both at the terminal). Each cast is a FishingSession, the same reel rules the old overlay played. Rules only, no
-# nodes: ReelView draws it and TerminalMode feeds tick() the pad.
+# Day fishing at the spot the barge is at: the casts FishMode plays from the bow (ADR 0004). It began as the
+# terminal's REEL app, hence the name. Each cast is a FishingSession. Rules only, no nodes: FishMode feeds tick()
+# the pad and draws and sounds what it says.
 #
 #   NO_SPOT   the barge isn't at a fishing spot
 #   CASTING   a cast in progress: charge with act, let go to cast, hook the bite with act, reel with RT or act

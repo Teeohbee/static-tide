@@ -10,7 +10,6 @@ extends WardMode
 enum Step { PUSHING_IN, AT_THE_SCREEN, PULLING_OUT }
 
 const PUSH_SECONDS := 0.9
-const FLOP_AFTER_SPLASH_SECONDS := 0.35  # A landed fish: out of the water, then onto the deck
 const SCREEN_DISTANCE := 0.3  # Close enough that the 0.31 m-tall screen fills the 55-degree frame
 
 var step := Step.PUSHING_IN
@@ -18,7 +17,6 @@ var push_progress := 0.0  # 0 where the camera started, 1 at the screen
 var camera_started_at := Transform3D.IDENTITY
 
 func enter() -> void:
-	ward.terminal.spot_here = ward.nearest_spot()
 	ward.terminal.wake()
 	if ward.terminal_app_to_open != "":
 		ward.terminal.open_app(ward.terminal_app_to_open)
@@ -83,11 +81,8 @@ func _use_the_app(delta: float, input: WardInput) -> void:
 	elif input.just_pressed("move_right"):
 		if ward.terminal.move_sideways(1):
 			Audio.play_cue("ui_move")
-	ward.terminal.tick_app(delta, input.act_down, input.act_pressed, Input.get_action_strength("reel"),
-		Input.get_axis("move_left", "move_right"))
-	if ward.terminal.reel_app != null:
-		_play_the_reel(ward.terminal.reel_app, input)
-	elif ward.terminal.trace_app != null:
+	ward.terminal.tick_app(delta, input.act_down, input.act_pressed)
+	if ward.terminal.trace_app != null:
 		_play_the_haul(ward.terminal.trace_app)
 	elif input.act_pressed:
 		Audio.play_cue("ui_move")
@@ -95,31 +90,6 @@ func _use_the_app(delta: float, input: WardInput) -> void:
 		if ward.terminal.close_app():
 			ward.barge.hide_line()  # A cast left waiting comes in with the app
 			Audio.play_cue("ui_move")
-
-# The reel's sounds and rumble, and the line drawn from the barge while a cast is out
-func _play_the_reel(reel_app: ReelApp, input: WardInput) -> void:
-	var events := reel_app.last_events
-	if "cast" in events:
-		Audio.play_cue("blip")
-		Audio.play_cue("cast_plop")
-		ward.barge.show_line(ward.barge.cast_point(reel_app.session.cast_distance))
-	if "bite" in events:
-		Audio.play_cue("bite")
-		Audio.play_cue("bite_splash")
-		Haptics.play("bite")
-	if "catch" in events:
-		Audio.play_cue("catch_fish")
-		Audio.play_cue("land_splash")
-		ward.get_tree().create_timer(FLOP_AFTER_SPLASH_SECONDS).timeout.connect(Audio.play_cue.bind("fish_flop"))
-		ward.barge.hide_line()
-	if "lose" in events:
-		Audio.play_cue("lose")
-		ward.barge.hide_line()
-	if reel_app.screen == ReelApp.Screen.CASTING and reel_app.session.state == FishingSession.State.REELING:
-		var reel_effort := maxf(Input.get_action_strength("reel"), 1.0 if input.act_down else 0.0)
-		Audio.reel_winch(reel_effort, reel_app.session.tension)
-		if reel_app.session.is_surging():
-			Haptics.hold("strain", 0.35 + reel_app.session.tension * 0.65)
 
 # The haul's sounds, and a jolt through the pad when the line takes a hit or parts. The rig on the stern hears the
 # app's rig signals and follows the haul up.

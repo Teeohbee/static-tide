@@ -7,6 +7,6 @@ Day fishing moved from a 3D overlay into the terminal's REEL app in December 202
 ## Consequences
 
 - `FishMode` (world/modes/fish_mode.gd) drives a `ReelApp` directly. `ReelApp` and `FishingSession` stay the rules; only the presentation moved. The camera rig has a shot per beat (`FISH_CAST`, `FISH_FLOAT`, `FISH_FIGHT`, `FISH_LAND`).
-- The terminal's REEL app and its view stay until the new mode passes its look check, then go in one PR, so the rollback is one revert.
+- The terminal's REEL app and its view stayed until the new mode was built, then went in one PR (B10), so the rollback is one revert. `ReelApp` keeps its name: it's the rules `FishMode` plays.
 - Fishing's feel (personalities, nibbles, the hook-set, the catch reveal) is now built in the world's language: picture, sound and rumble on one frame. The terminal keeps the green look for the haul, the relay and the board.
 - Revisits the spec's Q5 and Q5c ("the reel needs no skill fix"; picture-in-picture for the float).
