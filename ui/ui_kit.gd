@@ -128,16 +128,21 @@ static func draw_keycap(ci: CanvasItem, center: Vector2, key_name: String, radiu
 static func keycap_width(key_name: String, radius := 15.0) -> float:
 	return BOLD_FONT.get_string_size(key_name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(radius)).x + 16
 
-# A fish in profile, built from its colour and id so each kind keeps its own shape. Data catches draw as a chip.
+# A fish in profile, drawn from its shape and colour (the same numbers FishKit builds it from in 3D). Data catches draw as a chip.
 static func draw_fish(ci: CanvasItem, center: Vector2, length: float, fish: Dictionary, known := true, glow := true) -> void:
 	var c: Array = fish.get("color", [0.8, 0.8, 0.8])
 	var color := Color(c[0], c[1], c[2]) if known else Color(0.18, 0.19, 0.24)
 	if fish.get("kind", "fish") == "data":
 		_draw_chip(ci, center, length * 0.42, color, known)
 		return
+	# The fish's shape (FishKit, data/fish.json): its depth, tail, fins and glow. One without falls back to a
+	# shape made from its id.
+	var shape: Dictionary = fish.get("shape", {})
 	var h := hash(fish.get("id", ""))
-	var depth := length * (0.24 + float(h % 7) * 0.025)  # Body height
-	var tail := length * (0.2 + float((h >> 3) % 5) * 0.02)
+	var depth := length * (float(shape.depth) if shape.has("depth") else 0.24 + float(h % 7) * 0.025)  # Body height
+	depth = minf(depth, length * 0.6)
+	var tail_kind: String = shape.get("tail", "fork")
+	var tail := length * (0.34 if tail_kind == "whip" else (0.2 if shape.has("tail") else 0.2 + float((h >> 3) % 5) * 0.02))
 	var body_len := length - tail
 	var nose := center + Vector2(body_len / 2.0, 0)
 	var pts := PackedVector2Array()
@@ -147,10 +152,29 @@ static func draw_fish(ci: CanvasItem, center: Vector2, length: float, fish: Dict
 		var bulge := 1.0 + 0.25 * cos(t)  # Fuller toward the head
 		pts.append(center + Vector2(x, sin(t) * depth / 2.0 * bulge))
 	var tail_root := center - Vector2(body_len / 2.0 - 4, 0)
-	var tail_pts := PackedVector2Array([tail_root, tail_root + Vector2(-tail, -depth * 0.55),
-		tail_root + Vector2(-tail * 0.7, 0), tail_root + Vector2(-tail, depth * 0.55)])
-	var fin := PackedVector2Array([center + Vector2(-body_len * 0.05, -depth * 0.42),
-		center + Vector2(-body_len * 0.22, -depth * 0.85), center + Vector2(-body_len * 0.28, -depth * 0.38)])
+	var tail_pts: PackedVector2Array
+	match tail_kind:
+		"round":
+			tail_pts = PackedVector2Array([tail_root, tail_root + Vector2(-tail * 0.5, -depth * 0.5),
+				tail_root + Vector2(-tail, -depth * 0.3), tail_root + Vector2(-tail, depth * 0.3), tail_root + Vector2(-tail * 0.5, depth * 0.5)])
+		"whip":
+			tail_pts = PackedVector2Array([tail_root + Vector2(4, -depth * 0.12), tail_root + Vector2(-tail, 0), tail_root + Vector2(4, depth * 0.12)])
+		_:
+			tail_pts = PackedVector2Array([tail_root, tail_root + Vector2(-tail, -depth * 0.55),
+				tail_root + Vector2(-tail * 0.7, 0), tail_root + Vector2(-tail, depth * 0.55)])
+	var fins: Array[PackedVector2Array] = []
+	match shape.get("fins", "none"):
+		"spines":
+			for i in 4:
+				var x := body_len * (0.12 - i * 0.12)
+				fins.append(PackedVector2Array([center + Vector2(x + body_len * 0.04, -depth * 0.4),
+					center + Vector2(x - body_len * 0.02, -depth * 0.8), center + Vector2(x - body_len * 0.06, -depth * 0.38)]))
+		"sails":
+			fins.append(PackedVector2Array([center + Vector2(body_len * 0.18, -depth * 0.42), center + Vector2(body_len * 0.02, -depth * 1.25),
+				center + Vector2(-body_len * 0.22, -depth * 1.0), center + Vector2(-body_len * 0.3, -depth * 0.3)]))
+		_:
+			fins.append(PackedVector2Array([center + Vector2(-body_len * 0.05, -depth * 0.42),
+				center + Vector2(-body_len * 0.22, -depth * 0.85), center + Vector2(-body_len * 0.28, -depth * 0.38)]))
 	if glow and known:
 		for i in 3:
 			var g := Color(color.r, color.g, color.b, 0.06)
@@ -159,7 +183,8 @@ static func draw_fish(ci: CanvasItem, center: Vector2, length: float, fish: Dict
 				grown.append(center + (p - center) * (1.12 + i * 0.1))
 			ci.draw_colored_polygon(grown, g)
 	ci.draw_colored_polygon(tail_pts, color.darkened(0.25))
-	ci.draw_colored_polygon(fin, color.darkened(0.15))
+	for fin in fins:
+		ci.draw_colored_polygon(fin, color.darkened(0.15))
 	ci.draw_colored_polygon(pts, color)
 	if known:
 		# Belly shade, gill line and eye
@@ -170,6 +195,15 @@ static func draw_fish(ci: CanvasItem, center: Vector2, length: float, fish: Dict
 		ci.draw_colored_polygon(belly, color.darkened(0.3))
 		ci.draw_arc(nose - Vector2(body_len * 0.24, 0), depth * 0.38, -0.9, 0.9, 10, INK, 2.0)
 		ci.draw_circle(nose - Vector2(body_len * 0.12, depth * 0.08), maxf(2.0, depth * 0.07), INK)
+		match shape.get("glow", "none"):
+			"stripe":
+				ci.draw_line(center + Vector2(body_len * 0.3, -depth * 0.02), center - Vector2(body_len * 0.35, depth * 0.02),
+					color.lightened(0.5), maxf(2.0, depth * 0.07))
+			"lure":
+				var stalk_top := nose + Vector2(body_len * 0.02, -depth * 0.95)
+				ci.draw_polyline(PackedVector2Array([nose - Vector2(body_len * 0.2, depth * 0.4), nose - Vector2(body_len * 0.05, depth * 0.85), stalk_top]),
+					color.darkened(0.4), 2.0, true)
+				ci.draw_circle(stalk_top, maxf(3.0, depth * 0.1), color.lightened(0.6))
 	else:
 		var font := DISPLAY_FONT
 		ci.draw_string(font, center + Vector2(-length * 0.08, depth * 0.2), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(depth * 0.7), FAINT.lightened(0.2))

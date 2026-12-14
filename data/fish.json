@@ -11,6 +11,7 @@
 		"rarity": 40,
 		"color": [0.3, 1.0, 0.9],
 		"fight": {"pattern": "darter"},
+		"shape": {"length": 0.09, "depth": 0.24, "tail": "fork", "fins": "none", "glow": "stripe"},
 		"desc": "Tiny, bright and everywhere. Locals say they learned to glow from the signs."
 	},
 	{
@@ -25,6 +26,7 @@
 		"rarity": 35,
 		"color": [1.0, 0.35, 0.8],
 		"fight": {"pattern": "darter"},
+		"shape": {"length": 0.06, "depth": 0.3, "tail": "round", "fins": "none", "glow": "stripe"},
 		"desc": "Its scales flicker in blocky squares, like a screen with a loose cable."
 	},
 	{
@@ -39,6 +41,7 @@
 		"rarity": 35,
 		"color": [0.8, 0.85, 0.95],
 		"fight": {"pattern": "calm"},
+		"shape": {"length": 0.5, "depth": 0.36, "tail": "fork", "fins": "none", "glow": "none"},
 		"desc": "Scales like polished hubcaps. Auntie Rui fries them with ginger and too much chilli."
 	},
 	{
@@ -53,6 +56,7 @@
 		"rarity": 30,
 		"color": [0.55, 0.55, 0.6],
 		"fight": {"pattern": "sulker"},
+		"shape": {"length": 0.3, "depth": 0.38, "tail": "fork", "fins": "spines", "glow": "none"},
 		"desc": "Grey, grumpy and entirely unbothered by anything else in the water."
 	},
 	{
@@ -68,6 +72,7 @@
 		"rarity": 30,
 		"color": [0.5, 0.6, 1.0],
 		"fight": {"pattern": "glitch"},
+		"shape": {"length": 0.9, "depth": 0.1, "tail": "whip", "fins": "none", "glow": "stripe"},
 		"desc": "Gives a small shock when you hold it. Hex wants one to power her soldering iron."
 	},
 	{
@@ -83,6 +88,7 @@
 		"rarity": 20,
 		"color": [1.0, 0.6, 0.2],
 		"fight": {"pattern": "heavy"},
+		"shape": {"length": 1.1, "depth": 0.18, "tail": "fork", "fins": "spines", "glow": "none"},
 		"desc": "Jaws like wire cutters. It has bitten through three of Rui's lines and is proud of it."
 	},
 	{
@@ -98,6 +104,7 @@
 		"rarity": 20,
 		"color": [0.75, 0.4, 0.25],
 		"fight": {"pattern": "heavy"},
+		"shape": {"length": 1.0, "depth": 0.22, "tail": "round", "fins": "none", "glow": "none"},
 		"desc": "Lives in the outflow pipe. Some say it is older than the flood."
 	},
 	{
@@ -113,6 +120,7 @@
 		"rarity": 25,
 		"color": [1.0, 0.6, 0.75],
 		"fight": {"pattern": "jumper"},
+		"shape": {"length": 0.7, "depth": 0.2, "tail": "whip", "fins": "sails", "glow": "none"},
 		"desc": "Glides in under the blossom-sign at the dock every Bloom Rain. Its wings shed pink scales like petals."
 	},
 	{
@@ -128,6 +136,7 @@
 		"rarity": 25,
 		"color": [0.95, 0.3, 0.25],
 		"fight": {"pattern": "darter"},
+		"shape": {"length": 0.6, "depth": 0.38, "tail": "fork", "fins": "spines", "glow": "none"},
 		"desc": "Rides the storm surge in from the estuary. Bites the hook, the float and occasionally the angler."
 	},
 	{
@@ -143,6 +152,7 @@
 		"rarity": 25,
 		"color": [1.0, 0.85, 0.35],
 		"fight": {"pattern": "sulker"},
+		"shape": {"length": 0.35, "depth": 0.42, "tail": "round", "fins": "none", "glow": "lure"},
 		"desc": "Only shows its little light when the sea fog is too thick to see the signs. Then it is the sign."
 	},
 	{
@@ -158,6 +168,7 @@
 		"rarity": 35,
 		"color": [0.75, 0.9, 1.0],
 		"fight": {"pattern": "darter"},
+		"shape": {"length": 0.15, "depth": 0.2, "tail": "fork", "fins": "none", "glow": "stripe"},
 		"desc": "Comes up the canals in schools when the rain turns to slush. Rui pickles them in jars by the hundred."
 	},
 	{
@@ -174,6 +185,7 @@
 		"rarity": 20,
 		"color": [0.55, 0.85, 1.0],
 		"fight": {"pattern": "glitch"},
+		"shape": {"length": 1.0, "depth": 0.12, "tail": "fork", "fins": "spines", "glow": "stripe"},
 		"desc": "Surfaces when lightning hits the towers. Its snout crackles. Hex swears it hums in B flat."
 	},
 	{
@@ -190,6 +202,7 @@
 		"rarity": 60,
 		"color": [0.95, 0.95, 1.0],
 		"fight": {"pattern": "glitch"},
+		"shape": {"length": 0.6, "depth": 0.34, "tail": "round", "fins": "sails", "glow": "stripe"},
 		"desc": "A koi made of light and somebody's memory. It shouldn't exist. It does."
 	},
 	{
@@ -204,6 +217,7 @@
 		"rarity": 40,
 		"color": [1.0, 0.8, 0.3],
 		"fight": {"pattern": "darter"},
+		"shape": {"length": 0.05, "depth": 0.32, "tail": "fork", "fins": "none", "glow": "stripe"},
 		"desc": "Small, round and gold. They school in the arcade's flooded coin trays and scatter like a jackpot."
 	},
 	{
@@ -218,6 +232,7 @@
 		"rarity": 30,
 		"color": [0.9, 0.3, 0.4],
 		"fight": {"pattern": "sulker"},
+		"shape": {"length": 0.3, "depth": 0.5, "tail": "round", "fins": "spines", "glow": "none"},
 		"desc": "Lives inside the sunken claw machines. Grabs anything that glows, then lets go just before you win it."
 	},
 	{
@@ -232,6 +247,7 @@
 		"rarity": 35,
 		"color": [0.6, 0.72, 0.66],
 		"fight": {"pattern": "calm"},
+		"shape": {"length": 0.45, "depth": 0.48, "tail": "fork", "fins": "none", "glow": "none"},
 		"desc": "Flat and stubborn. Holds its place in the gate's current all day, nose to the sea."
 	},
 	{
@@ -247,6 +263,7 @@
 		"rarity": 18,
 		"color": [0.45, 0.42, 0.38],
 		"fight": {"pattern": "heavy"},
+		"shape": {"length": 1.6, "depth": 0.16, "tail": "fork", "fins": "spines", "glow": "none"},
 		"desc": "Plated like a riveted hull. It noses up from the estuary at night, when the gate lamps burn amber."
 	},
 	{
@@ -261,6 +278,7 @@
 		"rarity": 35,
 		"color": [0.55, 0.75, 0.95],
 		"fight": {"pattern": "jumper"},
+		"shape": {"length": 0.4, "depth": 0.24, "tail": "fork", "fins": "none", "glow": "stripe"},
 		"desc": "Its flank mirrors the city across the water, tower by tower. Upper Halcyon pays a fortune for them. Rui fries them anyway."
 	},
 	{
@@ -276,6 +294,7 @@
 		"rarity": 25,
 		"color": [1.0, 0.25, 0.25],
 		"fight": {"pattern": "glitch"},
+		"shape": {"length": 0.8, "depth": 0.2, "tail": "whip", "fins": "sails", "glow": "lure"},
 		"desc": "Blinks red at the wingtips like an aircraft light. The ferries give it right of way."
 	},
 	{
@@ -290,6 +309,7 @@
 		"rarity": 28,
 		"color": [0.85, 0.6, 1.0],
 		"fight": {"pattern": "calm"},
+		"shape": {"length": 0.3, "depth": 0.7, "tail": "whip", "fins": "none", "glow": "lure"},
 		"desc": "Drifts in on the tide, glowing softly, and weighs next to nothing. Hex keeps one in a jar as a desk lamp."
 	},
 	{
@@ -305,6 +325,7 @@
 		"rarity": 6,
 		"color": [0.95, 0.82, 0.5],
 		"fight": {"pattern": "heavy"},
+		"shape": {"length": 1.8, "depth": 0.3, "tail": "round", "fins": "sails", "glow": "lure"},
 		"desc": "A grouper as long as a rowing boat, gold-scaled and half blind. It was here before the seawall and means to be here after."
 	}
 ]
