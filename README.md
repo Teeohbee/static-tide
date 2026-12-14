@@ -85,6 +85,7 @@ Screenshots without a controller (uses a virtual display; needs a Vulkan driver)
 
     xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21
     xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --set=foot   # just the on-foot shots
+    tools/review_shots.sh /tmp/shots   # the look review's night, day and on-foot sets, pad glyphs, for before/after
 
 Releases: push a `v*` tag. CI runs the tests, exports `StaticTide.x86_64` and publishes a GitHub Release, which
 the Steam Machine's launcher picks up (`steam/game.conf`).
