@@ -156,3 +156,22 @@ func test_a_far_call_waits_for_an_antenna_that_reaches_it() -> void:
 	assert_dict(far_director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
 	state.antenna = 1
 	assert_str(far_director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL).id).is_equal("far_call")
+
+func test_a_call_can_wait_for_another_to_be_heard() -> void:
+	var second_call: Dictionary = {"id": "second_call", "contact": "marta", "channel": RelayScripts.CHANNEL_CALL,
+		"trigger": {"moment": RelayScripts.TRIGGER_HUB_ARRIVAL, "after_script": "first_call"}, "steps": []}
+	var second_director := RelayDirector.new(state, [second_call] as Array[Dictionary])
+	assert_dict(second_director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
+	state.mark_played("first_call")
+	assert_str(second_director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL).id).is_equal("second_call")
+
+func test_a_call_can_wait_a_day_after_another() -> void:
+	var next_day_call: Dictionary = {"id": "next_day_call", "contact": "marta", "channel": RelayScripts.CHANNEL_CALL,
+		"trigger": {"moment": RelayScripts.TRIGGER_HUB_ARRIVAL, "after_script": "first_call", "days_after_script": 1},
+		"steps": []}
+	var next_day_director := RelayDirector.new(state, [next_day_call] as Array[Dictionary])
+	state.day = 4
+	state.mark_played("first_call")
+	assert_dict(next_day_director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
+	state.day = 5
+	assert_str(next_day_director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL).id).is_equal("next_day_call")

@@ -1,0 +1,56 @@
+{
+	"job": "job_2",
+	"lines": [
+		{
+			"text": "The grand prize was won by ___, who played as ___.",
+			"blanks": [
+				{
+					"kind": "name",
+					"answer": "TAVITA",
+					"decoys": [
+						"SEFA",
+						"MIRA",
+						"KENJI"
+					]
+				},
+				{
+					"kind": "name",
+					"answer": "KESTREL",
+					"decoys": [
+						"PILOT",
+						"SEFA",
+						"TAVITA"
+					]
+				}
+			]
+		},
+		{
+			"text": "The prize was never logged because at 23:00 the ward's power was ___,",
+			"blanks": [
+				{
+					"kind": "status",
+					"answer": "CUT",
+					"decoys": [
+						"HELD",
+						"CANCELLED",
+						"DELAYED"
+					]
+				}
+			]
+		},
+		{
+			"text": "on the order of ___, two hours before the surge.",
+			"blanks": [
+				{
+					"kind": "place",
+					"answer": "AXIOM OPS",
+					"decoys": [
+						"FLOODGATE OPS",
+						"HALCYON",
+						"SALTLIGHT"
+					]
+				}
+			]
+		}
+	]
+}

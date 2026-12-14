@@ -34,6 +34,7 @@ var _word_kinds: Dictionary = {}  # word -> kind, read from data/word_kinds.json
 var jobs: Dictionary = {}  # job id -> its progress (plan row X4)
 var old_save_found := false  # The save on disk is from before SAVE_VERSION, so it wasn't loaded
 var relay_played: Array = []  # Relay script ids heard to the end, so they aren't offered again
+var relay_played_days: Dictionary = {}  # Relay script id -> the day it was heard (optional v3 key)
 var dive_found: Dictionary = {}  # site -> record id -> words still redacted, saved so a landed record stays landed
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
 var caught: Dictionary = {}  # id -> {count, best}
@@ -61,6 +62,7 @@ func reset() -> void:
 	dives_done = 0
 	last_dive_snapped = false
 	relay_played = []
+	relay_played_days = {}
 	word_bank = []
 	jobs = {}
 	cooler = []
@@ -100,7 +102,7 @@ func to_dict() -> Dictionary:
 		"caught": caught, "flags": flags,
 		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "friendship": friendship,
 		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded,
-		"dive_found": dive_found, "dives_done": dives_done, "last_dive_snapped": last_dive_snapped, "relay_played": relay_played,
+		"dive_found": dive_found, "dives_done": dives_done, "last_dive_snapped": last_dive_snapped, "relay_played": relay_played, "relay_played_days": relay_played_days,
 		"word_bank": word_bank, "jobs": jobs,
 	}
 
@@ -137,6 +139,10 @@ func load_from_disk() -> void:
 	dives_done = int(data.get("dives_done", 0))
 	last_dive_snapped = bool(data.get("last_dive_snapped", false))
 	relay_played = data.get("relay_played", [])
+	relay_played_days = {}
+	var saved_days: Dictionary = data.get("relay_played_days", {})
+	for script_id in saved_days:
+		relay_played_days[script_id] = int(saved_days[script_id])
 	cooler = data.get("cooler", [])
 	caught = data.get("caught", {})
 	flags = data.get("flags", {})
@@ -211,6 +217,7 @@ func relay_flags() -> Dictionary:
 func mark_relay_played(script_id: String) -> void:
 	if not script_id in relay_played:
 		relay_played.append(script_id)
+		relay_played_days[script_id] = day
 	save()
 
 func is_night() -> bool:

@@ -39,5 +39,8 @@
 	"RESERVE": "thing",
 	"SIGNS": "thing",
 	"DECOMMISSION": "status",
-	"OPERATOR": "name"
+	"OPERATOR": "name",
+	"TAVITA": "name",
+	"SEFA": "name",
+	"CUT": "status"
 }

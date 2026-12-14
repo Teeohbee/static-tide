@@ -29,3 +29,7 @@ extends RefCounted
 
 # How far the barge's antenna hears (0 without one). Triggers with "min_antenna" wait for it.
 @abstract func antenna_level() -> int
+
+# Today's day number, and the day a script was heard (0 if never). Triggers with "days_after_script" wait for them.
+@abstract func today() -> int
+@abstract func day_played(script_id: String) -> int

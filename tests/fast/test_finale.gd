@@ -11,9 +11,12 @@ func before_test() -> void:
 	RelayScripts.use_file(RelayScripts.GAME_DATA_PATH)
 	seed(11)
 
-func tell_job_1() -> void:
+# Jobs 1 and 2 told, as the finale needs (jobs 3-6 join them as they're built)
+func tell_the_earlier_jobs() -> void:
 	JobBook.close_job(GameState.jobs, "job_1")
 	GameState.flags["job_1_told"] = true
+	JobBook.close_job(GameState.jobs, "job_2")
+	GameState.flags["job_2_told"] = true
 
 func effects_of_kind(beat: StoryBeat, kind: String) -> Array:
 	return beat.effects.filter(func(effect): return effect.effect == kind)
@@ -48,13 +51,13 @@ func tell(job_id: String) -> void:
 
 func test_job_7_waits_for_the_earlier_jobs_to_be_told() -> void:
 	assert_array(JobBook.ready_to_offer(GameState.jobs, GameState.flags)).is_empty()
-	tell_job_1()
+	tell_the_earlier_jobs()
 	assert_array(JobBook.ready_to_offer(GameState.jobs, GameState.flags)).contains_exactly(["job_7"])
 	JobBook.open_job(GameState.jobs, "job_7")
 	assert_array(JobBook.ready_to_offer(GameState.jobs, GameState.flags)).is_empty()
 
 func test_job_8_waits_for_the_ending() -> void:
-	tell_job_1()
+	tell_the_earlier_jobs()
 	JobBook.close_job(GameState.jobs, "job_7")
 	assert_array(JobBook.ready_to_offer(GameState.jobs, GameState.flags)).not_contains(["job_8"])
 	GameState.flags["ending_seen"] = true
@@ -71,11 +74,11 @@ func test_a_night_dive_only_hauls_records_in_play() -> void:
 	var ids: Array = GameState.night_dive.pool.map(func(record): return record.id)
 	assert_array(ids).not_contains(["job7_log_0412"])
 
-func test_hex_offers_job_7_once_job_1_is_told() -> void:
+func test_hex_offers_job_7_once_the_earlier_jobs_are_told() -> void:
 	GameState.talked_to["hex"] = true
 	GameState.flags[Story.HEX_ON_THE_LETTER] = true
 	assert_array(effects_of_kind(Story.hex_visit(), StoryEffect.OPEN_JOB)).is_empty()
-	tell_job_1()
+	tell_the_earlier_jobs()
 	var offer := Story.hex_visit()
 	assert_array(effects_of_kind(offer, StoryEffect.OPEN_JOB)).is_equal([StoryEffect.open_job("job_7")])
 	assert_str(offer.lines[-1].text).contains("Auntie's wife ran the sluices")
@@ -85,15 +88,15 @@ func test_hex_offers_job_7_once_job_1_is_told() -> void:
 
 func test_hex_finishes_with_the_letter_before_he_offers_the_finale() -> void:
 	GameState.talked_to["hex"] = true
-	tell_job_1()
+	tell_the_earlier_jobs()
 	GameState.flags[Story.YUKI_READ_THE_LETTER] = true
 	assert_array(effects_of_kind(Story.hex_visit(), StoryEffect.OPEN_JOB)).is_empty()
 
 func test_the_seawall_rings_after_the_ending_and_offers_job_8() -> void:
 	var director := RelayDirector.new(GameRelayState.new(), RelayScripts.all_scripts())
-	GameState.relay_played.append("marta_hello")
+	GameState.relay_played.append_array(["marta_hello", "marta_job_2"])
 	GameState.upgrades["antenna"] = 1  # The seawall is far off: its call needs an antenna (K3)
-	tell_job_1()
+	tell_the_earlier_jobs()
 	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
 	GameState.flags["ending_seen"] = true
 	var call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
@@ -105,7 +108,7 @@ func test_the_seawall_rings_after_the_ending_and_offers_job_8() -> void:
 # --- the finale, played ---
 
 func test_job_7_plays_from_the_offer_to_the_koi() -> void:
-	tell_job_1()
+	tell_the_earlier_jobs()
 	GameState.talked_to["hex"] = true
 	GameState.flags[Story.HEX_ON_THE_LETTER] = true
 	GameState.apply_story_effects(Story.hex_visit().effects)
@@ -124,7 +127,7 @@ func test_job_7_plays_from_the_offer_to_the_koi() -> void:
 	assert_bool(GameState.flag("koi_released")).is_true()
 
 func test_job_8_makes_you_the_operator() -> void:
-	tell_job_1()
+	tell_the_earlier_jobs()
 	JobBook.close_job(GameState.jobs, "job_7")
 	GameState.flags["ending_seen"] = true
 	assert_bool(GameState.offer_job("job_8")).is_true()
