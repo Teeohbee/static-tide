@@ -208,6 +208,18 @@ static func draw_fish(ci: CanvasItem, center: Vector2, length: float, fish: Dict
 		var font := DISPLAY_FONT
 		ci.draw_string(font, center + Vector2(-length * 0.08, depth * 0.2), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(depth * 0.7), FAINT.lightened(0.2))
 
+# A five-pointed star, filled or as an outline
+static func draw_star(ci: CanvasItem, center: Vector2, radius: float, color: Color, filled := true) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		var a := -PI * 0.5 + i * PI / 5.0
+		points.append(center + Vector2(cos(a), sin(a)) * (radius if i % 2 == 0 else radius * 0.45))
+	if filled:
+		ci.draw_colored_polygon(points, color)
+	else:
+		points.append(points[0])
+		ci.draw_polyline(points, color, 2.0, true)
+
 static func _draw_chip(ci: CanvasItem, center: Vector2, r: float, color: Color, known: bool) -> void:
 	var rect := Rect2(center - Vector2(r, r * 0.7), Vector2(r * 2, r * 1.4))
 	for i in 6:

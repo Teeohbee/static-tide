@@ -5,7 +5,6 @@ extends WardMode
 # sounds and rumble, puts the float out on the water and names the camera's shot for each beat
 # (Ward.camera_shot asks shot()).
 
-const FLOP_AFTER_SPLASH_SECONDS := 0.35  # A landed fish: out of the water, then onto the deck
 const BITE_PUSH := 0.1  # The camera pushes in this share of the way to the float on a bite
 const PUSH_SPEED := 0.5  # ... over 0.2 s
 const HOOK_KICK := 0.035  # Radians (2 degrees): the camera jolts up as the hook sets
@@ -21,6 +20,8 @@ func enter() -> void:
 
 func exit() -> void:
 	ward.barge.hide_line()
+	ward.barge.clear_catch()
+	ward.catch_card.close()
 	ward.hud.readout_visible = true
 	ward.fishing_hud.visible = false
 	ward.fishing_hud.session = null
@@ -106,6 +107,8 @@ func _play(input: WardInput, reel_strength: float) -> void:
 	var events := reel.last_events
 	var barge := ward.barge
 	if "cast" in events:
+		barge.clear_catch()
+		ward.catch_card.close()
 		Audio.play_cue("rod_swish")
 		barge.cast_float(barge.cast_point(reel.session.cast_distance), reel.session.flight_seconds)
 	if "plop" in events:
@@ -136,11 +139,23 @@ func _play(input: WardInput, reel_strength: float) -> void:
 		barge.leap(reel.session.fish, float(reel.session.fish_dir), FishingSession.JUMP_SECONDS)
 		Audio.play_cue("bite_splash")
 	if "catch" in events:
+		# Out of the water on the line and up onto the deck; its card comes up when it lands (or A skips the lift)
 		Audio.play_cue("catch_fish")
 		Audio.play_cue("land_splash")
-		ward.get_tree().create_timer(FLOP_AFTER_SPLASH_SECONDS).timeout.connect(Audio.play_cue.bind("fish_flop"))
 		ward.barge.hide_line()
-		ward.hud.toast(catch_line(reel.last_catch), 4.0)
+		barge.lift_catch(reel.last_catch.fish, ReelApp.LIFT_SECONDS)
+	if barge.take_catch_hit_deck():
+		Audio.play_cue("fish_flop")
+	if "card" in events:
+		barge.finish_lift()
+		ward.catch_card.show_catch(reel.last_catch)
+		var landed := reel.last_catch
+		if landed.is_record:
+			Haptics.play("record")
+		elif landed.is_new or FishDb.stars(landed.fish, landed.weight) >= 2:
+			Haptics.play("catch_big")
+		else:
+			Haptics.play("catch_small")
 	if "lose" in events:
 		Audio.play_cue("lose")
 		ward.barge.hide_line()
@@ -164,16 +179,3 @@ func _pose(delta: float) -> void:
 	var biting := reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.BITE
 	var rig := ward.camera_rig
 	rig.push_in = move_toward(rig.push_in, BITE_PUSH if biting else 0.0, delta * (PUSH_SPEED if biting else PUSH_SPEED * 0.4))
-
-# The catch in one line, until the catch card has its own moment
-static func catch_line(landed: Dictionary) -> String:
-	var fish: Dictionary = landed.fish
-	var result: Dictionary = landed.result
-	var line := "%s  //  %.2f KG  %s" % [fish.name, landed.weight, FishDb.star_text(int(result.get("stars", 0)))]
-	if result.get("is_new", false):
-		line += "  //  NEW ENTRY"
-	elif result.get("record", false):
-		line += "  //  NEW RECORD"
-	if landed.get("released", false):
-		line += ". The cooler's full, so it goes back."
-	return line

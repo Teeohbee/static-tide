@@ -14,7 +14,11 @@ extends RefCounted
 signal landed  # A fish went in the log; whoever owns the save saves
 
 static var easy_reel := false  # The Easy reel setting (GameSettings.easy_reel), set by the ward
-const IGNORE_PRESSES_SECONDS := 0.4  # On the catch, so a tap meant for the reel doesn't skip it (as the old catch card did)
+const IGNORE_PRESSES_SECONDS := 0.4  # On the card, so a tap meant for the lift doesn't dismiss it too
+const LIFT_SECONDS := 1.2  # The catch coming up out of the water and onto the deck, before its card
+const LIFT_SKIP_AFTER := 0.4  # A press after this much of the lift skips to the card (sooner is a tap meant for the reel)
+const COMPACT_AFTER := 10  # After this many of a kind, its card is one row that moves on by itself...
+const COMPACT_SECONDS := 1.2  # ...after this long (a record or a new entry always gets the full card)
 
 enum Screen { NO_SPOT, CASTING, LANDED }
 
@@ -23,11 +27,12 @@ var rng: RandomNumberGenerator
 var screen := Screen.NO_SPOT
 var session: FishingSession  # This cast, or null at no spot
 var cast_bait := Bait.DEFAULT  # The bait on the hook for this cast
-var last_catch: Dictionary = {}  # {fish, weight, result} for the LANDED screen
+var last_catch: Dictionary = {}  # {fish, weight, result, released, is_new, is_record, old_best, count, compact}
 var message := ""  # Why the last fish got away, until the next cast goes out
 var last_events: Array[String] = []  # What happened on the last tick (cast, plop, nibble, spooked, bite, hook, run, jump, catch, lose), for sounds
 var _armed := false  # A fresh act press has been seen since this cast was set up
-var _landed_for := 0.0  # Seconds the catch has been on screen
+var _landed_for := 0.0  # Seconds since the catch came out of the water
+var _card_for := 0.0  # Seconds its card has been up
 
 func _init(fishing_spot: String, p_rng: RandomNumberGenerator) -> void:
 	spot = fishing_spot
@@ -69,9 +74,7 @@ func tick(delta: float, act_down: bool, act_pressed: bool, reel := 0.0, steer :=
 		Screen.CASTING:
 			_tick_cast(delta, act_down, act_pressed, reel, steer)
 		Screen.LANDED:
-			_landed_for += delta
-			if act_pressed and _landed_for >= IGNORE_PRESSES_SECONDS:
-				_new_cast()
+			_tick_landed(delta, act_pressed)
 
 func _tick_cast(delta: float, act_down: bool, act_pressed: bool, reel: float, steer: float) -> void:
 	if act_pressed:
@@ -112,14 +115,45 @@ func _tick_cast(delta: float, act_down: bool, act_pressed: bool, reel: float, st
 		last_events.append("lose")
 		_new_cast()
 
+# The catch is up: first the lift, then its card. A press skips the lift; another dismisses the card. A compact
+# card goes by itself.
+func _tick_landed(delta: float, act_pressed: bool) -> void:
+	var was_lifting := not showing_card()
+	_landed_for += delta
+	if was_lifting:
+		if act_pressed and _landed_for >= LIFT_SKIP_AFTER:
+			_landed_for = LIFT_SECONDS
+		if showing_card():
+			_card_for = 0.0
+			last_events.append("card")
+		return
+	_card_for += delta
+	if act_pressed and _card_for >= IGNORE_PRESSES_SECONDS:
+		_new_cast()
+	elif last_catch.get("compact", false) and _card_for >= COMPACT_SECONDS:
+		_new_cast()
+
+func showing_card() -> bool:
+	return screen == Screen.LANDED and _landed_for >= LIFT_SECONDS
+
+# Seconds the card has been up
+func card_seconds() -> float:
+	return _card_for if showing_card() else 0.0
+
 func _land() -> void:
 	var fish := session.fish
 	# Rolled at the hook, so the fight pulled like the fish it was
 	var weight := session.weight if session.weight > 0.0 else FishDb.roll_weight(fish, rng, Bait.size_bias(cast_bait))
 	var result := GameState.land_catch(fish.id, weight)
-	last_catch = {"fish": fish, "weight": weight, "result": result, "released": GameState.released_last}
+	var count := int(GameState.caught.get(fish.id, {}).get("count", 1))
+	var is_new: bool = result.get("is_new", false)
+	var is_record: bool = result.get("record", false)
+	last_catch = {"fish": fish, "weight": weight, "result": result, "released": GameState.released_last,
+		"is_new": is_new, "is_record": is_record, "old_best": float(result.get("old_best", 0.0)), "count": count,
+		"compact": count > COMPACT_AFTER and not is_new and not is_record}
 	screen = Screen.LANDED
 	_landed_for = 0.0
+	_card_for = 0.0
 	last_events.append("catch")
 	landed.emit()
 

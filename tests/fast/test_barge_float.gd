@@ -31,6 +31,27 @@ func test_a_jumper_clears_the_water_and_falls_back_in() -> void:
 	assert_float(highest).is_greater(0.6)
 	assert_bool(barge.is_leaping()).is_false()
 
+func test_a_catch_comes_up_out_of_the_water_and_lands_on_the_deck() -> void:
+	barge.lift_catch(FishDb.get_fish("chrome_carp"), 1.2)
+	assert_bool(barge.has_catch()).is_true()
+	var highest := -INF
+	var flops := 0
+	for frame in 80:
+		barge._lift_the_catch(1.0 / 60.0)
+		highest = maxf(highest, barge.catch_position().y)
+		flops += int(barge.take_catch_hit_deck())
+	assert_float(highest).is_greater(barge._deck_spot().y)  # Over the rail, not through it
+	assert_float(barge.catch_position().distance_to(barge._deck_spot())).is_less(0.01)
+	assert_int(flops).is_equal(1)
+	barge.clear_catch()
+	assert_bool(barge.has_catch()).is_false()
+
+func test_skipping_the_lift_drops_the_fish_on_deck_at_once() -> void:
+	barge.lift_catch(FishDb.get_fish("chrome_carp"), 1.2)
+	barge.finish_lift()
+	assert_float(barge.catch_position().distance_to(barge._deck_spot())).is_less(0.01)
+	assert_bool(barge.take_catch_hit_deck()).is_true()
+
 func test_the_strike_snaps_the_rod_up_and_it_settles_bowed_by_the_tension() -> void:
 	barge.set_hook()
 	var struck := barge.rod.rotation.x

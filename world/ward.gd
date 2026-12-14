@@ -26,6 +26,7 @@ var rng := RandomNumberGenerator.new()
 var ui: CanvasLayer
 var hud: Hud
 var fishing_hud: FishingHud  # The instruments beside the float while fishing from the bow
+var catch_card: CatchCard  # The reveal once a catch is on deck
 var dialogue: DialogueBox
 var menu: ChoiceMenu
 var fish_log: FishLog
@@ -189,6 +190,8 @@ func _build_ui() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.visible = false
 	ui.add_child(hud)
+	catch_card = CatchCard.new()
+	ui.add_child(catch_card)
 	ui.add_child(dim)
 	dialogue = DialogueBox.new()
 	dialogue.finished.connect(_on_dialogue_finished)
@@ -209,6 +212,7 @@ func _build_ui() -> void:
 	ui.add_child(title)
 	fx = ScreenFx.new()
 	add_child(fx)
+	catch_card.fx = fx
 
 # REEL's camera on the float: a small viewport onto the same world, watching from the fishing shot (open water side)
 func _build_feed() -> void:
