@@ -179,7 +179,14 @@ static func flat_material(color: Color, roughness := 0.8, metallic := 0.0) -> St
 	m.metallic = metallic
 	return m
 
-static func glow_material(color: Color, energy := 3.0) -> StandardMaterial3D:
+# How bright an emissive thing glows, in four steps, so the night has a hierarchy: a lit surface, a small light,
+# a street sign, and the few landmark signs the eye should find first
+const EMISSION_FILL := 0.6  # Lit surfaces: a doorway, a shop window, a lit shelf
+const EMISSION_ACCENT := 1.5  # Small lights: screens, lanterns, the mooring rings
+const EMISSION_SIGN := 3.0  # Street neon and the float and rod lights
+const EMISSION_HERO := 6.0  # Landmarks you steer by, and the far skyline
+
+static func glow_material(color: Color, energy := EMISSION_SIGN) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.emission_enabled = true
@@ -237,8 +244,10 @@ func light(parent: Node3D, color: Color, pos: Vector3, energy := 2.0, range_m :=
 
 # A neon sign from the look-dev kit: tube letters on a backboard with a frame and a light that spills into the
 # rain. Text faces +Z before rot_y.
-func neon_text(parent: Node3D, text: String, color: Color, pos: Vector3, rot_y: float, size := 1.0, frame := Color(0, 0, 0, 0), flicker := 1) -> NeonSign:
+func neon_text(parent: Node3D, text: String, color: Color, pos: Vector3, rot_y: float, size := 1.0, frame := Color(0, 0, 0, 0), flicker := 1,
+		energy := EMISSION_SIGN) -> NeonSign:
 	var sign := NeonSign.new()
+	sign.glow_energy = energy
 	sign.text = text
 	sign.color = color
 	sign.frame_color = frame if frame.a > 0.0 else color
@@ -449,14 +458,14 @@ func _build_market_dock() -> void:
 	cylinder(market, 0.06, 2.8, stall + Vector3(-2.4, 1.4, 1.2), wood)
 	cylinder(market, 0.06, 2.8, stall + Vector3(2.4, 1.4, 1.2), wood)
 	for x in [-1.8, 0.0, 1.8]:
-		sphere(market, 0.28, stall + Vector3(x, 2.35, 1.6), glow_material(NEON.red, 2.5))
+		sphere(market, 0.28, stall + Vector3(x, 2.35, 1.6), glow_material(NEON.red, EMISSION_SIGN))
 	light(market, Color(1.0, 0.55, 0.35), stall + Vector3(0, 2.0, 1.8), 3.0, 8.0)
 	# Bowls and a pot on the counter
 	cylinder(market, 0.4, 0.5, stall + Vector3(1.3, 1.4, 0), flat_material(Color(0.2, 0.2, 0.22), 0.3, 0.8))
 	for x in [-1.5, -0.8, 0.0]:
 		cylinder(market, 0.18, 0.12, stall + Vector3(x, 1.22, 0.1), flat_material(Color(0.9, 0.9, 0.85), 0.3))
 	kit.steam(market, stall + Vector3(1.3, 1.7, 0), 0.5)  # Off the noodle pot, sized like the one in her shop
-	neon_text(market, "BAIT & NOODLES", NEON.amber, stall + Vector3(0, 4.3, -0.4), 0.0, 1.3)
+	neon_text(market, "BAIT & NOODLES", NEON.amber, stall + Vector3(0, 4.3, -0.4), 0.0, 1.3, Color(0, 0, 0, 0), 1, EMISSION_HERO)
 	# Rui stands at the jetty end, by her stall
 	locals["rui"] = _make_rui(market, Vector3(-46, 0.68, -8.7))
 	walk_map.add_circle(Vector2(-46, -8.7), 0.4)
@@ -482,7 +491,7 @@ func _build_shrine() -> void:
 	box(shrine, Vector3(4.6, 0.22, 0.4), Vector3(-4, 3.0, -8.7), gate_color)
 	# Paper lanterns floating either side
 	for x in [-7.5, -0.5]:
-		var lantern := sphere(shrine, 0.3, Vector3(x, 0.25, -7.1), glow_material(Color(1.0, 0.75, 0.45), 2.0))
+		var lantern := sphere(shrine, 0.3, Vector3(x, 0.25, -7.1), glow_material(Color(1.0, 0.75, 0.45), EMISSION_ACCENT))
 		lantern.scale = Vector3(1, 1.2, 1)
 	light(shrine, Color(1.0, 0.7, 0.4), Vector3(-4, 1.5, -7.5), 1.5, 7.0)
 
@@ -510,7 +519,7 @@ func _build_storm_drain() -> void:
 	for i in 6:
 		var screen_color: Color = [NEON.green, NEON.cyan, NEON.violet][i % 3]
 		box(drain, Vector3(0.9, 0.55, 0.1), Vector3(30.0 + (i % 3) * 1.0, QUAY_HEIGHT + 1.2 + (i / 3) * 0.75, -55.7),
-			glow_material(screen_color, 1.6))
+			glow_material(screen_color, EMISSION_ACCENT))
 	box(drain, Vector3(2.4, 0.9, 1.0), Vector3(31, QUAY_HEIGHT + 0.45, -53.5), flat_material(Color(0.2, 0.2, 0.22), 0.5, 0.6))  # Workbench
 	walk_map.add_block(Rect2(29.8, -54.0, 2.4, 1.0))
 	walk_map.add_block(Rect2(22.0, -51.2, 3.0, 0.8))  # The pipe mouth
@@ -525,11 +534,11 @@ func _build_signs() -> void:
 	# Big signs on the towers, facing the water. Facades sit at z = -FRONT / FRONT, x = SIDE.x - 5 / SIDE.y + 5.
 	var n := -FRONT + 0.8
 	var s := FRONT - 0.8
-	neon_text(signs, "SALTLIGHT", NEON.pink, Vector3(2, 15, n), 0.0, 2.6, NEON.cyan)
+	neon_text(signs, "SALTLIGHT", NEON.pink, Vector3(2, 15, n), 0.0, 2.6, NEON.cyan, 1, EMISSION_HERO)
 	neon_text(signs, "OPEN 24H", NEON.cyan, Vector3(-44, 6.5, s), PI, 1.3)
 	neon_text(signs, "KARAOKE", NEON.violet, Vector3(46, 9, n), 0.0, 1.6, NEON.pink)
 	neon_text(signs, "PACHI", NEON.green, Vector3(-30, 10, n), 0.0, 1.6, NEON.violet, 2)
-	neon_text(signs, "HEX // REPAIR", NEON.green, Vector3(31, 4.8, -55.3), 0.0, 1.0)
+	neon_text(signs, "HEX // REPAIR", NEON.green, Vector3(31, 4.8, -55.3), 0.0, 1.0, Color(0, 0, 0, 0), 1, EMISSION_HERO)
 	neon_text(signs, "DRAIN 7", NEON.amber, Vector3(SIDE.x - 4.2, 7, -38), PI / 2, 1.3)
 	neon_text(signs, "CLINIC", NEON.red, Vector3(-12, 7, n), 0.0, 1.2, NEON.red, 2)
 	neon_text(signs, "CAPSULE HOTEL", NEON.cyan, Vector3(SIDE.y + 4.2, 8, -26), -PI / 2, 1.0)
@@ -557,7 +566,7 @@ func _build_spot_markers() -> void:
 		ring_mesh.ring_segments = 4
 		var ring := MeshInstance3D.new()
 		ring.mesh = ring_mesh
-		ring.material_override = glow_material(NEON.cyan, 1.5)
+		ring.material_override = glow_material(NEON.cyan, EMISSION_ACCENT)
 		ring.position.y = 0.05
 		marker.add_child(ring)
 		spot_markers[spot] = marker
@@ -597,7 +606,7 @@ func _build_koi() -> void:
 	root.add_child(koi_lights)
 	for i in 3:
 		var koi := sphere(koi_lights, 0.25, Vector3(cos(i * TAU / 3) * 2.5, -0.15, sin(i * TAU / 3) * 2.5),
-			glow_material(Color(0.9, 0.95, 1.0), 2.5))
+			glow_material(Color(0.9, 0.95, 1.0), EMISSION_SIGN))
 		koi.scale = Vector3(1, 0.4, 2.2)
 
 # The way into Rui's shop: a lit doorway in the tower behind her stall, a red noren, a paper lantern and her name
@@ -608,13 +617,13 @@ func _build_rui_door() -> void:
 	root.add_child(door)
 	var frame := flat_material(Color(0.06, 0.05, 0.05), 0.6)
 	box(door, Vector3(1.9, 2.75, 0.5), Vector3(0, 1.37, -0.05), frame)
-	box(door, Vector3(1.3, 2.3, 0.05), Vector3(0, 1.15, 0.22), glow_material(Color(1.0, 0.62, 0.32), 0.6))
+	box(door, Vector3(1.3, 2.3, 0.05), Vector3(0, 1.15, 0.22), glow_material(Color(1.0, 0.62, 0.32), EMISSION_FILL))
 	box(door, Vector3(1.5, 0.12, 0.3), Vector3(0, 0.06, 0.35), kit_step_material())
 	for i in 3:
 		box(door, Vector3(0.42, 0.7, 0.03), Vector3(-0.44 + i * 0.44, 1.95, 0.3), flat_material(Color(0.6, 0.07, 0.1), 0.9))
-	var lantern := sphere(door, 0.24, Vector3(1.2, 2.3, 0.4), glow_material(NEON.red, 2.4))
+	var lantern := sphere(door, 0.24, Vector3(1.2, 2.3, 0.4), glow_material(NEON.red, EMISSION_SIGN))
 	lantern.scale = Vector3(1, 1.3, 1)
-	neon_text(door, "RUI'S", NEON.amber, Vector3(0, 3.25, 0.5), 0.0, 1.0, NEON.red)
+	neon_text(door, "RUI'S", NEON.amber, Vector3(0, 3.25, 0.5), 0.0, 1.0, NEON.red, 1, EMISSION_HERO)
 	light(door, Color(1.0, 0.6, 0.35), Vector3(0, 2.0, 1.2), 1.4, 5.0)
 
 func kit_step_material() -> Material:

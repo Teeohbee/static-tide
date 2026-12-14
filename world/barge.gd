@@ -48,14 +48,14 @@ func _build() -> void:
 	rod_tip = Node3D.new()
 	rod_tip.position = Vector3(0, 2.6, 0)
 	rod.add_child(rod_tip)
-	b.sphere(rod_tip, 0.04, Vector3.ZERO, WardBuilder.glow_material(Color(0.3, 1.0, 0.9), 3.0))
+	b.sphere(rod_tip, 0.04, Vector3.ZERO, WardBuilder.glow_material(Color(0.3, 1.0, 0.9), WardBuilder.EMISSION_SIGN))
 	# The float and line live in world space, not on the barge
 	bobber = MeshInstance3D.new()
 	var bob_mesh := SphereMesh.new()
 	bob_mesh.radius = 0.14
 	bob_mesh.height = 0.28
 	bobber.mesh = bob_mesh
-	bobber.material_override = WardBuilder.glow_material(Color(1.0, 0.3, 0.5), 3.0)
+	bobber.material_override = WardBuilder.glow_material(Color(1.0, 0.3, 0.5), WardBuilder.EMISSION_SIGN)
 	bobber.top_level = true
 	bobber.visible = false
 	add_child(bobber)
