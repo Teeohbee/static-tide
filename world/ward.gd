@@ -1,10 +1,10 @@
 class_name Ward
 extends Node3D
 # The game: the Saltlight Ward with your barge in it. Builds the district, owns the camera (CameraRig), rain and sky, and
-# runs the modes: the title, roaming on the barge, walking ashore, the terminal (where you fish, by day), talking,
-# the shop, the fish log and the pause menu.
+# runs the modes: the title, roaming on the barge, fishing from the bow, walking ashore, the terminal, talking, the
+# shop, the fish log and the pause menu.
 
-enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL }
+enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH }
 
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
@@ -307,6 +307,8 @@ func camera_shot() -> CameraRig.Shot:
 		if camera_rig.talk_focus != Vector3.INF and mode in [Mode.DIALOGUE, Mode.MENU]:
 			return CameraRig.Shot.TALK
 		return CameraRig.Shot.WALK
+	if mode == Mode.FISH:
+		return (mode_controllers[Mode.FISH] as FishMode).shot()
 	return CameraRig.Shot.SAIL
 
 func snap_camera() -> void:
@@ -336,12 +338,13 @@ func _build_mode_controllers() -> void:
 		Mode.LOG: LogMode.new(self),
 		Mode.WALK: walking,
 		Mode.TERMINAL: TerminalMode.new(self),
+		Mode.FISH: FishMode.new(self),
 	}
 
 func _set_mode(new_mode: Mode) -> void:
 	mode_controllers[mode].exit()
 	mode = new_mode
-	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.DIALOGUE, Mode.MENU]
+	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.DIALOGUE, Mode.MENU, Mode.FISH]
 	title.visible = mode == Mode.TITLE
 	dim.visible = mode in [Mode.MENU, Mode.LOG]
 	hud.credits_at_once = mode == Mode.MENU
@@ -400,10 +403,16 @@ func nearest_local() -> String:
 			return local
 	return ""
 
+# The casts in play: fishing from the bow, or the terminal's REEL while it's open
+func active_reel() -> ReelApp:
+	if mode == Mode.FISH:
+		return (mode_controllers[Mode.FISH] as FishMode).reel
+	return terminal.reel_app
+
 func _animate_world(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
-	var reel := terminal.reel_app
-	_update_feed(reel)
+	_update_feed(terminal.reel_app)
+	var reel := active_reel()
 	for spot in builder.spot_markers:
 		var marker: Node3D = builder.spot_markers[spot]
 		marker.visible = reel == null or spot != reel.spot  # The ring makes way for the float
@@ -587,6 +596,14 @@ func open_terminal(app_id := "") -> void:
 	Audio.play_cue("ui_select")
 	terminal_app_to_open = app_id
 	_set_mode(Mode.TERMINAL)
+
+# Fishing from the bow at the spot the barge is at (FishMode); stop_fishing puts the rod away
+func start_fishing() -> void:
+	Audio.play_cue("ui_select")
+	_set_mode(Mode.FISH)
+
+func stop_fishing() -> void:
+	_set_mode(Mode.ROAM)
 
 func go_to_title() -> void:
 	_reset_ashore()

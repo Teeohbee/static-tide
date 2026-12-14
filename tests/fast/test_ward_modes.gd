@@ -50,3 +50,66 @@ func test_act_counts_once_on_the_frame_it_goes_down() -> void:
 	assert_bool(WardInput.for_frame(true, true).act_pressed).is_false()  # Held
 	assert_bool(WardInput.for_frame(true, true).act_down).is_true()
 	assert_bool(WardInput.for_frame(false, true).act_pressed).is_false()  # Let go
+
+# --- Fishing in the world (ADR 0004) ---
+
+# A day at the Neon Canal, sailing, with the barge stopped on the spot. A frame first, so a button another test
+# pressed isn't still "just pressed".
+func _sailing_at_a_spot_by_day() -> void:
+	await await_idle_frame()
+	ward._start_game(true)
+	GameState.hour = 12.0
+	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.velocity = Vector3.ZERO
+
+func _process_mode(input: WardInput) -> void:
+	ward.mode_controllers[ward.mode].process(1.0 / 60.0, input)
+
+func _press_back_in_the_mode() -> void:
+	Input.action_press("back")
+	_process_mode(WardInput.for_frame(false, false))
+	Input.action_release("back")
+
+func test_a_at_a_spot_by_day_fishes_from_the_bow() -> void:
+	await _sailing_at_a_spot_by_day()
+	_process_mode(WardInput.for_frame(true, false))
+	assert_int(ward.mode).is_equal(Ward.Mode.FISH)
+	var fishing: FishMode = ward.mode_controllers[Ward.Mode.FISH]
+	assert_str(fishing.reel.spot).is_equal("canal")
+	assert_object(ward.active_reel()).is_same(fishing.reel)
+
+func test_b_with_nothing_on_the_line_goes_back_to_sailing() -> void:
+	await _sailing_at_a_spot_by_day()
+	_process_mode(WardInput.for_frame(true, false))
+	_press_back_in_the_mode()
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_object(ward.active_reel()).is_null()
+
+func test_b_with_a_fish_on_the_line_keeps_fishing() -> void:
+	await _sailing_at_a_spot_by_day()
+	_process_mode(WardInput.for_frame(true, false))
+	var fishing: FishMode = ward.mode_controllers[Ward.Mode.FISH]
+	for state in [FishingSession.State.BITE, FishingSession.State.REELING]:
+		fishing.reel.session.state = state
+		_press_back_in_the_mode()
+		assert_int(ward.mode).override_failure_message(str(state)).is_equal(Ward.Mode.FISH)
+
+func test_casting_puts_the_float_out_and_the_camera_follows_the_beat() -> void:
+	await _sailing_at_a_spot_by_day()
+	_process_mode(WardInput.for_frame(true, false))
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.FISH_CAST)
+	var fishing: FishMode = ward.mode_controllers[Ward.Mode.FISH]
+	_process_mode(WardInput.for_frame(true, false))  # A fresh press arms the cast
+	for frame in 20:
+		_process_mode(WardInput.for_frame(true, true))
+	_process_mode(WardInput.for_frame(false, true))  # Let go: cast
+	assert_int(fishing.reel.session.state).is_equal(FishingSession.State.WAITING)
+	assert_bool(ward.barge.line_out).is_true()
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.FISH_FLOAT)
+	fishing.reel.session.state = FishingSession.State.REELING
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.FISH_FIGHT)
+
+func test_the_terminal_still_opens_beside_a_spot() -> void:
+	await _sailing_at_a_spot_by_day()
+	ward.open_terminal()
+	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)

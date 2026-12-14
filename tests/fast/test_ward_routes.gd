@@ -705,7 +705,7 @@ func test_walk_to_the_terminal_push_in_and_back_out() -> void:
 	assert_bool(ward.camera_rig.hold).is_false()
 	assert_float(ward.camera.global_position.distance_to(screen_position)).is_greater(2.0)
 
-func test_at_a_fishing_spot_a_fishes_on_the_terminals_reel() -> void:
+func test_at_a_fishing_spot_a_fishes_from_the_bow() -> void:
 	await _start_new_game()
 	GameState.hour = 12.0
 	ward.barge.position = WardBuilder.SPOTS.canal
@@ -713,11 +713,11 @@ func test_at_a_fishing_spot_a_fishes_on_the_terminals_reel() -> void:
 	await runner.simulate_frames(1)
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
 	await _press("act")
-	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
-	assert_object(ward.terminal.reel_app).is_not_null()
-	assert_str(ward.terminal.reel_app.spot).is_equal("canal")
-	ward.terminal.close_app()
-	ward._set_mode(Ward.Mode.ROAM)
+	assert_int(ward.mode).is_equal(Ward.Mode.FISH)
+	assert_str(ward.active_reel().spot).is_equal("canal")
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Hold to cast"])
+	await _press("back")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 	# The cabin's row reaches the terminal from anywhere, here at a spot
 	await _press("rest")
 	await _choose("terminal")

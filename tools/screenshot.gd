@@ -5,7 +5,7 @@ extends Node
 # the Sunken Arcade, the Floodgate, the estuary and Upper Halcyon by night and day, and a cast, then the barge with
 # every upgrade, the cabin and Hex's workshop, then the RPG layer. --only=barge or --only=rpg skips straight to
 # those. --only=foot (or --set=foot) takes only the on-foot pictures: the jetty, Rui's door, inside her shop,
-# Hex's, a local.
+# Hex's, a local. --set=fish takes only fishing from the bow, one still per beat.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
@@ -51,6 +51,12 @@ func _run() -> void:
 		InputGlyphs.set_mode(InputGlyphs.Mode.PAD)
 	if only == "foot":
 		await _foot_shots(ward)
+		get_tree().quit()
+		return
+	if only == "fish":
+		ward._start_game(true)
+		GameState.credits = credits
+		await _fish_shots(ward)
 		get_tree().quit()
 		return
 	if only == "rpg":
@@ -110,6 +116,7 @@ func _run() -> void:
 	reel.tick(0.016, false, false)
 	await _shot("catch", 10)
 	_close_reel(ward)
+	await _fish_shots(ward)
 	game_state.record_catch("glowfin_minnow", 0.3)
 	game_state.record_catch("static_eel", 1.4)
 	ward.fish_log.selected = 2
@@ -302,6 +309,34 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	await _shot("rpg_fog", 60)
 
 # REEL on the terminal at the canal spot, already at the screen (no push-in)
+# Fishing from the bow at the Neon Canal: one still for each beat's camera shot (fish_cast, fish_wait, fish_fight,
+# fish_land). The day or night comes from --hour.
+func _fish_shots(ward: Ward) -> void:
+	GameState.hour = hour
+	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.heading = PI / 2
+	ward.barge.velocity = Vector3.ZERO
+	ward.hud.toast("", 0.0)
+	ward.start_fishing()
+	var fishing: FishMode = ward.mode_controllers[Ward.Mode.FISH]
+	var session := fishing.reel.session
+	session.power = 0.6
+	ward.snap_camera()
+	await _shot("fish_cast", 30)
+	session.cast()
+	session.wait_left = 999.0
+	ward.barge.show_line(ward.barge.cast_point(session.cast_distance))
+	await _shot("fish_wait", 60)
+	session.state = FishingSession.State.REELING
+	session.tension = 0.7
+	session.fish_dir = 1
+	session._dir_left = 999.0
+	await _shot("fish_fight", 60)
+	session.state = FishingSession.State.CAUGHT
+	await _shot("fish_land", 60)
+	ward.stop_fishing()
+	ward.hud.toast("", 0.0)
+
 func _open_reel(ward: Ward) -> ReelApp:
 	ward.barge.position = WardBuilder.SPOTS.canal
 	ward.open_terminal("reel")
