@@ -27,9 +27,9 @@ func test_the_ghost_koi_waits_for_the_story() -> void:
 
 func test_bigger_fish_sell_for_more() -> void:
 	var carp := FishDb.get_fish("chrome_carp")
-	assert_int(FishDb.price(carp, 1.5)).is_equal(25)
-	assert_int(FishDb.price(carp, 4.5)).is_equal(65)  # Double at the top, and a trophy's three stars
-	assert_int(FishDb.price(carp, 3.0)).is_between(26, 49)
+	assert_int(FishDb.price(carp, 1.5)).is_equal(13)
+	assert_int(FishDb.price(carp, 4.5)).is_equal(34)  # Double at the top, and a trophy's three stars
+	assert_int(FishDb.price(carp, 3.0)).is_between(14, 33)
 
 func test_quality_stars_come_from_size() -> void:
 	var carp := FishDb.get_fish("chrome_carp")

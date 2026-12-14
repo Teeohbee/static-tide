@@ -39,7 +39,7 @@ func test_job_4_plays_from_the_market_and_the_canal_to_pell() -> void:
 	dive_until_found("job_4", "canal", ["job4_shrine_card"])
 	assert_str(Story.passerby("courier")[0].text).not_contains("note back")
 	solve("job_4", ANSWERS)
-	assert_int(tell("job_4")).is_equal(160)
+	assert_int(tell("job_4")).is_equal(int(JobBook.load_job("job_4").pay))
 	assert_str(Story.passerby("courier")[0].text).contains("note back")
 
 

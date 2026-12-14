@@ -45,7 +45,7 @@ func test_job_6_plays_from_the_arcade_and_the_estuary_to_bo() -> void:
 	dive_until_found("job_6", "estuary", ["job6_transmitter_log", "job6_tide_table"])
 	assert_str(Story.passerby("bo")[0].text).not_contains("Mariana")
 	solve("job_6", ANSWERS)
-	assert_int(tell("job_6")).is_equal(180)
+	assert_int(tell("job_6")).is_equal(int(JobBook.load_job("job_6").pay))
 	assert_str(Story.passerby("bo")[0].text).contains("Mariana")
 
 

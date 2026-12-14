@@ -17,14 +17,14 @@ func test_the_telling_is_the_clients_lines_then_pay_and_closing() -> void:
 	var telling := JobBook.telling(GameState.jobs, "job_1")
 	assert_bool(telling.is_empty()).is_false()
 	assert_str(telling.lines[0].who).is_equal("Hex")
-	assert_array(telling.effects).contains([StoryEffect.pay(120), StoryEffect.close_job("job_1")])
+	assert_array(telling.effects).contains([StoryEffect.pay(job_1_pay()), StoryEffect.close_job("job_1")])
 
 
 func test_telling_pays_closes_the_job_and_sets_its_flags() -> void:
 	solve_job_1()
 	GameState.credits = 10
 	GameState.apply_story_effects(JobBook.telling(GameState.jobs, "job_1").effects)
-	assert_int(GameState.credits).is_equal(130)
+	assert_int(GameState.credits).is_equal(10 + job_1_pay())
 	assert_str(JobBook.state(GameState.jobs, "job_1")).is_equal(JobBook.TOLD)
 	assert_bool(GameState.flag("job_1_told")).is_true()
 	assert_str(JobBook.job_to_tell(GameState.jobs)).is_equal("")
@@ -42,8 +42,12 @@ func test_closing_a_job_twice_pays_once() -> void:
 	GameState.credits = 0
 	GameState.apply_story_effects(JobBook.telling(GameState.jobs, "job_1").effects)
 	GameState.apply_story_effects(JobBook.telling(GameState.jobs, "job_1").effects)
-	assert_int(GameState.credits).is_equal(120)
+	assert_int(GameState.credits).is_equal(job_1_pay())
 
 
 func test_an_unknown_job_has_nothing_to_tell() -> void:
 	assert_bool(JobBook.telling(GameState.jobs, "no_such_job").is_empty()).is_true()
+
+
+func job_1_pay() -> int:
+	return int(JobBook.load_job("job_1").pay)

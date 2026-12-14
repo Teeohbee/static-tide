@@ -4,7 +4,7 @@ extends GameSuite
 func test_bait_is_bought_switched_and_used_up() -> void:
 	GameState.credits = 100
 	assert_bool(GameState.buy_bait("shrimp")).is_true()
-	assert_int(GameState.credits).is_equal(70)
+	assert_int(GameState.credits).is_equal(85)
 	assert_int(GameState.bait.shrimp).is_equal(10)
 	assert_array(GameState.owned_baits()).is_equal(["worm", "shrimp"])
 	assert_str(GameState.cycle_bait(1)).is_equal("shrimp")

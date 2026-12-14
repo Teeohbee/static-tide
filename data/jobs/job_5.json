@@ -15,7 +15,7 @@
 		"job5_claims_batch"
 	],
 	"board": "res://data/boards/job_5.json",
-	"pay": 180,
+	"pay": 450,
 	"telling": [
 		{
 			"who": "Hex",

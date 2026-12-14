@@ -9,7 +9,7 @@
 		"job1_ticket"
 	],
 	"board": "res://data/boards/job_1.json",
-	"pay": 120,
+	"pay": 200,
 	"telling": [
 		{
 			"who": "Hex",

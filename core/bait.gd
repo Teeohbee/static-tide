@@ -15,15 +15,15 @@ const ALL := {
 		"desc": "Free from the drain grates. Everything bites on worms, nothing bites hard.",
 	},
 	"shrimp": {
-		"name": "Neon Shrimp", "short": "SHRIMP", "price": 30, "pack": 10, "lure": false, "size": 0.35,
+		"name": "Neon Shrimp", "short": "SHRIMP", "price": 15, "pack": 10, "lure": false, "size": 0.35,
 		"desc": "Glow-dyed shrimp. Big, hungry fish come for them, and bigger ones.",
 	},
 	"roe": {
-		"name": "Ghost Roe", "short": "ROE", "price": 45, "pack": 5, "lure": false, "size": 0.15,
+		"name": "Ghost Roe", "short": "ROE", "price": 25, "pack": 5, "lure": false, "size": 0.15,
 		"desc": "Pale eggs that shimmer in the dark. The rarest fish can't resist.",
 	},
 	"spark": {
-		"name": "Spark Lure", "short": "SPARK", "price": 120, "pack": 1, "lure": true, "size": 0.0,
+		"name": "Spark Lure", "short": "SPARK", "price": 60, "pack": 1, "lure": true, "size": 0.0,
 		"desc": "A blinking lure with a battery in its belly. Glitchy fish and lost data chase the light. Never runs out.",
 	},
 }

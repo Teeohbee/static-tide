@@ -558,7 +558,7 @@ func test_stepping_back_from_a_solved_board_tells_the_job_and_pays() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
 	assert_int(GameState.credits).is_equal(0)  # The client has their say first
 	await _finish_dialogue()
-	assert_int(GameState.credits).is_equal(120)
+	assert_int(GameState.credits).is_equal(int(JobBook.load_job("job_1").pay))
 	assert_str(JobBook.state(GameState.jobs, "job_1")).is_equal(JobBook.TOLD)
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 	GameState.load_from_disk()
