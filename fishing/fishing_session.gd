@@ -91,8 +91,12 @@ func update(delta: float, act_down: bool, act_pressed: bool, reel: float, steer:
 		State.REELING:
 			_reel(delta, maxf(reel, 1.0 if act_down else 0.0), steer)
 
+# How far a cast at this power goes, in metres
+static func cast_distance_for(cast_power: float) -> float:
+	return 10.0 + cast_power * 10.0
+
 func cast() -> void:
-	cast_distance = 10.0 + power * 10.0
+	cast_distance = cast_distance_for(power)
 	distance = cast_distance
 	# A strong cast lands further out, where things bite sooner
 	wait_left = rng.randf_range(1.5, 4.5) * (1.15 - power * 0.3)

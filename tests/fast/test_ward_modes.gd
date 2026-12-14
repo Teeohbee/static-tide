@@ -113,3 +113,14 @@ func test_the_terminal_still_opens_beside_a_spot() -> void:
 	await _sailing_at_a_spot_by_day()
 	ward.open_terminal()
 	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
+
+func test_fishing_clears_the_frame_for_the_instruments() -> void:
+	await _sailing_at_a_spot_by_day()
+	_process_mode(WardInput.for_frame(true, false))
+	assert_bool(ward.fishing_hud.visible).is_true()
+	assert_bool(ward.hud.readout_visible).is_false()
+	_process_mode(WardInput.for_frame(false, true))
+	assert_object(ward.fishing_hud.session).is_not_null()
+	_press_back_in_the_mode()
+	assert_bool(ward.fishing_hud.visible).is_false()
+	assert_bool(ward.hud.readout_visible).is_true()

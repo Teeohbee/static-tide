@@ -24,6 +24,7 @@ var rng := RandomNumberGenerator.new()
 
 var ui: CanvasLayer
 var hud: Hud
+var fishing_hud: FishingHud  # The instruments beside the float while fishing from the bow
 var dialogue: DialogueBox
 var menu: ChoiceMenu
 var fish_log: FishLog
@@ -178,6 +179,8 @@ func _build_ui() -> void:
 	ui = CanvasLayer.new()
 	add_child(ui)
 	hud = Hud.new()
+	fishing_hud = FishingHud.new()
+	ui.add_child(fishing_hud)
 	dim = ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.0, 0.0, 0.03, 0.55)

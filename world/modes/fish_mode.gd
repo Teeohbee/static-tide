@@ -13,9 +13,15 @@ func enter() -> void:
 	reel = ReelApp.new(ward.nearest_spot(), ward.rng)
 	reel.landed.connect(GameState.save)
 	ward.barge.hide_line()
+	ward.hud.readout_visible = false
+	ward.fishing_hud.visible = true
 
 func exit() -> void:
 	ward.barge.hide_line()
+	ward.hud.readout_visible = true
+	ward.fishing_hud.visible = false
+	ward.fishing_hud.session = null
+	Haptics.release("strain")
 	reel = null
 
 # The camera's shot for this beat of the cast
@@ -49,6 +55,25 @@ func process(delta: float, input: WardInput) -> void:
 	reel.tick(delta, input.act_down, input.act_pressed, reel_strength, Input.get_axis("move_left", "move_right"))
 	_play(input, reel_strength)
 	ward.hud.set_prompts(prompts())
+	_show_instruments()
+
+# Where the overlay's instruments go: where the cast would land while charging, by the float once it's out
+func _show_instruments() -> void:
+	var overlay := ward.fishing_hud
+	overlay.session = reel.session if reel.screen == ReelApp.Screen.CASTING else null
+	if overlay.session == null:
+		return
+	var camera := ward.camera
+	var barge := ward.barge
+	overlay.aim_at = camera.unproject_position(barge.cast_point(FishingSession.cast_distance_for(reel.session.power)))
+	var float_at := barge.bobber.global_position
+	overlay.float_on_screen = barge.line_out and not camera.is_position_behind(float_at)
+	overlay.float_at = camera.unproject_position(float_at)
+	overlay.run_dir = camera.unproject_position(float_at + barge.global_basis.x) - overlay.float_at
+	overlay.bait = GameState.current_bait
+	overlay.bait_left = -1 if GameState.current_bait == Bait.DEFAULT or Bait.is_lure(GameState.current_bait) \
+		else int(GameState.bait.get(GameState.current_bait, 0))
+	overlay.fish_name = "" if Upgrades.sonar(GameState.upgrades) < 1 else String(reel.session.fish.get("name", ""))
 
 # What the buttons do now, for the prompt bar
 func prompts() -> Array:
@@ -94,8 +119,11 @@ func _play(input: WardInput, reel_strength: float) -> void:
 		ward.hud.toast(reel.message, 4.0)
 	if reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.REELING:
 		Audio.reel_winch(maxf(reel_strength, 1.0 if input.act_down else 0.0), reel.session.tension)
-		if reel.session.is_surging():
-			Haptics.hold("strain", 0.35 + reel.session.tension * 0.65)
+		var tension := reel.session.tension
+		if tension >= FishingHud.RED_LINE:
+			Haptics.hold("strain", 1.0 if fmod(ward.fishing_hud.time, 0.35) < 0.18 else 0.4)  # Pulses with the red line
+		elif reel.session.is_surging():
+			Haptics.hold("strain", 0.35 + tension * 0.65)
 
 # The catch in one line, until the catch card has its own moment
 static func catch_line(landed: Dictionary) -> String:

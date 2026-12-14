@@ -309,8 +309,8 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	await _shot("rpg_fog", 60)
 
 # REEL on the terminal at the canal spot, already at the screen (no push-in)
-# Fishing from the bow at the Neon Canal: one still for each beat's camera shot (fish_cast, fish_wait, fish_fight,
-# fish_land). The day or night comes from --hour.
+# Fishing from the bow at the Neon Canal: one still for each beat's camera shot (fish_cast, fish_wait, fish_bite,
+# fish_fight, fish_land). The day or night comes from --hour.
 func _fish_shots(ward: Ward) -> void:
 	GameState.hour = hour
 	ward.barge.position = WardBuilder.SPOTS.canal
@@ -327,6 +327,9 @@ func _fish_shots(ward: Ward) -> void:
 	session.wait_left = 999.0
 	ward.barge.show_line(ward.barge.cast_point(session.cast_distance))
 	await _shot("fish_wait", 60)
+	session.state = FishingSession.State.BITE
+	session.bite_left = 999.0
+	await _shot("fish_bite", 20)
 	session.state = FishingSession.State.REELING
 	session.tension = 0.7
 	session.fish_dir = 1

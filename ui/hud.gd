@@ -27,6 +27,7 @@ var _place_t := 99.0
 var _time := 0.0
 var _shown_credits := 0.0
 var credits_at_once := false  # Under a shop menu, which shows its own total: no counting up to it
+var readout_visible := true  # Off while fishing: the frame is the water's, with only the prompts and the toasts
 # Solid plates behind the readout and the fish log, so they read over a bright sign as well as over the dark
 var _plate := UiKit.panel_style(UiKit.FAINT, PLATE_ALPHA, 12.0)
 const PLATE_ALPHA := 0.78
@@ -118,6 +119,12 @@ func show_place(id: String, title: String) -> void:
 func _draw() -> void:
 	var mono := UiKit.MONO_FONT
 	var bold := UiKit.BOLD_FONT
+	if readout_visible:
+		_draw_readout_and_log(mono, bold)
+	_draw_toast_and_place(mono, bold)
+
+# The readout top left and the fish log's cells top right
+func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	# --- Readout, top left ---
 	var x := 34.0
 	var y := 30.0
@@ -166,6 +173,8 @@ func _draw() -> void:
 			draw_rect(r, Color(c[0], c[1], c[2]))
 		else:
 			draw_rect(r, UiKit.FAINT, false, 2.0)
+
+func _draw_toast_and_place(mono: Font, bold: Font) -> void:
 	# --- Toast: a comms strip that drops in from the top ---
 	if _toast_t < _toast_len + 0.3:
 		var t_in := clampf(_toast_t / 0.2, 0.0, 1.0)
