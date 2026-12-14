@@ -119,6 +119,60 @@ func test_an_old_save_offers_a_new_game_and_keeps_a_copy() -> void:
 	assert_str(ward.title.note).is_empty()
 	DirAccess.remove_absolute(backup)
 
+# Title rows are picked by id, so a test reads the same whatever order the rows come in
+func _choose_on_title(id: String) -> void:
+	var ids: Array = ward.title.options.map(func(option): return option.id)
+	assert_int(ids.find(id)).override_failure_message("no title row '%s' in %s" % [id, ids]).is_not_equal(-1)
+	ward.title.selected = ids.find(id)
+	await _press("act")
+
+func _save_on_disk() -> String:
+	return FileAccess.get_file_as_string(GameState.save_file_path)
+
+func test_new_game_over_a_save_asks_first_and_never_mind_keeps_it() -> void:
+	GameState.credits = 250
+	GameState.day = 6
+	GameState.save()
+	GameState.load_from_disk()
+	ward.go_to_title()
+	var before := _save_on_disk()
+	await _press("act")  # Press start
+	await _choose_on_title("new")
+	assert_int(ward.mode).is_equal(Ward.Mode.TITLE)
+	assert_str(ward.title.note).is_equal(Ward.START_OVER_NOTE)
+	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["never_mind", "start_over"])
+	assert_int(ward.title.selected).is_equal(0)  # The safe row is the one under the thumb
+	await _press("act")  # Never mind
+	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["continue", "new", "quit"])
+	assert_str(ward.title.note).is_empty()
+	assert_str(_save_on_disk()).is_equal(before)
+	assert_int(GameState.day).is_equal(6)
+
+func test_back_on_the_start_over_question_is_never_mind() -> void:
+	GameState.save()
+	GameState.load_from_disk()
+	ward.go_to_title()
+	await _press("act")
+	await _choose_on_title("new")
+	await _press("back")
+	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["continue", "new", "quit"])
+
+func test_starting_over_resets_and_keeps_the_old_save_aside() -> void:
+	GameState.credits = 250
+	GameState.day = 6
+	GameState.save()
+	GameState.load_from_disk()
+	ward.go_to_title()
+	await _press("act")
+	await _choose_on_title("new")
+	await _choose_on_title("start_over")
+	await _wait_for_cut_to_start_and_finish()
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_int(GameState.day).is_equal(1)
+	assert_int(GameState.credits).is_equal(0)
+	var kept = JSON.parse_string(FileAccess.get_file_as_string(GameState.previous_save_path()))
+	assert_int(int(kept.day)).is_equal(6)
+
 func test_going_to_the_title_from_ashore_brings_the_fisher_back_aboard() -> void:
 	await _start_new_game()
 	ward.go_ashore("jetty")
