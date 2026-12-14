@@ -71,6 +71,9 @@ func _hub_conditions_met(trigger: Dictionary) -> bool:
 		return false
 	if trigger.has("after_flag") and not _state.has_flag(trigger.after_flag):
 		return false
+	for flag_name: String in trigger.get("after_flags", []):
+		if not _state.has_flag(flag_name):
+			return false
 	if trigger.has("after_fishing_zone") and not _state.has_fished_zone(trigger.after_fishing_zone):
 		return false
 	if trigger.has("after_script"):
