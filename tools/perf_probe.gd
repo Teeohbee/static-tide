@@ -3,7 +3,8 @@ extends Node
 #   godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=deck|high]
 #     [--seconds=15] [--settle=30]
 # Start it windowed: the game starts fullscreen, and leaving fullscreen on macOS doesn't always stick. A frame drawn
-# at any size but 800p is left out and the window put back; if it can't be, the summary says INVALID.
+# at any size but 800p is left out and the window put back; if a leg loses more than a tenth of its frames that
+# way, or the run ends at the wrong size, summary.csv says INVALID and it exits with 1.
 # Four legs on a downpour night: sail the main canal east, fight a fish at the Neon Canal, haul at the canal on the
 # terminal, walk from the jetty to Rui's door and into her shop. Each records every frame's time, draw calls and
 # VRAM to frames.csv and a still from halfway to <leg>.png, then writes summary.csv (one row per leg and one for the whole tour) and prints it.
@@ -22,7 +23,8 @@ var _legs := {}
 var _frames_csv: FileAccess
 var _settle_left := 0
 var _steer := Callable()
-var _resized_frames := 0
+var _resized_frames := {}  # Leg -> frames drawn at the wrong size and left out
+const MOST_RESIZED := 0.1  # A leg that loses more than this share of its frames to resizing doesn't count
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -45,10 +47,10 @@ func _process(delta: float) -> void:
 		_steer.call(delta)
 	if Vector2i(get_viewport().get_texture().get_size()) != RESOLUTION:
 		# Something outside the game resized the window (seen on macOS): put it back and leave these frames out
-		_resized_frames += 1
+		_resized_frames[_leg] = _resized_frames.get(_leg, 0) + 1
 		get_window().mode = Window.MODE_WINDOWED
 		get_window().size = RESOLUTION
-		_settle_left = 2
+		_settle_left = maxi(_settle_left, 2)
 		return
 	if _settle_left > 0:
 		_settle_left -= 1
@@ -79,8 +81,7 @@ func _run() -> void:
 	await _haul()
 	await _walk()
 	_frames_csv.close()
-	_write_summary()
-	get_tree().quit()
+	get_tree().quit(0 if _write_summary() else 1)
 
 # The game starts fullscreen, which ignores a size, and leaving fullscreen takes a moment on macOS
 func _size_window() -> void:
@@ -182,23 +183,32 @@ func _walk() -> void:
 			return
 		_push_stick_toward(to_door - here))
 
-func _write_summary() -> void:
+# Writes summary.csv and prints the verdict. False, with an INVALID line in both, when the run wasn't at 800p.
+func _write_summary() -> bool:
+	var problems := []
+	var rendered := Vector2i(get_viewport().get_texture().get_size())
+	if rendered != RESOLUTION:
+		problems.append("ended rendering at %dx%d" % [rendered.x, rendered.y])
+	for leg in _legs:
+		var kept := (_legs[leg] as PerfStats).frame_count()
+		var resized: int = _resized_frames.get(leg, 0)
+		if kept == 0 or resized > kept * MOST_RESIZED:
+			problems.append("%s lost %d frames to resizing, kept %d" % [leg, resized, kept])
 	var rows := [PerfStats.SUMMARY_HEADER]
 	for leg in _legs:
 		rows.append((_legs[leg] as PerfStats).summary_row(leg))
 	var tour := PerfStats.combined(_legs.values())
 	rows.append(tour.summary_row("tour"))
+	if not problems.is_empty():
+		rows.append("INVALID: %s; not at %dx%d" % ["; ".join(problems), RESOLUTION.x, RESOLUTION.y])
 	var file := FileAccess.open("%s/summary.csv" % out_dir, FileAccess.WRITE)
 	for row in rows:
 		file.store_line(row)
 		print(row)
 	file.close()
+	if not problems.is_empty():
+		return false
 	var budget_name := "Deck" if quality == GameSettings.QUALITY_DECK else "Steam Machine"
 	var budget := PerfStats.DECK_BUDGET if quality == GameSettings.QUALITY_DECK else PerfStats.STEAM_MACHINE_BUDGET
-	if _resized_frames > 0:
-		print("%d frames rendered at the wrong size were put back to %dx%d and left out" % [_resized_frames, RESOLUTION.x, RESOLUTION.y])
-	var rendered := Vector2i(get_viewport().get_texture().get_size())
-	if rendered != RESOLUTION:
-		print("INVALID: rendering at %dx%d, not %dx%d" % [rendered.x, rendered.y, RESOLUTION.x, RESOLUTION.y])
-		return
 	print("%s preset at %dx%d, %s budget: %s" % [quality, rendered.x, rendered.y, budget_name, "met" if tour.meets(budget) else "MISSED"])
+	return true
