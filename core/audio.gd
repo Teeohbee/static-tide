@@ -41,6 +41,7 @@ const CUES := {
 	"cast_plop": {"sound": "plop", "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.08},
 	"bite_splash": {"sound": "splash", "size": 0.0, "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.1},
 	"land_splash": {"sound": "splash", "size": 1.0, "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.06},
+	"hook_thunk": {"sound": "thunk", "bus": SFX_BUS, "volume_db": -4.0, "pitch": 1.0, "pitch_variation": 0.05},
 	"fish_flop": {"sound": "flop", "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.1},
 	# The night haul: a messy record lands a fourth lower and shorter than a clean one
 	"data_messy": {"sound": "chime", "notes": [1175.0, 784.0, 1175.0], "note_length": 0.05, "volume": 0.22,
@@ -75,6 +76,9 @@ const LOOP_FADE_DB_PER_SECOND := 40.0
 const LOOP_PITCH_PER_SECOND := 1.5
 const WINCH_QUIET_DB := -24.0
 const WINCH_FULL_DB := -12.0
+const GRIND_FROM := 0.6  # Line strain where the gears start to grind
+const GRIND_QUIET_DB := -30.0
+const GRIND_FULL_DB := -9.0
 # reel_winch is called every frame while reeling; this long after the last call the winch winds down by itself,
 # so a catch, a lost fish or a change of mode never leaves it running
 const WINCH_FEED_SECONDS := 0.15
@@ -87,6 +91,7 @@ var tracked_barge: Barge  # The barge whose engine and water we hear, or null wh
 var engine_player: AudioStreamPlayer
 var water_player: AudioStreamPlayer
 var winch_player: AudioStreamPlayer
+var grind_player: AudioStreamPlayer  # Under the winch: gears grinding as the line nears the red
 var indoors := false
 
 var _streams_by_cue: Dictionary = {}  # Cue name -> Array of AudioStreamWAV variations
@@ -99,6 +104,7 @@ var _clock_seconds := 0.0
 var _engine_stream: AudioStreamWAV
 var _water_stream: AudioStreamWAV
 var _winch_stream: AudioStreamWAV
+var _grind_stream: AudioStreamWAV
 var _winch_feed_seconds_left := 0.0
 var _winch_reel_strength := 0.0
 var _winch_line_strain := 0.0
@@ -144,6 +150,12 @@ func play_voice(speaker_pitch_hz: float) -> void:
 
 # Call every frame while reeling. reel_strength: 0..1 how hard the reel turns. line_strain: 0..1 the line's
 # tension. The winch winds down by itself once the calls stop.
+# The grind under the winch: silent below GRIND_FROM, then up to GRIND_FULL_DB as the line reaches breaking
+static func grind_volume_db(line_strain: float) -> float:
+	if line_strain < GRIND_FROM:
+		return SILENT_DB
+	return lerpf(GRIND_QUIET_DB, GRIND_FULL_DB, (line_strain - GRIND_FROM) / (1.0 - GRIND_FROM))
+
 func reel_winch(reel_strength: float, line_strain: float) -> void:
 	_winch_feed_seconds_left = WINCH_FEED_SECONDS
 	_winch_reel_strength = clampf(reel_strength, 0.0, 1.0)
@@ -152,6 +164,10 @@ func reel_winch(reel_strength: float, line_strain: float) -> void:
 		if _winch_stream == null:
 			_winch_stream = SoundKit.winch_loop()
 		_start_loop(winch_player, _winch_stream)
+	if not grind_player.playing:
+		if _grind_stream == null:
+			_grind_stream = SoundKit.grind_loop()
+		_start_loop(grind_player, _grind_stream)
 
 # Stops every cue and loop at once, for the end of a test suite (and one day a clean quit). The barge's loops
 # start again when a barge next enters the tree. A stopped sound is only tidied away by the audio server a moment
@@ -162,6 +178,7 @@ func silence() -> void:
 	engine_player.stop()
 	water_player.stop()
 	winch_player.stop()
+	grind_player.stop()
 
 # Under a roof the barge and the canal drop away
 func set_indoors(on: bool) -> void:
@@ -208,6 +225,7 @@ func _create_loop_players() -> void:
 	engine_player = _make_loop_player(AMBIENT_BUS)
 	water_player = _make_loop_player(AMBIENT_BUS)
 	winch_player = _make_loop_player(SFX_BUS)
+	grind_player = _make_loop_player(SFX_BUS)
 
 func _make_loop_player(bus_name: String) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
@@ -241,6 +259,8 @@ func _render_cue_variation(cue: Dictionary, variation_number: int) -> AudioStrea
 			return SoundKit.swish()
 		"flop":
 			return SoundKit.flop()
+		"thunk":
+			return SoundKit.thunk()
 		_:
 			return SoundKit.chime(cue.notes, cue.note_length, cue.volume)
 
@@ -307,9 +327,12 @@ func _update_winch(delta: float) -> void:
 	if _winch_feed_seconds_left > 0.0 and _winch_reel_strength > 0.05:
 		target_db = lerpf(WINCH_QUIET_DB, WINCH_FULL_DB, _winch_reel_strength)
 	_glide_loop(winch_player, target_db, winch_pitch(_winch_reel_strength, _winch_line_strain), delta)
+	var grind_db := grind_volume_db(_winch_line_strain) if _winch_feed_seconds_left > 0.0 else SILENT_DB
+	_glide_loop(grind_player, grind_db, 1.0 + _winch_line_strain * 0.15, delta)
 	# Wound down and no longer fed: stop, so a silent loop isn't left playing
 	if _winch_feed_seconds_left <= 0.0 and winch_player.volume_db <= SILENT_DB:
 		winch_player.stop()
+		grind_player.stop()
 
 func _glide_loop(player: AudioStreamPlayer, target_db: float, target_pitch: float, delta: float) -> void:
 	player.volume_db = move_toward(player.volume_db, maxf(target_db, SILENT_DB), LOOP_FADE_DB_PER_SECOND * delta)

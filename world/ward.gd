@@ -9,6 +9,7 @@ enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH }
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
 const DOCK_RADIUS := 3.0  # How close the barge has to be to a mooring to tie up
+const DART_REACH := 2.5  # Metres a running fish drags the float off to its side
 
 var terminal_app_to_open := ""  # The app the next open_terminal() asked for, read by TerminalMode
 var mode := Mode.TITLE
@@ -435,7 +436,9 @@ func _animate_world(delta: float) -> void:
 			FishingSession.State.BITE:
 				y = -0.25 + sin(t * 30.0) * 0.08
 			FishingSession.State.REELING:
-				var side := barge.basis.x * float(session.fish_dir) * 1.2
+				# A running fish drags the float well off to its side; a tell only leans it
+				var reach := DART_REACH if session.state_detail in ["run", "jump"] else 1.2
+				var side := barge.basis.x * float(session.fish_dir) * reach
 				var pull := clampf(session.distance / maxf(session.cast_distance, 1.0), 0.0, 1.2)
 				base = barge.global_position.lerp(barge.bobber_target, pull) + side
 				y = -0.1 + sin(t * 14.0) * 0.05 * session.tension

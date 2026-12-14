@@ -101,3 +101,13 @@ func test_a_rod_swish_sweeps_up_through_the_air_and_ends_in_silence() -> void:
 	assert_int(absi(_sample(wav, _frame_count(wav) - 1))).is_less(SILENCE_AT_MINUS_60_DB)
 	assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)
 	assert_float(_frame_count(wav) / SoundKit.MIX_RATE).is_between(0.2, 0.5)
+
+func test_the_hook_thunk_lands_at_once_and_ends_in_silence() -> void:
+	var wav := SoundKit.thunk()
+	assert_int(_loudest_sample(wav)).is_greater(3000)
+	assert_int(_loudest_sample(wav)).is_less(32000)
+	assert_bool(_starts_at_once(wav)).is_true()
+	assert_int(absi(_sample(wav, _frame_count(wav) - 1))).is_less(SILENCE_AT_MINUS_60_DB)
+
+func test_the_grind_loop_never_clicks() -> void:
+	_assert_loops_without_a_click(SoundKit.grind_loop())

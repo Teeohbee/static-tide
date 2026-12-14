@@ -30,6 +30,14 @@ var _flight_time := -1.0  # Seconds into the float's flight, or below zero when 
 var _ripples: Array[MeshInstance3D] = []
 const ROD_REST := -0.9  # The rod's tilt out over the bow
 const ROD_WOUND := 0.75  # How far back it winds at full power
+const ROD_FIGHT := -0.55  # Held up while playing a fish...
+const ROD_BEND := 0.4  # ...and hauled down toward the water this far at full tension
+const ROD_LEAN := 0.22  # How far it swings toward a running fish
+const HOOK_LIFT := 0.55  # The strike: the rod snaps up this far, then settles into the fight
+const WAKE_FROM := 0.8  # Metres a second: a float moving faster than this trails a wake
+var _hook_lift := 0.0
+var _wake: MeshInstance3D
+var _float_was := Vector3.INF
 const FLIGHT_HEIGHT := 2.4  # How high the float arcs on a full cast
 const RIPPLE_SECONDS := 0.9
 var dressing: BargeDressing  # What the upgrades look like
@@ -124,6 +132,7 @@ func _process(delta: float) -> void:
 	hull.rotation.z = sin(bob_time * 0.9) * 0.025
 	hull.rotation.x = sin(bob_time * 1.1 + 1.0) * 0.02
 	_fly_the_float(delta)
+	_trail_the_float(delta)
 	_spread_ripples(delta)
 	_draw_line()
 
@@ -159,7 +168,8 @@ func hide_line() -> void:
 	line_out = false
 	bobber.visible = false
 	_flight_time = -1.0
-	rod.rotation.x = ROD_REST
+	rod.rotation = Vector3(ROD_REST, 0, 0)
+	_hook_lift = 0.0
 
 # Charging the cast: the rod winds back as the power builds
 func wind(power: float) -> void:
@@ -170,6 +180,50 @@ func whip() -> void:
 	var tween := create_tween()
 	tween.tween_property(rod, "rotation:x", ROD_REST - 0.35, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(rod, "rotation:x", ROD_REST, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+# Striking: the rod snaps up, and strain() eases it back down into the fight
+func set_hook() -> void:
+	_hook_lift = HOOK_LIFT
+	rod.rotation.x = ROD_FIGHT + HOOK_LIFT
+
+# Playing a fish: the rod bows toward the water with the tension and swings toward the side it's running to
+func strain(tension: float, lean: float, delta: float) -> void:
+	_hook_lift *= exp(-6.0 * delta)
+	var ease := 1.0 - exp(-10.0 * delta)
+	rod.rotation.x = lerpf(rod.rotation.x, ROD_FIGHT - tension * ROD_BEND + _hook_lift, ease)
+	rod.rotation.z = lerpf(rod.rotation.z, -lean * ROD_LEAN * (0.4 + tension * 0.6), ease)
+
+# A streak of churned water behind the float when a fish drags it fast, fading as it slows
+func _trail_the_float(delta: float) -> void:
+	if _wake == null:
+		_wake = MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.16, 1.0)
+		quad.orientation = PlaneMesh.FACE_Y
+		_wake.mesh = quad
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.albedo_color = Color(0.75, 0.9, 1.0, 0.0)
+		_wake.material_override = material
+		_wake.top_level = true
+		_wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_wake.visible = false
+		add_child(_wake)
+	var at := bobber.global_position
+	var moved := Vector3(at.x - _float_was.x, 0, at.z - _float_was.z) if _float_was != Vector3.INF else Vector3.ZERO
+	_float_was = at
+	var speed := moved.length() / maxf(delta, 0.001)
+	var material := _wake.material_override as StandardMaterial3D
+	var strength := clampf((speed - WAKE_FROM) / 3.0, 0.0, 1.0) if line_out and not is_casting() else 0.0
+	material.albedo_color.a = move_toward(material.albedo_color.a, strength * 0.5, delta * 2.5)
+	_wake.visible = material.albedo_color.a > 0.01
+	if strength > 0.0:
+		var back := -moved.normalized()
+		var length := clampf(speed * 0.35, 0.4, 1.8)
+		_wake.global_transform = Transform3D(Basis(back.cross(Vector3.UP), Vector3.UP, back).scaled(Vector3(1, 1, length)),
+			Vector3(at.x, 0.035, at.z) + back * length * 0.5)
 
 func _fly_the_float(delta: float) -> void:
 	if _flight_time < 0.0:

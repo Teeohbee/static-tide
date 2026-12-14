@@ -364,3 +364,43 @@ func test_a_on_the_bite_hooks() -> void:
 	assert_int(session.state).is_equal(FishingSession.State.BITE)
 	session.update(DT, true, true, 0.0, 0.0)
 	assert_int(session.state).is_equal(FishingSession.State.REELING)
+
+# --- The hook ---
+
+# A cast waiting on its bite, the bite just begun
+func _biting(id := "chrome_carp") -> FishingSession:
+	var session := _cast(id)
+	session.update(FishingSession.MAX_FLIGHT_SECONDS, false, false, 0.0, 0.0)
+	session.wait_left = 0.0
+	session._nibbles.clear()
+	session.update(DT, false, false, 0.0, 0.0)
+	assert_int(session.state).is_equal(FishingSession.State.BITE)
+	return session
+
+func test_hooking_says_how_quick_it_was() -> void:
+	var session := _biting()
+	var grades: Array = []
+	session.hooked.connect(func(grade): grades.append(grade))
+	session.update(DT, true, true, 0.0, 0.0)
+	assert_array(grades).is_equal([FishingSession.HOOK_QUICK])
+	assert_array(session.events).contains(["hooked"])
+
+func test_a_quick_hook_starts_the_line_slack_and_a_late_one_doesnt() -> void:
+	var quick := _biting()
+	quick.update(DT, true, true, 0.0, 0.0)
+	assert_float(quick.tension).is_equal(0.0)
+	var late := _biting()
+	late.update(late.bite_window * 0.6, false, false, 0.0, 0.0)
+	var grades: Array = []
+	late.hooked.connect(func(grade): grades.append(grade))
+	late.update(DT, true, true, 0.0, 0.0)
+	assert_array(grades).is_equal([FishingSession.HOOK_LATE])
+	assert_float(late.tension).is_equal(0.15)
+
+func test_each_run_announces_itself_as_it_starts() -> void:
+	var session := _hooked("chrome_carp")
+	session.state_detail = "tell"
+	session._phase_left = 0.0
+	session.update(DT, false, false, 0.0, 0.0)
+	assert_str(session.state_detail).is_equal("run")
+	assert_array(session.events).contains(["run"])

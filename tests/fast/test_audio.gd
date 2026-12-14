@@ -204,6 +204,15 @@ func test_reeling_runs_the_winch_and_it_stops_soon_after_reeling_stops() -> void
 		Audio._process(0.2)
 	assert_bool(Audio.winch_player.playing).is_false()
 
+func test_the_gears_grind_only_as_the_line_nears_breaking() -> void:
+	assert_float(Audio.grind_volume_db(0.3)).is_equal(Audio.SILENT_DB)
+	assert_float(Audio.grind_volume_db(0.95)).is_greater(Audio.grind_volume_db(0.7))
+	Audio.reel_winch(1.0, 0.95)
+	assert_bool(Audio.grind_player.playing).is_true()
+	for frame in 10:
+		Audio._process(0.2)
+	assert_bool(Audio.grind_player.playing).is_false()
+
 func test_the_winch_turns_faster_the_harder_you_reel() -> void:
 	assert_float(Audio.winch_pitch(1.0, 0.0)).is_greater(Audio.winch_pitch(0.2, 0.0))
 	assert_float(Audio.winch_pitch(1.0, 1.0)).is_greater(Audio.winch_pitch(1.0, 0.0))

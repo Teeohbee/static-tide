@@ -1,0 +1,32 @@
+extends GdUnitTestSuite
+# The float and rod on the barge: a fish dragging the float fast leaves a wake, and the strike snaps the rod up.
+
+var barge: Barge
+
+func before_test() -> void:
+	barge = auto_free(Barge.new())
+	add_child(barge)
+	await get_tree().process_frame
+	barge.show_line(barge.cast_point(15.0))
+
+func test_a_float_dragged_fast_trails_a_wake_and_a_still_one_doesnt() -> void:
+	for frame in 30:
+		barge._trail_the_float(1.0 / 60.0)
+	assert_bool(barge._wake.visible).is_false()
+	for frame in 20:
+		barge.bobber.global_position += barge.basis.x * 0.08  # 4.8 m a second
+		barge._trail_the_float(1.0 / 60.0)
+	assert_bool(barge._wake.visible).is_true()
+	# Behind the float, not ahead of it
+	assert_float((barge._wake.global_position - barge.bobber.global_position).dot(barge.basis.x)).is_less(0.0)
+
+func test_the_strike_snaps_the_rod_up_and_it_settles_bowed_by_the_tension() -> void:
+	barge.set_hook()
+	var struck := barge.rod.rotation.x
+	assert_float(struck).is_greater(Barge.ROD_FIGHT)
+	for frame in 90:
+		barge.strain(0.9, 1.0, 1.0 / 60.0)
+	assert_float(barge.rod.rotation.x).is_less(Barge.ROD_FIGHT - 0.25)
+	assert_float(barge.rod.rotation.z).is_less(0.0)  # Swung toward the running fish
+	barge.hide_line()
+	assert_float(barge.rod.rotation.z).is_equal(0.0)

@@ -117,3 +117,16 @@ func test_the_fishing_shots_ease_toward_their_mark() -> void:
 	assert_float(distance).is_less(start_distance)
 	assert_float(distance).is_greater(start_distance * 0.8)
 	barge.hide_line()
+
+func test_a_kick_tips_the_camera_and_eases_back() -> void:
+	barge.position = WardBuilder.SPOTS.canal
+	barge.show_line(barge.cast_point(15.0))
+	rig.snap(CameraRig.Shot.FISH_FIGHT)
+	var settled := camera.global_basis.z
+	rig.kick(deg_to_rad(2.0))
+	rig.update(1.0 / 60.0, CameraRig.Shot.FISH_FIGHT)
+	assert_float(rad_to_deg(camera.global_basis.z.angle_to(settled))).is_greater(1.0)
+	for frame in 30:
+		rig.update(1.0 / 60.0, CameraRig.Shot.FISH_FIGHT)
+	assert_float(rad_to_deg(camera.global_basis.z.angle_to(settled))).is_less(0.2)
+	barge.hide_line()
