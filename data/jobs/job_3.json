@@ -1,0 +1,35 @@
+{
+	"id": "job_3",
+	"title": "The gauge reader",
+	"client": "ines",
+	"opens_after": {
+		"jobs_told": [
+			"job_2"
+		]
+	},
+	"offered_by": "relay",
+	"records": [
+		"job3_gauge_sheet",
+		"job3_ops_reply",
+		"job3_buoy_card"
+	],
+	"board": "res://data/boards/job_3.json",
+	"pay": 160,
+	"telling": [
+		{
+			"who": "Hex",
+			"text": "Joon read the outer gauge at four minutes past seven. SEVERE. He sent it up the line."
+		},
+		{
+			"who": "Hex",
+			"text": "Floodgate Ops wrote back at half past: stand down, don't alert the ward, stay at your post. So he stayed."
+		},
+		{
+			"who": "Hex",
+			"text": "Four hours. The ward blamed the gauge crew for thirty years. Go and tell Ines her husband was right."
+		}
+	],
+	"telling_flags": [
+		"job_3_told"
+	]
+}

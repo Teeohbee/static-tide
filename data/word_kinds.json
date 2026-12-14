@@ -42,5 +42,8 @@
 	"OPERATOR": "name",
 	"TAVITA": "name",
 	"SEFA": "name",
-	"CUT": "status"
+	"CUT": "status",
+	"JOON": "name",
+	"SEVERE": "status",
+	"STAND DOWN": "status"
 }

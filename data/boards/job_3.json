@@ -1,0 +1,57 @@
+{
+	"job": "job_3",
+	"lines": [
+		{
+			"text": "The gauge reader on shift was ___, and he saw it coming.",
+			"blanks": [
+				{
+					"kind": "name",
+					"answer": "JOON",
+					"decoys": [
+						"MEI",
+						"KENJI",
+						"OSKAR",
+						"TAVITA"
+					]
+				}
+			]
+		},
+		{
+			"text": "At 19:04 his reading went up the line as ___,",
+			"blanks": [
+				{
+					"kind": "status",
+					"answer": "SEVERE",
+					"decoys": [
+						"DELAYED",
+						"HELD",
+						"PASSED"
+					]
+				}
+			]
+		},
+		{
+			"text": "and ___ told him to ___ and keep the ward in the dark.",
+			"blanks": [
+				{
+					"kind": "place",
+					"answer": "FLOODGATE OPS",
+					"decoys": [
+						"AXIOM OPS",
+						"HALCYON",
+						"SALTLIGHT"
+					]
+				},
+				{
+					"kind": "status",
+					"answer": "STAND DOWN",
+					"decoys": [
+						"HELD",
+						"CANCELLED",
+						"CUT"
+					]
+				}
+			]
+		}
+	]
+}
