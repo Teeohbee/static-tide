@@ -7,7 +7,7 @@ extends RefCounted
 #   simple: the old drift. Velocity swings straight to the stick and the hull turns to face it (Simple steering).
 # Each returns {"velocity": Vector3, "heading": float}; Barge.drive keeps it on the water.
 
-const DEADZONE := 0.1  # A stick nudged less than this is let go
+const DEADZONE := 0.02  # Below this the stick is let go: the input map's own deadzone (0.15) has already taken the drift
 const DRAG := 2.2  # Simple steering's slow-down when let go, metres a second a second
 const TURN_SPEED := 2.6  # Simple steering's turn toward the stick
 const COAST_DRAG := 1.2  # The boat's slow-down along the heading when let go: it carries way

@@ -171,3 +171,15 @@ func test_fishing_clears_the_frame_for_the_instruments() -> void:
 	_press_back_in_the_mode()
 	assert_bool(ward.fishing_hud.visible).is_false()
 	assert_bool(ward.hud.readout_visible).is_true()
+
+func test_the_stick_curve_gives_fine_control_near_the_middle() -> void:
+	assert_float(WardInput.shaped(Vector2(0.5, 0)).length()).is_equal_approx(0.33, 0.01)
+	assert_vector(WardInput.shaped(Vector2(0, -1))).is_equal_approx(Vector2(0, -1), Vector2.ONE * 0.0001)
+	assert_vector(WardInput.shaped(Vector2.ZERO)).is_equal(Vector2.ZERO)
+
+func test_the_stick_curve_keeps_the_direction() -> void:
+	var raw := Vector2(0.3, -0.4)
+	assert_float(WardInput.shaped(raw).normalized().dot(raw.normalized())).is_equal_approx(1.0, 0.0001)
+
+func test_the_stick_curve_never_goes_past_full() -> void:
+	assert_float(WardInput.shaped(Vector2(1, 1)).length()).is_equal_approx(1.0, 0.0001)

@@ -11,3 +11,7 @@ func test_the_build_carries_a_semantic_version_string() -> void:
 # Godot 4.7.2 drops packed arrays from .tres files when the export converts them to binary
 func test_the_export_keeps_text_resources_as_text() -> void:
 	assert_bool(ProjectSettings.get_setting("editor/export/convert_text_resources_to_binary", true)).is_false()
+
+func test_the_move_actions_answer_a_light_touch_of_the_stick() -> void:
+	for action in ["move_left", "move_right", "move_up", "move_down"]:
+		assert_float(InputMap.action_get_deadzone(action)).override_failure_message(action).is_equal_approx(0.15, 0.0001)
