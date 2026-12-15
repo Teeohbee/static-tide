@@ -633,12 +633,12 @@ func _place_figure(parent: Node3D, pos: Vector3, spec: Dictionary) -> Node3D:
 	parent.add_child(figure)
 	return figure
 
-# Auntie Rui: squat, grey bun, oxblood coat and a broad noodle-stall apron, arms folded while she sizes up your catch
+# Auntie Rui: squat, grey bun, glasses, oxblood coat and a broad noodle-stall apron, arms folded while she sizes up your catch
 const RUI_SPEC := {
 	"pose": FigureKit.Pose.ARMS_CROSSED, "archetype": "squat", "height": 1.0, "build": 1.0,
 	"skin": Color(0.72, 0.54, 0.42), "coat": Color(0.42, 0.1, 0.12), "coat_len": 0.55,
 	"trousers": Color(0.08, 0.06, 0.06), "hair": Color(0.7, 0.7, 0.72), "hair_style": "bun",
-	"apron": Color(0.82, 0.8, 0.72), "scarf": Color(0.5, 0.36, 0.08),
+	"apron": Color(0.82, 0.8, 0.72), "scarf": Color(0.5, 0.36, 0.08), "eyes": "glasses",
 }
 
 # Hex: tall, short tech jacket with the collar up, a green fin of hair and a glowing visor

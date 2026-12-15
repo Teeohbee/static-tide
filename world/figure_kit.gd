@@ -21,6 +21,13 @@ const ARCHETYPES := {
 }
 const HEAD_SCALE := 1.2  # Every head, so faces read on a handheld
 const TRIANGLE_BUDGET := 800  # One figure, as poured into a crowd's merged mesh
+const EYE_SIZE := Vector3(0.042, 0.02, 0.012)
+const BROW_SIZE := Vector3(0.058, 0.022, 0.014)
+const MOUTH_SIZE := Vector3(0.05, 0.014, 0.024)
+const MOUTH_OPEN := 2.8  # How many times its closed height an open mouth is
+const MOUTH_COLOR := Color(0.12, 0.04, 0.04)
+const FRAME_COLOR := Color(0.07, 0.05, 0.04)
+const LENS_COLOR := Color(0.5, 0.6, 0.64)
 
 const DEFAULTS := {
 	"pose": Pose.STAND,
@@ -38,7 +45,7 @@ const DEFAULTS := {
 	"hair_style": "crop",               # crop, bun, long, afro, fin, bald
 	"hat": "",                          # cap, brim, beanie, hood
 	"hat_color": Color(0.06, 0.06, 0.07),
-	"eyes": "",                         # shades, visor
+	"eyes": "",                         # shades, visor, glasses
 	"eye_color": Color(0.3, 1.0, 0.45),
 	"sideburns": false,
 	"moustache": false,
@@ -80,15 +87,29 @@ static func make(spec: Dictionary) -> Node3D:
 	node.name = "Figure"
 	var m := ProcMesh.Merger.new()
 	var g := ProcMesh.Merger.new()
-	emit(m, g, glow_material(), Transform3D.IDENTITY, spec)
+	var mouth_xf := emit(m, g, glow_material(), Transform3D.IDENTITY, spec, true)
 	m.commit(node, "Body")
 	g.commit(node, "Glow", false)
+	var mouth := Node3D.new()
+	mouth.name = "Mouth"
+	mouth.transform = Transform3D(mouth_xf.basis.orthonormalized(), mouth_xf.origin)
+	node.add_child(mouth)
+	var size := MOUTH_SIZE * mouth_xf.basis.get_scale().x
+	var lip := ProcMesh.Merger.new()
+	lip.add(block(Vector3(0, -size.y * 0.5, 0), size), Transform3D.IDENTITY, material(), MOUTH_COLOR)
+	lip.commit(mouth, "Body")
 	var lift: float = spec.get("lift", 0.0)
 	if lift > 0.0:
-		for child in node.get_children():
+		for child in node.get_children() + mouth.get_children():
 			if child is GeometryInstance3D and child.name.begins_with("Body"):
 				(child as GeometryInstance3D).set_instance_shader_parameter("lift", lift)
 	return node
+
+# 0 closed, 1 wide open; the jaw drops from the upper lip
+static func open_mouth(figure: Node3D, amount: float) -> void:
+	var mouth := figure.get_node_or_null("Mouth") as Node3D
+	if mouth:
+		mouth.scale.y = 1.0 + clampf(amount, 0.0, 1.0) * (MOUTH_OPEN - 1.0)
 
 # A random passer-by
 static func random_spec(rng: RandomNumberGenerator, pose: int, coat: Color, umbrella: bool) -> Dictionary:
@@ -125,8 +146,9 @@ static func random_spec(rng: RandomNumberGenerator, pose: int, coat: Color, umbr
 		spec["bag"] = bags[rng.randi() % bags.size()]
 	return spec
 
-# Pours one figure into the mergers: solid parts into m (figure material), glowing parts into g
-static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Transform3D, p_spec: Dictionary) -> void:
+# Pours one figure into the mergers: solid parts into m (figure material), glowing parts into g. Returns where the
+# mouth's upper lip sits; with mouth_apart the mouth is left out for the caller to build as its own part.
+static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Transform3D, p_spec: Dictionary, mouth_apart := false) -> Transform3D:
 	var s := DEFAULTS.duplicate()
 	s.merge(p_spec, true)
 	var mat := material()
@@ -232,7 +254,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	# Neck and head: a hexagonal skull with a ridge down the face, a hard jaw and a nose
 	var hb := hip_y + 0.64
 	var skin: Color = s.skin
-	add.call(loft([[up.call(Vector3(0, hip_y + 0.54, 0.0)), 0.055 * sqrt(limb), 0.055 * sqrt(limb)], [up.call(Vector3(0, hb + 0.04, -0.005)), 0.05 * sqrt(limb), 0.05 * sqrt(limb)]], 5), skin * 0.85)
+	add.call(loft([[up.call(Vector3(0, hip_y + 0.54, 0.0)), 0.055 * sqrt(limb), 0.055 * sqrt(limb)], [up.call(Vector3(0, hb + 0.06, -0.01)), 0.058 * sqrt(limb), 0.058 * sqrt(limb)]], 5), skin)
 	# Everything from here to the hats is the head, grown about the top of the neck
 	var hs := HEAD_SCALE * float(a.head)
 	var neck_top: Vector3 = up.call(Vector3(0, hb, 0))
@@ -249,6 +271,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	], 6, PI * 0.5), skin)
 	add.call(loft([[up.call(Vector3(0, hb + 0.155, -0.098)), 0.017, 0.017], [up.call(Vector3(0, hb + 0.1, -0.124)), 0.004, 0.004]], 3, PI * 0.5), skin)
 	# Eyes, or shades, or a glowing visor, as a pair of panels set on the two front faces
+	var eye_dark := Color(0.03, 0.025, 0.025)
 	match s.eyes:
 		"shades":
 			for side: float in [-1.0, 1.0]:
@@ -256,10 +279,22 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 		"visor":
 			for side: float in [-1.0, 1.0]:
 				add_glow.call(_face_panel(up, side, hb + 0.145, Vector3(0.09, 0.026, 0.014)), s.eye_color, 2.5)
+			add.call(loft([[up.call(Vector3(0, hb + 0.13, -0.003)), 0.098, 0.105], [up.call(Vector3(0, hb + 0.16, -0.003)), 0.098, 0.105]], 6, PI * 0.5), Color(0.06, 0.07, 0.08))
+		"glasses":
+			for side: float in [-1.0, 1.0]:
+				add.call(_face_panel(up, side, hb + 0.145, Vector3(0.064, 0.046, 0.008), 0.042), FRAME_COLOR)
+				add.call(_face_panel(up, side, hb + 0.145, Vector3(0.05, 0.034, 0.012), 0.042), LENS_COLOR)
+				add.call(_face_panel(up, side, hb + 0.143, EYE_SIZE * Vector3(0.8, 0.8, 1.5), 0.04), eye_dark)
+				add.call(_face_panel(up, side, hb + 0.183, BROW_SIZE, 0.042), s.hair * 0.9)
+			add.call(block(up.call(Vector3(0, hb + 0.152, -0.112)), Vector3(0.03, 0.01, 0.012)), FRAME_COLOR)
 		_:
 			for side: float in [-1.0, 1.0]:
-				add.call(_face_panel(up, side, hb + 0.142, Vector3(0.026, 0.012, 0.008), 0.035), Color(0.03, 0.025, 0.025))
-				add.call(_face_panel(up, side, hb + 0.168, Vector3(0.05, 0.014, 0.012), 0.04), s.hair * 0.9)
+				add.call(_face_panel(up, side, hb + 0.142, EYE_SIZE, 0.038), eye_dark)
+				add.call(_face_panel(up, side, hb + 0.172, BROW_SIZE, 0.04), s.hair * 0.9)
+	var mouth_at: Vector3 = up.call(Vector3(0, hb + 0.062, -0.097))
+	var mouth_xf := head_place * Transform3D(tilt, mouth_at)
+	if not mouth_apart:
+		add.call(block(mouth_at + tilt * Vector3(0, -MOUTH_SIZE.y * 0.5, 0), MOUTH_SIZE, tilt), MOUTH_COLOR)
 	if s.moustache:
 		add.call(block(up.call(Vector3(0, hb + 0.07, -0.098)), Vector3(0.07, 0.018, 0.02)), s.hair)
 	if s.sideburns:
@@ -312,6 +347,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 				[up.call(Vector3(0, hb + 0.25, 0.03)), 0.115, 0.12],
 				[up.call(Vector3(0, hb + 0.3, 0.025)), 0.05, 0.06],
 			], 6, PI * 0.5), hat_color)
+			add.call(block(up.call(Vector3(0, hb + 0.212, -0.086)), Vector3(0.17, 0.05, 0.03), tilt * Basis(Vector3.RIGHT, 0.43)), hat_color * 0.3)
 
 	add = body_add
 	add_glow = body_glow
@@ -321,7 +357,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 			add.call(block(up.call(Vector3(side * 0.13, hb - 0.04, 0.01)), Vector3(0.025, 0.11, 0.12), Basis(Vector3.UP, side * 0.35) * Basis(Vector3.FORWARD, side * 0.25)), coat * 0.8)
 	var scarf: Color = s.scarf
 	if scarf.a > 0.0:
-		add.call(loft([[up.call(Vector3(0, hip_y + 0.53, 0.0)), 0.13, 0.105], [up.call(Vector3(0, hip_y + 0.63, -0.005)), 0.085, 0.08]], 6, PI * 0.5), scarf)
+		add.call(loft([[up.call(Vector3(0, hip_y + 0.53, 0.0)), 0.13, 0.105], [up.call(Vector3(0, hip_y + 0.6, -0.005)), 0.08, 0.075]], 6, PI * 0.5, true, false), scarf)
 
 	# Umbrella, held in the right hand
 	var umbrella: int = s.umbrella
@@ -335,6 +371,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 			add_glow.call(loft([[top + Vector3(0, -0.215, 0), 0.625, 0.625], [top + Vector3(0, -0.235, 0), 0.625, 0.625]], 8, PI / 8.0, false, false), gc, 0.6)
 		else:
 			add.call(loft([[grip, 0.012, 0.012], [top, 0.012, 0.012]], 4), Color(0.1, 0.1, 0.1))
+	return mouth_xf
 
 # Where the elbow goes for a two-bone arm of bone length l, bending toward hint
 static func _elbow(sh: Vector3, hand: Vector3, hint: Vector3, l: float) -> Vector3:
