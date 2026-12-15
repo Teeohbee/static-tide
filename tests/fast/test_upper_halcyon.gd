@@ -33,5 +33,14 @@ func test_it_adds_no_lights() -> void:
 
 func test_nothing_stands_between_the_water_and_the_sun_lamp() -> void:
 	for tower in OuterWard.skyline_towers(RandomNumberGenerator.new()):
-		var front: bool = tower[0].x < OuterWard.SUN_LAMP.x and absf(tower[0].z - OuterWard.SUN_LAMP.z) < OuterWard.SUN_LAMP_GAP
-		assert_bool(front).override_failure_message(str(tower[0])).is_false()
+		var reach_x: float = tower[0].x - tower[1].x * 0.5
+		var reach_z: float = absf(tower[0].z - OuterWard.SUN_LAMP.z) - tower[1].z * 0.5
+		assert_bool(reach_x < OuterWard.SUN_LAMP.x and reach_z < 23.5).override_failure_message(str(tower[0])).is_false()
+
+func test_the_searchlight_and_far_billboards_fade_into_the_day() -> void:
+	ward._start_game(true)
+	GameState.hour = 13.0
+	ward._apply_time_of_day(true)
+	assert_float(ward.builder.outer.searchlight_material.get_shader_parameter("day")).is_greater(0.9)
+	assert_float(AdvertScreen.far_material().get_shader_parameter("day")).is_greater(0.9)
+	assert_float(AdvertScreen.far_material().get_shader_parameter("haze")).is_greater(0.0)

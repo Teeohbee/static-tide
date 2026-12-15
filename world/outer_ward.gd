@@ -34,6 +34,7 @@ var kit: DistrictKit
 var rng: RandomNumberGenerator
 var root: Node3D
 var skyline_material: ShaderMaterial
+var searchlight_material: ShaderMaterial
 var far_light_material: ShaderMaterial
 
 # Water edges for kerbs, railings, lamps and mooring posts: [from, to, out over the water]
@@ -533,7 +534,11 @@ func _far_dot(p: Vector3, col: Color, r: float) -> void:
 const SKYLINE_LAYERS := [Vector2(320, 370), Vector2(390, 440), Vector2(460, 520)]
 # The sun-lamp ring's centre, low enough to see from the water, with a gap in the near towers in front of it
 const SUN_LAMP := Vector3(340, 80, -24)
-const SUN_LAMP_GAP := 34.0
+const SUN_LAMP_GAP := 26.0  # The ring's radius and a little more
+
+# Whether a tower's footprint reaches into the view of the sun-lamp ring from the water
+static func blocks_sun_lamp(centre: Vector3, size: Vector3) -> bool:
+	return centre.x - size.x * 0.5 < SUN_LAMP.x and absf(centre.z - SUN_LAMP.z) - size.z * 0.5 < SUN_LAMP_GAP
 
 static func skyline_layer(x: float) -> int:
 	return 0 if x < 380.0 else (1 if x < 455.0 else 2)
@@ -548,11 +553,11 @@ static func skyline_towers(rng: RandomNumberGenerator) -> Array:
 		var core := exp(-pow((z + 10.0) / 120.0, 2.0))  # Downtown, straight across from the Floodgate
 		if rng.randf() > 0.35 + core:
 			continue  # Thinner toward the edges, so the skyline has gaps and doesn't wall off the bay
-		if x < SUN_LAMP.x and absf(z - SUN_LAMP.z) < SUN_LAMP_GAP:
-			continue
 		var h := rng.randf_range(14, 45) + core * rng.randf_range(30, 160) * (1.0 - (x - 320) / 300.0)
-		var w := rng.randf_range(10, 26)
-		towers.append([Vector3(x, 0, z), Vector3(w, h, rng.randf_range(10, 26))])
+		var size := Vector3(rng.randf_range(10, 26), h, rng.randf_range(10, 26))
+		if blocks_sun_lamp(Vector3(x, 0, z), size):
+			continue
+		towers.append([Vector3(x, 0, z), size])
 	return towers
 
 # The dry city across the water: a MultiMesh of towers in the skyline shader, tallest in the middle, with a
@@ -625,9 +630,9 @@ func _build_skyline() -> void:
 	cone.cap_top = false
 	cone.cap_bottom = false
 	beam.mesh = _beam_mesh(cone)
-	var beam_mat := ShaderMaterial.new()
-	beam_mat.shader = load("res://world/look/skyline/searchlight.gdshader")
-	beam.material_override = beam_mat
+	searchlight_material = ShaderMaterial.new()
+	searchlight_material.shader = load("res://world/look/skyline/searchlight.gdshader")
+	beam.material_override = searchlight_material
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam.custom_aabb = AABB(Vector3(-280, -10, -280), Vector3(560, 280, 560))
 	beam.position = Vector3(365, 226, 34)
@@ -660,8 +665,6 @@ func _build_sun_lamp(city: Node3D) -> void:
 	tower.position = SUN_LAMP + Vector3(0, -46, 0)
 	city.add_child(tower)
 	var parts := ProcMesh.Merger.new()
-	var dark := Color(0.03, 0.035, 0.05, 0.0)
-	parts.add(ProcMesh.rounded_box(Vector3(3.0, 44.0, 3.0), 0.3), DistrictKit.at(Vector3(0, 22, 0)), _far_lights(), dark)
 	var ring := TorusMesh.new()
 	ring.inner_radius = 21.0
 	ring.outer_radius = 23.5
