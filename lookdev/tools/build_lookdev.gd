@@ -50,7 +50,9 @@ func _shader_mat(shader_path: String, params := {}) -> ShaderMaterial:
 # --- materials --------------------------------------------------------------
 
 func _save_materials() -> void:
-	_save(_shader_mat(K + "surfaces/wet_ground.gdshader"), K + "surfaces/wet_pavers.tres")
+	_save(_shader_mat(K + "surfaces/wet_ground.gdshader", {
+		"wet_roughness": 0.18, "puddle_coverage": 0.55,
+	}), K + "surfaces/wet_pavers.tres")
 	_save(_shader_mat(K + "surfaces/wet_ground.gdshader", {
 		"use_pavers": false, "puddle_coverage": 0.55, "grain_scale": 3.0,
 		"color_a": Color(0.05, 0.05, 0.055), "color_b": Color(0.09, 0.085, 0.09),
