@@ -80,6 +80,7 @@ var _pulse_left := 0.0
 var _pulse_step := 0
 var motifs_played := 0
 var _motif_pending := false
+var _motif_left := 0.0  # Seconds until the motif's last note has sounded
 var _fades := {}  # player -> its running fade, so a new fade replaces it rather than racing it
 
 func _ready() -> void:
@@ -108,7 +109,7 @@ func _ready() -> void:
 			p.volume_db = SILENT_DB
 			add_child(p)
 			_voice_sets[set_i].append(p)
-	for i in 4:
+	for i in 8:  # Enough that the motif's eight notes all ring out
 		var p := AudioStreamPlayer.new()
 		p.bus = LEAD_BUS
 		p.volume_db = LEAD_DB
@@ -286,6 +287,7 @@ func _process_music(delta: float) -> void:
 		return
 	# The filter wanders a little brighter and darker over time, so held chords still move
 	var state := _state()
+	_motif_left = maxf(0.0, _motif_left - delta)
 	if _lowpass:
 		if absf(_cutoff - _cutoff_target) < 20.0:
 			_cutoff_target = rng.randf_range(state.cutoff.x, state.cutoff.y)
@@ -327,15 +329,21 @@ func set_music_state(state: String) -> void:
 	_cutoff_target = rng.randf_range(_state().cutoff.x, _state().cutoff.y)
 	_cutoff_speed = maxf(_state().sweep, absf(_cutoff_target - _cutoff) / Score.STATE_FADE)
 	_pulse_left = 0.0
-	_lead_queue.clear()
-	_lead_left = rng.randf_range(Score.LEAD_GAP.x, Score.LEAD_GAP.y)
+	if not motif_playing():
+		_lead_queue.clear()
+		_lead_left = rng.randf_range(Score.LEAD_GAP.x, Score.LEAD_GAP.y)
 	play_chord(_state().first, Score.STATE_FADE)
 	_follow_crackle()
 	if state == "ending":
 		play_motif()
 
-# Mei's motif on the lead, as soon as the score can play it
+func motif_playing() -> bool:
+	return _motif_pending or _motif_left > 0.0
+
+# Mei's motif on the lead, as soon as the score can play it; asking again while it plays changes nothing
 func play_motif() -> void:
+	if motif_playing():
+		return
 	motifs_played += 1
 	if _lead_wav == null:
 		_motif_pending = true
@@ -349,6 +357,7 @@ func _queue_motif() -> void:
 	for note: Array in Score.MOTIF:
 		_lead_queue.append([at, note[0]])
 		at += note[1]
+	_motif_left = at
 	_lead_left = at + rng.randf_range(Score.LEAD_GAP.x, Score.LEAD_GAP.y)
 
 func pulse_seconds() -> float:
@@ -408,19 +417,14 @@ func _fade(p: AudioStreamPlayer, to_db: float, seconds: float, delay: float) -> 
 		db_to_linear(p.volume_db), db_to_linear(to_db), seconds).set_trans(Tween.TRANS_SINE)
 	return tween
 
-# On a free lead player, or the one that has rung longest
 func _play_lead(semitones: int) -> void:
-	var p: AudioStreamPlayer = _lead_players[0]
-	for candidate in _lead_players:
-		if not candidate.playing:
-			p = candidate
-			break
-		if candidate.get_playback_position() > p.get_playback_position():
-			p = candidate
-	p.stream = _lead_wav
-	p.pitch_scale = Score.lead_scale(semitones)
-	p.volume_db = LEAD_DB + rng.randf_range(-3.0, 0.0)
-	p.play()
+	for p in _lead_players:
+		if not p.playing:
+			p.stream = _lead_wav
+			p.pitch_scale = Score.lead_scale(semitones)
+			p.volume_db = LEAD_DB + rng.randf_range(-3.0, 0.0)
+			p.play()
+			return
 
 # --- Indoors ---
 

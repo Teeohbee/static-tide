@@ -18,6 +18,9 @@ func after_test() -> void:
 	super()
 	Ambience.set_music_state("night")
 	Ambience.haul_load = 0.0
+	Ambience._motif_left = 0.0
+	Ambience._motif_pending = false
+	Ambience._lead_queue.clear()
 
 func test_a_state_change_crossfades_rather_than_cutting() -> void:
 	await _wait_for_the_score()
@@ -62,6 +65,7 @@ func test_rui_first_mentioning_mei_plays_the_motif_once() -> void:
 	assert_int(Ambience.motifs_played).is_equal(before)
 	ward.play_dialogue([{"who": "Auntie Rui", "text": "Mei used to bring me these."}], Callable())
 	assert_int(Ambience.motifs_played).is_equal(before + 1)
+	await get_tree().create_timer(7.0).timeout
 	ward.play_dialogue([{"who": "Auntie Rui", "text": "Mei's roe jar."}], Callable())
 	assert_int(Ambience.motifs_played).is_equal(before + 1)
 
@@ -75,6 +79,17 @@ func test_the_title_plays_the_motif_once_the_ending_is_seen() -> void:
 	GameState.set_flag("ending_seen")
 	ward._open_title()
 	assert_int(Ambience.motifs_played).is_equal(before + 1)
+	ward.title_back()
+	assert_int(Ambience.motifs_played).is_equal(before + 1)
+
+func test_a_change_of_state_lets_the_motif_finish() -> void:
+	await _wait_for_the_score()
+	Ambience.play_motif()
+	await get_tree().create_timer(1.0).timeout
+	var left: int = Ambience._lead_queue.size()
+	Ambience.set_music_state("day")
+	assert_int(Ambience._lead_queue.size()).is_equal(left)
+	assert_bool(Ambience.motif_playing()).is_true()
 
 func test_the_haul_pulses_faster_under_load() -> void:
 	await _wait_for_the_score()
