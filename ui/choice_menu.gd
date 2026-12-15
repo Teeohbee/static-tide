@@ -64,6 +64,7 @@ func open(title: String, p_options: Array, edge := UiKit.AMBER, subtitle := "") 
 	_build_rows()
 
 func _build_rows() -> void:
+	list.add_theme_constant_override("separation", 4 if options.size() <= ROOMY_ROWS else 0)
 	for child in list.get_children():
 		child.queue_free()
 	rows.clear()
