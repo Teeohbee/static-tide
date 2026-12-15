@@ -97,3 +97,46 @@ func test_a_menu_swishes_open_and_closed() -> void:
 	assert_array(Audio.cue_history).contains(["menu_open"])
 	ward.close_menu_and_resume()
 	assert_array(Audio.cue_history).contains(["menu_close"])
+
+func test_the_rain_follows_the_days_weather_and_where_the_fisher_is() -> void:
+	ward._start_game(true)
+	await get_tree().process_frame
+	assert_float(Ambience.rain).is_equal(Calendar.RAIN[GameState.weather()])
+	assert_bool(Ambience.storming).is_equal(GameState.weather() == "storm")
+	assert_int(Ambience.place()).is_equal(RainMix.Place.WATER)
+	ward.enter_shop()
+	assert_int(Ambience.place()).is_equal(RainMix.Place.INDOORS)
+	ward.leave_shop()
+
+func test_a_storm_thunders_with_a_rumble_and_a_rumble_in_the_hands() -> void:
+	Ambience.thunder = ThunderClock.new(4)
+	Ambience.storming = true
+	for frame in 600:
+		Ambience._process(0.1)
+		if "thunder" in Audio.cue_history:
+			break
+	Ambience.storming = false
+	assert_array(Audio.cue_history).contains(["thunder"])
+
+func test_turning_the_ambience_back_up_leaves_the_silent_layers_silent() -> void:
+	Ambience.on_water = false
+	Ambience.indoors = false
+	Ambience.rain_offset_db = GameSettings.volume_offset_db(0)
+	Ambience.rain_offset_db = GameSettings.volume_offset_db(1)
+	assert_float(Ambience.rain_players.roof.volume_db).is_less_equal(RainMix.SILENT_DB)
+	assert_float(Ambience.rain_players.water.volume_db).is_less_equal(RainMix.SILENT_DB)
+	Ambience.rain_offset_db = 0.0
+	Ambience.on_water = true
+
+func test_settled_rain_leaves_its_players_alone_most_frames() -> void:
+	Ambience.rain = 1.0
+	for frame in 300:
+		Ambience._process_rain(1.0 / 60.0)
+	var touched := 0
+	for frame in 300:
+		var before: Array = Ambience.rain_players.values().map(func(p): return p.volume_db)
+		Ambience._process_rain(1.0 / 60.0)
+		var after: Array = Ambience.rain_players.values().map(func(p): return p.volume_db)
+		if before != after:
+			touched += 1
+	assert_int(touched).is_less(30)

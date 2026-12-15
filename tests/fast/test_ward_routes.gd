@@ -757,11 +757,13 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	assert_float(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(Audio.SFX_BUS))).is_less_equal(-60.0)
 	# Ambience turns the rain down, and it stays down under a roof and back out again
 	await _choose("ambience")
-	assert_float(Ambience.rain_player.volume_db).is_less_equal(-60.0)
+	await runner.simulate_frames(60)
+	assert_float(Ambience.loudest_rain_db()).is_less_equal(-60.0)
 	Ambience.set_indoors(true)
 	Ambience.set_indoors(false)
 	await runner.simulate_frames(60)
-	assert_float(Ambience.rain_player.volume_db).is_less_equal(-60.0)
+	assert_float(Ambience.loudest_rain_db()).is_less_equal(-60.0)
+	assert_float(Ambience.hum_player.volume_db).is_less_equal(-60.0)
 	# Quality can force the Deck preset, live
 	await _choose("quality")
 	assert_str(ward.settings.quality).is_equal(GameSettings.QUALITY_DECK)

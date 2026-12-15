@@ -169,3 +169,44 @@ func _repeats_every(wav: AudioStreamWAV, freq: float) -> float:
 		stray += absf(_sample(wav, index + period) - _sample(wav, index))
 		level += absf(_sample(wav, index))
 	return stray / level
+
+func _channel(wav: AudioStreamWAV, frame: int, right: bool) -> int:
+	return wav.data.decode_s16(frame * 4 + (2 if right else 0))
+
+func test_each_rain_loop_is_wide_full_rate_and_loops_without_a_click() -> void:
+	for kind in SoundKit.RAIN_KINDS:
+		var wav := SoundKit.rain_loop(kind)
+		assert_bool(wav.stereo).override_failure_message(kind).is_true()
+		assert_int(wav.mix_rate).is_equal(44100)
+		assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
+		var frames := wav.data.size() / 4
+		assert_int(wav.loop_end).is_equal(frames)
+		var left_and_right := 0.0
+		var left_only := 0.0
+		var biggest_step := 0
+		for frame in frames:
+			var l := _channel(wav, frame, false)
+			left_and_right += l * _channel(wav, frame, true)
+			left_only += l * l
+			if frame > 0:
+				biggest_step = maxi(biggest_step, absi(l - _channel(wav, frame - 1, false)))
+		assert_float(absf(left_and_right) / left_only).override_failure_message(kind + " is mono").is_less(0.5)
+		assert_int(absi(_channel(wav, 0, false) - _channel(wav, frames - 1, false))).override_failure_message(kind + " clicks").is_less_equal(biggest_step)
+
+func test_the_city_hum_sits_high_enough_for_small_speakers() -> void:
+	var hum := SoundKit.hum_loop()
+	var crossings := 0
+	for index in range(1, int(SoundKit.MIX_RATE)):
+		if (_sample(hum, index - 1) < 0) != (_sample(hum, index) < 0):
+			crossings += 1
+	assert_int(crossings).is_greater_equal(2 * 100)  # Nothing below 100 Hz
+	_assert_loops_without_a_click(hum)
+
+func test_thunder_cracks_then_rolls_on_for_seconds() -> void:
+	var thunder := SoundKit.thunder()
+	_assert_clean_one_shot(thunder, "thunder")
+	assert_float(_frame_count(thunder) / SoundKit.MIX_RATE).is_between(3.0, 6.0)
+	var crack := 0
+	for index in int(0.1 * SoundKit.MIX_RATE):
+		crack = maxi(crack, absi(_sample(thunder, index)))
+	assert_int(crack).is_greater(_loudest_sample(thunder) / 3)

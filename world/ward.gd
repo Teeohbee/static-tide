@@ -311,6 +311,7 @@ func _apply_weather() -> void:
 	_weather_day = GameState.day
 	var w := GameState.weather()
 	weather.rain = Calendar.RAIN[w]
+	Ambience.set_weather(w)
 	if _base_fog < 0.0:
 		_base_fog = environment.volumetric_fog_density
 	environment.volumetric_fog_density = _base_fog * {"fog": 2.6, "storm": 1.3, "downpour": 1.15}.get(w, 1.0)
@@ -345,6 +346,7 @@ func _process(delta: float) -> void:
 		if mode != Mode.ROAM:
 			barge.drive(Vector2.ZERO, delta)
 	_apply_time_of_day()
+	Ambience.on_water = ashore == ""
 	camera_rig.update(delta, camera_shot())
 	_animate_world(delta)
 
