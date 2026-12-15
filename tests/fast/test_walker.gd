@@ -91,3 +91,14 @@ func test_steps_fall_one_to_the_metre() -> void:
 func test_even_a_light_push_turns_the_walker_to_face_it() -> void:
 	_walk_for(WardInput.shaped(Vector2(0.06, 0)), 1.0)
 	assert_float(angle_difference(walker.heading, -PI / 2)).is_equal_approx(0.0, 0.05)
+
+func test_a_brisk_walk_steps_as_the_old_walk_did() -> void:
+	var steps := [0]
+	walker.stepped.connect(func() -> void: steps[0] += 1)
+	add_child(walker)
+	walker.brisk = true
+	walker.velocity = Vector3(Walker.BRISK_SPEED, 0, 0)
+	walker._stride = 1.0
+	for frame in 60:
+		walker._process(STEP)
+	assert_int(steps[0]).is_between(4, 5)  # 1.35 to the metre at 3.4 m/s

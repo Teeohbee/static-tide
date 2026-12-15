@@ -12,6 +12,7 @@ const SECONDS_TO_PACE := 0.2125  # From standing to full pace, or back, at eithe
 const TURN_SPEED := 10.0
 const RADIUS := 0.3
 const STEPS_PER_METRE := 1.0  # About 2.2 steps a second at full pace
+const BRISK_STEPS_PER_METRE := 1.35  # The old walk's quicker, shorter steps
 
 var velocity := Vector3.ZERO
 var brisk := false  # The Brisk walk setting
@@ -71,7 +72,7 @@ func _process(delta: float) -> void:
 	var s := speed()
 	_stride = lerpf(_stride, clampf(s / top_speed(), 0.0, 1.0), clampf(delta * 10.0, 0.0, 1.0))
 	var before := floori(phase)
-	phase += s * STEPS_PER_METRE * delta
+	phase += s * (BRISK_STEPS_PER_METRE if brisk else STEPS_PER_METRE) * delta
 	if floori(phase) != before:
 		stepped.emit()
 	# A bounce on each step and a lean into the walk; a slow breath when standing

@@ -794,6 +794,17 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	assert_bool(saved.brisk_walk).is_true()
 
 
+func test_the_settings_menu_fits_a_deck_screen_whichever_row_is_picked() -> void:
+	await _start_new_game()
+	await _press("pause")
+	await _choose("settings")
+	# The menu is centred on screen; it fits if it's no taller than the screen, with a little room
+	for row in ward.menu.options.size():
+		ward.menu.select(row)
+		await runner.simulate_frames(5)
+		assert_float(ward.menu.get_combined_minimum_size().y).override_failure_message("row %s" % ward.menu.options[row].id).is_less_equal(780.0)
+
+
 # --- How the menus read ---
 
 const EXIT_ROW_IDS := ["back", "leave", "close"]

@@ -10,6 +10,10 @@ var sub_label: Label
 var list: VBoxContainer
 var desc_label: Label
 var prompts: PromptBar
+const ROW_HEIGHT := 48
+const COMPACT_ROW_HEIGHT := 40  # A long menu's rows, so it still fits an 800-line screen with no scrolling
+const ROOMY_ROWS := 9
+
 var options: Array = []  # [{id, text, enabled, desc, value}]
 var selected := 0
 var accent := UiKit.AMBER
@@ -65,7 +69,7 @@ func _build_rows() -> void:
 	rows.clear()
 	for i in options.size():
 		var row := Control.new()
-		row.custom_minimum_size = Vector2(560, 48)
+		row.custom_minimum_size = Vector2(560, ROW_HEIGHT if options.size() <= ROOMY_ROWS else COMPACT_ROW_HEIGHT)
 		row.draw.connect(_draw_row.bind(row, i))
 		list.add_child(row)
 		rows.append(row)
