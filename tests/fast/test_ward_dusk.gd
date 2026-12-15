@@ -1,0 +1,38 @@
+extends GameSuite
+# The signs come on down the canal as the clock passes six in the evening
+
+var ward: Ward
+
+func before_test() -> void:
+	super()
+	Audio.clear_cue_history()
+	ward = auto_free(load("res://world/ward.tscn").instantiate())
+	add_child(ward)
+	ward._start_game(true)
+	GameState.hour = 17.99
+	ward._apply_time_of_day(true)
+	await get_tree().process_frame
+
+func _signs() -> Array:
+	return ward.find_children("*", "NeonSign", true, false)
+
+func test_passing_six_lights_the_signs_in_a_wave_with_a_buzz() -> void:
+	var unlit: float = _signs()[0].dim
+	GameState.hour = 18.01
+	await get_tree().process_frame
+	assert_bool(ward.dusk_wave_running()).is_true()
+	assert_array(Audio.cue_history).contains(["neon_buzz"])
+	var lit_early := _signs().filter(func(s): return s.dim > unlit + 0.2).size()
+	assert_int(lit_early).is_less(_signs().size())
+	for frame in int((DuskWave.SECONDS + 1.0) * 60):
+		await get_tree().process_frame
+	assert_bool(ward.dusk_wave_running()).is_false()
+	for sign: NeonSign in _signs():
+		assert_float(sign.dim).is_greater(unlit + 0.2)
+
+func test_loading_into_the_evening_has_the_signs_already_lit_and_no_wave() -> void:
+	GameState.hour = 19.0
+	ward._apply_time_of_day(true)
+	assert_bool(ward.dusk_wave_running()).is_false()
+	assert_array(Audio.cue_history).not_contains(["neon_buzz"])
+	assert_float(_signs()[0].dim).is_greater(DuskWave.DAY_DIM + 0.2)

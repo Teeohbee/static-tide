@@ -210,3 +210,6 @@ func test_thunder_cracks_then_rolls_on_for_seconds() -> void:
 	for index in int(0.1 * SoundKit.MIX_RATE):
 		crack = maxi(crack, absi(_sample(thunder, index)))
 	assert_int(crack).is_greater(_loudest_sample(thunder) / 3)
+
+func test_the_neon_buzz_is_heard_and_ends_in_silence() -> void:
+	_assert_clean_one_shot(SoundKit.buzz_up(), "buzz up")

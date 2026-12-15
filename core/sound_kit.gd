@@ -496,6 +496,24 @@ static func _fade_out(samples: PackedFloat32Array) -> PackedFloat32Array:
 		samples[i] *= gain * (float(from_end) / fade_frames if from_end < fade_frames else 1.0)
 	return samples
 
+const BUZZ_SECONDS := 1.6
+
+# Neon catching: a 100 Hz transformer buzz that stutters on, holds and fades, with a tick at each catch
+static func buzz_up() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1800
+	var samples := PackedFloat32Array()
+	for frame in int(BUZZ_SECONDS * MIX_RATE):
+		var seconds := frame / MIX_RATE
+		var buzz := 0.0
+		for harmonic in range(1, 7):
+			buzz += sin(TAU * 100.0 * harmonic * seconds) / harmonic
+		var stutter := 1.0 if seconds > 0.35 or fmod(seconds * 9.0, 1.0) > 0.4 else 0.1
+		var swell := smoothstep(0.0, 0.5, seconds) * (1.0 - smoothstep(0.9, BUZZ_SECONDS, seconds))
+		var tick := (rng.randf() * 2.0 - 1.0) * (0.5 if seconds < 0.35 and fmod(seconds * 9.0, 1.0) < 0.02 else 0.0)
+		samples.append(buzz * 0.3 * stutter * swell + tick)
+	return _to_wav(_fade_out(samples), false)
+
 # --- Weather: four rain loops (wide, at full rate so the hiss keeps its top), the city hum and thunder ---
 
 const RAIN_MIX_RATE := 44100.0
