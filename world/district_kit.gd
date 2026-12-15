@@ -339,8 +339,6 @@ const K_NEAR := ["building-a", "building-b", "building-c", "building-d", "buildi
 const K_TALL := ["building-skyscraper-a", "building-skyscraper-b", "building-skyscraper-c", "building-skyscraper-d", "building-skyscraper-e"]
 const K_TINTS := [Color(0.62, 0.62, 0.72), Color(0.75, 0.6, 0.55), Color(0.52, 0.66, 0.7), Color(0.7, 0.68, 0.6),
 		Color(0.58, 0.54, 0.7), Color(0.45, 0.47, 0.52)]
-const SIGN_WORDS := ["BAR", "OPEN", "BAIT", "EEL", "SAKE", "TEA", "CAFE", "PAWN", "FISH", "LIVE", "CASH",
-		"DATA", "FIX", "INK", "HOT", "BATH", "SOBA", "DIVE", "GIN", "ROOMS", "TAROT", "VHS", "WIRE"]
 const SIGN_COLS := ["pink", "pink", "cyan", "cyan", "pink", "cyan", "amber", "red"]
 
 # Places a Kenney model in a frame with its front (+Z) on the facade line, centred on x. Returns the node.
@@ -401,18 +399,21 @@ func _street_prop(parent: Node3D, f: Transform3D, x: float, w: float) -> void:
 func street_signs(parent: Node3D, f: Transform3D, x0: float, w: float, h: float) -> void:
 	for k in rng.randi_range(2, 5):
 		var x := x0 + rng.randf_range(-w * 0.42, w * 0.42)
-		var word: String = pick(SIGN_WORDS)
+		var word: String = pick(SignWords.STREET)
+		var ward := word.begins_with(SignWords.WARD_MARK)
+		word = word.trim_prefix(SignWords.WARD_MARK)
 		var col: String = pick(SIGN_COLS)
 		var roll := rng.randf()
 		if roll < 0.45:
 			var y := rng.randf_range(3.4, minf(h - 1.5, 8.0))
 			var out := rng.randf_range(0.6, 1.0)
 			var s := NeonSign.new()
-			s.text = "\n".join(word.split(""))
+			s.ward_script = ward
+			s.text = "\n".join(word.replace(" ", "").split(""))
 			s.color = NEON[col]
 			s.frame_color = NEON["cyan" if col == "pink" else "pink"]
 			s.show_frame = rng.randf() < 0.6
-			s.font_size = 44
+			s.font_size = 58 if SignWords.JAPANESE.has(word) else 44  # Kanji need the size to read
 			s.glow_energy = WardBuilder.EMISSION_SIGN
 			s.cast_light = rng.randf() < 0.25
 			s.light_range = 4.0
@@ -426,6 +427,7 @@ func street_signs(parent: Node3D, f: Transform3D, x0: float, w: float, h: float)
 				fbox(f, Vector3(0.05, 0.05, out + 0.1), Vector3(x, y + dy * word.length() * 0.35, out * 0.5), metal, Color(0.1, 0.1, 0.1), 0.01)
 		elif roll < 0.75:
 			var s := NeonSign.new()
+			s.ward_script = ward
 			s.text = word
 			s.color = NEON[col]
 			s.show_frame = false

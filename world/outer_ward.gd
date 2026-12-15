@@ -196,8 +196,8 @@ func _build_arcade() -> void:
 		kit.fbox(f, Vector3(2.4, 1.6, 0.25), Vector3(lx, 6.2, 0.15), kit.paint, Color(0.05, 0.05, 0.06), 0.03)
 		kit.fbox(f, Vector3(2.2, 1.4, 0.02), Vector3(lx, 6.2, 0.29), kit.glow, Color(lc.r, lc.g, lc.b, 0.16), 0.005, Vector3.ZERO, kit.G)
 	b.neon_text(basin, "HI-SCORE", WardBuilder.NEON.pink, Vector3(ax, 10.8, front + 0.2), PI, 3.0, WardBuilder.NEON.cyan, 1, WardBuilder.EMISSION_HERO)
-	b.neon_text(basin, "GAME CENTER", WardBuilder.NEON.cyan, Vector3(ax, 8.3, front + 0.2), PI, 1.3)
-	b.neon_text(basin, "INSERT COIN", WardBuilder.NEON.amber, Vector3(ax + 7.5, 4.6, front + 0.3), PI, 0.8, Color(0, 0, 0, 0), 2)
+	b.neon_text(basin, "ゲームセンター", WardBuilder.NEON.cyan, Vector3(ax, 8.3, front + 0.2), PI, 1.3)
+	b.neon_text(basin, "100円", WardBuilder.NEON.amber, Vector3(ax + 7.5, 4.6, front + 0.3), PI, 0.8, Color(0, 0, 0, 0), 2)
 	kit.omni(basin, Vector3(ax, 3.0, front - 3.0), Color(0.75, 0.4, 1.0), 2.5, 12.0, 1.0).name = "ArcadeGlow"
 	kit.omni(basin, Vector3(ax, 12.0, front - 4.0), Color(1.0, 0.3, 0.65), 3.0, 16.0, 1.0).name = "ArcadeSign"
 	# Neon tubes up the corners and along the roofline
