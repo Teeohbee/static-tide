@@ -10,8 +10,21 @@ extends RefCounted
 
 enum Pose { STAND, WALK, LEAN, SIT, FISH, WORK, ARMS_CROSSED }
 
+# Builds: overall height, shoulder width, torso depth, limb thickness, coat length added, head size and a hunch
+const ARCHETYPES := {
+	"slim": {"height": 1.0, "shoulders": 1.0, "depth": 1.0, "limbs": 1.0, "coat": 0.0, "head": 1.0, "hunch": 0.0},
+	"squat": {"height": 0.9, "shoulders": 1.18, "depth": 1.45, "limbs": 1.45, "coat": 0.1, "head": 1.05, "hunch": 0.0},
+	"tall": {"height": 1.1, "shoulders": 0.96, "depth": 0.95, "limbs": 1.1, "coat": 0.15, "head": 0.95, "hunch": 0.0},
+	"broad_coat": {"height": 1.0, "shoulders": 1.35, "depth": 1.3, "limbs": 1.4, "coat": 0.2, "head": 1.0, "hunch": 0.0},
+	"hunched_elder": {"height": 0.95, "shoulders": 1.0, "depth": 1.15, "limbs": 1.15, "coat": 0.15, "head": 1.0, "hunch": 0.3},
+	"kid": {"height": 0.62, "shoulders": 0.85, "depth": 0.95, "limbs": 1.15, "coat": -0.2, "head": 1.35, "hunch": 0.0},
+}
+const HEAD_SCALE := 1.2  # Every head, so faces read on a handheld
+const TRIANGLE_BUDGET := 800  # One figure, as poured into a crowd's merged mesh
+
 const DEFAULTS := {
 	"pose": Pose.STAND,
+	"archetype": "slim",
 	"height": 1.0,
 	"build": 1.0,                       # Shoulder width
 	"skin": Color(0.55, 0.38, 0.28),
@@ -83,6 +96,7 @@ static func random_spec(rng: RandomNumberGenerator, pose: int, coat: Color, umbr
 	var styles := ["crop", "crop", "bun", "long", "afro", "bald"]
 	var spec := {
 		"pose": pose,
+		"archetype": ARCHETYPES.keys()[rng.randi() % ARCHETYPES.size()],
 		"height": rng.randf_range(0.92, 1.06),
 		"build": rng.randf_range(0.85, 1.1),
 		"skin": SKINS[rng.randi() % SKINS.size()],
@@ -117,15 +131,20 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	s.merge(p_spec, true)
 	var mat := material()
 	var pose: int = s.pose
-	var place := xf * Transform3D(Basis().scaled(Vector3.ONE * float(s.height)), Vector3.ZERO)
+	var a: Dictionary = ARCHETYPES.get(s.archetype, ARCHETYPES.slim)
+	# A seated build keeps its hips on the seat; only its legs and body grow or shrink about them
+	var seat_lift := 0.5 * float(s.height) * (1.0 - float(a.height)) if s.pose == Pose.SIT else 0.0
+	var place := xf * Transform3D(Basis().scaled(Vector3.ONE * float(s.height) * float(a.height)), Vector3(0, seat_lift, 0))
 	var add := func(mesh: Mesh, c: Color) -> void: m.add(mesh, place, mat, c)
 	var add_glow := func(mesh: Mesh, c: Color, energy: float) -> void: g.add(mesh, place, glow, Color(c.r, c.g, c.b, energy))
 
 	var hip_y := 0.5 if pose == Pose.SIT else 0.92
 	var pivot := Vector3(0, hip_y, 0)
-	var tilt := Basis(Vector3.RIGHT, -0.28) if pose == Pose.LEAN else Basis.IDENTITY
+	var tilt := Basis(Vector3.RIGHT, -(0.28 if pose == Pose.LEAN else 0.0) - float(a.hunch))
 	var up := func(v: Vector3) -> Vector3: return pivot + tilt * (v - pivot)
-	var build: float = s.build
+	var build: float = s.build * float(a.shoulders)
+	var depth: float = a.depth
+	var limb: float = a.limbs
 
 	# Legs: hip, knee, ankle for each side
 	for side: float in [-1.0, 1.0]:
@@ -146,31 +165,33 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 				knee = Vector3(side * 0.1, 0.5, -0.025)
 				ankle = Vector3(side * 0.11, 0.08, 0.0)
 		var flare := 0.085 if s.flares else 0.048
-		add.call(loft([[hip, 0.09, 0.09], [knee, 0.062, 0.064], [ankle, flare, flare]], 5, PI * 0.5), s.trousers)
+		add.call(loft([[hip, 0.09 * limb, 0.09 * limb], [knee, 0.062 * limb, 0.064 * limb], [ankle, flare * limb, flare * limb]], 5, PI * 0.5), s.trousers)
 		add.call(block(ankle + Vector3(0, -0.045, -0.05), Vector3(0.1, 0.075, 0.25)), s.shoes)
 
 	# Torso: an octagon from the hips to the shoulders, with a flat front
 	var coat: Color = s.coat
 	add.call(loft([
-		[up.call(Vector3(0, hip_y - 0.03, 0)), 0.17, 0.115],
-		[up.call(Vector3(0, hip_y + 0.1, 0)), 0.15, 0.105],
-		[up.call(Vector3(0, hip_y + 0.36, -0.01)), 0.2 * build, 0.135],
-		[up.call(Vector3(0, hip_y + 0.5, 0)), 0.26 * build, 0.125],
+		[up.call(Vector3(0, hip_y - 0.03, 0)), 0.17 * sqrt(build), 0.115 * depth],
+		[up.call(Vector3(0, hip_y + 0.1, 0)), 0.15 * sqrt(build), 0.105 * depth],
+		[up.call(Vector3(0, hip_y + 0.36, -0.01)), 0.2 * build, 0.135 * depth],
+		[up.call(Vector3(0, hip_y + 0.5, 0)), 0.26 * build, 0.125 * depth],
 		[up.call(Vector3(0, hip_y + 0.56, 0.01)), 0.13, 0.085],
 	], 8, PI / 8.0), coat)
 	# Coat skirt, flaring to the hem
-	var coat_len: float = minf(s.coat_len, 0.25) if pose == Pose.SIT else float(s.coat_len)
+	var coat_len: float = clampf(float(s.coat_len) + float(a.coat), 0.0, 1.0)
+	if pose == Pose.SIT:
+		coat_len = minf(coat_len, 0.25)
 	if coat_len > 0.05:
 		var hem_y := lerpf(hip_y - 0.05, 0.3, coat_len)
 		var hem_z := -0.12 if pose == Pose.SIT else 0.0
 		add.call(loft([
-			[Vector3(0, hip_y + 0.1, 0), 0.155, 0.11],
-			[Vector3(0, hip_y - 0.03, 0.0), 0.19, 0.135],
-			[Vector3(0, hem_y, hem_z), 0.2 + 0.11 * coat_len, 0.15 + 0.07 * coat_len],
+			[up.call(Vector3(0, hip_y + 0.1, 0)), 0.155 * sqrt(build), 0.11 * depth],
+			[Vector3(0, hip_y - 0.03, 0.0), 0.19 * sqrt(build), 0.135 * depth],
+			[Vector3(0, hem_y, hem_z), (0.2 + 0.11 * coat_len) * sqrt(build), (0.15 + 0.07 * coat_len) * depth],
 		], 8, PI / 8.0), coat * 0.92)
 	if s.apron.a > 0.0:
-		add.call(block(Vector3(0, hip_y - 0.16, -0.165), Vector3(0.3, 0.62, 0.02), Basis(Vector3.RIGHT, 0.12)), s.apron)
-		add.call(block(up.call(Vector3(0, hip_y + 0.3, -0.14)), Vector3(0.2, 0.26, 0.02)), s.apron)
+		add.call(block(Vector3(0, hip_y - 0.16, -0.165 * depth), Vector3(0.3 * build, 0.62, 0.02), Basis(Vector3.RIGHT, 0.12)), s.apron)
+		add.call(block(up.call(Vector3(0, hip_y + 0.3, -0.14 * depth)), Vector3(0.2 * build, 0.26, 0.02)), s.apron)
 	if s.bag.a > 0.0:
 		add.call(block(up.call(Vector3(-0.27 * build, hip_y - 0.04, 0.02)), Vector3(0.08, 0.26, 0.3)), s.bag)
 		add.call(loft([[up.call(Vector3(-0.27 * build, hip_y + 0.08, 0.02)), 0.012, 0.012], [up.call(Vector3(0.14, hip_y + 0.53, 0)), 0.012, 0.012]], 3), s.bag * 0.7)
@@ -192,24 +213,34 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 			Pose.WORK:
 				hand = Vector3(side * 0.18, hip_y + 0.13, -0.36)
 			Pose.ARMS_CROSSED:
-				hand = Vector3(-side * 0.1, hip_y + 0.32, -0.19)
+				hand = Vector3(-side * 0.1, hip_y + 0.32, -0.19 * depth - 0.03 * (limb - 1.0))
 			_:
 				hand = Vector3(side * 0.29, hip_y - 0.07, 0.03)
+		if pose != Pose.FISH:  # The rod's mount on the barge is fixed to the fishing hands
+			hand.x *= float(a.shoulders)
 		if int(s.umbrella) > 0 and side > 0.0:
 			hand = Vector3(0.12, shoulder_y + 0.04, -0.24)
 		var elbow := _elbow(sh, hand, Vector3(side * 0.5, -0.2, 0.7), 0.31)
 		if pose == Pose.ARMS_CROSSED:
-			elbow = Vector3(side * 0.24, hip_y + 0.24, -0.08)
+			elbow = Vector3(side * 0.24 * float(a.shoulders), hip_y + 0.24, -0.08 * depth - 0.03 * (limb - 1.0))
 		sh = up.call(sh)
 		elbow = up.call(elbow)
 		hand = up.call(hand)
-		add.call(loft([[sh, 0.075, 0.07], [elbow, 0.058, 0.058], [hand, 0.045, 0.045]], 5, PI * 0.5), coat * 0.86)
-		add.call(block(hand + (hand - elbow).normalized() * 0.04, Vector3(0.06, 0.085, 0.06)), s.skin)
+		add.call(loft([[sh, 0.075 * limb, 0.07 * limb], [elbow, 0.058 * limb, 0.058 * limb], [hand, 0.045 * limb, 0.045 * limb]], 5, PI * 0.5), coat * 0.86)
+		add.call(block(hand + (hand - elbow).normalized() * 0.04, Vector3(0.06, 0.085, 0.06) * sqrt(limb)), s.skin)
 
 	# Neck and head: a hexagonal skull with a ridge down the face, a hard jaw and a nose
 	var hb := hip_y + 0.64
 	var skin: Color = s.skin
-	add.call(loft([[up.call(Vector3(0, hip_y + 0.54, 0.0)), 0.055, 0.055], [up.call(Vector3(0, hb + 0.04, -0.005)), 0.05, 0.05]], 5), skin * 0.85)
+	add.call(loft([[up.call(Vector3(0, hip_y + 0.54, 0.0)), 0.055 * sqrt(limb), 0.055 * sqrt(limb)], [up.call(Vector3(0, hb + 0.04, -0.005)), 0.05 * sqrt(limb), 0.05 * sqrt(limb)]], 5), skin * 0.85)
+	# Everything from here to the hats is the head, grown about the top of the neck
+	var hs := HEAD_SCALE * float(a.head)
+	var neck_top: Vector3 = up.call(Vector3(0, hb, 0))
+	var head_place := place * Transform3D(Basis().scaled(Vector3.ONE * hs), neck_top * (1.0 - hs))
+	var body_add := add
+	var body_glow := add_glow
+	add = func(mesh: Mesh, c: Color) -> void: m.add(mesh, head_place, mat, c)
+	add_glow = func(mesh: Mesh, c: Color, energy: float) -> void: g.add(mesh, head_place, glow, Color(c.r, c.g, c.b, energy))
 	add.call(loft([
 		[up.call(Vector3(0, hb, -0.025)), 0.062, 0.068],
 		[up.call(Vector3(0, hb + 0.09, -0.01)), 0.09, 0.098],
@@ -282,6 +313,8 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 				[up.call(Vector3(0, hb + 0.3, 0.025)), 0.05, 0.06],
 			], 6, PI * 0.5), hat_color)
 
+	add = body_add
+	add_glow = body_glow
 	if s.collar:
 		add.call(block(up.call(Vector3(0, hb + 0.0, 0.085)), Vector3(0.24, 0.17, 0.03), Basis(Vector3.RIGHT, 0.15)), coat * 0.8)
 		for side: float in [-1.0, 1.0]:

@@ -633,23 +633,27 @@ func _place_figure(parent: Node3D, pos: Vector3, spec: Dictionary) -> Node3D:
 	parent.add_child(figure)
 	return figure
 
-# Auntie Rui: grey bun, oxblood coat and a noodle-stall apron, arms folded while she sizes up your catch
-func _make_rui(parent: Node3D, pos: Vector3) -> Node3D:
-	return _place_figure(parent, pos, {
-		"pose": FigureKit.Pose.ARMS_CROSSED, "height": 0.94, "build": 0.95,
-		"skin": Color(0.72, 0.54, 0.42), "coat": Color(0.42, 0.1, 0.12), "coat_len": 0.62,
-		"trousers": Color(0.08, 0.06, 0.06), "hair": Color(0.7, 0.7, 0.72), "hair_style": "bun",
-		"apron": Color(0.82, 0.8, 0.72), "scarf": Color(0.5, 0.36, 0.08),
-	})
+# Auntie Rui: squat, grey bun, oxblood coat and a broad noodle-stall apron, arms folded while she sizes up your catch
+const RUI_SPEC := {
+	"pose": FigureKit.Pose.ARMS_CROSSED, "archetype": "squat", "height": 1.0, "build": 1.0,
+	"skin": Color(0.72, 0.54, 0.42), "coat": Color(0.42, 0.1, 0.12), "coat_len": 0.55,
+	"trousers": Color(0.08, 0.06, 0.06), "hair": Color(0.7, 0.7, 0.72), "hair_style": "bun",
+	"apron": Color(0.82, 0.8, 0.72), "scarf": Color(0.5, 0.36, 0.08),
+}
 
-# Hex: short tech jacket with the collar up, a green fin of hair and a glowing visor
+# Hex: tall, short tech jacket with the collar up, a green fin of hair and a glowing visor
+const HEX_SPEC := {
+	"pose": FigureKit.Pose.STAND, "archetype": "tall", "height": 1.0, "build": 0.92,
+	"skin": Color(0.5, 0.36, 0.28), "coat": Color(0.1, 0.12, 0.14), "coat_len": 0.0, "collar": true,
+	"trousers": Color(0.05, 0.06, 0.07), "hair": Color(0.25, 0.85, 0.5), "hair_style": "fin",
+	"eyes": "visor", "eye_color": Color(0.3, 1.0, 0.5), "bag": Color(0.15, 0.15, 0.16),
+}
+
+func _make_rui(parent: Node3D, pos: Vector3) -> Node3D:
+	return _place_figure(parent, pos, RUI_SPEC)
+
 func _make_hex(parent: Node3D, pos: Vector3) -> Node3D:
-	return _place_figure(parent, pos, {
-		"pose": FigureKit.Pose.STAND, "height": 1.02, "build": 0.92,
-		"skin": Color(0.5, 0.36, 0.28), "coat": Color(0.1, 0.12, 0.14), "coat_len": 0.15, "collar": true,
-		"trousers": Color(0.05, 0.06, 0.07), "hair": Color(0.25, 0.85, 0.5), "hair_style": "fin",
-		"eyes": "visor", "eye_color": NEON.green, "bag": Color(0.15, 0.15, 0.16),
-	})
+	return _place_figure(parent, pos, HEX_SPEC)
 
 # Faint koi glows that circle the shrine at night once the story frees them
 func _build_koi() -> void:

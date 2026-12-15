@@ -1,11 +1,13 @@
 extends Node3D
 # A line-up of the ward's people under neon, for checking FigureKit without playing.
-#   xvfb-run godot --path . res://tools/figure_lineup.tscn -- --out=/tmp/lineup.png [--day] [--close]
-# Left to right: the fisher, Auntie Rui, Hex, then passers-by in every pose.
+#   xvfb-run godot --path . res://tools/figure_lineup.tscn -- --out=/tmp/lineup.png [--day] [--close] [--silhouette]
+# Left to right: the fisher, Auntie Rui, Hex, then passers-by, one of each build in turn. --silhouette draws them
+# unlit black on white: each should still read as a different person.
 
 var out_path := "/tmp/lineup.png"
 var day := false
 var close := false
+var silhouette := false
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -15,6 +17,8 @@ func _ready() -> void:
 			day = true
 		elif arg == "--close":
 			close = true
+		elif arg == "--silhouette":
+			silhouette = true
 	var env := WorldEnvironment.new()
 	env.environment = load("res://world/look/environment/night_rain.tres")
 	add_child(env)
@@ -44,11 +48,7 @@ func _ready() -> void:
 	rng.seed = 7
 	var builder := WardBuilder.new(self)
 	var x := -4.2
-	var fisher := FigureKit.make({
-		"pose": FigureKit.Pose.FISH, "skin": Color(0.62, 0.45, 0.34),
-		"coat": Color(0.85, 0.62, 0.12), "coat_len": 0.55, "hat": "hood", "hat_color": Color(0.85, 0.62, 0.12),
-		"trousers": Color(0.06, 0.12, 0.14), "shoes": Color(0.1, 0.08, 0.06), "scarf": Color(0.08, 0.3, 0.32), "lift": 0.06,
-	})
+	var fisher := FigureKit.make(FisherFigure.spec(FigureKit.Pose.FISH))
 	fisher.position = Vector3(x, 0, 0)
 	fisher.rotation.y = PI + 0.5
 	add_child(fisher)
@@ -60,9 +60,12 @@ func _ready() -> void:
 	var poses := [FigureKit.Pose.STAND, FigureKit.Pose.WALK, FigureKit.Pose.LEAN, FigureKit.Pose.SIT, FigureKit.Pose.STAND, FigureKit.Pose.WALK]
 	for i in poses.size():
 		var spec := FigureKit.random_spec(rng, poses[i], FigureKit.COATS[i % FigureKit.COATS.size()], i % 3 == 1)
+		spec["archetype"] = FigureKit.ARCHETYPES.keys()[i % FigureKit.ARCHETYPES.size()]
 		FigureKit.emit(m, g, FigureKit.glow_material(), Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.6, 0.6)), Vector3(x + 3.8 + i * 1.1, 0, 0)), spec)
 	m.commit(self, "Crowd")
 	g.commit(self, "CrowdGlow", false)
+	if silhouette:
+		_black_on_white(env, ground, wall)
 
 	var cam := Camera3D.new()
 	add_child(cam)
@@ -74,6 +77,20 @@ func _ready() -> void:
 		cam.fov = 55
 	cam.current = true
 	_capture.call_deferred()
+
+func _black_on_white(env: WorldEnvironment, ground: Node3D, wall: Node3D) -> void:
+	ground.visible = false
+	wall.visible = false
+	var white := Environment.new()
+	white.background_mode = Environment.BG_COLOR
+	white.background_color = Color.WHITE
+	env.environment = white
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color = Color.BLACK
+	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if mesh != ground and mesh != wall:
+			mesh.material_override = black
 
 func _light(c: Color, p: Vector3, e: float, r: float) -> void:
 	var l := OmniLight3D.new()
