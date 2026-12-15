@@ -48,7 +48,7 @@ func _give(cooler_index: int) -> void:
 		return
 	GameState.set_flag("taste_%s_%s" % [local, fish.id])
 	GameState.save()
-	Audio.play_cue("catch_fish")
+	Audio.play_cue("gift")
 	var who: String = Locals.NAMES[local]
 	var lines := [{"who": who, "text": Locals.GIFT_LINES[local][result.taste]}]
 	for reward in result.rewards:

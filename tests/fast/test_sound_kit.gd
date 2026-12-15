@@ -121,3 +121,51 @@ func test_the_grind_loop_never_clicks() -> void:
 
 func test_the_creak_loop_never_clicks() -> void:
 	_assert_loops_without_a_click(SoundKit.creak_loop())
+
+const LOUDEST_CLEAN := 32111  # 0.98 of full scale: anything louder is clipping
+
+func _assert_clean_one_shot(wav: AudioStreamWAV, label: String) -> void:
+	assert_int(wav.loop_mode).override_failure_message(label).is_equal(AudioStreamWAV.LOOP_DISABLED)
+	assert_int(_loudest_sample(wav)).override_failure_message(label + " is silent").is_greater(3000)
+	assert_int(_loudest_sample(wav)).override_failure_message(label + " clips").is_less(LOUDEST_CLEAN)
+	assert_int(absi(_sample(wav, _frame_count(wav) - 1))).override_failure_message(label + " ends in a click").is_less(200)
+
+func test_the_palette_generators_are_heard_do_not_clip_and_end_in_silence() -> void:
+	_assert_clean_one_shot(SoundKit.noise_burst(1800.0, 0.03, 0.2), "noise burst")
+	_assert_clean_one_shot(SoundKit.pluck(440.0, 0.6), "pluck")
+	_assert_clean_one_shot(SoundKit.thump(70.0, 0.3), "thump")
+	_assert_clean_one_shot(SoundKit.metal(1200.0, 0.0), "harmonic metal")
+	_assert_clean_one_shot(SoundKit.metal(1200.0, 1.0), "inharmonic metal")
+	_assert_clean_one_shot(SoundKit.coin(), "coin")
+	_assert_clean_one_shot(SoundKit.register(), "register")
+	_assert_clean_one_shot(SoundKit.gift(), "gift")
+	_assert_clean_one_shot(SoundKit.door(), "door")
+	_assert_clean_one_shot(SoundKit.hull_bump(), "hull bump")
+
+func test_a_pluck_rings_for_its_decay_and_rings_at_its_pitch() -> void:
+	var low := SoundKit.pluck(220.0, 0.5)
+	var high := SoundKit.pluck(880.0, 0.5)
+	assert_int(_frame_count(low)).is_equal(int(0.5 * SoundKit.MIX_RATE))
+	for case in [[low, 220.0], [high, 880.0]]:
+		assert_float(_repeats_every(case[0], case[1])).is_less(_repeats_every(case[0], case[1] * 2.0) / 2.0)
+
+func test_a_noise_burst_swells_for_its_attack() -> void:
+	var slow := SoundKit.noise_burst(1800.0, 0.1, 0.2)
+	var first_ms := int(0.005 * SoundKit.MIX_RATE)
+	var loudest_early := 0
+	for index in first_ms:
+		loudest_early = maxi(loudest_early, absi(_sample(slow, index)))
+	assert_int(loudest_early).is_less(_loudest_sample(slow) / 4)
+
+func test_the_register_ends_on_the_coin_after_the_drawer() -> void:
+	assert_int(_frame_count(SoundKit.register())).is_greater(_frame_count(SoundKit.coin()))
+
+# How far the wave strays from itself one period of freq later, over its first 0.1 s: 0 is a perfect repeat
+func _repeats_every(wav: AudioStreamWAV, freq: float) -> float:
+	var period := int(SoundKit.MIX_RATE / freq)
+	var stray := 0.0
+	var level := 0.0
+	for index in range(int(0.02 * SoundKit.MIX_RATE), int(0.1 * SoundKit.MIX_RATE)):
+		stray += absf(_sample(wav, index + period) - _sample(wav, index))
+		level += absf(_sample(wav, index))
+	return stray / level

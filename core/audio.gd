@@ -60,6 +60,19 @@ const CUES := {
 	"line_snap": {"sound": "snap", "bus": SFX_BUS, "volume_db": -2.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"lose": {"sound": "chime", "notes": [392.0, 294.0], "note_length": 0.14, "volume": 0.3,
 		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+	# Trade and visits: the till, a coin, a present, the shop door, a menu's swish in and out
+	"sell": {"sound": "register", "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.02},
+	"buy": {"sound": "coin", "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.04},
+	"gift": {"sound": "gift", "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"door": {"sound": "door", "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.05},
+	"menu_open": {"sound": "noise_burst", "filter_hz": 2200.0, "attack": 0.05, "decay": 0.14,
+		"bus": SFX_BUS, "volume_db": -14.0, "pitch": 1.0, "pitch_variation": 0.04},
+	"menu_close": {"sound": "noise_burst", "filter_hz": 1200.0, "attack": 0.02, "decay": 0.14,
+		"bus": SFX_BUS, "volume_db": -14.0, "pitch": 1.0, "pitch_variation": 0.04},
+	# The line singing out as a fish runs, and the hull meeting a quay
+	"line_zing": {"sound": "pluck", "freq": 520.0, "decay": 0.5,
+		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
+	"hull_bump": {"sound": "hull_bump", "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.08},
 	# Ashore
 	"footstep": {"sound": "footstep", "variations": 4,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
@@ -300,6 +313,20 @@ func _render_cue_variation(cue: Dictionary, variation_number: int) -> AudioStrea
 			return SoundKit.flop()
 		"thunk":
 			return SoundKit.thunk()
+		"register":
+			return SoundKit.register()
+		"coin":
+			return SoundKit.coin()
+		"gift":
+			return SoundKit.gift()
+		"door":
+			return SoundKit.door()
+		"noise_burst":
+			return SoundKit.noise_burst(cue.filter_hz, cue.attack, cue.decay)
+		"pluck":
+			return SoundKit.pluck(cue.freq, cue.decay)
+		"hull_bump":
+			return SoundKit.hull_bump()
 		_:
 			return SoundKit.chime(cue.notes, cue.note_length, cue.volume)
 
@@ -322,10 +349,15 @@ func _on_button_pressed() -> void:
 func _on_walker_stepped() -> void:
 	play_cue("footstep_dry" if Ambience.indoors else "footstep")
 
+func _on_barge_bumped() -> void:
+	play_cue("hull_bump")
+
 func _track_barge(barge: Barge) -> void:
 	tracked_barge = barge
 	# One shot: the barge is hooked again each time it enters, so a barge moved between parents is never hooked twice
 	barge.tree_exiting.connect(_on_barge_leaving.bind(barge), CONNECT_ONE_SHOT)
+	if not barge.bumped.is_connected(_on_barge_bumped):
+		barge.bumped.connect(_on_barge_bumped)
 	if _engine_stream == null:
 		_engine_stream = SoundKit.engine_loop()
 		_water_stream = SoundKit.water_lap_loop()

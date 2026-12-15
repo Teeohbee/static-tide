@@ -50,3 +50,50 @@ func test_the_winch_stops_once_the_catch_is_landed() -> void:
 	for frame in 10:
 		Audio._process(0.2)
 	assert_bool(Audio.winch_player.playing).is_false()
+
+func test_running_the_barge_into_a_quay_bumps_the_hull() -> void:
+	ward._start_game(true)
+	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.heading = 0.0
+	Audio.clear_cue_history()
+	for frame in 600:
+		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
+		if "hull_bump" in Audio.cue_history:
+			break
+	assert_array(Audio.cue_history).contains(["hull_bump"])
+
+func test_nudging_along_a_quay_does_not_keep_bumping() -> void:
+	ward._start_game(true)
+	ward.barge.position = WardBuilder.SPOTS.canal
+	for frame in 600:
+		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
+	Audio.clear_cue_history()
+	for frame in 120:
+		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
+	assert_array(Audio.cue_history).not_contains(["hull_bump"])
+
+func test_the_shop_door_sounds_going_in_and_out() -> void:
+	ward._start_game(true)
+	ward.enter_shop()
+	assert_array(Audio.cue_history).contains(["door"])
+	Audio.clear_cue_history()
+	ward.leave_shop()
+	assert_array(Audio.cue_history).contains(["door"])
+
+func test_selling_rings_the_register_and_buying_pays_a_coin() -> void:
+	ward._start_game(true)
+	GameState.cooler.append({"id": "skyline_mackerel", "weight": 1.0})
+	GameState.credits = 500
+	RuiMenu.new(ward).choose("sell")
+	assert_array(Audio.cue_history).contains(["sell"])
+	BaitMenu.new(ward).choose("buy_" + Bait.ORDER[1])
+	assert_array(Audio.cue_history).contains(["buy"])
+	assert_array(Audio.cue_history).not_contains(["catch_fish"])
+
+func test_a_menu_swishes_open_and_closed() -> void:
+	ward._start_game(true)
+	Audio.clear_cue_history()
+	ward.open_menu(SettingsMenu.new(ward))
+	assert_array(Audio.cue_history).contains(["menu_open"])
+	ward.close_menu_and_resume()
+	assert_array(Audio.cue_history).contains(["menu_close"])

@@ -133,6 +133,7 @@ func _play(input: WardInput, reel_strength: float) -> void:
 		ward.camera_rig.kick(HOOK_KICK)
 		barge.set_hook()
 	if "run" in events:
+		Audio.play_cue("line_zing")
 		Haptics.play("run_start")
 		barge.ripple(barge.bobber.global_position, 0.8)
 	if "jump" in events:
@@ -140,7 +141,8 @@ func _play(input: WardInput, reel_strength: float) -> void:
 		Audio.play_cue("bite_splash")
 	if "catch" in events:
 		# Out of the water on the line and up onto the deck; its card comes up when it lands (or A skips the lift)
-		Audio.play_cue("catch_fish")
+		if reel.last_catch.get("is_new", false):
+			Audio.play_cue("catch_fish")
 		Audio.play_cue("land_splash")
 		ward.barge.hide_line()
 		barge.lift_catch(reel.last_catch.fish, ReelApp.LIFT_SECONDS)

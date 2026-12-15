@@ -349,6 +349,153 @@ static func winch_loop() -> AudioStreamWAV:
 
 # Folds the extra rendered past loop_frames back over the start, fading one into the other. The loop's first
 # sample is then the one that followed its last, so playing round the seam sounds like playing straight on.
+# --- The palette: noise, plucked string, thump and struck metal, and the shop's sounds built from them ---
+
+const METAL_HARMONIC := [1.0, 2.0, 3.0, 4.2]
+const METAL_INHARMONIC := [1.0, 2.76, 5.4, 8.93]  # A struck bar's partials
+
+# Noise through a band-pass at filter_hz, swelling over attack seconds and dying over decay
+static func noise_burst(filter_hz: float, attack: float, decay: float, noise_seed := 1) -> AudioStreamWAV:
+	return _to_wav(_fade_out(_noise_burst(filter_hz, attack, decay, noise_seed)), false)
+
+# A plucked string (Karplus-Strong): a burst of noise round a delay line the length of one period, softened each pass
+static func pluck(freq: float, decay: float) -> AudioStreamWAV:
+	return _to_wav(_fade_out(_pluck(freq, decay)), false)
+
+# A soft heavy knock: a sine falling to freq with a tick on the front
+static func thump(freq: float, decay: float) -> AudioStreamWAV:
+	return _to_wav(_fade_out(_thump(freq, decay)), false)
+
+# A struck piece of metal; inharmonic 0 rings like a bell in tune, 1 like a bar or a coin
+static func metal(freq: float, inharmonic: float) -> AudioStreamWAV:
+	return _to_wav(_fade_out(_metal(freq, inharmonic, 0.5)), false)
+
+# Two detuned pings, the second a moment behind
+static func coin() -> AudioStreamWAV:
+	return _to_wav(_fade_out(_coin()), false)
+
+# The till: the drawer's clunk and then the coin
+static func register() -> AudioStreamWAV:
+	var samples := _thump(85.0, 0.18)
+	_mix(samples, _noise_burst(700.0, 0.002, 0.06, 41), 0, 0.5)
+	_mix(samples, _coin(), int(0.11 * MIX_RATE), 1.0)
+	return _to_wav(_fade_out(samples), false)
+
+# A present handed over: paper rustling under a soft rising fifth
+static func gift() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(0.6 * MIX_RATE))
+	for burst in 3:
+		_mix(samples, _noise_burst(3800.0, 0.01, 0.07, 50 + burst), int(burst * 0.05 * MIX_RATE), 0.35)
+	_mix(samples, _soft_note(784.0, 0.4), int(0.08 * MIX_RATE), 0.4)
+	_mix(samples, _soft_note(1175.0, 0.45), int(0.2 * MIX_RATE), 0.35)
+	return _to_wav(_fade_out(samples), false)
+
+# The shop door: the latch's click and the door's weight swinging to
+static func door() -> AudioStreamWAV:
+	var samples := _thump(110.0, 0.3)
+	_mix(samples, _metal(2600.0, 1.0, 0.08), 0, 0.35)
+	_mix(samples, _noise_burst(500.0, 0.03, 0.2, 61), 0, 0.3)
+	return _to_wav(_fade_out(samples), false)
+
+# The hull meeting a quay: a deep knock with a scrape of grit behind it
+static func hull_bump() -> AudioStreamWAV:
+	var samples := _thump(55.0, 0.4)
+	_mix(samples, _noise_burst(350.0, 0.01, 0.3, 71), 0, 0.45)
+	return _to_wav(_fade_out(samples), false)
+
+static func _noise_burst(filter_hz: float, attack: float, decay: float, noise_seed: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = noise_seed
+	var samples := PackedFloat32Array()
+	var f := 2.0 * sin(PI * minf(filter_hz, MIX_RATE / 6.0) / MIX_RATE)
+	var low := 0.0
+	var band := 0.0
+	for frame in int((attack + decay) * MIX_RATE):
+		var seconds := frame / MIX_RATE
+		var high := (rng.randf() * 2.0 - 1.0) - low - 0.5 * band
+		band += f * high
+		low += f * band
+		var envelope := smoothstep(0.0, attack, seconds) if seconds < attack else exp(-(seconds - attack) * 5.0 / decay)
+		samples.append(band * envelope * 0.8)
+	return samples
+
+static func _pluck(freq: float, decay: float) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(freq)
+	var period := maxi(2, int(MIX_RATE / freq))
+	var line := PackedFloat32Array()
+	for i in period:
+		line.append(rng.randf() * 2.0 - 1.0)
+	var frame_count := int(decay * MIX_RATE)
+	# Each pass round the line loses enough to fall about 40 dB by the end
+	var loss := minf(1.0, pow(0.01, 1.0 / (decay * freq)) / cos(PI * freq / MIX_RATE))
+	var samples := PackedFloat32Array()
+	for frame in frame_count:
+		var i := frame % period
+		var next := line[(i + 1) % period]
+		samples.append(line[i] * 0.6)
+		line[i] = (line[i] + next) * 0.5 * loss
+	return samples
+
+static func _thump(freq: float, decay: float) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(freq) + 3
+	var samples := PackedFloat32Array()
+	var phase := 0.0
+	for frame in int(decay * MIX_RATE):
+		var seconds := frame / MIX_RATE
+		phase += lerpf(freq * 1.6, freq, minf(seconds / 0.05, 1.0)) / MIX_RATE
+		var body := sin(phase * TAU) * minf(seconds / 0.001, 1.0) * exp(-seconds * 4.5 / decay) * 0.7
+		var tick := (rng.randf() * 2.0 - 1.0) * exp(-seconds * 500.0) * 0.25
+		samples.append(body + tick)
+	return samples
+
+static func _metal(freq: float, inharmonic: float, seconds_long: float) -> PackedFloat32Array:
+	var samples := PackedFloat32Array()
+	for frame in int(seconds_long * MIX_RATE):
+		var seconds := frame / MIX_RATE
+		var ring := 0.0
+		for partial in METAL_HARMONIC.size():
+			var ratio := lerpf(METAL_HARMONIC[partial], METAL_INHARMONIC[partial], inharmonic)
+			var hz := freq * ratio
+			if hz > MIX_RATE * 0.45:
+				continue
+			ring += sin(TAU * hz * seconds) * exp(-seconds * (6.0 + 5.0 * partial) / seconds_long) / (partial + 1.5)
+		samples.append(ring * minf(seconds / 0.0005, 1.0) * 0.7)
+	return samples
+
+static func _coin() -> PackedFloat32Array:
+	var samples := _metal(2350.0, 0.8, 0.35)
+	_mix(samples, _metal(2410.0, 0.8, 0.3), int(0.045 * MIX_RATE), 0.8)
+	return samples
+
+static func _soft_note(freq: float, seconds_long: float) -> PackedFloat32Array:
+	var samples := PackedFloat32Array()
+	for frame in int(seconds_long * MIX_RATE):
+		var seconds := frame / MIX_RATE
+		samples.append(sin(TAU * freq * seconds) * smoothstep(0.0, 0.015, seconds) * exp(-seconds * 6.0))
+	return samples
+
+# Adds more into samples from at_frame, growing samples if more runs past its end
+static func _mix(samples: PackedFloat32Array, more: PackedFloat32Array, at_frame: int, gain: float) -> void:
+	if samples.size() < at_frame + more.size():
+		samples.resize(at_frame + more.size())
+	for i in more.size():
+		samples[at_frame + i] += more[i] * gain
+
+# Keeps the peak clear of clipping and fades the last 20 ms so the end never clicks
+static func _fade_out(samples: PackedFloat32Array) -> PackedFloat32Array:
+	var peak := 0.0
+	for sample in samples:
+		peak = maxf(peak, absf(sample))
+	var gain := 0.9 / peak if peak > 0.9 else 1.0
+	var fade_frames := mini(int(0.02 * MIX_RATE), samples.size())
+	for i in samples.size():
+		var from_end := samples.size() - 1 - i
+		samples[i] *= gain * (float(from_end) / fade_frames if from_end < fade_frames else 1.0)
+	return samples
+
 static func _fold_into_loop(samples: PackedFloat32Array, loop_frames: int) -> PackedFloat32Array:
 	var looped := samples.slice(0, loop_frames)
 	var crossfade_frames := samples.size() - loop_frames
