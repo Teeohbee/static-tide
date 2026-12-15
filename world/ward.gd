@@ -50,6 +50,9 @@ var _after_dialogue: Callable
 var _act_was_down := false
 var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
 var _last_daylight := -1.0
+var _probe_clock := ProbeClock.new()
+var _probe_queue: Array[ReflectionProbe] = []
+var _probe_hidden: ReflectionProbe
 var _weather_day := -1  # The day whose weather is showing
 var _base_fog := -1.0
 var _dressed := ""  # The upgrades and tank the barge was last dressed for
@@ -276,6 +279,8 @@ func _apply_time_of_day(instant := false) -> void:
 	environment.tonemap_exposure = lerpf(1.3, 1.0, daylight)  # A touch brighter than the look-dev at night, so the canal reads from the barge camera
 	sun.light_energy = lerpf(0.22, 1.1, daylight)
 	sun.light_color = Color(0.55, 0.62, 0.95).lerp(Color(0.85, 0.88, 0.95), daylight)
+	if _probe_clock.needs_recapture(daylight) or instant:
+		_retake_probes()
 	if instant or absf(daylight - _last_daylight) > 0.01:
 		_last_daylight = daylight
 		# The sky itself: a grey overcast day, a pink-tinted dusk, the neon-lit cloud deck at night
@@ -305,6 +310,22 @@ func _apply_time_of_day(instant := false) -> void:
 	builder.koi_lights.visible = GameState.flag("koi_released") and GameState.is_night()
 	if instant or _weather_day != GameState.day:
 		_apply_weather()
+
+# The probes keep the light they were taken in, so they're taken again when night falls and day comes: one is
+# hidden for a frame and shown again, which makes it capture afresh, so no frame pays for all of them
+func _retake_probes() -> void:
+	_probe_queue = builder.reflection_probes.duplicate()
+
+func probes_to_retake() -> int:
+	return _probe_queue.size() + (1 if _probe_hidden != null else 0)
+
+func _retake_next_probe() -> void:
+	if _probe_hidden != null:
+		_probe_hidden.visible = true
+		_probe_hidden = null
+	elif not _probe_queue.is_empty():
+		_probe_hidden = _probe_queue.pop_front()
+		_probe_hidden.visible = false
 
 # Today's weather: how hard it rains, and how thick the fog sits on the canal
 func _apply_weather() -> void:
@@ -346,6 +367,7 @@ func _process(delta: float) -> void:
 		if mode != Mode.ROAM:
 			barge.drive(Vector2.ZERO, delta)
 	_apply_time_of_day()
+	_retake_next_probe()
 	Ambience.on_water = ashore == ""
 	camera_rig.update(delta, camera_shot())
 	_animate_world(delta)

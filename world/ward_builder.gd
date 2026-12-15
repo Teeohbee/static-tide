@@ -278,6 +278,8 @@ func _build_water() -> void:
 	root.add_child(water)
 
 # Reflection probes give the canal something to reflect where screen-space reflections run out
+var reflection_probes: Array[ReflectionProbe] = []
+
 func _build_reflection_probes() -> void:
 	for spec in [[Vector3(150, 26, 30), Vector3(13, 8, 0)], [Vector3(28, 26, 50), Vector3(27, 8, -30)],
 			[Vector3(28, 26, 50), Vector3(-19, 8, 34)], [Vector3(54, 26, 40), Vector3(-19, 8, 72)],
@@ -289,6 +291,7 @@ func _build_reflection_probes() -> void:
 		probe.update_mode = ReflectionProbe.UPDATE_ONCE
 		probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 		root.add_child(probe)
+		reflection_probes.append(probe)
 
 # --- Quays and towers ---
 
