@@ -286,7 +286,9 @@ func _apply_time_of_day(instant := false) -> void:
 	sun.light_energy = lerpf(0.22, 1.1, daylight)
 	sun.light_color = Color(0.55, 0.62, 0.95).lerp(Color(0.85, 0.88, 0.95), daylight)
 	_daylight = daylight
-	if not instant and DuskWave.crossed(_last_hour, h):
+	if instant:
+		_dusk_time = -1.0  # A jump in the clock ends any wave; the new hour sets the signs
+	elif DuskWave.crossed(_last_hour, h):
 		_start_dusk_wave()
 	_last_hour = h
 	if _probe_clock.needs_recapture(daylight):
@@ -335,7 +337,7 @@ func _run_dusk_wave(delta: float) -> void:
 	if _dusk_time < 0.0:
 		return
 	_dusk_time += delta
-	for i in _neon_signs.size():
+	for i in mini(_neon_signs.size(), _dusk_delays.size()):
 		_neon_signs[i].dim = DuskWave.sign_dim(_daylight, DuskWave.switched(_dusk_time - _dusk_delays[i]))
 	if _dusk_time > DuskWave.SECONDS + DuskWave.SWITCH_SECONDS:
 		_dusk_time = -1.0

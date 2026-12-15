@@ -36,3 +36,13 @@ func test_loading_into_the_evening_has_the_signs_already_lit_and_no_wave() -> vo
 	assert_bool(ward.dusk_wave_running()).is_false()
 	assert_array(Audio.cue_history).not_contains(["neon_buzz"])
 	assert_float(_signs()[0].dim).is_greater(DuskWave.DAY_DIM + 0.2)
+
+func test_resting_through_the_wave_leaves_the_signs_set_for_the_new_hour() -> void:
+	GameState.hour = 18.01
+	await get_tree().process_frame
+	GameState.hour = 13.0
+	ward._apply_time_of_day(true)
+	assert_bool(ward.dusk_wave_running()).is_false()
+	for frame in 30:
+		await get_tree().process_frame
+	assert_float(_signs()[0].dim).is_equal_approx(DuskWave.DAY_DIM, 0.01)
