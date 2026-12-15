@@ -496,6 +496,128 @@ static func _fade_out(samples: PackedFloat32Array) -> PackedFloat32Array:
 		samples[i] *= gain * (float(from_end) / fade_frames if from_end < fade_frames else 1.0)
 	return samples
 
+# --- Weather: four rain loops (wide, at full rate so the hiss keeps its top), the city hum and thunder ---
+
+const RAIN_MIX_RATE := 44100.0
+const RAIN_LOOP_SECONDS := 3.0
+const RAIN_KINDS := ["light", "heavy", "water", "roof"]
+const HUM_HZ := 110.0
+const HUM_LOOP_SECONDS := 1.0  # A whole number of cycles, so the seam is clean
+const THUNDER_SECONDS := 4.5
+
+# One of RAIN_KINDS, as a stereo loop; each side is rendered from its own noise, so the rain sits all round
+static func rain_loop(kind: String) -> AudioStreamWAV:
+	var loop_frames := int(RAIN_LOOP_SECONDS * RAIN_MIX_RATE)
+	var frames := loop_frames + int(LOOP_CROSSFADE_SECONDS * RAIN_MIX_RATE)
+	var sides := []
+	for side in 2:
+		var samples := _rain_side(kind, frames, 100 * RAIN_KINDS.find(kind) + side)
+		sides.append(_fold_into_loop(samples, loop_frames))
+	var peak := 0.0
+	for side: PackedFloat32Array in sides:
+		for sample in side:
+			peak = maxf(peak, absf(sample))
+	var gain := 0.8 / peak
+	var data := PackedByteArray()
+	data.resize(loop_frames * 4)
+	for frame in loop_frames:
+		data.encode_s16(frame * 4, int(clampf(sides[0][frame] * gain, -1.0, 1.0) * 32767.0))
+		data.encode_s16(frame * 4 + 2, int(clampf(sides[1][frame] * gain, -1.0, 1.0) * 32767.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.stereo = true
+	wav.mix_rate = int(RAIN_MIX_RATE)
+	wav.data = data
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = loop_frames
+	return wav
+
+static func _rain_side(kind: String, frames: int, side_seed: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = side_seed
+	var samples := PackedFloat32Array()
+	samples.resize(frames)
+	var low := 0.0  # One-pole low-pass of the noise
+	var pink := 0.0
+	var brown := 0.0
+	var drop := 0.0  # A drop's tick, dying fast
+	var drop_low := 0.0
+	var bubble_env := 0.0
+	var bubble_phase := 0.0
+	var bubble_hz := 0.0
+	var drip_env := 0.0
+	var drip_phase := 0.0
+	var drip_hz := 0.0
+	# Drops a second, how loud the bed of hiss is under them
+	var drops_per_second: float = {"light": 260.0, "heavy": 1400.0, "water": 120.0, "roof": 700.0}[kind]
+	for frame in frames:
+		var white := rng.randf() * 2.0 - 1.0
+		low += (white - low) * 0.25
+		pink = pink * 0.86 + white * 0.14
+		brown = clampf(brown + white * 0.02, -1.0, 1.0) * 0.998
+		if rng.randf() < drops_per_second / RAIN_MIX_RATE:
+			drop = rng.randf_range(0.2, 1.0)
+		drop *= 0.9
+		var tick := white * drop
+		var s := 0.0
+		match kind:
+			"light":
+				s = (white - low) * 0.12 + (tick - drop_low) * 0.5
+			"heavy":
+				s = pink * 0.6 + brown * 0.35 + tick * 0.3
+			"water":
+				# Rain on the canal: a soft bed and little bubbles that ring up in pitch as they burst
+				if rng.randf() < 40.0 / RAIN_MIX_RATE:
+					bubble_env = rng.randf_range(0.15, 0.5)
+					bubble_hz = rng.randf_range(1200.0, 3200.0)
+				bubble_phase += bubble_hz / RAIN_MIX_RATE
+				bubble_hz *= 1.00004
+				bubble_env *= 0.9993
+				s = low * 0.2 + sin(bubble_phase * TAU) * bubble_env + tick * 0.15
+			"roof":
+				# On a roof: dull ticks, and the odd drip off the gutter plinking into a puddle
+				if rng.randf() < 1.5 / RAIN_MIX_RATE:
+					drip_env = 0.35
+					drip_hz = rng.randf_range(900.0, 2200.0)
+				drip_phase += drip_hz / RAIN_MIX_RATE
+				drip_hz *= 0.99985
+				drip_env *= 0.9996
+				s = drop_low * 0.9 + brown * 0.2 + sin(drip_phase * TAU) * drip_env
+		drop_low += (tick - drop_low) * 0.12
+		samples[frame] = s
+	return samples
+
+# The city's hum, at 110 Hz with two harmonics so small speakers can carry it
+static func hum_loop() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	for frame in int(HUM_LOOP_SECONDS * MIX_RATE):
+		var t := frame / MIX_RATE
+		samples.append((sin(TAU * HUM_HZ * t) + sin(TAU * HUM_HZ * 2.0 * t) * 0.5 + sin(TAU * HUM_HZ * 3.0 * t) * 0.25) * 0.45)
+	return _to_wav(samples, true)
+
+# Thunder: a bright crack, then a low roll that swells two or three times as it goes on, and dies away
+static func thunder() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1888
+	var samples := PackedFloat32Array()
+	var brown := 0.0
+	var low := 0.0
+	var swells := [[0.25, 1.0], [1.1, 0.7], [2.2, 0.45]]  # [seconds in, how strong]
+	for frame in int(THUNDER_SECONDS * MIX_RATE):
+		var seconds := frame / MIX_RATE
+		var white := rng.randf() * 2.0 - 1.0
+		brown = clampf(brown + white * 0.05, -1.0, 1.0) * 0.996
+		low += (brown - low) * 0.08
+		var crack := white * exp(-seconds * 30.0) * minf(seconds / 0.002, 1.0)
+		var roll := 0.0
+		for swell: Array in swells:
+			var since: float = seconds - swell[0]
+			if since > -0.3:
+				roll += swell[1] * exp(-pow(since / 0.6, 2.0)) if since < 0.0 else swell[1] * exp(-since * 1.4)
+		samples.append(crack * 0.7 + low * roll * 3.0)
+	return _to_wav(_fade_out(samples), false)
+
 static func _fold_into_loop(samples: PackedFloat32Array, loop_frames: int) -> PackedFloat32Array:
 	var looped := samples.slice(0, loop_frames)
 	var crossfade_frames := samples.size() - loop_frames

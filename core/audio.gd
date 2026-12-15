@@ -73,6 +73,8 @@ const CUES := {
 	"line_zing": {"sound": "pluck", "freq": 520.0, "decay": 0.5,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
 	"hull_bump": {"sound": "hull_bump", "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.08},
+	# A storm (Ambience plays it as each strike's thunder arrives, quieter the farther off)
+	"thunder": {"sound": "thunder", "bus": AMBIENT_BUS, "volume_db": -2.0, "pitch": 1.0, "pitch_variation": 0.12},
 	# Ashore
 	"footstep": {"sound": "footstep", "variations": 4,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
@@ -158,7 +160,7 @@ func _process(delta: float) -> void:
 # --- Public ---
 
 # Plays a named cue. pitch_multiplier moves the whole cue up or down (a voice uses it for the speaker's pitch).
-func play_cue(cue_name: String, pitch_multiplier: float = 1.0) -> void:
+func play_cue(cue_name: String, pitch_multiplier: float = 1.0, volume_offset_db: float = 0.0) -> void:
 	if not CUES.has(cue_name):
 		push_warning("Audio: unknown cue '%s'" % cue_name)
 		return
@@ -169,7 +171,7 @@ func play_cue(cue_name: String, pitch_multiplier: float = 1.0) -> void:
 	var player := _take_next_cue_player()
 	player.stream = variations.pick_random()
 	player.bus = cue.bus
-	player.volume_db = cue.volume_db
+	player.volume_db = cue.volume_db + volume_offset_db
 	var pitch_variation: float = cue.pitch_variation
 	var jittered_pitch: float = cue.pitch + randf_range(-pitch_variation, pitch_variation)
 	player.pitch_scale = jittered_pitch * pitch_multiplier
@@ -327,6 +329,8 @@ func _render_cue_variation(cue: Dictionary, variation_number: int) -> AudioStrea
 			return SoundKit.pluck(cue.freq, cue.decay)
 		"hull_bump":
 			return SoundKit.hull_bump()
+		"thunder":
+			return SoundKit.thunder()
 		_:
 			return SoundKit.chime(cue.notes, cue.note_length, cue.volume)
 

@@ -22,7 +22,7 @@ func _init() -> void:
 
 func _process(delta: float) -> bool:
 	if music_only:  # autoloads join the tree after _init
-		root.get_node("Ambience").rain_player.volume_db = -80.0
+		root.get_node("Ambience").rain_offset_db = -80.0
 	elapsed += delta
 	if elapsed < seconds:
 		return false

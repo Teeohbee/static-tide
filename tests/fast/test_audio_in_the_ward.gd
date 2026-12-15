@@ -97,3 +97,23 @@ func test_a_menu_swishes_open_and_closed() -> void:
 	assert_array(Audio.cue_history).contains(["menu_open"])
 	ward.close_menu_and_resume()
 	assert_array(Audio.cue_history).contains(["menu_close"])
+
+func test_the_rain_follows_the_days_weather_and_where_the_fisher_is() -> void:
+	ward._start_game(true)
+	await get_tree().process_frame
+	assert_float(Ambience.rain).is_equal(Calendar.RAIN[GameState.weather()])
+	assert_bool(Ambience.storming).is_equal(GameState.weather() == "storm")
+	assert_int(Ambience.place()).is_equal(RainMix.Place.WATER)
+	ward.enter_shop()
+	assert_int(Ambience.place()).is_equal(RainMix.Place.INDOORS)
+	ward.leave_shop()
+
+func test_a_storm_thunders_with_a_rumble_and_a_rumble_in_the_hands() -> void:
+	Ambience.thunder = ThunderClock.new(4)
+	Ambience.storming = true
+	for frame in 600:
+		Ambience._process(0.1)
+		if "thunder" in Audio.cue_history:
+			break
+	Ambience.storming = false
+	assert_array(Audio.cue_history).contains(["thunder"])
