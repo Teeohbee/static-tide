@@ -69,6 +69,9 @@ const FIRST_CHORD := "Dm9"
 const CHORD_SECONDS := Vector2(16.0, 26.0)  # how long a chord holds
 const CROSSFADE := 7.0  # seconds one chord takes to melt into the next
 const STATE_FADE := 3.0
+# Mei and the koi: semitones above D2 and the seconds before the next note. Up like a bell, then down to rest on
+# the ninth, unresolved. A draft for Toby to change.
+const MOTIF := [[31, 0.6], [36, 0.6], [34, 0.4], [31, 0.8], [29, 0.4], [31, 1.2], [27, 0.6], [26, 1.8]]
 const HAUL_BPM := Vector2(84.0, 140.0)  # The pulse, slack line to breaking point
 
 # Each state: its chord walk, the low-pass range and how fast it sweeps (Hz/s), how long chords hold, the pads'

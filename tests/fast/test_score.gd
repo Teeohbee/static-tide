@@ -98,3 +98,13 @@ func test_the_haul_pulse_starts_and_ends_at_silence() -> void:
 	var count := data.size() / 2
 	assert_int(absi(_sample(data, 0))).is_less(200)
 	assert_int(absi(_sample(data, count - 1))).is_less(50)
+
+func test_the_motif_is_six_to_ten_notes_in_the_key_and_the_leads_range() -> void:
+	assert_int(Score.MOTIF.size()).is_between(6, 10)
+	var in_key := [0, 2, 3, 5, 7, 8, 10]  # D natural minor
+	var seconds := 0.0
+	for note: Array in Score.MOTIF:
+		assert_int(note[0]).is_between(Score.LEAD_RANGE.x, Score.LEAD_RANGE.y)
+		assert_array(in_key).contains([posmod(note[0], 12)])
+		seconds += note[1]
+	assert_float(seconds).is_between(4.0, 10.0)

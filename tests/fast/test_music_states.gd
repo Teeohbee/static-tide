@@ -39,6 +39,43 @@ func test_a_quick_change_there_and_back_leaves_no_chord_cut_short() -> void:
 	Ambience.set_music_state("night")
 	assert_int(_sounding_sets()).is_equal(3)
 
+func test_the_motif_waits_for_the_score_and_plays_its_notes_in_order() -> void:
+	await _wait_for_the_score()
+	var before := Ambience.motifs_played
+	Ambience.play_motif()
+	assert_int(Ambience.motifs_played).is_equal(before + 1)
+	assert_array(Ambience._lead_queue.map(func(q): return q[1])).is_equal(Score.MOTIF.map(func(n): return n[0]))
+
+func test_the_ending_plays_the_motif() -> void:
+	await _wait_for_the_score()
+	var before := Ambience.motifs_played
+	Ambience.set_music_state("ending")
+	assert_int(Ambience.motifs_played).is_equal(before + 1)
+
+func test_rui_first_mentioning_mei_plays_the_motif_once() -> void:
+	await _wait_for_the_score()
+	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
+	add_child(ward)
+	ward._start_game(true)
+	var before := Ambience.motifs_played
+	ward.play_dialogue([{"who": "Auntie Rui", "text": "The weather's turning."}], Callable())
+	assert_int(Ambience.motifs_played).is_equal(before)
+	ward.play_dialogue([{"who": "Auntie Rui", "text": "Mei used to bring me these."}], Callable())
+	assert_int(Ambience.motifs_played).is_equal(before + 1)
+	ward.play_dialogue([{"who": "Auntie Rui", "text": "Mei's roe jar."}], Callable())
+	assert_int(Ambience.motifs_played).is_equal(before + 1)
+
+func test_the_title_plays_the_motif_once_the_ending_is_seen() -> void:
+	await _wait_for_the_score()
+	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
+	add_child(ward)
+	var before := Ambience.motifs_played
+	ward._open_title()
+	assert_int(Ambience.motifs_played).is_equal(before)
+	GameState.set_flag("ending_seen")
+	ward._open_title()
+	assert_int(Ambience.motifs_played).is_equal(before + 1)
+
 func test_the_haul_pulses_faster_under_load() -> void:
 	await _wait_for_the_score()
 	Ambience.set_music_state("haul")
