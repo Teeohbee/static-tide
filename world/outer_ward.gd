@@ -180,8 +180,9 @@ func _build_arcade() -> void:
 		var cx := -aw * 0.5 + 2.4 + k * (aw - 4.8) / 8.0
 		var tilt := Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.3, 0.3), rng.randf_range(-0.1, 0.1))
 		kit.fbox(f, Vector3(1.0, 1.9, 0.9), Vector3(cx, 0.45, 1.2), kit.paint, Color(0.08, 0.06, 0.1), 0.04, tilt)
-		var sc: Color = screens[k % screens.size()]
-		kit.fbox(f, Vector3(0.75, 0.55, 0.02), Vector3(cx, 1.05, 1.66), kit.glow, Color(sc.r, sc.g, sc.b, 1.0 if k % 3 else 0.25), 0.005, tilt, kit.G)
+		var cabinet := AdvertScreen.make(Vector2(0.75, 0.55), 100 + k, screens[k % screens.size()], screens[(k + 1) % screens.size()])
+		cabinet.transform = f * Transform3D(Basis.from_euler(tilt), Vector3(cx, 1.05, 1.67))
+		basin.add_child(cabinet)
 	# Two claw machines on the forecourt edge: glass boxes lit from inside, half full of water
 	for cx in [-aw * 0.5 - 2.0, aw * 0.5 + 2.0]:
 		var base := Vector3(cx, y, -1.8)
@@ -192,9 +193,10 @@ func _build_arcade() -> void:
 	# Upstairs: a band of light boxes, then the sign
 	for k in 7:
 		var lx := -aw * 0.5 + 1.8 + k * (aw - 3.6) / 6.0
-		var lc: Color = screens[(k + 2) % screens.size()]
 		kit.fbox(f, Vector3(2.4, 1.6, 0.25), Vector3(lx, 6.2, 0.15), kit.paint, Color(0.05, 0.05, 0.06), 0.03)
-		kit.fbox(f, Vector3(2.2, 1.4, 0.02), Vector3(lx, 6.2, 0.29), kit.glow, Color(lc.r, lc.g, lc.b, 0.16), 0.005, Vector3.ZERO, kit.G)
+		var board := AdvertScreen.make(Vector2(2.2, 1.4), 200 + k, screens[(k + 2) % screens.size()], screens[(k + 4) % screens.size()])
+		board.transform = f * Transform3D(Basis.IDENTITY, Vector3(lx, 6.2, 0.29))
+		basin.add_child(board)
 	b.neon_text(basin, "HI-SCORE", WardBuilder.NEON.pink, Vector3(ax, 10.8, front + 0.2), PI, 3.0, WardBuilder.NEON.cyan, 1, WardBuilder.EMISSION_HERO)
 	b.neon_text(basin, "ゲームセンター", WardBuilder.NEON.cyan, Vector3(ax, 8.3, front + 0.2), PI, 1.3)
 	b.neon_text(basin, "100円", WardBuilder.NEON.amber, Vector3(ax + 7.5, 4.6, front + 0.3), PI, 0.8, Color(0, 0, 0, 0), 2)

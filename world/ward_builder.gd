@@ -135,6 +135,7 @@ func build() -> void:
 	_build_shrine()
 	_build_storm_drain()
 	_build_signs()
+	_build_screens_and_holograms()
 	_build_spot_markers()
 	_build_koi()
 	_build_rui_door()
@@ -483,6 +484,33 @@ func _build_market_dock() -> void:
 			continue
 		box(market, Vector3(0.8, 0.6, 0.6), p, flat_material(Color(0.15, 0.3, 0.35).lerp(Color(0.4, 0.2, 0.1), rng.randf()), 0.8), rng.randf())
 		walk_map.add_circle(Vector2(p.x, p.z), 0.5)
+
+# A hologram over each district's landmark, and advert screens up the canal's building fronts
+func _build_screens_and_holograms() -> void:
+	var holos := Node3D.new()
+	holos.name = "Holograms"
+	root.add_child(holos)
+	for spec in [
+		["KoiHologram", Hologram.koi(), NEON.pink, Vector3(-4, 7.5, -9.5), 1.0],
+		["NoodleHologram", Hologram.noodle_bowl(), NEON.amber, LOCALS.rui + Vector3(0, 8.0, 0), 1.2],
+		["TidewardenHologram", Hologram.tide_mark(), NEON.red, Vector3(SEAWALL_X - 2.0, OuterWard.SEAWALL_TOP + 9.0, 0), 1.6],
+	]:
+		var h := Hologram.make(spec[1], spec[2])
+		h.name = spec[0]
+		h.position = spec[3]
+		h.scale = Vector3.ONE * spec[4]
+		holos.add_child(h)
+	var screens := Node3D.new()
+	screens.name = "WallScreens"
+	root.add_child(screens)
+	# [x, which bank (-1 north, 1 south), height]
+	for spec in [[-34.0, -1, 10.5], [-6.0, -1, 12.0], [46.0, -1, 9.5], [12.0, 1, 11.0], [58.0, 1, 10.0]]:
+		var bank: float = spec[1]
+		var screen := AdvertScreen.make(Vector2(3.2, 1.9), screens.get_child_count() + 11, NEON.values()[screens.get_child_count() % NEON.size()],
+			NEON.values()[(screens.get_child_count() + 2) % NEON.size()])
+		screen.position = Vector3(spec[0], spec[2], bank * (FRONT - 0.7))
+		screen.rotation.y = 0.0 if bank < 0 else PI
+		screens.add_child(screen)
 
 func _build_shrine() -> void:
 	var shrine := Node3D.new()
