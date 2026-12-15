@@ -92,3 +92,9 @@ func test_lead_note_fades_to_nothing() -> void:
 	var count := data.size() / 2
 	assert_int(count).is_equal(int(Score.LEAD_SECONDS * Score.MIX_RATE))
 	assert_int(absi(_sample(data, count - 1))).is_less(800)
+
+func test_the_haul_pulse_starts_and_ends_at_silence() -> void:
+	var data := Score.render_pulse()
+	var count := data.size() / 2
+	assert_int(absi(_sample(data, 0))).is_less(200)
+	assert_int(absi(_sample(data, count - 1))).is_less(50)

@@ -30,6 +30,15 @@ func test_a_state_change_crossfades_rather_than_cutting() -> void:
 	await get_tree().create_timer(Score.STATE_FADE + 0.5).timeout
 	assert_int(_sounding_sets()).is_equal(1)
 
+func test_a_quick_change_there_and_back_leaves_no_chord_cut_short() -> void:
+	await _wait_for_the_score()
+	Ambience.set_music_state("night")
+	await get_tree().create_timer(Score.STATE_FADE + 0.5).timeout
+	Ambience.set_music_state("indoors")
+	await get_tree().create_timer(0.5).timeout
+	Ambience.set_music_state("night")
+	assert_int(_sounding_sets()).is_equal(3)
+
 func test_the_haul_pulses_faster_under_load() -> void:
 	await _wait_for_the_score()
 	Ambience.set_music_state("haul")

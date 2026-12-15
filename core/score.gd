@@ -232,7 +232,7 @@ static func render_pulse() -> PackedByteArray:
 	for i in count:
 		var t := float(i) / MIX_RATE
 		var v := (sin(TAU * BASS_HZ * t) * 0.8 + sin(TAU * BASS_HZ * 2.0 * t) * 0.3) * exp(-t * 9.0)
-		v *= minf(1.0, t * 400.0)
+		v *= minf(1.0, t * 400.0) * minf(1.0, (count - 1 - i) / (0.02 * MIX_RATE))
 		data.encode_s16(i * 2, int(clampf(v * 0.8, -1.0, 1.0) * 32767))
 	return data
 

@@ -61,7 +61,7 @@ var _rendered := {}
 var _pad_wav: AudioStreamWAV
 var _bass_wav: AudioStreamWAV
 var _lead_wav: AudioStreamWAV
-var _voice_sets: Array = [[], []]  # two sets of pad + bass players, so one fades out as the other fades in
+var _voice_sets: Array = [[], [], []]  # pad + bass sets: one fading in, up to two fading out after quick changes
 var _set := 0
 var _lead_players: Array[AudioStreamPlayer] = []
 var _chord_left := 0.0
@@ -99,7 +99,7 @@ func _ready() -> void:
 	hum_player.bus = WEATHER_BUS
 	add_child(hum_player)
 	hum_player.play()
-	for set_i in 2:
+	for set_i in _voice_sets.size():
 		for v in 5:  # four pad voices, then the bass
 			var p := AudioStreamPlayer.new()
 			p.bus = MUSIC_BUS
@@ -277,6 +277,8 @@ func _process_music(delta: float) -> void:
 		_lead_left = rng.randf_range(10.0, 16.0)  # let the pads settle before anything plays over them
 		play_chord(_state().first)
 		_follow_crackle()
+		_cutoff_target = rng.randf_range(_state().cutoff.x, _state().cutoff.y)
+		_cutoff_speed = maxf(_state().sweep, absf(_cutoff_target - _cutoff) / Score.STATE_FADE)
 		return
 	# The filter wanders a little brighter and darker over time, so held chords still move
 	var state := _state()
@@ -320,6 +322,7 @@ func set_music_state(state: String) -> void:
 	_cutoff_speed = maxf(_state().sweep, absf(_cutoff_target - _cutoff) / Score.STATE_FADE)
 	_pulse_left = 0.0
 	_lead_queue.clear()
+	_lead_left = rng.randf_range(Score.LEAD_GAP.x, Score.LEAD_GAP.y)
 	play_chord(_state().first, Score.STATE_FADE)
 	_follow_crackle()
 
@@ -354,7 +357,7 @@ func play_chord(chord_name: String, seconds := Score.CROSSFADE) -> void:
 	for p: AudioStreamPlayer in _voice_sets[_set]:
 		if p.playing:
 			_fade(p, SILENT_DB, seconds, 0.0).tween_callback(p.stop)
-	_set = 1 - _set
+	_set = (_set + 1) % _voice_sets.size()
 	var scales := Score.pad_scales(chord_name)
 	scales.append(Score.bass_scale(chord_name))
 	var players: Array = _voice_sets[_set]
