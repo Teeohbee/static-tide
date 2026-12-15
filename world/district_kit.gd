@@ -26,6 +26,7 @@ var pavers: Material
 var water: Material
 var metal: StandardMaterial3D
 var paint: StandardMaterial3D
+const KERB_COLOR := Color(0.3, 0.3, 0.33)  # Wet concrete: lighter, it read as a lit strip along the water by day
 var kerb: StandardMaterial3D
 var glow: ShaderMaterial
 var glass: ShaderMaterial
@@ -325,7 +326,7 @@ func kerb_line(a: Vector3, b: Vector3) -> void:
 	var mid := (a + b) * 0.5
 	var along := b - a
 	var size := Vector3(absf(along.x) + 0.5, 0.16, absf(along.z) + 0.5)
-	M.add(ProcMesh.rounded_box(size, 0.06), at(mid + Vector3(0, 0.08, 0)), kerb, Color(0.55, 0.55, 0.58))
+	M.add(ProcMesh.rounded_box(size, 0.06), at(mid + Vector3(0, 0.08, 0)), kerb, KERB_COLOR)
 
 func mooring_post(p: Vector3) -> void:
 	M.add(cyl(0.11, 0.13, 2.2, 8), at(p), paint, Color(0.2, 0.13, 0.08))
