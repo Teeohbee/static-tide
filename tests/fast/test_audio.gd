@@ -150,6 +150,14 @@ func test_a_walker_footfall_plays_a_footstep() -> void:
 	walker.stepped.emit()
 	assert_array(Audio.cue_history).is_equal(["footstep"])
 
+func test_indoors_a_footfall_is_dry() -> void:
+	var walker: Walker = auto_free(Walker.new())
+	add_child(walker)
+	Ambience.indoors = true
+	walker.stepped.emit()
+	Ambience.indoors = false
+	assert_array(Audio.cue_history).is_equal(["footstep_dry"])
+
 func test_a_walker_moved_between_parents_is_hooked_once() -> void:
 	var first_parent: Node = auto_free(Node.new())
 	var second_parent: Node = auto_free(Node.new())

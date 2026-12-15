@@ -37,14 +37,14 @@ static func chime(notes: Array, note_length: float, volume: float) -> AudioStrea
 			samples.append(tone * envelope * volume)
 	return _to_wav(samples, false)
 
-# One footfall on a wet quay: a soft heel thud, the scuff of a sole, and a small splash. The seed picks the
-# variation, so a walk doesn't repeat the same step.
-static func footstep(variation_seed: int) -> AudioStreamWAV:
+# One footfall on a wet quay: a soft heel thud, the scuff of a sole, and a small splash (left out on a dry floor).
+# The seed picks the variation, so a walk doesn't repeat the same step.
+static func footstep(variation_seed: int, wet := true) -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = variation_seed
 	var thud_start_hz := rng.randf_range(95.0, 125.0)
 	var scuff_amount := rng.randf_range(0.25, 0.4)
-	var splash_amount := rng.randf_range(0.08, 0.18)
+	var splash_amount := rng.randf_range(0.08, 0.18) if wet else 0.0
 	var frame_count := int(FOOTSTEP_SECONDS * MIX_RATE)
 	var samples := PackedFloat32Array()
 	var thud_phase := 0.0

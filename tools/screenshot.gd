@@ -271,8 +271,8 @@ func _look_at_barge(ward: Ward, offset: Vector3) -> void:
 	var eye: Vector3 = ward.barge.position + ward.barge.basis * offset
 	ward.camera.global_transform = Transform3D(Basis.looking_at(ward.barge.position + Vector3(0, 1.4, 0) - eye), eye)
 
-# The RPG layer: a record catch with stars, the bait chip, Rui's stall and bait shop, a gift, the angler card
-# and a foggy night
+# The RPG layer: a record catch with stars, the bait chip, Rui's stall and bait shop, a gift, the pause menu and
+# settings (on its longest description), and a foggy night
 func _rpg_shots(ward: Ward, game_state) -> void:
 	game_state.hour = hour
 	game_state.day = 4
@@ -305,6 +305,9 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	ward.open_menu(PauseMenu.new(ward))
 	ward.menu.move(2)
 	await _shot("rpg_pause", 30)
+	ward.open_menu(SettingsMenu.new(ward))
+	ward.menu.select(ward.menu.options.find_custom(func(o): return o.id == "easy_reel"))
+	await _shot("rpg_settings", 30)
 	ward._close_menu()
 	# A sea fog night in Smog Season
 	for d in range(15, 22):
