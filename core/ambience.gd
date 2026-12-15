@@ -11,9 +11,10 @@ var rain := 1.0  # How hard it rains, 0 to 1 (Calendar.RAIN)
 var storming := false
 var rain_offset_db := 0.0:  # The ambience setting (GameSettings.volume_offset_db); it takes effect at once
 	set(value):
-		for player: AudioStreamPlayer in rain_players.values():
-			player.volume_db += value - rain_offset_db
 		rain_offset_db = value
+		var targets := rain_targets_db()
+		for layer in rain_players:
+			rain_players[layer].volume_db = targets[layer]
 var rain_players := {}  # RainMix.LAYERS -> player
 var hum_player: AudioStreamPlayer
 var thunder := ThunderClock.new(Time.get_ticks_usec())

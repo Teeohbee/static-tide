@@ -117,3 +117,13 @@ func test_a_storm_thunders_with_a_rumble_and_a_rumble_in_the_hands() -> void:
 			break
 	Ambience.storming = false
 	assert_array(Audio.cue_history).contains(["thunder"])
+
+func test_turning_the_ambience_back_up_leaves_the_silent_layers_silent() -> void:
+	Ambience.on_water = false
+	Ambience.indoors = false
+	Ambience.rain_offset_db = GameSettings.volume_offset_db(0)
+	Ambience.rain_offset_db = GameSettings.volume_offset_db(1)
+	assert_float(Ambience.rain_players.roof.volume_db).is_less_equal(RainMix.SILENT_DB)
+	assert_float(Ambience.rain_players.water.volume_db).is_less_equal(RainMix.SILENT_DB)
+	Ambience.rain_offset_db = 0.0
+	Ambience.on_water = true
