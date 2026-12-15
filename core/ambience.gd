@@ -78,6 +78,9 @@ var _pulse_wav: AudioStreamWAV
 var _pulse_players: Array[AudioStreamPlayer] = []
 var _pulse_left := 0.0
 var _pulse_step := 0
+var motifs_played := 0
+var _motif_pending := false
+var _motif_left := 0.0  # Seconds until the motif's last note has sounded
 var _fades := {}  # player -> its running fade, so a new fade replaces it rather than racing it
 
 func _ready() -> void:
@@ -106,7 +109,7 @@ func _ready() -> void:
 			p.volume_db = SILENT_DB
 			add_child(p)
 			_voice_sets[set_i].append(p)
-	for i in 4:
+	for i in 8:  # Enough that the motif's eight notes all ring out
 		var p := AudioStreamPlayer.new()
 		p.bus = LEAD_BUS
 		p.volume_db = LEAD_DB
@@ -275,6 +278,8 @@ func _process_music(delta: float) -> void:
 		crackle_player.stream = _wav(_rendered.crackle, Score.PAD_LOOP)
 		_rendered = {}
 		_lead_left = rng.randf_range(10.0, 16.0)  # let the pads settle before anything plays over them
+		if _motif_pending:
+			_queue_motif()
 		play_chord(_state().first)
 		_follow_crackle()
 		_cutoff_target = rng.randf_range(_state().cutoff.x, _state().cutoff.y)
@@ -282,6 +287,7 @@ func _process_music(delta: float) -> void:
 		return
 	# The filter wanders a little brighter and darker over time, so held chords still move
 	var state := _state()
+	_motif_left = maxf(0.0, _motif_left - delta)
 	if _lowpass:
 		if absf(_cutoff - _cutoff_target) < 20.0:
 			_cutoff_target = rng.randf_range(state.cutoff.x, state.cutoff.y)
@@ -317,14 +323,42 @@ func set_music_state(state: String) -> void:
 		return
 	music_state = state
 	if _pad_wav == null:
+		if state == "ending":
+			play_motif()
 		return
 	_cutoff_target = rng.randf_range(_state().cutoff.x, _state().cutoff.y)
 	_cutoff_speed = maxf(_state().sweep, absf(_cutoff_target - _cutoff) / Score.STATE_FADE)
 	_pulse_left = 0.0
-	_lead_queue.clear()
-	_lead_left = rng.randf_range(Score.LEAD_GAP.x, Score.LEAD_GAP.y)
+	if not motif_playing():
+		_lead_queue.clear()
+		_lead_left = rng.randf_range(Score.LEAD_GAP.x, Score.LEAD_GAP.y)
 	play_chord(_state().first, Score.STATE_FADE)
 	_follow_crackle()
+	if state == "ending":
+		play_motif()
+
+func motif_playing() -> bool:
+	return _motif_pending or _motif_left > 0.0
+
+# Mei's motif on the lead, as soon as the score can play it; asking again while it plays changes nothing
+func play_motif() -> void:
+	if motif_playing():
+		return
+	motifs_played += 1
+	if _lead_wav == null:
+		_motif_pending = true
+		return
+	_queue_motif()
+
+func _queue_motif() -> void:
+	_motif_pending = false
+	_lead_queue.clear()
+	var at := 0.0
+	for note: Array in Score.MOTIF:
+		_lead_queue.append([at, note[0]])
+		at += note[1]
+	_motif_left = at
+	_lead_left = at + rng.randf_range(Score.LEAD_GAP.x, Score.LEAD_GAP.y)
 
 func pulse_seconds() -> float:
 	return Score.haul_pulse_seconds(haul_load)
