@@ -12,8 +12,9 @@ const AMBIENT_BUS := "Ambient"  # The engine and the water, under everything
 const VOICE_BUS := "Voice"
 const STINGS_BUS := "Stings"  # Records, the catch, story beats: the music and ambience duck under these and voices
 const BUS_NAMES: Array[String] = [SFX_BUS, AMBIENT_BUS, VOICE_BUS, STINGS_BUS]
-const DUCK_THRESHOLD_DB := -18.0
-const DUCK_RATIO := 2.5
+# Each key bus's threshold, set from its cues' peaks so a voice or a record pulls the mix down 6-8 dB
+const DUCK_THRESHOLD_DB := {VOICE_BUS: -45.0, STINGS_BUS: -30.0}
+const DUCK_RATIO := 2.0
 const DUCK_RELEASE_MS := 400.0
 
 # Each cue: the sound SoundKit makes ("chime" with its notes, note length in seconds and loudness, or
@@ -272,8 +273,17 @@ func _create_buses() -> void:
 		var new_bus_index := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(new_bus_index, bus_name)
 		AudioServer.set_bus_send(new_bus_index, "Master")
-	for ducked in [AMBIENT_BUS, Ambience.MUSIC_BUS]:
-		_duck_under(ducked, [VOICE_BUS, STINGS_BUS])
+	for ducked in [AMBIENT_BUS, Ambience.MUSIC_BUS, Ambience.WEATHER_BUS]:
+		_duck_under(ducked, DUCK_THRESHOLD_DB.keys())
+
+# A muted key bus still feeds its compressors, so it stops ducking until it's heard again
+func let_duck(key_bus: String, on: bool) -> void:
+	for ducked in [AMBIENT_BUS, Ambience.MUSIC_BUS, Ambience.WEATHER_BUS]:
+		var bus := AudioServer.get_bus_index(ducked)
+		for i in AudioServer.get_bus_effect_count(bus):
+			var effect := AudioServer.get_bus_effect(bus, i)
+			if effect is AudioEffectCompressor and str(effect.sidechain) == key_bus:
+				AudioServer.set_bus_effect_enabled(bus, i, on)
 
 func _duck_under(bus_name: String, keys: Array) -> void:
 	var bus := AudioServer.get_bus_index(bus_name)
@@ -285,7 +295,7 @@ func _duck_under(bus_name: String, keys: Array) -> void:
 	for key: String in keys:
 		var duck := AudioEffectCompressor.new()
 		duck.sidechain = key
-		duck.threshold = DUCK_THRESHOLD_DB
+		duck.threshold = DUCK_THRESHOLD_DB[key]
 		duck.ratio = DUCK_RATIO
 		duck.attack_us = 2000.0
 		duck.release_ms = DUCK_RELEASE_MS

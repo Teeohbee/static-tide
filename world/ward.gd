@@ -171,6 +171,8 @@ func apply_settings() -> void:
 	_set_bus_volume(Audio.SFX_BUS, GameSettings.volume_offset_db(settings.effects))
 	_set_bus_volume(Audio.STINGS_BUS, GameSettings.volume_offset_db(settings.effects))
 	_set_bus_volume(Audio.VOICE_BUS, GameSettings.volume_offset_db(settings.voice))
+	Audio.let_duck(Audio.VOICE_BUS, settings.voice > 0)
+	Audio.let_duck(Audio.STINGS_BUS, settings.effects > 0)
 	_set_bus_volume(Audio.AMBIENT_BUS, GameSettings.volume_offset_db(settings.ambience))
 	Ambience.rain_offset_db = GameSettings.volume_offset_db(settings.ambience)
 	# Setting the quality rebuilds the rain and the fog, so only when it actually changes

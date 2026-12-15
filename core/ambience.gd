@@ -24,9 +24,17 @@ var _gust := 0.0
 var _gust_target := 0.0
 var rng := RandomNumberGenerator.new()
 
+func _build_weather_bus() -> void:
+	if AudioServer.get_bus_index(WEATHER_BUS) >= 0:
+		return
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(AudioServer.bus_count - 1, WEATHER_BUS)
+	AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+
 # --- Music ---
 const MUSIC_BUS := "Music"
 const LEAD_BUS := "MusicLead"
+const WEATHER_BUS := "Weather"  # The rain and the hum, so they duck under voices like the rest
 const RAIN_DB := -10.0  # The rain, as mixed; the ambience setting turns it down from here
 const RAIN_FADE_DB_PER_SECOND := 20.0
 const VOLUME_STEP_DB := 0.25
@@ -64,6 +72,7 @@ var _cutoff_target := 1400.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_music_buses()
+	_build_weather_bus()
 	# Rendering the score's loops takes a moment in GDScript, so it runs off the main thread
 	_render_task = WorkerThreadPool.add_task(_render_music, false, "Render music")
 	_rain_task = WorkerThreadPool.add_task(_render_rain, false, "Render rain")
@@ -71,10 +80,12 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		player.volume_db = SILENT_DB
 		add_child(player)
+		player.bus = WEATHER_BUS
 		rain_players[layer] = player
 	hum_player = AudioStreamPlayer.new()
 	hum_player.stream = SoundKit.hum_loop()
 	hum_player.volume_db = HUM_DB
+	hum_player.bus = WEATHER_BUS
 	add_child(hum_player)
 	hum_player.play()
 	for set_i in 2:
