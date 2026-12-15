@@ -70,7 +70,7 @@ Godot 4.7 for SteamOS (controller first).
   your best weight for a kind stamps a NEW RECORD on the catch.
 - **Gear does the work.** A better rod gives longer to hook, a better reel a calmer line, and a colder cooler keeps
   the catch fresh so Rui pays more. The pause menu has your friendships and the settings (volumes, quality, the retro
-  filter, the terminal's CRT, rumble, easy reel, simple steering).
+  filter, the terminal's CRT, rumble, easy reel, simple steering, brisk walk).
 - **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
   bait, credits and lines only friends hear; Rui gives a family discount on bait from the first heart.
 
