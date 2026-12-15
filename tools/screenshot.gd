@@ -272,7 +272,7 @@ func _look_at_barge(ward: Ward, offset: Vector3) -> void:
 	ward.camera.global_transform = Transform3D(Basis.looking_at(ward.barge.position + Vector3(0, 1.4, 0) - eye), eye)
 
 # The RPG layer: a record catch with stars, the bait chip, Rui's stall and bait shop, a gift, the pause menu and
-# settings (on its longest description), and a foggy night
+# settings (on its longest description), a foggy night and a storm, with and without its lightning
 func _rpg_shots(ward: Ward, game_state) -> void:
 	game_state.hour = hour
 	game_state.day = 4
@@ -308,7 +308,7 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	ward.open_menu(SettingsMenu.new(ward))
 	ward.menu.select(ward.menu.options.find_custom(func(o): return o.id == "easy_reel"))
 	await _shot("rpg_settings", 30)
-	ward._close_menu()
+	ward.close_menu_and_resume()
 	# A sea fog night in Smog Season
 	for d in range(15, 22):
 		if Calendar.weather(d) == "fog":
@@ -320,6 +320,11 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	ward.barge.heading = PI / 2
 	ward.snap_camera()
 	await _shot("rpg_fog", 60)
+	# A Neon Storm: rain blown sideways, the signs stuttering, and a lightning strike close by
+	ward.apply_weather_look("storm")
+	await _shot("rpg_storm", 60)
+	ward.flash(1.0)
+	await _shot("rpg_storm_flash", 1)
 
 # A night haul at the canal on a davit winch: haul_terminal is the Signal trace with CAM 02 on the rig; haul_rig is
 # that camera's picture full size, mid-haul with the load in the red (steam off the drum) and a hit just landed

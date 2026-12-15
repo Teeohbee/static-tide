@@ -19,6 +19,7 @@ var can_move := true
 var simple_steering := false  # The Simple steering setting: the old drift instead of boat handling (BargeMotion)
 var heading := 0.0  # Radians about Y; 0 faces -z (north)
 var bob_time := 0.0
+var bob_scale := 1.0  # The weather's swell: more in a storm
 
 var hull: Node3D
 var fisher: Node3D  # Hidden while the fisher is ashore (the Walker carries them then)
@@ -220,8 +221,8 @@ func drive(move: Vector2, delta: float) -> void:
 func _process(delta: float) -> void:
 	bob_time += delta
 	rotation.y = heading
-	hull.position.y = sin(bob_time * 1.3) * 0.06
-	hull.rotation.z = sin(bob_time * 0.9) * 0.025
+	hull.position.y = sin(bob_time * 1.3) * 0.06 * bob_scale
+	hull.rotation.z = sin(bob_time * 0.9) * 0.025 * bob_scale
 	hull.rotation.x = sin(bob_time * 1.1 + 1.0) * 0.02 + list_aft
 	_fly_the_float(delta)
 	_trail_the_float(delta)

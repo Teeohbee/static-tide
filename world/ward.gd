@@ -52,6 +52,14 @@ var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
 var _last_daylight := -1.0
 var _probe_clock := ProbeClock.new()
 var _last_hour := -1.0
+const FLASH_FRAMES := 2
+const FLASH_ENERGY := 6.0
+var _rain_drop: ShaderMaterial
+var _rain_motion: ParticleProcessMaterial
+var _moon: DirectionalLight3D
+var _moon_energy := 0.0
+var _sky_energy := 1.0
+var _flash_frames := 0
 var _dusk_time := -1.0  # Seconds into the dusk wave, or below zero when none is running
 var _dusk_delays: Array = []
 var _daylight := 0.0
@@ -78,6 +86,7 @@ func _ready() -> void:
 	barge.name = "Barge"
 	barge.position = WardBuilder.BARGE_START
 	barge.bumped.connect(Haptics.play.bind("hull_bump"))
+	Ambience.lightning.connect(flash)
 	add_child(barge)
 	_build_ashore()
 	camera = Camera3D.new()
@@ -186,6 +195,12 @@ func _build_rain() -> void:
 	drop.material.set_shader_parameter("rain_color", Color(0.62, 0.72, 0.88, 0.22))
 	drop.material.set_shader_parameter("near_fade", 4.0)
 	streaks.draw_pass_1 = drop
+	_rain_drop = drop.material
+	_rain_motion = streaks.process_material.duplicate()
+	streaks.process_material = _rain_motion
+	_moon = weather.get_node("Moon")
+	_moon_energy = _moon.light_energy
+	_sky_energy = environment.background_energy_multiplier
 	weather.refresh_materials()
 
 func _build_ui() -> void:
@@ -358,12 +373,40 @@ func _retake_next_probe() -> void:
 # Today's weather: how hard it rains, and how thick the fog sits on the canal
 func _apply_weather() -> void:
 	_weather_day = GameState.day
-	var w := GameState.weather()
+	apply_weather_look(GameState.weather())
+
+# How a weather looks and sounds: rain, streaks leaning in the wind, fog, the signs' flicker, the barge's bob
+func apply_weather_look(w: String) -> void:
+	var look: Dictionary = WeatherLook.LOOKS[w]
 	weather.rain = Calendar.RAIN[w]
+	weather.get_node("Rain").intensity = look.streaks
 	Ambience.set_weather(w)
 	if _base_fog < 0.0:
 		_base_fog = environment.volumetric_fog_density
-	environment.volumetric_fog_density = _base_fog * {"fog": 2.6, "storm": 1.3, "downpour": 1.15}.get(w, 1.0)
+	environment.volumetric_fog_density = _base_fog * look.fog
+	var fall := WeatherLook.fall_velocity(look.wind)
+	_rain_drop.set_shader_parameter("fall_velocity", fall)
+	_rain_drop.set_shader_parameter("streak_length", look.streak_length)
+	_rain_motion.direction = fall.normalized()
+	for sign in _neon_signs:
+		if not sign.has_meta("calm_flicker"):
+			sign.set_meta("calm_flicker", sign.flicker)
+		sign.flicker = NeonSign.Flicker.BROKEN if look.flicker == NeonSign.Flicker.BROKEN else sign.get_meta("calm_flicker")
+	barge.bob_scale = look.bob
+
+# A lightning strike: the sky and the water jump for two frames, brighter the nearer it struck
+func flash(closeness: float) -> void:
+	_flash_frames = FLASH_FRAMES
+	_moon.light_energy = _moon_energy + FLASH_ENERGY * lerpf(0.4, 1.0, closeness)
+	environment.background_energy_multiplier = _sky_energy * lerpf(2.0, 5.0, closeness)
+
+func _fade_flash() -> void:
+	if _flash_frames <= 0:
+		return
+	_flash_frames -= 1
+	if _flash_frames == 0:
+		_moon.light_energy = _moon_energy
+		environment.background_energy_multiplier = _sky_energy
 
 # --- Camera ---
 
@@ -397,6 +440,7 @@ func _process(delta: float) -> void:
 	_apply_time_of_day()
 	_retake_next_probe()
 	_run_dusk_wave(delta)
+	_fade_flash()
 	Ambience.on_water = ashore == ""
 	camera_rig.update(delta, camera_shot())
 	_animate_world(delta)
