@@ -68,9 +68,15 @@ func test_backing_up_does_not_spin_the_barge_round() -> void:
 	_boat_for(Vector2(0, 1), 3.0)
 	assert_float(absf(heading)).is_less(0.01)
 
-func test_a_flick_too_small_to_count_is_letting_go() -> void:
+func test_the_lightest_push_past_the_deadzone_still_steers() -> void:
+	# A tilt of 0.16, as Input.get_vector hands it on past a 0.15 deadzone
+	var gentle := WardInput.shaped(Vector2((0.16 - WardInput.STICK_DEADZONE) / (1.0 - WardInput.STICK_DEADZONE), 0))
+	var next := BargeMotion.boat(Vector3.ZERO, 0.0, gentle, TOP, ACCEL, STEP)
+	assert_float(next.heading).is_not_equal(0.0)
+
+func test_letting_go_holds_the_heading_and_coasts() -> void:
 	velocity = _forward() * TOP
-	var next := BargeMotion.boat(velocity, heading, Vector2(0.05, 0), TOP, ACCEL, STEP)
+	var next := BargeMotion.boat(velocity, heading, Vector2.ZERO, TOP, ACCEL, STEP)
 	assert_float(next.heading).is_equal(0.0)
 	assert_float(next.velocity.length()).is_less(TOP)
 

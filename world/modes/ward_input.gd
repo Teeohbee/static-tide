@@ -3,6 +3,9 @@ extends RefCounted
 # What the player is pressing this frame, for the ward's modes. Act is tracked by hand so a press counts once,
 # on the frame it goes down, however long it's held.
 
+const STICK_DEADZONE := 0.15  # Lighter than the actions' own 0.3, which menus, the reel and a fight's steer keep
+const STICK_CURVE := 1.6
+
 var act_down := false  # Held this frame
 var act_pressed := false  # Went down this frame
 
@@ -16,4 +19,11 @@ func just_pressed(action: String) -> bool:
 	return Input.is_action_just_pressed(action)
 
 func stick() -> Vector2:
-	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	return shaped(Input.get_vector("move_left", "move_right", "move_up", "move_down", STICK_DEADZONE))
+
+# The response curve: a small push gives a small, fine movement, full tilt is still full, and the direction stays
+static func shaped(raw: Vector2) -> Vector2:
+	var tilt := minf(raw.length(), 1.0)
+	if tilt == 0.0:
+		return Vector2.ZERO
+	return raw.normalized() * pow(tilt, STICK_CURVE)

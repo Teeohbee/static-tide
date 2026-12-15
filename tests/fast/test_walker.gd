@@ -76,3 +76,7 @@ func test_steps_fall_one_point_three_five_to_the_metre() -> void:
 	for frame in 60:
 		walker._process(STEP)
 	assert_int(steps[0]).is_between(4, 5)
+
+func test_even_a_light_push_turns_the_walker_to_face_it() -> void:
+	_walk_for(WardInput.shaped(Vector2(0.06, 0)), 1.0)
+	assert_float(angle_difference(walker.heading, -PI / 2)).is_equal_approx(0.0, 0.05)
