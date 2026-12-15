@@ -37,10 +37,13 @@ enum Flicker { NONE, HUM, BROKEN }
 @export var flicker_seed: int = 0
 
 const PIXEL_SIZE := 0.01
+const REFLECTION_ENERGY := 1.0
 
 var _text_mat: StandardMaterial3D
 var _frame_mat: StandardMaterial3D
 var _light: OmniLight3D
+var _reflection: NeonReflection
+var _reflect_at: Variant = null  # Where on the water the sign smears, if it's near the canal
 ## Brightness multiplier for the time of day (1 at night). Cheap to change: no rebuild.
 var dim := 1.0:
 	set(v):
@@ -97,8 +100,16 @@ func _rebuild() -> void:
 			bar.size = spec[0]
 			_add_mesh(bar, _frame_mat, spec[1])
 
+	_reflection = null
+	if _reflect_at != null:
+		_reflection = NeonReflection.new()
+		_reflection.set_meta(&"neon_generated", true)
+		_reflection.set_tint(color)
+		add_child(_reflection)
+		_reflection.global_position = _reflect_at
 	if not cast_light:
 		_light = null
+		_apply_energy(1.0)
 		return
 	_light = OmniLight3D.new()
 	_light.set_meta(&"neon_generated", true)
@@ -139,6 +150,12 @@ func _add_mesh(mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
 	return mi
 
 
+## Puts the sign's smear on the water at `water_point` (see NeonReflection.water_spot)
+func reflect_at(water_point: Vector3) -> void:
+	_reflect_at = water_point
+	_rebuild()
+
+
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or flicker == Flicker.NONE or _text_mat == null:
 		return
@@ -165,3 +182,5 @@ func _apply_energy(k: float) -> void:
 		_frame_mat.emission_energy_multiplier = glow_energy * 0.8 * dim
 	if _light:
 		_light.light_energy = light_energy * k * dim
+	if _reflection:
+		_reflection.set_energy(REFLECTION_ENERGY * k * dim)
