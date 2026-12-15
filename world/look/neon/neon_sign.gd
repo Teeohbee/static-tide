@@ -21,6 +21,9 @@ enum Flicker { NONE, HUM, BROKEN }
 	set(v): show_frame = v; _rebuild()
 @export var show_backboard: bool = true:
 	set(v): show_backboard = v; _rebuild()
+## Lowercase text drawn in the ward's own script (WardScript) instead of the font
+@export var ward_script: bool = false:
+	set(v): ward_script = v; _rebuild()
 @export_group("Light")
 ## Off for small clutter signs: no OmniLight, so dozens of them stay cheap.
 @export var cast_light: bool = true:
@@ -37,10 +40,17 @@ enum Flicker { NONE, HUM, BROKEN }
 @export var flicker_seed: int = 0
 
 const PIXEL_SIZE := 0.01
+const DENSE_GLOW := 0.45
+const LATIN_FONT := preload("res://ui/fonts/Rajdhani-Bold.ttf")
+const JAPANESE_FONT := preload("res://ui/fonts/DelaGothicOne-Regular.ttf")
+static var _font: FontVariation
 const REFLECTION_ENERGY := 1.0
 
 var _text_mat: StandardMaterial3D
 var _frame_mat: StandardMaterial3D
+var _dead_mat: StandardMaterial3D  # A broken sign's one failing letter
+var _dead_share := 0.0  # How much of the sign's light the failing letter carries
+var _face := 1.0  # Kanji's dense strokes bloom into a blob at full glow
 var _light: OmniLight3D
 var _reflection: NeonReflection
 var _reflect_at: Variant = null  # Where on the water the sign smears, if it's near the canal
@@ -65,18 +75,24 @@ func _rebuild() -> void:
 			remove_child(c)
 			c.queue_free()
 
-	var tm := TextMesh.new()
-	tm.text = text
-	tm.font_size = font_size
-	tm.pixel_size = PIXEL_SIZE
-	tm.depth = 0.03
-	tm.curve_step = 2.0 # chunkier, low-poly letters
-	_text_mat = _emissive(color, glow_energy)
-	var label := _add_mesh(tm, _text_mat, Vector3(0, 0, 0.06))
-	var aabb := tm.get_aabb()
+	_face = DENSE_GLOW if _dense(text) else 1.0
+	_text_mat = _emissive(color, glow_energy * _face)
+	_dead_mat = null
+	var lines := text.split("\n")
+	var aabb: AABB
+	if ward_script:
+		var tubes := WardScript.mesh(text, font_size * PIXEL_SIZE * 0.6)
+		_add_mesh(tubes, _text_mat, Vector3(0, 0, 0.06))
+		aabb = tubes.get_aabb()
+	elif flicker == Flicker.BROKEN and lines.size() > 1:
+		aabb = _add_letters(lines)
+	else:
+		var tm := _text_mesh(text)
+		var label := _add_mesh(tm, _text_mat, Vector3(0, 0, 0.06))
+		aabb = tm.get_aabb()
+		label.position.y = -aabb.get_center().y
 	var w := aabb.size.x + 0.35
 	var h := aabb.size.y + 0.3
-	label.position.y = -aabb.get_center().y
 
 	if show_backboard:
 		var board := BoxMesh.new()
@@ -129,11 +145,65 @@ func _rebuild() -> void:
 	_apply_energy(1.0)
 
 
+## The sign face: a condensed display face, falling back to a Japanese one
+static func font() -> Font:
+	if _font == null:
+		_font = FontVariation.new()
+		_font.base_font = LATIN_FONT
+		_font.fallbacks = [JAPANESE_FONT]
+	return _font
+
+
+static func _dense(t: String) -> bool:
+	for c in t:
+		if c.unicode_at(0) >= 0x3000:
+			return true
+	return false
+
+
+## Whether the sign font can draw every letter of `t`
+static func covers(t: String) -> bool:
+	for c in t:
+		var code := c.unicode_at(0)
+		if c != "\n" and c != " " and not LATIN_FONT.has_char(code) and not JAPANESE_FONT.has_char(code):
+			return false
+	return true
+
+
+func _text_mesh(t: String) -> TextMesh:
+	var tm := TextMesh.new()
+	tm.font = font()
+	tm.text = t
+	tm.font_size = font_size
+	tm.pixel_size = PIXEL_SIZE
+	tm.depth = 0.03
+	tm.curve_step = 2.0 # chunkier, low-poly letters
+	return tm
+
+
+# A vertical sign one letter at a time, so one of them can fail on its own; returns the letters' bounds
+func _add_letters(lines: PackedStringArray) -> AABB:
+	_dead_mat = _emissive(color, glow_energy)
+	var dead := absi(flicker_seed) % lines.size()
+	_dead_share = 1.0 / lines.size()
+	var step := font_size * PIXEL_SIZE * 1.1
+	var top := (lines.size() - 1) * step * 0.5
+	var bounds := AABB()
+	for i in lines.size():
+		var tm := _text_mesh(lines[i])
+		var letter := _add_mesh(tm, _dead_mat if i == dead else _text_mat, Vector3(0, 0, 0.06))
+		letter.position.y = top - i * step - tm.get_aabb().get_center().y
+		var box := tm.get_aabb()
+		box.position.y = top - i * step - box.size.y * 0.5
+		bounds = box if i == 0 else bounds.merge(box)
+	return bounds
+
+
 func _emissive(c: Color, energy: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c.lerp(Color.WHITE, 0.3)
 	m.emission_enabled = true
-	m.emission = c.lerp(Color.WHITE, 0.15)
+	m.emission = c.lerp(Color.WHITE, 0.3)  # A hot core to the tube
 	m.emission_energy_multiplier = energy
 	m.roughness = 0.2
 	return m
@@ -176,8 +246,13 @@ func _process(delta: float) -> void:
 
 
 func _apply_energy(k: float) -> void:
+	var whole := k
+	if _dead_mat:
+		_dead_mat.emission_energy_multiplier = glow_energy * _face * k * dim
+		whole = 1.0
+		k = lerpf(1.0, k, _dead_share)
 	if _text_mat:
-		_text_mat.emission_energy_multiplier = glow_energy * k * dim
+		_text_mat.emission_energy_multiplier = glow_energy * _face * whole * dim
 	if _frame_mat:
 		_frame_mat.emission_energy_multiplier = glow_energy * 0.8 * dim
 	if _light:
