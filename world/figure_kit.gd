@@ -6,7 +6,8 @@ extends RefCounted
 #
 # A figure is described by a spec Dictionary (see DEFAULTS) and built facing -Z with its feet at the origin,
 # about 1.8 m tall. emit() pours the parts into ProcMesh mergers, so a crowd costs a handful of meshes;
-# make() builds one figure into its own node, for the named locals and the fisher.
+# make() builds one figure as a tree of rigid segments pivoting at the joints (SEGMENTS), for the named cast and
+# the fisher, so FigurePose can move them. The spec's pose is the segments' rest.
 
 enum Pose { STAND, WALK, LEAN, SIT, FISH, WORK, ARMS_CROSSED }
 
@@ -28,6 +29,13 @@ const MOUTH_OPEN := 2.8  # How many times its closed height an open mouth is
 const MOUTH_COLOR := Color(0.12, 0.04, 0.04)
 const FRAME_COLOR := Color(0.07, 0.05, 0.04)
 const LENS_COLOR := Color(0.5, 0.6, 0.64)
+
+# Segment -> its parent, parents first
+const SEGMENTS := {
+	"pelvis": "", "torso": "pelvis", "head": "torso",
+	"upper_arm_l": "torso", "forearm_l": "upper_arm_l", "upper_arm_r": "torso", "forearm_r": "upper_arm_r",
+	"thigh_l": "pelvis", "shin_l": "thigh_l", "thigh_r": "pelvis", "shin_r": "thigh_r",
+}
 
 const DEFAULTS := {
 	"pose": Pose.STAND,
@@ -83,31 +91,43 @@ static func glow_material() -> ShaderMaterial:
 
 # One figure in its own node, at the origin facing -Z
 static func make(spec: Dictionary) -> Node3D:
+	return emit_segmented(spec)
+
+# A node tree with one Node3D per segment, named as in SEGMENTS, each at its joint with no rotation at rest
+static func emit_segmented(spec: Dictionary) -> Node3D:
 	var node := Node3D.new()
 	node.name = "Figure"
-	var m := ProcMesh.Merger.new()
-	var g := ProcMesh.Merger.new()
-	var mouth_xf := emit(m, g, glow_material(), Transform3D.IDENTITY, spec, true)
-	m.commit(node, "Body")
-	g.commit(node, "Glow", false)
+	var segs := {}
+	for seg in SEGMENTS:
+		segs[seg] = {"m": ProcMesh.Merger.new(), "g": ProcMesh.Merger.new(), "pivot": Vector3.ZERO}
+	var mouth_xf := emit(null, null, glow_material(), Transform3D.IDENTITY, spec, true, segs)
+	var lift: float = spec.get("lift", 0.0)
+	var nodes := {"": node}
+	for seg: String in SEGMENTS:
+		var parent: String = SEGMENTS[seg]
+		var n := Node3D.new()
+		n.name = seg
+		n.position = segs[seg].pivot - (segs[parent].pivot if parent != "" else Vector3.ZERO)
+		nodes[parent].add_child(n)
+		nodes[seg] = n
+		segs[seg].m.commit(n, "Body")
+		segs[seg].g.commit(n, "Glow", false)
 	var mouth := Node3D.new()
 	mouth.name = "Mouth"
-	mouth.transform = Transform3D(mouth_xf.basis.orthonormalized(), mouth_xf.origin)
-	node.add_child(mouth)
+	mouth.transform = Transform3D(mouth_xf.basis.orthonormalized(), mouth_xf.origin - segs.head.pivot)
+	nodes.head.add_child(mouth)
 	var size := MOUTH_SIZE * mouth_xf.basis.get_scale().x
 	var lip := ProcMesh.Merger.new()
 	lip.add(block(Vector3(0, -size.y * 0.5, 0), size), Transform3D.IDENTITY, material(), MOUTH_COLOR)
 	lip.commit(mouth, "Body")
-	var lift: float = spec.get("lift", 0.0)
 	if lift > 0.0:
-		for child in node.get_children() + mouth.get_children():
-			if child is GeometryInstance3D and child.name.begins_with("Body"):
-				(child as GeometryInstance3D).set_instance_shader_parameter("lift", lift)
+		for child in node.find_children("Body*", "GeometryInstance3D", true, false):
+			(child as GeometryInstance3D).set_instance_shader_parameter("lift", lift)
 	return node
 
 # 0 closed, 1 wide open; the jaw drops from the upper lip
 static func open_mouth(figure: Node3D, amount: float) -> void:
-	var mouth := figure.get_node_or_null("Mouth") as Node3D
+	var mouth := figure.find_child("Mouth", true, false) as Node3D
 	if mouth:
 		mouth.scale.y = 1.0 + clampf(amount, 0.0, 1.0) * (MOUTH_OPEN - 1.0)
 
@@ -147,8 +167,9 @@ static func random_spec(rng: RandomNumberGenerator, pose: int, coat: Color, umbr
 	return spec
 
 # Pours one figure into the mergers: solid parts into m (figure material), glowing parts into g. Returns where the
-# mouth's upper lip sits; with mouth_apart the mouth is left out for the caller to build as its own part.
-static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Transform3D, p_spec: Dictionary, mouth_apart := false) -> Transform3D:
+# mouth's upper lip sits; with mouth_apart the mouth is left out for the caller to build as its own part. Given
+# segs (segment -> {m, g, pivot}), each part goes to its segment's mergers about its pivot, which is filled in.
+static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Transform3D, p_spec: Dictionary, mouth_apart := false, segs := {}) -> Transform3D:
 	var s := DEFAULTS.duplicate()
 	s.merge(p_spec, true)
 	var mat := material()
@@ -157,8 +178,21 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	# A seated build keeps its hips on the seat; only its legs and body grow or shrink about them
 	var seat_lift := 0.5 * float(s.height) * (1.0 - float(a.height)) if s.pose == Pose.SIT else 0.0
 	var place := xf * Transform3D(Basis().scaled(Vector3.ONE * float(s.height) * float(a.height)), Vector3(0, seat_lift, 0))
-	var add := func(mesh: Mesh, c: Color) -> void: m.add(mesh, place, mat, c)
-	var add_glow := func(mesh: Mesh, c: Color, energy: float) -> void: g.add(mesh, place, glow, Color(c.r, c.g, c.b, energy))
+	var split := not segs.is_empty()
+	var cur := {"seg": "pelvis", "xf": place}
+	var add := func(mesh: Mesh, c: Color) -> void:
+		if split:
+			segs[cur.seg].m.add(mesh, Transform3D(Basis(), -segs[cur.seg].pivot) * cur.xf, mat, c)
+		else:
+			m.add(mesh, cur.xf, mat, c)
+	var add_glow := func(mesh: Mesh, c: Color, energy: float) -> void:
+		if split:
+			segs[cur.seg].g.add(mesh, Transform3D(Basis(), -segs[cur.seg].pivot) * cur.xf, glow, Color(c.r, c.g, c.b, energy))
+		else:
+			g.add(mesh, cur.xf, glow, Color(c.r, c.g, c.b, energy))
+	var joint := func(seg: String, at: Vector3) -> void:
+		if split:
+			segs[seg].pivot = place * at
 
 	var hip_y := 0.5 if pose == Pose.SIT else 0.92
 	var pivot := Vector3(0, hip_y, 0)
@@ -167,9 +201,12 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	var build: float = s.build * float(a.shoulders)
 	var depth: float = a.depth
 	var limb: float = a.limbs
+	joint.call("pelvis", pivot)
+	joint.call("torso", pivot)
 
 	# Legs: hip, knee, ankle for each side
 	for side: float in [-1.0, 1.0]:
+		var lr := "_r" if side > 0.0 else "_l"
 		var hip := Vector3(side * 0.095, hip_y, 0)
 		var knee: Vector3
 		var ankle: Vector3
@@ -187,8 +224,21 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 				knee = Vector3(side * 0.1, 0.5, -0.025)
 				ankle = Vector3(side * 0.11, 0.08, 0.0)
 		var flare := 0.085 if s.flares else 0.048
-		add.call(loft([[hip, 0.09 * limb, 0.09 * limb], [knee, 0.062 * limb, 0.064 * limb], [ankle, flare * limb, flare * limb]], 5, PI * 0.5), s.trousers)
+		var hip_ring := [hip, 0.09 * limb, 0.09 * limb]
+		var knee_ring := [knee, 0.062 * limb, 0.064 * limb]
+		var ankle_ring := [ankle, flare * limb, flare * limb]
+		joint.call("thigh" + lr, hip)
+		joint.call("shin" + lr, knee)
+		if split:
+			var knee_joint := knee_ring + [ankle - hip]
+			cur.seg = "thigh" + lr
+			add.call(loft([hip_ring, knee_joint], 5, PI * 0.5), s.trousers)
+			cur.seg = "shin" + lr
+			add.call(loft([knee_joint, ankle_ring], 5, PI * 0.5), s.trousers)
+		else:
+			add.call(loft([hip_ring, knee_ring, ankle_ring], 5, PI * 0.5), s.trousers)
 		add.call(block(ankle + Vector3(0, -0.045, -0.05), Vector3(0.1, 0.075, 0.25)), s.shoes)
+	cur.seg = "torso"
 
 	# Torso: an octagon from the hips to the shoulders, with a flat front
 	var coat: Color = s.coat
@@ -203,6 +253,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	var coat_len: float = clampf(float(s.coat_len) + float(a.coat), 0.0, 1.0)
 	if pose == Pose.SIT:
 		coat_len = minf(coat_len, 0.25)
+	cur.seg = "pelvis"
 	if coat_len > 0.05:
 		var hem_y := lerpf(hip_y - 0.05, 0.3, coat_len)
 		var hem_z := -0.12 if pose == Pose.SIT else 0.0
@@ -213,7 +264,9 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 		], 8, PI / 8.0), coat * 0.92)
 	if s.apron.a > 0.0:
 		add.call(block(Vector3(0, hip_y - 0.16, -0.165 * depth), Vector3(0.3 * build, 0.62, 0.02), Basis(Vector3.RIGHT, 0.12)), s.apron)
+		cur.seg = "torso"
 		add.call(block(up.call(Vector3(0, hip_y + 0.3, -0.14 * depth)), Vector3(0.2 * build, 0.26, 0.02)), s.apron)
+	cur.seg = "torso"
 	if s.bag.a > 0.0:
 		add.call(block(up.call(Vector3(-0.27 * build, hip_y - 0.04, 0.02)), Vector3(0.08, 0.26, 0.3)), s.bag)
 		add.call(loft([[up.call(Vector3(-0.27 * build, hip_y + 0.08, 0.02)), 0.012, 0.012], [up.call(Vector3(0.14, hip_y + 0.53, 0)), 0.012, 0.012]], 3), s.bag * 0.7)
@@ -248,21 +301,33 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 		sh = up.call(sh)
 		elbow = up.call(elbow)
 		hand = up.call(hand)
-		add.call(loft([[sh, 0.075 * limb, 0.07 * limb], [elbow, 0.058 * limb, 0.058 * limb], [hand, 0.045 * limb, 0.045 * limb]], 5, PI * 0.5), coat * 0.86)
+		var lr := "_r" if side > 0.0 else "_l"
+		joint.call("upper_arm" + lr, sh)
+		joint.call("forearm" + lr, elbow)
+		var sh_ring := [sh, 0.075 * limb, 0.07 * limb]
+		var elbow_ring := [elbow, 0.058 * limb, 0.058 * limb]
+		var hand_ring := [hand, 0.045 * limb, 0.045 * limb]
+		if split:
+			var elbow_joint := elbow_ring + [hand - sh]
+			cur.seg = "upper_arm" + lr
+			add.call(loft([sh_ring, elbow_joint], 5, PI * 0.5), coat * 0.86)
+			cur.seg = "forearm" + lr
+			add.call(loft([elbow_joint, hand_ring], 5, PI * 0.5), coat * 0.86)
+		else:
+			add.call(loft([sh_ring, elbow_ring, hand_ring], 5, PI * 0.5), coat * 0.86)
 		add.call(block(hand + (hand - elbow).normalized() * 0.04, Vector3(0.06, 0.085, 0.06) * sqrt(limb)), s.skin)
+	cur.seg = "head"
 
 	# Neck and head: a hexagonal skull with a ridge down the face, a hard jaw and a nose
 	var hb := hip_y + 0.64
 	var skin: Color = s.skin
+	joint.call("head", up.call(Vector3(0, hip_y + 0.54, 0.0)))
 	add.call(loft([[up.call(Vector3(0, hip_y + 0.54, 0.0)), 0.055 * sqrt(limb), 0.055 * sqrt(limb)], [up.call(Vector3(0, hb + 0.06, -0.01)), 0.058 * sqrt(limb), 0.058 * sqrt(limb)]], 5), skin)
 	# Everything from here to the hats is the head, grown about the top of the neck
 	var hs := HEAD_SCALE * float(a.head)
 	var neck_top: Vector3 = up.call(Vector3(0, hb, 0))
 	var head_place := place * Transform3D(Basis().scaled(Vector3.ONE * hs), neck_top * (1.0 - hs))
-	var body_add := add
-	var body_glow := add_glow
-	add = func(mesh: Mesh, c: Color) -> void: m.add(mesh, head_place, mat, c)
-	add_glow = func(mesh: Mesh, c: Color, energy: float) -> void: g.add(mesh, head_place, glow, Color(c.r, c.g, c.b, energy))
+	cur.xf = head_place
 	add.call(loft([
 		[up.call(Vector3(0, hb, -0.025)), 0.062, 0.068],
 		[up.call(Vector3(0, hb + 0.09, -0.01)), 0.09, 0.098],
@@ -349,8 +414,8 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 			], 6, PI * 0.5), hat_color)
 			add.call(block(up.call(Vector3(0, hb + 0.212, -0.086)), Vector3(0.17, 0.05, 0.03), tilt * Basis(Vector3.RIGHT, 0.43)), hat_color * 0.3)
 
-	add = body_add
-	add_glow = body_glow
+	cur.xf = place
+	cur.seg = "torso"
 	if s.collar:
 		add.call(block(up.call(Vector3(0, hb + 0.0, 0.085)), Vector3(0.24, 0.17, 0.03), Basis(Vector3.RIGHT, 0.15)), coat * 0.8)
 		for side: float in [-1.0, 1.0]:
@@ -361,6 +426,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 
 	# Umbrella, held in the right hand
 	var umbrella: int = s.umbrella
+	cur.seg = "forearm_r"
 	if umbrella > 0:
 		var grip: Vector3 = up.call(Vector3(0.12, shoulder_y + 0.04, -0.24))
 		var top := grip + Vector3(0, 0.78, 0)
@@ -396,7 +462,8 @@ static func block(center: Vector3, size: Vector3, basis := Basis.IDENTITY) -> Me
 	return loft([[center - half, size.x * 0.7071, size.z * 0.7071], [center + half, size.x * 0.7071, size.z * 0.7071]], 4, PI * 0.25, true, true, fwd)
 
 # A flat-shaded loft through rings [center, rx, rz]. Each ring lies across the path; rx runs along the body's
-# right (fwd x path) and rz along fwd. phase turns the polygon: PI/2 puts a corner at the front.
+# right (fwd x path) and rz along fwd. phase turns the polygon: PI/2 puts a corner at the front. A ring's optional
+# fourth entry sets the direction it faces, so a limb split at a joint keeps the joint ring it had whole.
 static func loft(rings: Array, sides: int, phase := 0.0, cap_start := true, cap_end := true, fwd := Vector3(0, 0, -1)) -> ArrayMesh:
 	var pts: Array[PackedVector3Array] = []
 	var centers: Array[Vector3] = []
@@ -405,7 +472,7 @@ static func loft(rings: Array, sides: int, phase := 0.0, cap_start := true, cap_
 		var c: Vector3 = rings[i][0]
 		var prev: Vector3 = rings[maxi(i - 1, 0)][0]
 		var next: Vector3 = rings[mini(i + 1, n - 1)][0]
-		var axis := (next - prev).normalized()
+		var axis: Vector3 = (rings[i][3] if rings[i].size() > 3 else next - prev).normalized()
 		var f := fwd
 		if absf(axis.dot(f)) > 0.95:
 			f = Vector3.UP if absf(axis.y) < 0.95 else Vector3(0, 0, -1)

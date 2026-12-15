@@ -25,7 +25,7 @@ func _tris(spec: Dictionary, mouth_apart := false) -> int:
 	return tris
 
 func _mouth_height(figure: Node3D) -> float:
-	var mouth: Node3D = figure.get_node("Mouth")
+	var mouth: Node3D = figure.find_child("Mouth", true, false)
 	var mesh := (mouth.get_child(0) as MeshInstance3D)
 	return (mouth.transform * mesh.get_aabb()).size.y
 
@@ -34,10 +34,13 @@ func test_eyes_are_big_painted_blocks() -> void:
 
 func test_a_named_figure_has_a_mouth_of_its_own_on_the_front_of_its_face() -> void:
 	var f := _make({"hair_style": "bald"})
-	var mouth: Node3D = f.get_node_or_null("Mouth")
+	var mouth: Node3D = f.find_child("Mouth", true, false)
 	assert_object(mouth).is_not_null()
-	assert_float(mouth.position.y).is_between(1.5, 1.75)
-	assert_float(mouth.position.z).is_less(-0.09)
+	var at := Vector3.ZERO
+	for node: Node3D in [mouth, mouth.get_parent(), mouth.get_parent().get_parent(), f.get_node("pelvis")]:
+		at += node.position
+	assert_float(at.y).is_between(1.5, 1.75)
+	assert_float(at.z).is_less(-0.09)
 
 func test_the_mouth_opens_and_closes() -> void:
 	var f := _make({})
