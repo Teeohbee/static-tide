@@ -9,6 +9,7 @@ extends Node3D
 # when still. Any figure with the same method plugs into the Walker.
 
 const SPEC := {
+	"archetype": "broad_coat",
 	"skin": Color(0.62, 0.45, 0.34),
 	"coat": Color(0.85, 0.62, 0.12), "coat_len": 0.55, "hat": "hood", "hat_color": Color(0.85, 0.62, 0.12),
 	"trousers": Color(0.06, 0.12, 0.14), "shoes": Color(0.1, 0.08, 0.06), "hair": Color(0.08, 0.05, 0.04),
