@@ -73,6 +73,8 @@ const CUES := {
 	"line_zing": {"sound": "pluck", "freq": 520.0, "decay": 0.5,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
 	"hull_bump": {"sound": "hull_bump", "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.08},
+	# The signs coming on at dusk
+	"neon_buzz": {"sound": "buzz_up", "bus": AMBIENT_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.0},
 	# A storm (Ambience plays it as each strike's thunder arrives, quieter the farther off)
 	"thunder": {"sound": "thunder", "bus": AMBIENT_BUS, "volume_db": -2.0, "pitch": 1.0, "pitch_variation": 0.12},
 	# Ashore
@@ -331,6 +333,8 @@ func _render_cue_variation(cue: Dictionary, variation_number: int) -> AudioStrea
 			return SoundKit.hull_bump()
 		"thunder":
 			return SoundKit.thunder()
+		"buzz_up":
+			return SoundKit.buzz_up()
 		_:
 			return SoundKit.chime(cue.notes, cue.note_length, cue.volume)
 

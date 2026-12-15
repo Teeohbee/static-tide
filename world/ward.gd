@@ -51,6 +51,10 @@ var _act_was_down := false
 var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
 var _last_daylight := -1.0
 var _probe_clock := ProbeClock.new()
+var _last_hour := -1.0
+var _dusk_time := -1.0  # Seconds into the dusk wave, or below zero when none is running
+var _dusk_delays: Array = []
+var _daylight := 0.0
 var _probe_queue: Array[ReflectionProbe] = []
 var _weather_day := -1  # The day whose weather is showing
 var _base_fog := -1.0
@@ -281,6 +285,12 @@ func _apply_time_of_day(instant := false) -> void:
 	environment.tonemap_exposure = lerpf(1.3, 1.0, daylight)  # A touch brighter than the look-dev at night, so the canal reads from the barge camera
 	sun.light_energy = lerpf(0.22, 1.1, daylight)
 	sun.light_color = Color(0.55, 0.62, 0.95).lerp(Color(0.85, 0.88, 0.95), daylight)
+	_daylight = daylight
+	if instant:
+		_dusk_time = -1.0  # A jump in the clock ends any wave; the new hour sets the signs
+	elif DuskWave.crossed(_last_hour, h):
+		_start_dusk_wave()
+	_last_hour = h
 	if _probe_clock.needs_recapture(daylight):
 		_retake_probes()
 	if instant or absf(daylight - _last_daylight) > 0.01:
@@ -293,8 +303,9 @@ func _apply_time_of_day(instant := false) -> void:
 		environment.volumetric_fog_albedo = Color(0.75, 0.78, 0.9).lerp(Color(0.85, 0.87, 0.9), daylight)
 		# Signs, windows and glowing bits read as lit at night, and turn down in daylight
 		var lit := lerpf(1.0, 0.3, daylight)
-		for sign in _neon_signs:
-			sign.dim = lerpf(1.0, 0.45, daylight)
+		if _dusk_time < 0.0:
+			for sign in _neon_signs:
+				sign.dim = DuskWave.sign_dim(daylight, DuskWave.signs_on(h))
 		for m: ShaderMaterial in KenneyKit._mats.values():
 			m.set_shader_parameter("window_energy", 1.2 * lit)
 		var kit := builder.kit
@@ -312,6 +323,24 @@ func _apply_time_of_day(instant := false) -> void:
 	builder.koi_lights.visible = GameState.flag("koi_released") and GameState.is_night()
 	if instant or _weather_day != GameState.day:
 		_apply_weather()
+
+# 18:00: the signs come on down the canal from Rui's, with a buzz as the first ones catch
+func _start_dusk_wave() -> void:
+	_dusk_time = 0.0
+	_dusk_delays = DuskWave.delays(_neon_signs.map(func(s: NeonSign) -> Vector3: return s.global_position), _rui_stall)
+	Audio.play_cue("neon_buzz")
+
+func dusk_wave_running() -> bool:
+	return _dusk_time >= 0.0
+
+func _run_dusk_wave(delta: float) -> void:
+	if _dusk_time < 0.0:
+		return
+	_dusk_time += delta
+	for i in mini(_neon_signs.size(), _dusk_delays.size()):
+		_neon_signs[i].dim = DuskWave.sign_dim(_daylight, DuskWave.switched(_dusk_time - _dusk_delays[i]))
+	if _dusk_time > DuskWave.SECONDS + DuskWave.SWITCH_SECONDS:
+		_dusk_time = -1.0
 
 # The probes keep the light they were taken in, so they're taken again when a game starts and when night falls
 # and day comes: setting a probe's update mode again asks for a fresh capture, a probe a frame so no frame pays
@@ -367,6 +396,7 @@ func _process(delta: float) -> void:
 			barge.drive(Vector2.ZERO, delta)
 	_apply_time_of_day()
 	_retake_next_probe()
+	_run_dusk_wave(delta)
 	Ambience.on_water = ashore == ""
 	camera_rig.update(delta, camera_shot())
 	_animate_world(delta)
