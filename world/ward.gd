@@ -256,6 +256,9 @@ func _tune_lights() -> void:
 	for n in find_children("*", "Node3D", true, false):
 		if n is NeonSign:
 			_neon_signs.append(n)
+			var spot: Variant = NeonReflection.water_spot(n.global_position) if NeonReflection.worth_reflecting(n) else null
+			if spot != null:
+				n.reflect_at(spot)
 
 # The Deck preset drops the sign lights' shadows; high puts back the ones that had them
 func _apply_light_quality() -> void:
