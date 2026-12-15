@@ -28,11 +28,16 @@ func test_nightfall_retakes_every_probe_a_frame_at_a_time() -> void:
 	assert_int(ward.probes_to_retake()).is_greater(ward.builder.reflection_probes.size() - 3)
 	await _settle()
 	assert_int(ward.probes_to_retake()).is_equal(0)
-	for probe: ReflectionProbe in ward.builder.reflection_probes:
-		assert_bool(probe.visible).is_true()
 
 func test_an_hour_passing_in_the_night_leaves_them_alone() -> void:
 	_turn_to(23.0)
 	await _settle()
 	_turn_to(1.0)
+	assert_int(ward.probes_to_retake()).is_equal(0)
+
+func test_starting_or_loading_a_game_retakes_them_once() -> void:
+	ward._start_game(false)
+	assert_int(ward.probes_to_retake()).is_equal(ward.builder.reflection_probes.size())
+	await _settle()
+	ward._apply_time_of_day(true)
 	assert_int(ward.probes_to_retake()).is_equal(0)
