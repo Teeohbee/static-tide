@@ -649,11 +649,17 @@ const HEX_SPEC := {
 	"eyes": "visor", "eye_color": Color(0.3, 1.0, 0.5), "bag": Color(0.15, 0.15, 0.16),
 }
 
+const FIDGETS := {"rui": "wipe", "hex": "visor"}
+
 func _make_rui(parent: Node3D, pos: Vector3) -> Node3D:
-	return _place_figure(parent, pos, RUI_SPEC)
+	var rui := _place_figure(parent, pos, RUI_SPEC)
+	FigureIdle.attach(rui, FIDGETS.rui)
+	return rui
 
 func _make_hex(parent: Node3D, pos: Vector3) -> Node3D:
-	return _place_figure(parent, pos, HEX_SPEC)
+	var hex := _place_figure(parent, pos, HEX_SPEC)
+	FigureIdle.attach(hex, FIDGETS.hex)
+	return hex
 
 # Faint koi glows that circle the shrine at night once the story frees them
 func _build_koi() -> void:

@@ -1,8 +1,8 @@
 class_name Walker
 extends Node3D
 # The fisher on foot: walks where the stick points (relative to the camera), turns to face the way it's going,
-# and stays on its WalkMap. The figure bobs and leans with each step; see FisherFigure.animate for the hook a
-# restyled figure plugs into.
+# and stays on its WalkMap. phase counts steps, each whole number a foot coming down; see FisherFigure.animate for
+# the hook a figure plugs into.
 
 signal stepped  # Each footfall, for footsteps or splashes
 
@@ -11,15 +11,14 @@ const BRISK_SPEED := 3.4  # The Brisk walk setting
 const SECONDS_TO_PACE := 0.2125  # From standing to full pace, or back, at either pace
 const TURN_SPEED := 10.0
 const RADIUS := 0.3
-const STEPS_PER_METRE := 1.0  # About 2.2 steps a second at full pace
-const BRISK_STEPS_PER_METRE := 1.35  # The old walk's quicker, shorter steps
+const STEP_LENGTH := Vector2(0.3, 0.68)  # Shortest and longest step, metres; the longest is what a leg reaches
 
 var velocity := Vector3.ZERO
 var brisk := false  # The Brisk walk setting
 var heading := 0.0  # Radians about Y; 0 faces -z, like the barge
 var map: WalkMap
 var figure: Node3D
-var body: Node3D  # Bobs and leans; the figure sits inside
+var body: Node3D  # The figure sits inside
 var phase := 0.0
 var _stride := 0.0
 
@@ -58,6 +57,10 @@ func walk(move: Vector2, delta: float) -> void:
 		velocity = Vector3(moved.x, 0, moved.y)
 	position = Vector3(to.x, map.floor_y, to.y)
 
+# Longer steps the faster the walk, up to what the legs reach; brisk past that is quicker steps
+static func step_length(pace: float) -> float:
+	return clampf(0.3 + 0.17 * pace, STEP_LENGTH.x, STEP_LENGTH.y)
+
 func top_speed() -> float:
 	return BRISK_SPEED if brisk else SPEED
 
@@ -72,13 +75,8 @@ func _process(delta: float) -> void:
 	var s := speed()
 	_stride = lerpf(_stride, clampf(s / top_speed(), 0.0, 1.0), clampf(delta * 10.0, 0.0, 1.0))
 	var before := floori(phase)
-	phase += s * (BRISK_STEPS_PER_METRE if brisk else STEPS_PER_METRE) * delta
+	phase += s / step_length(s) * delta
 	if floori(phase) != before:
 		stepped.emit()
-	# A bounce on each step and a lean into the walk; a slow breath when standing
-	var t := Time.get_ticks_msec() / 1000.0
-	body.position.y = absf(sin(phase * PI)) * 0.05 * _stride + sin(t * 1.8) * 0.006 * (1.0 - _stride)
-	body.rotation.x = -0.1 * _stride
-	body.rotation.z = sin(phase * PI) * 0.035 * _stride
 	if figure.has_method("animate"):
-		figure.animate(_stride, phase)
+		figure.animate(_stride, phase, s, delta)

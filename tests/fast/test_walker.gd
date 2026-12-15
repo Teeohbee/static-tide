@@ -78,7 +78,7 @@ func test_a_lamp_post_stops_the_walker_rather_than_being_walked_through() -> voi
 	_walk_for(Vector2(1, 0), 2.0)
 	assert_float(walker.position.x).is_less(3.0 - 0.4 - Walker.RADIUS + 0.01)
 
-func test_steps_fall_one_to_the_metre() -> void:
+func test_steps_are_as_long_as_the_legs_reach_at_full_pace() -> void:
 	var steps := [0]
 	walker.stepped.connect(func() -> void: steps[0] += 1)
 	add_child(walker)
@@ -86,13 +86,13 @@ func test_steps_fall_one_to_the_metre() -> void:
 	walker._stride = 1.0
 	for frame in 60:
 		walker._process(STEP)
-	assert_int(steps[0]).is_between(2, 3)  # 2.2 m in a second
+	assert_int(steps[0]).is_between(3, 4)  # 2.2 m in a second, at 0.67 m a step
 
 func test_even_a_light_push_turns_the_walker_to_face_it() -> void:
 	_walk_for(WardInput.shaped(Vector2(0.06, 0)), 1.0)
 	assert_float(angle_difference(walker.heading, -PI / 2)).is_equal_approx(0.0, 0.05)
 
-func test_a_brisk_walk_steps_as_the_old_walk_did() -> void:
+func test_a_brisk_walk_takes_quicker_steps_of_the_same_length() -> void:
 	var steps := [0]
 	walker.stepped.connect(func() -> void: steps[0] += 1)
 	add_child(walker)
@@ -101,4 +101,4 @@ func test_a_brisk_walk_steps_as_the_old_walk_did() -> void:
 	walker._stride = 1.0
 	for frame in 60:
 		walker._process(STEP)
-	assert_int(steps[0]).is_between(4, 5)  # 1.35 to the metre at 3.4 m/s
+	assert_int(steps[0]).is_between(4, 6)  # 3.4 m in a second, at 0.68 m a step

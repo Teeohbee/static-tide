@@ -3,10 +3,10 @@ extends Node3D
 # The fisher on foot: the same FigureKit figure that fishes from the barge's bow (mustard raincoat, hood up),
 # feet at the origin, facing -z.
 #
-# Animation hook: animate(stride, phase) is called every frame by the Walker. stride is 0 standing still and 1
-# at a full walk; phase counts steps (one whole number per step). FigureKit figures are solid sculptures, so
-# the walk is a two-frame flipbook: the mid-stride WALK pose, mirrored on every other step, and the STAND pose
-# when still. Any figure with the same method plugs into the Walker.
+# Animation hook: animate(stride, phase, speed, delta) is called every frame by the Walker. stride is 0 standing
+# still and 1 at a full walk; phase counts steps, each whole number a foot coming down (even the left, odd the
+# right); speed is metres a second. Each foot is planted for one step while the body passes over it and swings
+# through the next, the legs solved to reach it, so it doesn't slide. Standing, the fisher idles (FigureIdle).
 
 const SPEC := {
 	"archetype": "broad_coat",
@@ -15,9 +15,17 @@ const SPEC := {
 	"trousers": Color(0.06, 0.12, 0.14), "shoes": Color(0.1, 0.08, 0.06), "hair": Color(0.08, 0.05, 0.04),
 	"scarf": Color(0.08, 0.3, 0.32), "lift": 0.06,
 }
+const FIDGET := "sky"
+const LIFT := 0.1  # How high a swinging foot comes up
+const ARM_SWING := 0.35
+const LEAN := 0.08
+const SETTLE_SPEED := 0.15  # Below this the feet settle back under the body
 
 var stand: Node3D
-var walk: Node3D
+var idle: FigureIdle
+var _segs: Dictionary
+var _pelvis_rest: Vector3
+var _legs := {}
 
 static func spec(pose: int) -> Dictionary:
 	var s := SPEC.duplicate()
@@ -27,12 +35,78 @@ static func spec(pose: int) -> Dictionary:
 func _init() -> void:
 	stand = FigureKit.make(spec(FigureKit.Pose.STAND))
 	add_child(stand)
-	walk = FigureKit.make(spec(FigureKit.Pose.WALK))
-	walk.visible = false
-	add_child(walk)
+	_segs = stand.get_meta("segments")
+	_pelvis_rest = _segs.pelvis.position
+	for side in ["l", "r"]:
+		var thigh: Node3D = _segs["thigh_" + side]
+		var shin: Node3D = _segs["shin_" + side]
+		var hip := _pelvis_rest + thigh.position
+		var knee := shin.position
+		var ankle: Vector3 = shin.get_meta("tip")
+		_legs[side] = {"hip": hip, "knee": knee, "ankle": ankle, "foot": hip + knee + ankle,
+			"reach": Vector2((knee + ankle).y, (knee + ankle).z).length()}
+	idle = FigureIdle.attach(stand, FIDGET)
+	idle.auto = false
 
-func animate(stride: float, phase: float) -> void:
-	var moving := stride > 0.2
-	stand.visible = not moving
-	walk.visible = moving
-	walk.scale.x = 1.0 if fposmod(phase, 2.0) < 1.0 else -1.0
+func animate(stride: float, phase: float, speed := -1.0, delta := 0.0) -> void:
+	if speed < 0.0:
+		speed = stride * Walker.SPEED
+	var w := clampf(stride, 0.0, 1.0)
+	var length := Walker.step_length(speed)
+	var plant := smoothstep(0.0, SETTLE_SPEED, speed)  # Feet travel with the body, settling only as it stops
+	var feet := {}
+	var drop := 0.0
+	for side in ["l", "r"]:
+		var leg: Dictionary = _legs[side]
+		var c := fposmod(phase - (0.0 if side == "l" else 1.0), 2.0)
+		var offset: Vector3
+		if c < 1.0:
+			offset = Vector3(0, 0, length * (c - 0.5))
+		else:
+			var u := c - 1.0
+			offset = Vector3(0, LIFT * sin(u * PI), length * (0.5 - smoothstep(0.0, 1.0, u)))
+		var foot: Vector3 = leg.foot + offset * plant
+		feet[side] = foot
+		var dz: float = foot.z - leg.hip.z
+		var reach: float = leg.reach
+		drop = maxf(drop, leg.hip.y - (foot.y + sqrt(maxf(reach * reach - dz * dz, 0.0))))
+	var swing := cos(fposmod(phase, 2.0) * PI) * w
+	var gait := {
+		"torso": Vector3(-LEAN * w, 0.05 * swing, 0),
+		"head": Vector3(LEAN * 0.7 * w, -0.05 * swing, 0),
+		"upper_arm_l": Vector3(-ARM_SWING * swing, 0, 0),
+		"upper_arm_r": Vector3(ARM_SWING * swing, 0, 0),
+		"forearm_l": Vector3(0.25 * w, 0, 0),
+		"forearm_r": Vector3(0.25 * w, 0, 0),
+	}
+	for side in ["l", "r"]:
+		var leg: Dictionary = _legs[side]
+		var hip: Vector3 = leg.hip - Vector3(0, drop, 0)
+		var angles := _solve_leg(leg.knee, leg.ankle, feet[side] - hip)
+		gait["thigh_" + side] = Vector3(angles.x, 0, 0)
+		gait["shin_" + side] = Vector3(angles.y, 0, 0)
+	var pose := idle.step(delta)
+	for seg in pose:
+		gait[seg] = gait.get(seg, Vector3.ZERO) + (pose[seg] as Vector3) * (1.0 - w)
+	FigurePose.apply(stand, gait)
+	_segs.pelvis.position = _pelvis_rest - Vector3(0, drop, 0)
+	_segs.torso.scale.y = lerpf(idle.breath(), 1.0, w)
+
+# Thigh and shin turns (about x, from rest) that put the ankle at target, measured from the hip, knee forward.
+# knee is the rest hip-to-knee, ankle the rest knee-to-ankle.
+static func _solve_leg(knee: Vector3, ankle: Vector3, target: Vector3) -> Vector2:
+	var thigh0 := Vector2(knee.y, knee.z)
+	var shin0 := Vector2(ankle.y, ankle.z)
+	var a := thigh0.length()
+	var b := shin0.length()
+	var d := Vector2(target.y, target.z)
+	var dist := clampf(d.length(), absf(a - b) + 0.001, a + b - 0.001)
+	var dir := d.normalized()
+	var bend := acos(clampf((a * a + dist * dist - b * b) / (2.0 * a * dist), -1.0, 1.0))
+	var one := dir.rotated(bend) * a
+	var other := dir.rotated(-bend) * a
+	var thigh := one if one.y < other.y else other
+	var shin := dir * dist - thigh
+	var th := thigh.angle() - thigh0.angle()
+	var sh := shin.angle() - shin0.angle() - th
+	return Vector2(wrapf(th, -PI, PI), wrapf(sh, -PI, PI))
