@@ -66,3 +66,35 @@ func test_the_crowd_draws_from_every_build() -> void:
 	for i in 300:
 		seen[FigureKit.random_spec(rng, FigureKit.Pose.STAND, FigureKit.COATS[0], false).archetype] = true
 	assert_array(seen.keys()).contains_exactly_in_any_order(FigureKit.ARCHETYPES.keys())
+
+func test_a_seated_build_keeps_its_hips_on_the_seat() -> void:
+	var slim_hip := _hip_height({"archetype": "slim", "pose": FigureKit.Pose.SIT})
+	for archetype in ["kid", "tall", "squat"]:
+		assert_float(_hip_height({"archetype": archetype, "pose": FigureKit.Pose.SIT})).override_failure_message(archetype).is_equal_approx(slim_hip, 0.03)
+
+func test_the_fisher_holds_the_rod_where_the_barge_mounts_it() -> void:
+	var slim: PackedVector3Array = _emit({"pose": FigureKit.Pose.FISH, "hair_style": "bald"}).points
+	var fisher: PackedVector3Array = _emit(FisherFigure.spec(FigureKit.Pose.FISH)).points
+	assert_float(_furthest_right(fisher)).is_less(_furthest_right(slim) + 0.06)
+
+# Where a seated figure meets its seat: the underside of a thigh, halfway to the knee
+func _hip_height(spec: Dictionary) -> float:
+	spec["coat_len"] = 0.0
+	spec["hair_style"] = "bald"
+	var points: PackedVector3Array = _emit(spec).points
+	var knee_z := 0.0
+	for p in points:
+		if p.x > 0.0:
+			knee_z = minf(knee_z, p.z)
+	var lowest := 9.0
+	for p in points:
+		if p.x > 0.0 and absf(p.z - knee_z * 0.45) < 0.03:
+			lowest = minf(lowest, p.y)
+	return lowest
+
+func _furthest_right(points: PackedVector3Array) -> float:
+	var x := -9.0
+	for p in points:
+		if p.y > 0.9 and p.y < 1.1 and p.z < -0.2:
+			x = maxf(x, p.x)
+	return x

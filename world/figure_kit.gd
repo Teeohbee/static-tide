@@ -15,7 +15,7 @@ const ARCHETYPES := {
 	"slim": {"height": 1.0, "shoulders": 1.0, "depth": 1.0, "limbs": 1.0, "coat": 0.0, "head": 1.0, "hunch": 0.0},
 	"squat": {"height": 0.9, "shoulders": 1.18, "depth": 1.45, "limbs": 1.45, "coat": 0.1, "head": 1.05, "hunch": 0.0},
 	"tall": {"height": 1.1, "shoulders": 0.96, "depth": 0.95, "limbs": 1.1, "coat": 0.15, "head": 0.95, "hunch": 0.0},
-	"broad_coat": {"height": 1.02, "shoulders": 1.35, "depth": 1.3, "limbs": 1.4, "coat": 0.2, "head": 1.0, "hunch": 0.0},
+	"broad_coat": {"height": 1.0, "shoulders": 1.35, "depth": 1.3, "limbs": 1.4, "coat": 0.2, "head": 1.0, "hunch": 0.0},
 	"hunched_elder": {"height": 0.95, "shoulders": 1.0, "depth": 1.15, "limbs": 1.15, "coat": 0.15, "head": 1.0, "hunch": 0.3},
 	"kid": {"height": 0.62, "shoulders": 0.85, "depth": 0.95, "limbs": 1.15, "coat": -0.2, "head": 1.35, "hunch": 0.0},
 }
@@ -132,7 +132,9 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	var mat := material()
 	var pose: int = s.pose
 	var a: Dictionary = ARCHETYPES.get(s.archetype, ARCHETYPES.slim)
-	var place := xf * Transform3D(Basis().scaled(Vector3.ONE * float(s.height) * float(a.height)), Vector3.ZERO)
+	# A seated build keeps its hips on the seat; only its legs and body grow or shrink about them
+	var seat_lift := 0.5 * float(s.height) * (1.0 - float(a.height)) if s.pose == Pose.SIT else 0.0
+	var place := xf * Transform3D(Basis().scaled(Vector3.ONE * float(s.height) * float(a.height)), Vector3(0, seat_lift, 0))
 	var add := func(mesh: Mesh, c: Color) -> void: m.add(mesh, place, mat, c)
 	var add_glow := func(mesh: Mesh, c: Color, energy: float) -> void: g.add(mesh, place, glow, Color(c.r, c.g, c.b, energy))
 
@@ -183,7 +185,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 		var hem_y := lerpf(hip_y - 0.05, 0.3, coat_len)
 		var hem_z := -0.12 if pose == Pose.SIT else 0.0
 		add.call(loft([
-			[Vector3(0, hip_y + 0.1, 0), 0.155 * sqrt(build), 0.11 * depth],
+			[up.call(Vector3(0, hip_y + 0.1, 0)), 0.155 * sqrt(build), 0.11 * depth],
 			[Vector3(0, hip_y - 0.03, 0.0), 0.19 * sqrt(build), 0.135 * depth],
 			[Vector3(0, hem_y, hem_z), (0.2 + 0.11 * coat_len) * sqrt(build), (0.15 + 0.07 * coat_len) * depth],
 		], 8, PI / 8.0), coat * 0.92)
@@ -211,15 +213,16 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 			Pose.WORK:
 				hand = Vector3(side * 0.18, hip_y + 0.13, -0.36)
 			Pose.ARMS_CROSSED:
-				hand = Vector3(-side * 0.1, hip_y + 0.32, -0.19)
+				hand = Vector3(-side * 0.1, hip_y + 0.32, -0.19 * depth - 0.03 * (limb - 1.0))
 			_:
 				hand = Vector3(side * 0.29, hip_y - 0.07, 0.03)
-		hand.x *= float(a.shoulders)
+		if pose != Pose.FISH:  # The rod's mount on the barge is fixed to the fishing hands
+			hand.x *= float(a.shoulders)
 		if int(s.umbrella) > 0 and side > 0.0:
 			hand = Vector3(0.12, shoulder_y + 0.04, -0.24)
 		var elbow := _elbow(sh, hand, Vector3(side * 0.5, -0.2, 0.7), 0.31)
 		if pose == Pose.ARMS_CROSSED:
-			elbow = Vector3(side * 0.24, hip_y + 0.24, -0.08)
+			elbow = Vector3(side * 0.24 * float(a.shoulders), hip_y + 0.24, -0.08 * depth - 0.03 * (limb - 1.0))
 		sh = up.call(sh)
 		elbow = up.call(elbow)
 		hand = up.call(hand)
