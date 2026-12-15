@@ -41,3 +41,14 @@ func test_neighbouring_screens_do_not_show_the_same_advert_in_step() -> void:
 	for s in seeds:
 		unique[s] = true
 	assert_int(unique.size()).is_greater(seeds.size() / 2)
+
+func test_a_hologram_is_culled_against_its_whole_turn() -> void:
+	for h: Hologram in _holograms():
+		var shape := h.mesh.get_aabb()
+		var turned := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO) * shape
+		assert_bool(h.custom_aabb.encloses(shape)).override_failure_message(h.name).is_true()
+		assert_bool(h.custom_aabb.encloses(turned)).override_failure_message(h.name).is_true()
+
+func test_some_arcade_cabinets_are_dying() -> void:
+	var levels := ward.find_children("*", "AdvertScreen", true, false).map(func(s): return s.get_instance_shader_parameter(&"level"))
+	assert_int(levels.filter(func(l): return l < 0.5).size()).is_greater_equal(3)

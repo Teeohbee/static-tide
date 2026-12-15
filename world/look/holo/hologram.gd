@@ -3,10 +3,15 @@ extends MeshInstance3D
 # A district's hologram (hologram.gdshader) over a landmark: the shrine's koi, Rui's noodle bowl, TIDEWARDEN's mark
 
 const SEEN_FROM := 140.0
+const JITTER := 0.1  # The shader's glitch shifts it up to 0.08 sideways
 
 static func make(shape: Mesh, tint: Color) -> Hologram:
 	var holo := Hologram.new()
 	holo.mesh = shape
+	# The shader turns it about Y, so cull against the whole turn
+	var box := shape.get_aabb()
+	var reach := Vector2(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z))).length() + JITTER
+	holo.custom_aabb = AABB(Vector3(-reach, box.position.y - 0.1, -reach), Vector3(reach * 2.0, box.size.y + 0.2, reach * 2.0))
 	var m := ShaderMaterial.new()
 	m.shader = load("res://world/look/holo/hologram.gdshader")
 	m.set_shader_parameter(&"tint", tint)

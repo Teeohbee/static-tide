@@ -5,6 +5,7 @@ render_mode unshaded, shadows_disabled;
 instance uniform float seed = 0.0;
 instance uniform vec4 tint_a : source_color = vec4(1.0, 0.25, 0.6, 1.0);
 instance uniform vec4 tint_b : source_color = vec4(0.2, 0.85, 1.0, 1.0);
+instance uniform float level = 1.0;
 uniform float energy = 2.2;
 uniform float cut_period = 9.0;
 
@@ -51,5 +52,5 @@ void fragment() {
 	float noise = hash(floor(uv * vec2(80.0, 50.0)) + floor(TIME * 24.0));
 	col = mix(col, vec3(noise) * 0.6, step(cut_period - 0.25, local));
 	col *= 0.78 + 0.22 * sin(uv.y * 260.0);
-	ALBEDO = col * energy;
+	ALBEDO = col * energy * level;
 }

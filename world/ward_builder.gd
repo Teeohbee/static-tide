@@ -493,7 +493,7 @@ func _build_screens_and_holograms() -> void:
 	for spec in [
 		["KoiHologram", Hologram.koi(), NEON.pink, Vector3(-4, 7.5, -9.5), 1.0],
 		["NoodleHologram", Hologram.noodle_bowl(), NEON.amber, LOCALS.rui + Vector3(0, 8.0, 0), 1.2],
-		["TidewardenHologram", Hologram.tide_mark(), NEON.red, Vector3(SEAWALL_X - 2.0, OuterWard.SEAWALL_TOP + 9.0, 0), 1.6],
+		["TidewardenHologram", Hologram.tide_mark(), NEON.red, Vector3(SEAWALL_X - 2.0, OuterWard.SEAWALL_TOP + 13.0, 0), 1.6],  # Clear above the TIDEWARDEN sign
 	]:
 		var h := Hologram.make(spec[1], spec[2])
 		h.name = spec[0]
@@ -504,13 +504,16 @@ func _build_screens_and_holograms() -> void:
 	screens.name = "WallScreens"
 	root.add_child(screens)
 	# [x, which bank (-1 north, 1 south), height]
-	for spec in [[-34.0, -1, 10.5], [-6.0, -1, 12.0], [46.0, -1, 9.5], [12.0, 1, 11.0], [58.0, 1, 10.0]]:
+	# Clear of the hand-placed signs in _build_signs
+	for spec in [[-40.0, -1, 10.5], [-6.0, -1, 12.0], [56.0, -1, 9.5], [12.0, 1, 11.0], [58.0, 1, 10.0]]:
 		var bank: float = spec[1]
 		var screen := AdvertScreen.make(Vector2(3.2, 1.9), screens.get_child_count() + 11, NEON.values()[screens.get_child_count() % NEON.size()],
 			NEON.values()[(screens.get_child_count() + 2) % NEON.size()])
-		screen.position = Vector3(spec[0], spec[2], bank * (FRONT - 0.7))
+		screen.position = Vector3(spec[0], spec[2], bank * (FRONT - 0.36))
 		screen.rotation.y = 0.0 if bank < 0 else PI
 		screens.add_child(screen)
+		# Its housing, back to the wall
+		box(screens, Vector3(3.5, 2.2, 0.5), Vector3(spec[0], spec[2], bank * (FRONT - 0.1)), flat_material(Color(0.04, 0.04, 0.05), 0.5))
 
 func _build_shrine() -> void:
 	var shrine := Node3D.new()
