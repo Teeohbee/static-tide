@@ -745,7 +745,7 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	await _start_new_game()
 	await _press("pause")
 	await _choose("settings")
-	assert_array(_option_ids()).is_equal(["music", "effects", "ambience", "quality", "retro", "crt", "rumble", "easy_reel", "simple_steering", "brisk_walk", "back"])
+	assert_array(_option_ids()).is_equal(["music", "effects", "ambience", "voice", "quality", "retro", "crt", "rumble", "easy_reel", "simple_steering", "brisk_walk", "back"])
 	# Music steps round from full to off, keeping its row
 	await _choose("music")
 	assert_int(ward.settings.music).is_equal(0)
