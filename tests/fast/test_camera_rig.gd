@@ -134,7 +134,7 @@ func test_a_kick_tips_the_camera_and_eases_back() -> void:
 # Where a shot's line of sight comes down to the height the sail shot looks at
 func _sight_point(shot_transform: Transform3D) -> Vector3:
 	var ahead := -shot_transform.basis.z
-	return shot_transform.origin + ahead * ((1.2 - shot_transform.origin.y) / ahead.y)
+	return shot_transform.origin + ahead * ((CameraRig.SAIL_FOCUS.y - shot_transform.origin.y) / ahead.y)
 
 func test_the_sail_camera_stays_over_open_water_turned_side_on_in_the_side_canal() -> void:
 	for z in range(-6, -46, -4):
@@ -144,6 +144,16 @@ func test_the_sail_camera_stays_over_open_water_turned_side_on_in_the_side_canal
 			rig.yaw = heading
 			var eye := rig.target(CameraRig.Shot.SAIL).origin
 			assert_bool(rig.is_open(eye)).override_failure_message("side canal z=%d heading %.2f: camera at %s" % [z, heading, eye]).is_true()
+
+func test_the_sail_camera_sits_low_and_looks_along_the_canal_not_down_at_the_water() -> void:
+	barge.position = Vector3(0, 0, 0)
+	barge.heading = -PI / 2
+	rig.yaw = barge.heading
+	var shot := rig.target(CameraRig.Shot.SAIL)
+	var look := -shot.basis.z
+	var pitch_down := rad_to_deg(asin(-look.y))
+	assert_float(shot.origin.y).is_less(3.5)
+	assert_float(pitch_down).is_between(0.0, 6.0)
 
 func test_the_sail_camera_keeps_its_full_distance_down_an_open_canal() -> void:
 	barge.position = Vector3(0, 0, 0)
@@ -183,12 +193,12 @@ func test_still_swinging_round_behind_the_barge_it_settles_within_a_few_centimet
 
 func test_a_lamp_post_on_the_quay_behind_does_not_pull_the_sail_camera_in() -> void:
 	walk_map.add_area(Rect2(-20, WardBuilder.CANAL_HALF, 40, 8))
-	walk_map.add_circle(Vector2(0, 9.5), 0.25)
-	barge.position = Vector3(0, 0, 0)
+	barge.position = Vector3(0, 0, WardBuilder.CANAL_HALF + 0.5 - CameraRig.SAIL_OFFSET.z)
+	walk_map.add_circle(Vector2(0, barge.position.z + CameraRig.SAIL_OFFSET.z), 0.25)
 	barge.heading = 0.0
 	rig.yaw = 0.0
 	var eye := rig.target(CameraRig.Shot.SAIL).origin
-	assert_vector(eye).is_equal_approx(CameraRig.SAIL_OFFSET, Vector3.ONE * 0.001)
+	assert_vector(eye).is_equal_approx(barge.position + CameraRig.SAIL_OFFSET, Vector3.ONE * 0.001)
 
 func test_pulled_in_in_the_side_canal_the_sail_camera_keeps_clear_of_the_walls() -> void:
 	for heading in [PI / 2, -PI / 2]:
