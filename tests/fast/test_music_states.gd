@@ -1,0 +1,64 @@
+extends GameSuite
+# The score changes with where you are: a state change melts one chord set into the next
+
+func _wait_for_the_score() -> void:
+	for i in 600:
+		if Ambience.chord != "":
+			return
+		await get_tree().process_frame
+
+func _sounding_sets() -> int:
+	var sounding := 0
+	for players: Array in Ambience._voice_sets:
+		if players.any(func(p: AudioStreamPlayer) -> bool: return p.playing):
+			sounding += 1
+	return sounding
+
+func after_test() -> void:
+	super()
+	Ambience.set_music_state("night")
+	Ambience.haul_load = 0.0
+
+func test_a_state_change_crossfades_rather_than_cutting() -> void:
+	await _wait_for_the_score()
+	Ambience.set_music_state("night")
+	await get_tree().create_timer(Score.STATE_FADE + 0.5).timeout
+	Ambience.set_music_state("day")
+	assert_str(Ambience.music_state).is_equal("day")
+	assert_dict(Score.STATES.day.next).contains_keys([Ambience.chord])
+	assert_int(_sounding_sets()).is_equal(2)
+	await get_tree().create_timer(Score.STATE_FADE + 0.5).timeout
+	assert_int(_sounding_sets()).is_equal(1)
+
+func test_a_quick_change_there_and_back_leaves_no_chord_cut_short() -> void:
+	await _wait_for_the_score()
+	Ambience.set_music_state("night")
+	await get_tree().create_timer(Score.STATE_FADE + 0.5).timeout
+	Ambience.set_music_state("indoors")
+	await get_tree().create_timer(0.5).timeout
+	Ambience.set_music_state("night")
+	assert_int(_sounding_sets()).is_equal(3)
+
+func test_the_haul_pulses_faster_under_load() -> void:
+	await _wait_for_the_score()
+	Ambience.set_music_state("haul")
+	Ambience.haul_load = 0.0
+	assert_float(Ambience.pulse_seconds()).is_equal_approx(Score.haul_pulse_seconds(0.0), 0.001)
+	Ambience.haul_load = 1.0
+	assert_float(Ambience.pulse_seconds()).is_equal_approx(Score.haul_pulse_seconds(1.0), 0.001)
+
+func test_indoors_the_radio_crackles_and_outdoors_it_doesnt() -> void:
+	await _wait_for_the_score()
+	Ambience.set_music_state("indoors")
+	assert_bool(Ambience.crackle_player.playing).is_true()
+	Ambience.set_music_state("night")
+	await get_tree().create_timer(Score.STATE_FADE + 0.5).timeout
+	assert_bool(Ambience.crackle_player.playing).is_false()
+
+func test_the_ward_picks_the_state_from_the_clock() -> void:
+	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
+	add_child(ward)
+	ward._start_game(true)
+	for i in 5:
+		await get_tree().process_frame
+	assert_str(Ambience.music_state).is_equal(Score.state_for(false, Ambience.indoors, Ambience.storming, ward._daylight))

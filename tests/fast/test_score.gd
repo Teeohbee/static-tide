@@ -1,22 +1,49 @@
 extends GdUnitTestSuite
 # The music's rules: where chords may go, which notes a melody may use, and loops that never click.
 
-func test_every_chord_leads_somewhere_else_that_exists() -> void:
-	for chord in Score.CHORDS:
-		assert_bool(Score.NEXT.has(chord)).override_failure_message("%s has nowhere to go" % chord).is_true()
-		for next in Score.NEXT[chord]:
-			assert_bool(Score.CHORDS.has(next)).override_failure_message("%s -> %s is unknown" % [chord, next]).is_true()
-			assert_str(next).is_not_equal(chord)
+func test_every_state_has_a_chord_set_whose_chords_lead_somewhere_else() -> void:
+	for state in Score.STATE_NAMES:
+		var next: Dictionary = Score.STATES[state].next
+		assert_bool(next.has(Score.STATES[state].first)).override_failure_message(state).is_true()
+		for chord in next:
+			assert_bool(Score.CHORDS.has(chord)).override_failure_message("%s: %s is unknown" % [state, chord]).is_true()
+			for to in next[chord]:
+				assert_bool(next.has(to)).override_failure_message("%s: %s -> %s leads nowhere" % [state, chord, to]).is_true()
+				assert_str(to).is_not_equal(chord)
 
-func test_a_long_walk_visits_every_chord() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var seen := {}
-	var chord := Score.FIRST_CHORD
-	for i in 400:
-		chord = Score.next_chord(chord, rng)
-		seen[chord] = true
-	assert_int(seen.size()).is_equal(Score.CHORDS.size())
+func test_a_long_walk_visits_every_chord_of_a_state() -> void:
+	for state in Score.STATE_NAMES:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		var seen := {}
+		var chord: String = Score.STATES[state].first
+		for i in 400:
+			chord = Score.next_chord(chord, rng, state)
+			seen[chord] = true
+		assert_int(seen.size()).override_failure_message(state).is_equal(Score.STATES[state].next.size())
+
+func test_day_is_brighter_than_night_and_indoors_comes_through_a_radio() -> void:
+	assert_float(Score.STATES.day.cutoff.x).is_greater(Score.STATES.night.cutoff.x)
+	assert_float(Score.STATES.indoors.cutoff.y).is_less(Score.STATES.night.cutoff.x + 200.0)
+	assert_bool(Score.STATES.indoors.get("crackle", false)).is_true()
+
+func test_the_haul_drops_the_pads_for_a_pulse_that_quickens_with_the_load() -> void:
+	assert_bool(Score.STATES.haul.get("pulse", false)).is_true()
+	assert_float(Score.STATES.haul.pad_db).is_less_equal(-40.0)
+	assert_float(Score.haul_pulse_seconds(1.0)).is_less(Score.haul_pulse_seconds(0.0) * 0.7)
+	assert_float(Score.haul_pulse_seconds(0.5)).is_between(Score.haul_pulse_seconds(1.0), Score.haul_pulse_seconds(0.0))
+
+func test_the_state_follows_the_story_the_haul_the_roof_the_storm_and_the_light() -> void:
+	assert_str(Score.state_for(false, false, false, 1.0)).is_equal("day")
+	assert_str(Score.state_for(false, false, false, 0.0)).is_equal("night")
+	assert_str(Score.state_for(false, false, true, 1.0)).is_equal("storm")
+	assert_str(Score.state_for(false, true, true, 0.0)).is_equal("indoors")
+	assert_str(Score.state_for(true, true, true, 0.0)).is_equal("haul")
+	assert_str(Score.state_for(true, false, false, 0.0, "finale")).is_equal("finale")
+	assert_str(Score.state_for(false, false, false, 0.0, "ending")).is_equal("ending")
+
+func test_crossfading_between_states_takes_two_to_four_seconds() -> void:
+	assert_float(Score.STATE_FADE).is_between(2.0, 4.0)
 
 func test_voices_stay_in_a_warm_range() -> void:
 	for chord in Score.CHORDS:
@@ -58,9 +85,16 @@ func _assert_seamless(data: PackedByteArray) -> void:
 func test_pad_and_bass_loop_without_a_click() -> void:
 	_assert_seamless(Score.render_pad())
 	_assert_seamless(Score.render_bass())
+	_assert_seamless(Score.render_crackle())
 
 func test_lead_note_fades_to_nothing() -> void:
 	var data := Score.render_lead()
 	var count := data.size() / 2
 	assert_int(count).is_equal(int(Score.LEAD_SECONDS * Score.MIX_RATE))
 	assert_int(absi(_sample(data, count - 1))).is_less(800)
+
+func test_the_haul_pulse_starts_and_ends_at_silence() -> void:
+	var data := Score.render_pulse()
+	var count := data.size() / 2
+	assert_int(absi(_sample(data, 0))).is_less(200)
+	assert_int(absi(_sample(data, count - 1))).is_less(50)

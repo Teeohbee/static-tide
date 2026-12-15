@@ -61,6 +61,7 @@ var _sky_energy := 1.0
 var _flash_frames := 0
 var _emitters_by_day: Variant = null
 var _storm := false
+var story_music := ""  # "finale" or "ending" while the story plays its own music
 var _dusk_time := -1.0  # Seconds into the dusk wave, or below zero when none is running
 var _dusk_delays: Array = []
 var _daylight := 0.0
@@ -453,6 +454,7 @@ func _process(delta: float) -> void:
 	_run_dusk_wave(delta)
 	_fade_flash()
 	Ambience.on_water = ashore == ""
+	Ambience.set_music_state(Score.state_for(barge.rig.hauling, Ambience.indoors, Ambience.storming, _daylight, story_music))
 	camera_rig.update(delta, camera_shot())
 	_animate_world(delta)
 

@@ -46,6 +46,8 @@ const MUSIC_DB := -4.0  # the whole score, under the rain
 const PAD_DB := -12.0
 const BASS_DB := -13.0
 const LEAD_DB := -14.0
+const PULSE_DB := -9.0
+const CRACKLE_DB := -30.0
 const SILENT_DB := -60.0
 var music_volume_db := MUSIC_DB:
 	set(v):
@@ -59,7 +61,7 @@ var _rendered := {}
 var _pad_wav: AudioStreamWAV
 var _bass_wav: AudioStreamWAV
 var _lead_wav: AudioStreamWAV
-var _voice_sets: Array = [[], []]  # two sets of pad + bass players, so one fades out as the other fades in
+var _voice_sets: Array = [[], [], []]  # pad + bass sets: one fading in, up to two fading out after quick changes
 var _set := 0
 var _lead_players: Array[AudioStreamPlayer] = []
 var _chord_left := 0.0
@@ -68,6 +70,15 @@ var _lead_queue: Array = []  # [seconds from now, semitones]
 var _lowpass: AudioEffectLowPassFilter
 var _cutoff := 1400.0
 var _cutoff_target := 1400.0
+var _cutoff_speed := 35.0
+var music_state := "night"  # Score.STATE_NAMES; the ward sets it
+var haul_load := 0.0  # The haul's line load, 0 to 1, which the pulse quickens with
+var crackle_player: AudioStreamPlayer
+var _pulse_wav: AudioStreamWAV
+var _pulse_players: Array[AudioStreamPlayer] = []
+var _pulse_left := 0.0
+var _pulse_step := 0
+var _fades := {}  # player -> its running fade, so a new fade replaces it rather than racing it
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -88,7 +99,7 @@ func _ready() -> void:
 	hum_player.bus = WEATHER_BUS
 	add_child(hum_player)
 	hum_player.play()
-	for set_i in 2:
+	for set_i in _voice_sets.size():
 		for v in 5:  # four pad voices, then the bass
 			var p := AudioStreamPlayer.new()
 			p.bus = MUSIC_BUS
@@ -101,6 +112,16 @@ func _ready() -> void:
 		p.volume_db = LEAD_DB
 		add_child(p)
 		_lead_players.append(p)
+	for i in 3:
+		var p := AudioStreamPlayer.new()
+		p.bus = MUSIC_BUS
+		p.volume_db = PULSE_DB
+		add_child(p)
+		_pulse_players.append(p)
+	crackle_player = AudioStreamPlayer.new()
+	crackle_player.bus = MUSIC_BUS
+	crackle_player.volume_db = SILENT_DB
+	add_child(crackle_player)
 
 func _exit_tree() -> void:
 	if _render_task >= 0:
@@ -227,7 +248,8 @@ func _build_music_buses() -> void:
 	AudioServer.add_bus_effect(lead, echo)
 
 func _render_music() -> void:
-	_rendered = {"pad": Score.render_pad(), "bass": Score.render_bass(), "lead": Score.render_lead()}
+	_rendered = {"pad": Score.render_pad(), "bass": Score.render_bass(), "lead": Score.render_lead(),
+		"pulse": Score.render_pulse(), "crackle": Score.render_crackle()}
 
 static func _wav(data: PackedByteArray, loop_seconds: float) -> AudioStreamWAV:
 	var wav := AudioStreamWAV.new()
@@ -249,21 +271,33 @@ func _process_music(delta: float) -> void:
 		_pad_wav = _wav(_rendered.pad, Score.PAD_LOOP)
 		_bass_wav = _wav(_rendered.bass, Score.PAD_LOOP)
 		_lead_wav = _wav(_rendered.lead, 0.0)
+		_pulse_wav = _wav(_rendered.pulse, 0.0)
+		crackle_player.stream = _wav(_rendered.crackle, Score.PAD_LOOP)
 		_rendered = {}
 		_lead_left = rng.randf_range(10.0, 16.0)  # let the pads settle before anything plays over them
-		play_chord(Score.FIRST_CHORD)
+		play_chord(_state().first)
+		_follow_crackle()
+		_cutoff_target = rng.randf_range(_state().cutoff.x, _state().cutoff.y)
+		_cutoff_speed = maxf(_state().sweep, absf(_cutoff_target - _cutoff) / Score.STATE_FADE)
 		return
 	# The filter wanders a little brighter and darker over time, so held chords still move
+	var state := _state()
 	if _lowpass:
 		if absf(_cutoff - _cutoff_target) < 20.0:
-			_cutoff_target = rng.randf_range(700.0, 2400.0)
-		_cutoff = move_toward(_cutoff, _cutoff_target, delta * 35.0)
+			_cutoff_target = rng.randf_range(state.cutoff.x, state.cutoff.y)
+			_cutoff_speed = state.sweep
+		_cutoff = move_toward(_cutoff, _cutoff_target, delta * _cutoff_speed)
 		_lowpass.cutoff_hz = _cutoff
 	_chord_left -= delta
 	if _chord_left <= 0.0:
-		play_chord(Score.next_chord(chord, rng))
+		play_chord(Score.next_chord(chord, rng, music_state))
+	if state.get("pulse", false):
+		_pulse_left -= delta
+		if _pulse_left <= 0.0:
+			_play_pulse()
+			_pulse_left += pulse_seconds()
 	_lead_left -= delta
-	if _lead_left <= 0.0 and _lead_queue.is_empty():
+	if _lead_left <= 0.0 and _lead_queue.is_empty() and state.lead:
 		var at := 0.0
 		for n in Score.lead_phrase(chord, rng):
 			_lead_queue.append([at, n])
@@ -274,16 +308,56 @@ func _process_music(delta: float) -> void:
 	while not _lead_queue.is_empty() and _lead_queue[0][0] <= 0.0:
 		_play_lead(_lead_queue.pop_front()[1])
 
-# Melt from whatever is playing into chord_name over Score.CROSSFADE seconds
-func play_chord(chord_name: String) -> void:
+func _state() -> Dictionary:
+	return Score.STATES[music_state]
+
+# Melts into the new state's chords, filter and voices over Score.STATE_FADE; the same state again changes nothing
+func set_music_state(state: String) -> void:
+	if state == music_state:
+		return
+	music_state = state
+	if _pad_wav == null:
+		return
+	_cutoff_target = rng.randf_range(_state().cutoff.x, _state().cutoff.y)
+	_cutoff_speed = maxf(_state().sweep, absf(_cutoff_target - _cutoff) / Score.STATE_FADE)
+	_pulse_left = 0.0
+	_lead_queue.clear()
+	_lead_left = rng.randf_range(Score.LEAD_GAP.x, Score.LEAD_GAP.y)
+	play_chord(_state().first, Score.STATE_FADE)
+	_follow_crackle()
+
+func pulse_seconds() -> float:
+	return Score.haul_pulse_seconds(haul_load)
+
+func _follow_crackle() -> void:
+	if _state().get("crackle", false):
+		if not crackle_player.playing:
+			crackle_player.volume_db = SILENT_DB
+			crackle_player.play()
+		_fade(crackle_player, CRACKLE_DB, Score.STATE_FADE, 0.0)
+	elif crackle_player.playing:
+		_fade(crackle_player, SILENT_DB, Score.STATE_FADE, 0.0).tween_callback(crackle_player.stop)
+
+# Root, root, octave, root: the haul's ostinato on the chord's bass note
+func _play_pulse() -> void:
+	if _pulse_wav == null:
+		return
+	var p := _pulse_players[_pulse_step % _pulse_players.size()]
+	p.stream = _pulse_wav
+	p.pitch_scale = Score.bass_scale(chord) * (2.0 if _pulse_step % 4 == 2 else 1.0)
+	p.play()
+	_pulse_step += 1
+
+# Melt from whatever is playing into chord_name, over Score.CROSSFADE seconds unless told otherwise
+func play_chord(chord_name: String, seconds := Score.CROSSFADE) -> void:
 	if _pad_wav == null:
 		return
 	chord = chord_name
-	_chord_left = Score.chord_length(rng)
+	_chord_left = Score.chord_length(rng, music_state)
 	for p: AudioStreamPlayer in _voice_sets[_set]:
 		if p.playing:
-			_fade(p, SILENT_DB, Score.CROSSFADE, 0.0).tween_callback(p.stop)
-	_set = 1 - _set
+			_fade(p, SILENT_DB, seconds, 0.0).tween_callback(p.stop)
+	_set = (_set + 1) % _voice_sets.size()
 	var scales := Score.pad_scales(chord_name)
 	scales.append(Score.bass_scale(chord_name))
 	var players: Array = _voice_sets[_set]
@@ -294,12 +368,16 @@ func play_chord(chord_name: String) -> void:
 		p.pitch_scale = scales[v]
 		p.volume_db = SILENT_DB
 		p.play(rng.randf_range(0.0, Score.PAD_LOOP))  # start each voice somewhere else in the loop
+		var level: float = (BASS_DB if is_bass else PAD_DB) + _state().pad_db
 		# the bass and the low voices arrive first, the top of the chord last
-		_fade(p, BASS_DB if is_bass else PAD_DB, Score.CROSSFADE, 0.0 if is_bass else v * 0.6)
+		_fade(p, maxf(level, SILENT_DB), seconds, 0.0 if is_bass else v * 0.6 * seconds / Score.CROSSFADE)
 
 # Fades in amplitude rather than decibels, so two chords crossing keep the level up instead of dipping
 func _fade(p: AudioStreamPlayer, to_db: float, seconds: float, delay: float) -> Tween:
+	if _fades.has(p) and _fades[p].is_valid():
+		_fades[p].kill()
 	var tween := create_tween()
+	_fades[p] = tween
 	tween.tween_interval(delay)
 	tween.tween_method(func(a: float) -> void: p.volume_db = linear_to_db(maxf(a, 0.001)),
 		db_to_linear(p.volume_db), db_to_linear(to_db), seconds).set_trans(Tween.TRANS_SINE)
