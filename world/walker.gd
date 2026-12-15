@@ -45,7 +45,7 @@ func walk(move: Vector2, delta: float) -> void:
 		move = move.normalized()
 	var want := Vector3(move.x, 0, move.y) * SPEED
 	velocity = velocity.move_toward(want, ACCEL * delta)
-	if want.length() > 0.2:
+	if want.length() > 0.01:  # Any push turns them, so a light one never walks them sideways
 		heading = lerp_angle(heading, atan2(-want.x, -want.z), clampf(TURN_SPEED * delta, 0.0, 1.0))
 	var from := Vector2(position.x, position.z)
 	var to := map.slide(from, Vector2(velocity.x, velocity.z) * delta, RADIUS)
