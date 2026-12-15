@@ -29,6 +29,7 @@ const MUSIC_BUS := "Music"
 const LEAD_BUS := "MusicLead"
 const RAIN_DB := -10.0  # The rain, as mixed; the ambience setting turns it down from here
 const RAIN_FADE_DB_PER_SECOND := 20.0
+const VOLUME_STEP_DB := 0.25
 const GUST_DB := 2.5  # The heavy rain swells and eases by this much
 const HUM_DB := -34.0
 const HUM_INDOORS_DB := -40.0
@@ -156,8 +157,14 @@ func _process_rain(delta: float) -> void:
 	var targets := rain_targets_db()
 	for layer in RainMix.LAYERS:
 		var player: AudioStreamPlayer = rain_players[layer]
-		player.volume_db = move_toward(player.volume_db, targets[layer], delta * RAIN_FADE_DB_PER_SECOND)
-	hum_player.volume_db = (HUM_INDOORS_DB if indoors else HUM_DB) + rain_offset_db
+		_set_volume(player, move_toward(player.volume_db, targets[layer], maxf(delta * RAIN_FADE_DB_PER_SECOND, VOLUME_STEP_DB)))
+	_set_volume(hum_player, (HUM_INDOORS_DB if indoors else HUM_DB) + rain_offset_db)
+
+# A playing player's volume reaches the audio server through a lock it shares with the mixer, so it's only
+# touched when it has moved by enough to hear
+func _set_volume(player: AudioStreamPlayer, db: float) -> void:
+	if absf(player.volume_db - db) >= VOLUME_STEP_DB:
+		player.volume_db = db
 
 # --- Music ---
 
