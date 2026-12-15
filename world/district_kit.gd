@@ -396,6 +396,7 @@ func _street_prop(parent: Node3D, f: Transform3D, x: float, w: float) -> void:
 	parent.add_child(n)
 
 # Neon on a shop front: projecting vertical signs on brackets, flat signs over the door, stacks of light boxes
+const VERTICAL_LETTERS := 5  # Longer names hang into head height or over the roof
 func street_signs(parent: Node3D, f: Transform3D, x0: float, w: float, h: float) -> void:
 	for k in rng.randi_range(2, 5):
 		var x := x0 + rng.randf_range(-w * 0.42, w * 0.42)
@@ -404,7 +405,8 @@ func street_signs(parent: Node3D, f: Transform3D, x0: float, w: float, h: float)
 		word = word.trim_prefix(SignWords.WARD_MARK)
 		var col: String = pick(SIGN_COLS)
 		var roll := rng.randf()
-		if roll < 0.45:
+		var letters := word.replace(" ", "").length()
+		if roll < 0.45 and letters <= VERTICAL_LETTERS:
 			var y := rng.randf_range(3.4, minf(h - 1.5, 8.0))
 			var out := rng.randf_range(0.6, 1.0)
 			var s := NeonSign.new()
@@ -424,7 +426,7 @@ func street_signs(parent: Node3D, f: Transform3D, x0: float, w: float, h: float)
 			s.transform = f * Transform3D(Basis(Vector3.UP, PI * 0.5 if rng.randf() < 0.5 else -PI * 0.5), Vector3(x, y, out))
 			parent.add_child(s)
 			for dy in [-0.5, 0.5]:
-				fbox(f, Vector3(0.05, 0.05, out + 0.1), Vector3(x, y + dy * word.length() * 0.35, out * 0.5), metal, Color(0.1, 0.1, 0.1), 0.01)
+				fbox(f, Vector3(0.05, 0.05, out + 0.1), Vector3(x, y + dy * letters * s.font_size * 0.008, out * 0.5), metal, Color(0.1, 0.1, 0.1), 0.01)
 		elif roll < 0.75:
 			var s := NeonSign.new()
 			s.ward_script = ward

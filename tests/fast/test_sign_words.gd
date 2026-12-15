@@ -33,3 +33,13 @@ func test_the_street_list_mixes_japanese_ward_script_and_shop_names() -> void:
 func test_the_sign_font_has_latin_and_japanese() -> void:
 	assert_bool(NeonSign.covers("KOI & COIL 9")).is_true()
 	assert_bool(NeonSign.covers("営業中")).is_true()
+
+func test_a_broken_vertical_sign_loses_one_letter_and_only_that_letter_s_light() -> void:
+	var sign: NeonSign = auto_free(NeonSign.new())
+	sign.flicker = NeonSign.Flicker.BROKEN
+	sign.text = "M\nO\nT\nH"
+	add_child(sign)
+	sign._apply_energy(0.0)
+	assert_float(sign._dead_mat.emission_energy_multiplier).is_equal(0.0)
+	assert_float(sign._text_mat.emission_energy_multiplier).is_greater(0.0)
+	assert_float(sign._light.light_energy).is_equal_approx(sign.light_energy * 0.75, 0.01)

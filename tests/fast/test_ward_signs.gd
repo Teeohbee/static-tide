@@ -31,3 +31,10 @@ func _has_japanese(word: String) -> bool:
 		if c.unicode_at(0) > 0x2E80:
 			return true
 	return false
+
+func test_no_street_sign_hangs_longer_than_its_bracket_allows() -> void:
+	var street := SignWords.STREET.map(func(w): return w.trim_prefix(SignWords.WARD_MARK).replace(" ", ""))
+	for sign: NeonSign in _signs():
+		if not sign.text.contains("\n") or not street.has(sign.text.replace("\n", "")):
+			continue
+		assert_int(sign.text.split("\n").size()).override_failure_message(sign.text).is_less_equal(DistrictKit.VERTICAL_LETTERS)

@@ -49,6 +49,7 @@ const REFLECTION_ENERGY := 1.0
 var _text_mat: StandardMaterial3D
 var _frame_mat: StandardMaterial3D
 var _dead_mat: StandardMaterial3D  # A broken sign's one failing letter
+var _dead_share := 0.0  # How much of the sign's light the failing letter carries
 var _face := 1.0  # Kanji's dense strokes bloom into a blob at full glow
 var _light: OmniLight3D
 var _reflection: NeonReflection
@@ -184,6 +185,7 @@ func _text_mesh(t: String) -> TextMesh:
 func _add_letters(lines: PackedStringArray) -> AABB:
 	_dead_mat = _emissive(color, glow_energy)
 	var dead := absi(flicker_seed) % lines.size()
+	_dead_share = 1.0 / lines.size()
 	var step := font_size * PIXEL_SIZE * 1.1
 	var top := (lines.size() - 1) * step * 0.5
 	var bounds := AABB()
@@ -244,11 +246,13 @@ func _process(delta: float) -> void:
 
 
 func _apply_energy(k: float) -> void:
+	var whole := k
 	if _dead_mat:
 		_dead_mat.emission_energy_multiplier = glow_energy * _face * k * dim
-		k = 1.0
+		whole = 1.0
+		k = lerpf(1.0, k, _dead_share)
 	if _text_mat:
-		_text_mat.emission_energy_multiplier = glow_energy * _face * k * dim
+		_text_mat.emission_energy_multiplier = glow_energy * _face * whole * dim
 	if _frame_mat:
 		_frame_mat.emission_energy_multiplier = glow_energy * 0.8 * dim
 	if _light:
