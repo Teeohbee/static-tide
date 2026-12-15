@@ -9,7 +9,12 @@ extends Node
 
 const SFX_BUS := "Sfx"
 const AMBIENT_BUS := "Ambient"  # The engine and the water, under everything
-const BUS_NAMES: Array[String] = [SFX_BUS, AMBIENT_BUS]
+const VOICE_BUS := "Voice"
+const STINGS_BUS := "Stings"  # Records, the catch, story beats: the music and ambience duck under these and voices
+const BUS_NAMES: Array[String] = [SFX_BUS, AMBIENT_BUS, VOICE_BUS, STINGS_BUS]
+const DUCK_THRESHOLD_DB := -18.0
+const DUCK_RATIO := 2.5
+const DUCK_RELEASE_MS := 400.0
 
 # Each cue: the sound SoundKit makes ("chime" with its notes, note length in seconds and loudness, or
 # "footstep"), how many variations to render, the bus, the player's volume, and its pitch with how far either
@@ -24,16 +29,16 @@ const CUES := {
 		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.02},
 	# One syllable of a voice, played at the speaker's pitch (see play_voice)
 	"voice": {"sound": "chime", "notes": [600.0], "note_length": 0.035, "volume": 0.07,
-		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.11},
+		"bus": VOICE_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.11},
 	# Fishing. The tunes stay in tune with the score, so they don't jitter.
 	"blip": {"sound": "chime", "notes": [1200.0], "note_length": 0.04, "volume": 0.15,
 		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.04},
 	"bite": {"sound": "chime", "notes": [880.0, 1320.0], "note_length": 0.08, "volume": 0.4,
 		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"catch_fish": {"sound": "chime", "notes": [523.0, 659.0, 784.0, 1047.0], "note_length": 0.1, "volume": 0.35,
-		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+		"bus": STINGS_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"data_catch": {"sound": "chime", "notes": [1568.0, 1047.0, 1568.0, 2093.0], "note_length": 0.06, "volume": 0.25,
-		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+		"bus": STINGS_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
 	# On the water: the float going in, a fish at the bait, a fish coming out and onto the deck
 	"rod_swish": {"sound": "swish", "bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.1},
 	"nibble_tick": {"sound": "chime", "notes": [2350.0], "note_length": 0.02, "volume": 0.07,
@@ -48,14 +53,14 @@ const CUES := {
 		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"star_3": {"sound": "chime", "notes": [1568.0, 2093.0], "note_length": 0.09, "volume": 0.24,
 		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
-	"stamp": {"sound": "thunk", "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.5, "pitch_variation": 0.03},
+	"stamp": {"sound": "thunk", "bus": STINGS_BUS, "volume_db": -8.0, "pitch": 1.5, "pitch_variation": 0.03},
 	"record_sting": {"sound": "chime", "notes": [784.0, 1175.0, 1568.0, 2349.0], "note_length": 0.06, "volume": 0.32,
-		"bus": SFX_BUS, "volume_db": -4.0, "pitch": 1.0, "pitch_variation": 0.0},
+		"bus": STINGS_BUS, "volume_db": -4.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"hook_thunk": {"sound": "thunk", "bus": SFX_BUS, "volume_db": -4.0, "pitch": 1.0, "pitch_variation": 0.05},
 	"fish_flop": {"sound": "flop", "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.1},
 	# The night haul: a messy record lands a fourth lower and shorter than a clean one
 	"data_messy": {"sound": "chime", "notes": [1175.0, 784.0, 1175.0], "note_length": 0.05, "volume": 0.22,
-		"bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
+		"bus": STINGS_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"line_hit": {"sound": "clank", "bus": SFX_BUS, "volume_db": -4.0, "pitch": 1.0, "pitch_variation": 0.06},
 	"line_snap": {"sound": "snap", "bus": SFX_BUS, "volume_db": -2.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"lose": {"sound": "chime", "notes": [392.0, 294.0], "note_length": 0.14, "volume": 0.3,
@@ -267,6 +272,24 @@ func _create_buses() -> void:
 		var new_bus_index := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(new_bus_index, bus_name)
 		AudioServer.set_bus_send(new_bus_index, "Master")
+	for ducked in [AMBIENT_BUS, Ambience.MUSIC_BUS]:
+		_duck_under(ducked, [VOICE_BUS, STINGS_BUS])
+
+func _duck_under(bus_name: String, keys: Array) -> void:
+	var bus := AudioServer.get_bus_index(bus_name)
+	if bus < 0:
+		return
+	for i in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, i) is AudioEffectCompressor:
+			return
+	for key: String in keys:
+		var duck := AudioEffectCompressor.new()
+		duck.sidechain = key
+		duck.threshold = DUCK_THRESHOLD_DB
+		duck.ratio = DUCK_RATIO
+		duck.attack_us = 2000.0
+		duck.release_ms = DUCK_RELEASE_MS
+		AudioServer.add_bus_effect(bus, duck, 0)
 
 func _create_cue_players() -> void:
 	for player_number in CUE_PLAYER_COUNT:

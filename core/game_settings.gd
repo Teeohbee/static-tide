@@ -21,6 +21,7 @@ var path := DEFAULT_PATH
 var music := VOLUME_STEPS
 var effects := VOLUME_STEPS
 var ambience := VOLUME_STEPS
+var voice := VOLUME_STEPS
 var quality := QUALITY_AUTO
 var retro_filter := false
 var crt := 1
@@ -38,6 +39,7 @@ static func load_from(settings_path: String) -> GameSettings:
 	settings.music = int(file.get_value("audio", "music", VOLUME_STEPS))
 	settings.effects = int(file.get_value("audio", "effects", VOLUME_STEPS))
 	settings.ambience = int(file.get_value("audio", "ambience", VOLUME_STEPS))
+	settings.voice = int(file.get_value("audio", "voice", VOLUME_STEPS))
 	settings.quality = str(file.get_value("display", "quality", QUALITY_AUTO))
 	if not settings.quality in QUALITIES:
 		settings.quality = QUALITY_AUTO
@@ -54,6 +56,7 @@ func save() -> void:
 	file.set_value("audio", "music", music)
 	file.set_value("audio", "effects", effects)
 	file.set_value("audio", "ambience", ambience)
+	file.set_value("audio", "voice", voice)
 	file.set_value("display", "quality", quality)
 	file.set_value("display", "retro_filter", retro_filter)
 	file.set_value("display", "crt", crt)

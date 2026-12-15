@@ -7,6 +7,7 @@ const VOLUME_ROWS := {
 	"music": "Music",
 	"effects": "Sound effects",
 	"ambience": "Ambience",
+	"voice": "Voices",
 }
 
 func open(keep_row := 0) -> void:
@@ -34,7 +35,7 @@ func open(keep_row := 0) -> void:
 func choose(id: String) -> void:
 	var settings := ward.settings
 	match id:
-		"music", "effects", "ambience":
+		"music", "effects", "ambience", "voice":
 			settings.set(id, GameSettings.next_volume(settings.get(id)))
 		"quality":
 			settings.quality = GameSettings.next_quality(settings.quality)

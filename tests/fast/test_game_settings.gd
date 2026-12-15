@@ -14,6 +14,7 @@ func test_a_first_launch_has_full_volumes_auto_quality_and_a_faint_crt() -> void
 	assert_int(settings.music).is_equal(GameSettings.VOLUME_STEPS)
 	assert_int(settings.effects).is_equal(GameSettings.VOLUME_STEPS)
 	assert_int(settings.ambience).is_equal(GameSettings.VOLUME_STEPS)
+	assert_int(settings.voice).is_equal(GameSettings.VOLUME_STEPS)
 	assert_str(settings.quality).is_equal(GameSettings.QUALITY_AUTO)
 	assert_bool(settings.retro_filter).is_false()
 	assert_int(settings.crt).is_equal(1)
@@ -23,6 +24,7 @@ func test_settings_come_back_the_same_after_saving() -> void:
 	settings.music = 2
 	settings.effects = 0
 	settings.ambience = 4
+	settings.voice = 1
 	settings.quality = GameSettings.QUALITY_DECK
 	settings.retro_filter = true
 	settings.crt = 3
@@ -31,6 +33,7 @@ func test_settings_come_back_the_same_after_saving() -> void:
 	assert_int(loaded.music).is_equal(2)
 	assert_int(loaded.effects).is_equal(0)
 	assert_int(loaded.ambience).is_equal(4)
+	assert_int(loaded.voice).is_equal(1)
 	assert_str(loaded.quality).is_equal(GameSettings.QUALITY_DECK)
 	assert_bool(loaded.retro_filter).is_true()
 	assert_int(loaded.crt).is_equal(3)
