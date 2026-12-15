@@ -24,7 +24,7 @@ func choose(id: String) -> void:
 		"sell":
 			var total := GameState.sell_cooler()
 			GameState.save()
-			Audio.play_cue("catch_fish")
+			Audio.play_cue("sell")
 			ward.play_dialogue([{"who": Story.RUI, "text": "%d credits. Don't spend it all on noodles. Well. Do, actually." % total}], ward.open_menu.bind(self))
 		"gear":
 			ward.open_menu(ShopMenu.new(ward, "rui"))

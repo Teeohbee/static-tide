@@ -8,6 +8,10 @@ const MAX_SPEED := 7.0  # With the starter outboard; engine upgrades raise max_s
 const ACCEL := 5.0
 const DRAG := BargeMotion.DRAG
 
+signal bumped  # Run into a quay hard enough to hear
+
+const BUMP_SPEED := 1.2  # Metres a second lost against a wall that make a knock
+
 var max_speed := MAX_SPEED
 var accel := ACCEL
 var velocity := Vector3.ZERO
@@ -195,6 +199,7 @@ func drive(move: Vector2, delta: float) -> void:
 	velocity = motion.velocity
 	heading = motion.heading
 	var next := position + velocity * delta
+	var speed_before := velocity.length()
 	# Stay on the water: slide along the quay walls by trying each axis on its own
 	if not WardBuilder.in_water(next):
 		var only_x := Vector3(next.x, position.y, position.z)
@@ -208,6 +213,8 @@ func drive(move: Vector2, delta: float) -> void:
 		else:
 			next = position
 			velocity = Vector3.ZERO
+		if speed_before - velocity.length() > BUMP_SPEED:
+			bumped.emit()
 	position = Vector3(next.x, 0, next.z)
 
 func _process(delta: float) -> void:

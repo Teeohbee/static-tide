@@ -71,6 +71,7 @@ func _ready() -> void:
 	barge = Barge.new()
 	barge.name = "Barge"
 	barge.position = WardBuilder.BARGE_START
+	barge.bumped.connect(Haptics.play.bind("hull_bump"))
 	add_child(barge)
 	_build_ashore()
 	camera = Camera3D.new()
@@ -602,10 +603,13 @@ func _cut_to_new_game() -> void:
 # --- Menus ---
 
 func open_menu(ward_menu: WardMenu, keep_row := 0) -> void:
+	if current_menu == null:
+		Audio.play_cue("menu_open")
 	current_menu = ward_menu
 	ward_menu.open(keep_row)
 
 func close_menu_and_resume() -> void:
+	Audio.play_cue("menu_close")
 	menu.close()
 	current_menu = null
 	_resume_free()
@@ -728,6 +732,7 @@ func _reset_ashore() -> void:
 		board()
 
 func enter_shop() -> void:
+	Audio.play_cue("door")
 	inside = true
 	_set_weather_indoors(true)
 	walker.place(builder.shop.map, RuiShop.at(RuiShop.DOOR), 0.0)
@@ -738,6 +743,7 @@ func enter_shop() -> void:
 	hud.show_place("rui_shop", "Auntie Rui's")
 
 func leave_shop() -> void:
+	Audio.play_cue("door")
 	inside = false
 	_set_weather_indoors(false)
 	walker.place(builder.walk_map, WardBuilder.RUI_DOOR + Vector3(0, 0, 1.2), PI)
