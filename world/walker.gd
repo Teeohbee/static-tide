@@ -6,13 +6,15 @@ extends Node3D
 
 signal stepped  # Each footfall, for footsteps or splashes
 
-const SPEED := 3.4
-const ACCEL := 16.0
+const SPEED := 2.2  # An unhurried walk at full tilt
+const BRISK_SPEED := 3.4  # The Brisk walk setting
+const SECONDS_TO_PACE := 0.2125  # From standing to full pace, or back, at either pace
 const TURN_SPEED := 10.0
 const RADIUS := 0.3
-const STEPS_PER_METRE := 1.35
+const STEPS_PER_METRE := 1.0  # About 2.2 steps a second at full pace
 
 var velocity := Vector3.ZERO
+var brisk := false  # The Brisk walk setting
 var heading := 0.0  # Radians about Y; 0 faces -z, like the barge
 var map: WalkMap
 var figure: Node3D
@@ -43,8 +45,9 @@ func place(on: WalkMap, at: Vector3, facing: float) -> void:
 func walk(move: Vector2, delta: float) -> void:
 	if move.length() > 1.0:
 		move = move.normalized()
-	var want := Vector3(move.x, 0, move.y) * SPEED
-	velocity = velocity.move_toward(want, ACCEL * delta)
+	var pace := top_speed()
+	var want := Vector3(move.x, 0, move.y) * pace
+	velocity = velocity.move_toward(want, pace / SECONDS_TO_PACE * delta)
 	if want.length() > 0.01:  # Any push turns them, so a light one never walks them sideways
 		heading = lerp_angle(heading, atan2(-want.x, -want.z), clampf(TURN_SPEED * delta, 0.0, 1.0))
 	var from := Vector2(position.x, position.z)
@@ -53,6 +56,9 @@ func walk(move: Vector2, delta: float) -> void:
 		var moved := (to - from) / delta
 		velocity = Vector3(moved.x, 0, moved.y)
 	position = Vector3(to.x, map.floor_y, to.y)
+
+func top_speed() -> float:
+	return BRISK_SPEED if brisk else SPEED
 
 func speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
@@ -63,7 +69,7 @@ func forward() -> Vector3:
 func _process(delta: float) -> void:
 	rotation.y = heading
 	var s := speed()
-	_stride = lerpf(_stride, clampf(s / SPEED, 0.0, 1.0), clampf(delta * 10.0, 0.0, 1.0))
+	_stride = lerpf(_stride, clampf(s / top_speed(), 0.0, 1.0), clampf(delta * 10.0, 0.0, 1.0))
 	var before := floori(phase)
 	phase += s * STEPS_PER_METRE * delta
 	if floori(phase) != before:

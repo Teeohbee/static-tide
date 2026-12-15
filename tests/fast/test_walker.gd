@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
-# How the fisher walks today: quick to full pace, turns to face the stick, slides along whatever is in the way.
-# D7 slows the pace and adds the analogue curve; these pin today's numbers so that change is deliberate.
+# How the fisher walks: quick to full pace, turns to face the stick, slides along whatever is in the way. An
+# unhurried 2.2 m/s at full tilt; the Brisk walk setting puts back the old 3.4.
 
 const STEP := 1.0 / 60.0
 
@@ -23,10 +23,21 @@ func test_full_stick_reaches_walking_pace_in_about_a_fifth_of_a_second() -> void
 	_walk_for(Vector2(1, 0), 0.05)
 	assert_float(walker.speed()).is_equal_approx(Walker.SPEED, 0.001)
 
-func test_the_pace_is_three_point_four_metres_a_second() -> void:
-	assert_float(Walker.SPEED).is_equal(3.4)
+func test_full_tilt_is_an_unhurried_two_point_two_metres_a_second() -> void:
+	_walk_for(Vector2(0, -1), 1.0)
+	assert_float(walker.speed()).is_equal_approx(2.2, 0.001)
+
+func test_brisk_walk_puts_back_three_point_four() -> void:
+	walker.brisk = true
 	_walk_for(Vector2(0, -1), 1.0)
 	assert_float(walker.speed()).is_equal_approx(3.4, 0.001)
+
+func test_a_brisk_walker_still_reaches_pace_in_about_a_fifth_of_a_second() -> void:
+	walker.brisk = true
+	_walk_for(Vector2(1, 0), 0.2)
+	assert_float(walker.speed()).is_less(Walker.BRISK_SPEED)
+	_walk_for(Vector2(1, 0), 0.05)
+	assert_float(walker.speed()).is_equal_approx(Walker.BRISK_SPEED, 0.001)
 
 func test_half_stick_walks_at_half_pace() -> void:
 	_walk_for(Vector2(0.5, 0), 1.0)
@@ -67,7 +78,7 @@ func test_a_lamp_post_stops_the_walker_rather_than_being_walked_through() -> voi
 	_walk_for(Vector2(1, 0), 2.0)
 	assert_float(walker.position.x).is_less(3.0 - 0.4 - Walker.RADIUS + 0.01)
 
-func test_steps_fall_one_point_three_five_to_the_metre() -> void:
+func test_steps_fall_one_to_the_metre() -> void:
 	var steps := [0]
 	walker.stepped.connect(func() -> void: steps[0] += 1)
 	add_child(walker)
@@ -75,7 +86,7 @@ func test_steps_fall_one_point_three_five_to_the_metre() -> void:
 	walker._stride = 1.0
 	for frame in 60:
 		walker._process(STEP)
-	assert_int(steps[0]).is_between(4, 5)
+	assert_int(steps[0]).is_between(2, 3)  # 2.2 m in a second
 
 func test_even_a_light_push_turns_the_walker_to_face_it() -> void:
 	_walk_for(WardInput.shaped(Vector2(0.06, 0)), 1.0)

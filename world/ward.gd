@@ -163,6 +163,7 @@ func apply_settings() -> void:
 	Haptics.strength = settings.rumble
 	ReelApp.easy_reel = settings.easy_reel
 	barge.simple_steering = settings.simple_steering
+	walker.brisk = settings.brisk_walk
 
 func _set_bus_volume(bus_name: String, volume_db: float) -> void:
 	var bus_index := AudioServer.get_bus_index(bus_name)

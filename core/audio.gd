@@ -63,6 +63,8 @@ const CUES := {
 	# Ashore
 	"footstep": {"sound": "footstep", "variations": 4,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
+	"footstep_dry": {"sound": "footstep_dry", "variations": 4,  # Indoors: the same step without the splash
+		"bus": SFX_BUS, "volume_db": -11.0, "pitch": 1.0, "pitch_variation": 0.08},
 }
 
 const VOICE_BASE_HZ := 600.0  # The voice cue's note; play_voice pitches it to the speaker
@@ -282,6 +284,8 @@ func _render_cue_variation(cue: Dictionary, variation_number: int) -> AudioStrea
 	match cue.sound:
 		"footstep":
 			return SoundKit.footstep(variation_number + 1)
+		"footstep_dry":
+			return SoundKit.footstep(variation_number + 1, false)
 		"clank":
 			return SoundKit.clank()
 		"snap":
@@ -316,7 +320,7 @@ func _on_button_pressed() -> void:
 	play_cue("ui_select")
 
 func _on_walker_stepped() -> void:
-	play_cue("footstep")
+	play_cue("footstep_dry" if Ambience.indoors else "footstep")
 
 func _track_barge(barge: Barge) -> void:
 	tracked_barge = barge

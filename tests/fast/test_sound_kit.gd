@@ -42,6 +42,13 @@ func test_footsteps_are_short_and_each_variation_differs() -> void:
 	assert_bool(first_step.data == second_step.data).is_false()
 	assert_int(first_step.loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)
 
+func test_a_dry_footstep_is_the_same_step_without_the_splash() -> void:
+	var wet := SoundKit.footstep(3)
+	var dry := SoundKit.footstep(3, false)
+	assert_int(_frame_count(dry)).is_equal(_frame_count(wet))
+	assert_bool(dry.data == wet.data).is_false()
+	assert_int(_loudest_sample(dry)).is_greater(0)
+
 func test_a_footstep_fades_out_to_silence() -> void:
 	var step := SoundKit.footstep(3)
 	assert_int(absi(_sample(step, _frame_count(step) - 1))).is_less(50)

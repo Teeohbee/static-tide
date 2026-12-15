@@ -69,6 +69,13 @@ func test_simple_steering_starts_off_and_is_kept() -> void:
 	settings.save()
 	assert_bool(GameSettings.load_from(SCRATCH_PATH).simple_steering).is_true()
 
+func test_brisk_walk_starts_off_and_is_kept() -> void:
+	var settings := GameSettings.load_from(SCRATCH_PATH)
+	assert_bool(settings.brisk_walk).is_false()
+	settings.brisk_walk = true
+	settings.save()
+	assert_bool(GameSettings.load_from(SCRATCH_PATH).brisk_walk).is_true()
+
 func test_rumble_strength_is_kept_and_starts_at_normal() -> void:
 	var path := "user://test_settings_rumble.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
