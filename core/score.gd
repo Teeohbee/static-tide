@@ -26,6 +26,10 @@ const CHORDS := {
 	"Asus4": {"bass": 7, "pad": [12, 14, 19, 24]},
 	"Am7": {"bass": -5, "pad": [10, 14, 17, 22]},
 	"Fmaj7": {"bass": 3, "pad": [10, 14, 19, 26]},
+	"Fmaj9": {"bass": 3, "pad": [7, 14, 17, 22]},
+	"Cmaj7": {"bass": -2, "pad": [14, 17, 21, 26]},
+	"Ebmaj7": {"bass": 1, "pad": [8, 12, 13, 17]},
+	"Gm11": {"bass": 5, "pad": [8, 10, 15, 19]},
 }
 
 # Where each chord may drift next. Never to itself, so something always moves, however slowly.
@@ -39,9 +43,68 @@ const NEXT := {
 	"Fmaj7": ["Gm9", "Bbmaj9", "Cadd9"],
 }
 
+const DAY_NEXT := {
+	"Fmaj9": ["Bbmaj9", "Cmaj7", "Am7"],
+	"Bbmaj9": ["Fmaj9", "Cmaj7", "Gm9"],
+	"Cmaj7": ["Fmaj9", "Am7", "Bbmaj9"],
+	"Am7": ["Bbmaj9", "Fmaj9", "Gm9"],
+	"Gm9": ["Cmaj7", "Bbmaj9", "Fmaj9"],
+}
+const STORM_NEXT := {
+	"Dm9": ["Ebmaj7", "Gm11", "Asus4"],
+	"Ebmaj7": ["Dm9", "Asus4"],
+	"Gm11": ["Ebmaj7", "Asus4", "Dm9"],
+	"Asus4": ["Dm9", "Gm11"],
+}
+const HAUL_NEXT := {
+	"Dm9": ["Bbmaj9", "Gm9"],
+	"Bbmaj9": ["Asus4", "Dm9"],
+	"Gm9": ["Asus4", "Dm9"],
+	"Asus4": ["Dm9", "Bbmaj9"],
+}
+const FINALE_NEXT := {"Gm9": ["Bbmaj9"], "Bbmaj9": ["Fmaj7"], "Fmaj7": ["Asus4"], "Asus4": ["Dm9"], "Dm9": ["Gm9"]}
+const ENDING_NEXT := {"Fmaj9": ["Cmaj7"], "Cmaj7": ["Dm9"], "Dm9": ["Bbmaj9"], "Bbmaj9": ["Fmaj9"]}
+
 const FIRST_CHORD := "Dm9"
 const CHORD_SECONDS := Vector2(16.0, 26.0)  # how long a chord holds
 const CROSSFADE := 7.0  # seconds one chord takes to melt into the next
+const STATE_FADE := 3.0
+const HAUL_BPM := Vector2(84.0, 140.0)  # The pulse, slack line to breaking point
+
+# Each state: its chord walk, the low-pass range and how fast it sweeps (Hz/s), how long chords hold, the pads'
+# level against the mix, and whether leads fall, the bass pulses or a radio crackles
+const STATE_NAMES: Array[String] = ["night", "day", "indoors", "haul", "storm", "finale", "ending"]
+const STATES := {
+	"night": {"next": NEXT, "first": "Dm9", "cutoff": Vector2(700, 2400), "sweep": 35.0,
+		"chord_seconds": CHORD_SECONDS, "pad_db": 0.0, "lead": true},
+	"day": {"next": DAY_NEXT, "first": "Fmaj9", "cutoff": Vector2(1800, 4200), "sweep": 50.0,
+		"chord_seconds": Vector2(14.0, 22.0), "pad_db": -1.0, "lead": true},
+	"indoors": {"next": NEXT, "first": "Dm9", "cutoff": Vector2(450, 800), "sweep": 20.0,
+		"chord_seconds": CHORD_SECONDS, "pad_db": -3.0, "lead": true, "crackle": true},
+	"haul": {"next": HAUL_NEXT, "first": "Dm9", "cutoff": Vector2(900, 1800), "sweep": 60.0,
+		"chord_seconds": Vector2(6.0, 9.0), "pad_db": -60.0, "lead": false, "pulse": true},
+	"storm": {"next": STORM_NEXT, "first": "Dm9", "cutoff": Vector2(400, 3200), "sweep": 180.0,
+		"chord_seconds": Vector2(10.0, 16.0), "pad_db": 0.0, "lead": false},
+	"finale": {"next": FINALE_NEXT, "first": "Gm9", "cutoff": Vector2(1000, 3000), "sweep": 40.0,
+		"chord_seconds": Vector2(12.0, 16.0), "pad_db": 0.0, "lead": true},
+	"ending": {"next": ENDING_NEXT, "first": "Fmaj9", "cutoff": Vector2(1400, 3600), "sweep": 30.0,
+		"chord_seconds": Vector2(14.0, 20.0), "pad_db": 0.0, "lead": false},
+}
+
+# The story's moments outrank the haul, the haul the roof, the roof the storm, and the storm the light
+static func state_for(hauling: bool, indoors: bool, storm: bool, daylight: float, story := "") -> String:
+	if story in ["finale", "ending"]:
+		return story
+	if hauling:
+		return "haul"
+	if indoors:
+		return "indoors"
+	if storm:
+		return "storm"
+	return "day" if daylight > 0.5 else "night"
+
+static func haul_pulse_seconds(line_load: float) -> float:
+	return 60.0 / lerpf(HAUL_BPM.x, HAUL_BPM.y, clampf(line_load, 0.0, 1.0)) / 2.0
 const LEAD_RANGE := Vector2i(24, 41)  # semitones above D2 a lead note may sit in (D4 to G5)
 const LEAD_GAP := Vector2(7.0, 18.0)  # quiet between phrases
 const LEAD_STEP := Vector2(0.9, 1.8)  # between the notes of a phrase
@@ -49,12 +112,14 @@ const LEAD_STEP := Vector2(0.9, 1.8)  # between the notes of a phrase
 static func hz(semitones: float) -> float:
 	return ROOT_HZ * pow(2.0, semitones / 12.0)
 
-static func next_chord(current: String, rng: RandomNumberGenerator) -> String:
-	var options: Array = NEXT.get(current, [FIRST_CHORD])
+static func next_chord(current: String, rng: RandomNumberGenerator, state := "night") -> String:
+	var walk: Dictionary = STATES[state].next
+	var options: Array = walk.get(current, [STATES[state].first])
 	return options[rng.randi() % options.size()]
 
-static func chord_length(rng: RandomNumberGenerator) -> float:
-	return rng.randf_range(CHORD_SECONDS.x, CHORD_SECONDS.y)
+static func chord_length(rng: RandomNumberGenerator, state := "night") -> float:
+	var hold: Vector2 = STATES[state].chord_seconds
+	return rng.randf_range(hold.x, hold.y)
 
 # pitch_scale for each pad voice and the bass, against the rendered loops
 static func pad_scales(chord: String) -> Array[float]:
@@ -157,4 +222,36 @@ static func render_lead() -> PackedByteArray:
 		var v := sin(TAU * LEAD_HZ * t + mod) * env
 		v += sin(TAU * LEAD_HZ * 0.5 * t) * env * 0.15  # a little body underneath
 		data.encode_s16(i * 2, int(clampf(v * 0.55, -1.0, 1.0) * 32767))
+	return data
+
+# A plucked bass note for the haul's pulse: a quick thump of the root that dies in a third of a second
+static func render_pulse() -> PackedByteArray:
+	var count := int(0.4 * MIX_RATE)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	for i in count:
+		var t := float(i) / MIX_RATE
+		var v := (sin(TAU * BASS_HZ * t) * 0.8 + sin(TAU * BASS_HZ * 2.0 * t) * 0.3) * exp(-t * 9.0)
+		v *= minf(1.0, t * 400.0)
+		data.encode_s16(i * 2, int(clampf(v * 0.8, -1.0, 1.0) * 32767))
+	return data
+
+# Vinyl-ish crackle and a faint hiss under the indoor radio, a seamless PAD_LOOP long
+static func render_crackle() -> PackedByteArray:
+	var count := int(PAD_LOOP * MIX_RATE)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1984
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	for i in count:
+		samples[i] = rng.randf_range(-1.0, 1.0) * 0.02
+	for pop in 90:
+		var at := rng.randi_range(0, count - 1)
+		var size := rng.randf_range(0.15, 0.6) * (1.0 if rng.randf() < 0.5 else -1.0)
+		for k in 40:
+			samples[(at + k) % count] += size * exp(-k * 0.25) * (1.0 if k % 2 == 0 else -0.6)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	for i in count:
+		data.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32767))
 	return data
