@@ -33,11 +33,15 @@ func test_sea_fog_is_thicker_than_any_rain_and_nearly_dry() -> void:
 	assert_float(ward.environment.volumetric_fog_density).is_greater(downpour_fog * 2.0)
 	assert_float(ward.weather.get_node("Rain").intensity).is_less(0.15)
 
-func test_lightning_lights_the_sky_for_two_frames() -> void:
-	var sky: float = ward.environment.background_energy_multiplier
-	ward.flash(1.0)
-	assert_float(ward.environment.background_energy_multiplier).is_greater(sky * 2.0)
+func test_lightning_lights_the_sky_and_the_water_for_two_frames() -> void:
 	await get_tree().process_frame
+	var sky: float = ward.environment.background_energy_multiplier
+	var moon: float = ward.sun.light_energy
+	ward.flash(1.0)
+	await get_tree().process_frame
+	assert_float(ward.environment.background_energy_multiplier).is_greater(sky * 2.0)
+	assert_float(ward.sun.light_energy).is_greater(moon + 3.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_float(ward.environment.background_energy_multiplier).is_equal(sky)
+	assert_float(ward.sun.light_energy).is_equal_approx(moon, 0.01)

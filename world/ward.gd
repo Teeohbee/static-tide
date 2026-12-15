@@ -56,8 +56,7 @@ const FLASH_FRAMES := 2
 const FLASH_ENERGY := 6.0
 var _rain_drop: ShaderMaterial
 var _rain_motion: ParticleProcessMaterial
-var _moon: DirectionalLight3D
-var _moon_energy := 0.0
+var _flash_boost := 0.0
 var _sky_energy := 1.0
 var _flash_frames := 0
 var _dusk_time := -1.0  # Seconds into the dusk wave, or below zero when none is running
@@ -198,8 +197,6 @@ func _build_rain() -> void:
 	_rain_drop = drop.material
 	_rain_motion = streaks.process_material.duplicate()
 	streaks.process_material = _rain_motion
-	_moon = weather.get_node("Moon")
-	_moon_energy = _moon.light_energy
 	_sky_energy = environment.background_energy_multiplier
 	weather.refresh_materials()
 
@@ -298,7 +295,7 @@ func _apply_time_of_day(instant := false) -> void:
 	environment.fog_light_color = Color(0.13, 0.1, 0.2).lerp(Color(0.45, 0.5, 0.55), daylight)
 	environment.volumetric_fog_emission = Color(0.012, 0.008, 0.02).lerp(Color(0.12, 0.13, 0.15), daylight)
 	environment.tonemap_exposure = lerpf(1.3, 1.0, daylight)  # A touch brighter than the look-dev at night, so the canal reads from the barge camera
-	sun.light_energy = lerpf(0.22, 1.1, daylight)
+	sun.light_energy = lerpf(0.22, 1.1, daylight) + _flash_boost
 	sun.light_color = Color(0.55, 0.62, 0.95).lerp(Color(0.85, 0.88, 0.95), daylight)
 	_daylight = daylight
 	if instant:
@@ -397,7 +394,7 @@ func apply_weather_look(w: String) -> void:
 # A lightning strike: the sky and the water jump for two frames, brighter the nearer it struck
 func flash(closeness: float) -> void:
 	_flash_frames = FLASH_FRAMES
-	_moon.light_energy = _moon_energy + FLASH_ENERGY * lerpf(0.4, 1.0, closeness)
+	_flash_boost = FLASH_ENERGY * lerpf(0.4, 1.0, closeness)
 	environment.background_energy_multiplier = _sky_energy * lerpf(2.0, 5.0, closeness)
 
 func _fade_flash() -> void:
@@ -405,7 +402,7 @@ func _fade_flash() -> void:
 		return
 	_flash_frames -= 1
 	if _flash_frames == 0:
-		_moon.light_energy = _moon_energy
+		_flash_boost = 0.0
 		environment.background_energy_multiplier = _sky_energy
 
 # --- Camera ---
