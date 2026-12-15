@@ -636,6 +636,61 @@ static func thunder() -> AudioStreamWAV:
 		samples.append(crack * 0.7 + low * roll * 3.0)
 	return _to_wav(_fade_out(samples), false)
 
+const PLACE_LOOP_SECONDS := 4.0
+
+# Seamless loops for SoundEmitters
+static func place_loop(kind: String) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(kind)
+	var loop_frames := int(PLACE_LOOP_SECONDS * MIX_RATE)
+	var frame_count := loop_frames + int(LOOP_CROSSFADE_SECONDS * MIX_RATE)
+	var samples := PackedFloat32Array()
+	samples.resize(frame_count)
+	var low := 0.0
+	var band := 0.0
+	var phase := 0.0
+	# Events through the loop: [start second, pitch, length]
+	var events := []
+	for k in rng.randi_range(5, 9):
+		events.append([rng.randf_range(0.0, PLACE_LOOP_SECONDS - 0.6), rng.randf_range(0.0, 1.0), rng.randf_range(0.08, 0.5)])
+	for frame in frame_count:
+		var t := frame / MIX_RATE
+		var white := rng.randf() * 2.0 - 1.0
+		low += (white - low) * 0.02
+		band += (white - band) * 0.35
+		var v := 0.0
+		match kind:
+			"neon":
+				var hum := sin(TAU * 120.0 * t) * 0.5 + sin(TAU * 240.0 * t) * 0.25 + sin(TAU * 360.0 * t) * 0.12
+				v = hum * (0.8 + 0.2 * sin(TAU * 0.5 * t)) * 0.35 + band * 0.04
+			"sizzle":
+				var crackle := white * (1.0 if rng.randf() < 0.02 else 0.15)
+				v = (band - low) * 0.35 + crackle * 0.4
+			"arcade":
+				for e in events:
+					var since: float = t - e[0]
+					if since >= 0.0 and since < e[2] * 0.5:
+						var hz: float = 330.0 * pow(2.0, floor(e[1] * 12.0) / 6.0)
+						v += signf(sin(TAU * hz * since)) * 0.18 * (1.0 - since / (e[2] * 0.5))
+			"roar":
+				v = low * 2.4 + band * 0.12
+			"gulls":
+				for e in events.slice(0, 3):
+					var since: float = t - e[0]
+					if since >= 0.0 and since < 0.45:
+						var hz: float = lerpf(1900.0, 1100.0, since / 0.45) * (0.9 + 0.2 * e[1])
+						phase += hz / MIX_RATE
+						v += sin(TAU * phase) * sin(PI * since / 0.45) * 0.3
+				v += low * 0.4
+			"city":
+				var rumble := low * 1.6 * (0.6 + 0.4 * sin(TAU * 0.25 * t))
+				var pa := 0.0
+				if t > 1.4 and t < 2.4:
+					pa = (sin(TAU * 523.0 * t) + sin(TAU * 659.0 * t) * 0.6) * 0.06 * sin(PI * (t - 1.4))
+				v = rumble + pa
+		samples[frame] = v
+	return _to_wav(_fold_into_loop(samples, loop_frames), true)
+
 static func _fold_into_loop(samples: PackedFloat32Array, loop_frames: int) -> PackedFloat32Array:
 	var looped := samples.slice(0, loop_frames)
 	var crossfade_frames := samples.size() - loop_frames

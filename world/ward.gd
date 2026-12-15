@@ -59,6 +59,8 @@ var _rain_motion: ParticleProcessMaterial
 var _flash_boost := 0.0
 var _sky_energy := 1.0
 var _flash_frames := 0
+var _emitters_by_day: Variant = null
+var _storm := false
 var _dusk_time := -1.0  # Seconds into the dusk wave, or below zero when none is running
 var _dusk_delays: Array = []
 var _daylight := 0.0
@@ -296,6 +298,10 @@ func _apply_time_of_day(instant := false) -> void:
 	environment.volumetric_fog_emission = Color(0.012, 0.008, 0.02).lerp(Color(0.12, 0.13, 0.15), daylight)
 	environment.tonemap_exposure = lerpf(1.3, 1.0, daylight)  # A touch brighter than the look-dev at night, so the canal reads from the barge camera
 	sun.light_energy = lerpf(0.22, 1.1, daylight) + _flash_boost
+	var is_day := daylight > 0.5
+	if is_day != _emitters_by_day:
+		_emitters_by_day = is_day
+		SoundEmitters.follow_daylight(get_tree(), daylight)
 	sun.light_color = Color(0.55, 0.62, 0.95).lerp(Color(0.85, 0.88, 0.95), daylight)
 	_daylight = daylight
 	if instant:
@@ -392,6 +398,8 @@ func apply_weather_look(w: String) -> void:
 			sign.set_meta("calm_flicker", sign.flicker)
 		sign.flicker = NeonSign.Flicker.BROKEN if look.flicker == NeonSign.Flicker.BROKEN else sign.get_meta("calm_flicker")
 	barge.bob_scale = look.bob
+	_storm = w == "storm"
+	SoundEmitters.mix(get_tree(), Ambience.indoors, _storm)
 
 # A lightning strike: the sky and the water jump for two frames, brighter the nearer it struck
 func flash(closeness: float) -> void:
@@ -854,3 +862,4 @@ func leave_shop() -> void:
 func _set_weather_indoors(on: bool) -> void:
 	weather.get_node("Rain").visible = not on
 	Ambience.set_indoors(on)
+	SoundEmitters.mix(get_tree(), on, _storm)

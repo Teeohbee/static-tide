@@ -136,6 +136,7 @@ func build() -> void:
 	_build_storm_drain()
 	_build_signs()
 	_build_screens_and_holograms()
+	_build_sound_emitters()
 	_build_spot_markers()
 	_build_koi()
 	_build_rui_door()
@@ -514,6 +515,21 @@ func _build_screens_and_holograms() -> void:
 		screens.add_child(screen)
 		# Its housing, back to the wall
 		box(screens, Vector3(3.5, 2.2, 0.5), Vector3(spec[0], spec[2], bank * (FRONT - 0.1)), flat_material(Color(0.04, 0.04, 0.05), 0.5))
+
+const BUZZING_SIGNS := ["SALTLIGHT", "KARAOKE", "PACHI", "CLINIC", "SEAWALL", "NOODLE BAR", "OPEN 24H"]
+
+func _build_sound_emitters() -> void:
+	var sounds := Node3D.new()
+	sounds.name = "Sounds"
+	root.add_child(sounds)
+	for sign: NeonSign in root.find_children("*", "NeonSign", true, false):
+		if sign.text in BUZZING_SIGNS:
+			sign.add_child(SoundEmitters.make("neon", Vector3(0, 0, 0.3)))
+	sounds.add_child(SoundEmitters.make("sizzle", LOCALS.rui + Vector3(0, 1.5, 0)))
+	sounds.add_child(SoundEmitters.make("arcade", SPOTS.arcade + Vector3(0, 2.0, 4.0)))
+	sounds.add_child(SoundEmitters.make("roar", Vector3(23.5, 0.9, -50.2)))
+	sounds.add_child(SoundEmitters.make("gulls", SPOTS.estuary + Vector3(0, 8.0, 0)))
+	sounds.add_child(SoundEmitters.make("city", Vector3(320, 30, -20)))
 
 func _build_shrine() -> void:
 	var shrine := Node3D.new()

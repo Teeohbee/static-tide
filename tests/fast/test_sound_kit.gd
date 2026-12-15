@@ -213,3 +213,9 @@ func test_thunder_cracks_then_rolls_on_for_seconds() -> void:
 
 func test_the_neon_buzz_is_heard_and_ends_in_silence() -> void:
 	_assert_clean_one_shot(SoundKit.buzz_up(), "buzz up")
+
+func test_every_place_loop_loops_without_a_click() -> void:
+	for kind in SoundEmitters.SPECS:
+		var wav := SoundKit.place_loop(kind)
+		_assert_loops_without_a_click(wav)
+		assert_float(_frame_count(wav) / SoundKit.MIX_RATE).override_failure_message(kind).is_between(2.0, 6.0)
