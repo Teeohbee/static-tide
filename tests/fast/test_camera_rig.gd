@@ -191,14 +191,15 @@ func test_still_swinging_round_behind_the_barge_it_settles_within_a_few_centimet
 	var settled := _settle_from_far(0.0)
 	assert_float(settled[0].distance_to(settled[1])).is_less(0.05)
 
-func test_a_lamp_post_on_the_quay_behind_does_not_pull_the_sail_camera_in() -> void:
+func test_backed_over_a_quay_the_sail_camera_rises_over_its_lamp_posts() -> void:
 	walk_map.add_area(Rect2(-20, WardBuilder.CANAL_HALF, 40, 8))
 	barge.position = Vector3(0, 0, WardBuilder.CANAL_HALF + 0.5 - CameraRig.SAIL_OFFSET.z)
 	walk_map.add_circle(Vector2(0, barge.position.z + CameraRig.SAIL_OFFSET.z), 0.25)
 	barge.heading = 0.0
 	rig.yaw = 0.0
 	var eye := rig.target(CameraRig.Shot.SAIL).origin
-	assert_vector(eye).is_equal_approx(barge.position + CameraRig.SAIL_OFFSET, Vector3.ONE * 0.001)
+	assert_vector(Vector3(eye.x, 0, eye.z)).is_equal_approx(barge.position + CameraRig.SAIL_OFFSET * Vector3(1, 0, 1), Vector3.ONE * 0.001)
+	assert_float(eye.y).is_greater(WardBuilder.QUAY_HEIGHT + 4.45)  # Over the top of the post, not through it
 
 func test_pulled_in_in_the_side_canal_the_sail_camera_keeps_clear_of_the_walls() -> void:
 	for heading in [PI / 2, -PI / 2]:

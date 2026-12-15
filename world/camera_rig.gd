@@ -22,6 +22,7 @@ const FISHING_OFFSET := Vector3(6.5, 3.4, 1.5)  # Off the starboard side, to see
 const TURN_SPEED := 1.6  # How quickly the camera swings round behind the barge
 const WALK_OFFSET := Vector3(0, 2.2, 4.6)  # Behind and a little above the fisher on foot
 const FOLLOW_SPEED := 3.0  # How quickly the camera eases toward where it wants to be: 1 - exp(-k * dt), the same at any frame rate
+const OVER_QUAY_EYE := WardBuilder.QUAY_HEIGHT + 5.0  # Backed over a quay, the sail camera rises over its lamps and Rui's awning
 const SAIL_FOCUS := Vector3(0, 2.4, -10.0)  # Far up the canal and at head height, so a third of the frame is facades and sky
 const WALL_CLEARANCE := 0.5  # How close the sail camera comes to a building's face over the water
 const LOOK_AHEAD := 3.0  # Metres the sail shot looks ahead of the barge at top speed
@@ -119,6 +120,8 @@ func _sail_target() -> Transform3D:
 	var eye := pull_in(above, barge.position + turn * SAIL_OFFSET, is_open_above)
 	var closeness := 1.0 - eye.distance_to(above) / Vector2(SAIL_OFFSET.x, SAIL_OFFSET.z).length()
 	eye.y += closeness * 2.0
+	if not over_water(eye):
+		eye.y = maxf(eye.y, OVER_QUAY_EYE)
 	var ahead := barge.velocity / maxf(barge.max_speed, 0.01) * LOOK_AHEAD
 	ahead.y = 0.0
 	var focus := barge.position + turn * SAIL_FOCUS + ahead.limit_length(LOOK_AHEAD)
@@ -246,6 +249,12 @@ func is_open_above(point: Vector3) -> bool:
 		return true
 	for water: Rect2 in WardBuilder.WATER_RECTS + EXTRA_OPEN_WATER:
 		if water.grow(-WALL_CLEARANCE).has_point(flat):
+			return true
+	return false
+
+func over_water(point: Vector3) -> bool:
+	for water: Rect2 in WardBuilder.WATER_RECTS + EXTRA_OPEN_WATER:
+		if water.has_point(Vector2(point.x, point.z)):
 			return true
 	return false
 
