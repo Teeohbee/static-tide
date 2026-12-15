@@ -13,7 +13,9 @@ uniform float day : hint_range(0.0, 1.0) = 0.0;
 uniform float haze : hint_range(0.0, 1.0) = 0.62;
 uniform float haze_top = 160.0;  // Height (m) by which the haze has thinned out
 uniform float window_energy = 0.9;
-uniform vec2 cell = vec2(2.6, 3.2);  // Window grid in metres: along the facade, floor height
+uniform vec2 cell = vec2(2.6, 3.2);
+uniform float depth_haze = 0.28;  // Extra haze on the farther of the three layers
+uniform vec2 depth_span = vec2(330.0, 510.0);  // Nearest to farthest layer, in world x  // Window grid in metres: along the facade, floor height
 
 // Drawn as one MultiMesh of unit boxes. Per tower: INSTANCE_CUSTOM = (seed, share of windows lit, unused, crown
 // band strength), and its colour is the crown band's neon.
@@ -58,6 +60,7 @@ void fragment() {
 	col += vec3(2.5, 0.15, 0.1) * blink * step(below_top, 0.8) * step(0.9, fract(u / 7.0)) * (1.0 - day);
 	// Haze thickest on the water, thinning upward; heavier still in the grey of day
 	float h = haze * (1.0 - 0.55 * smoothstep(0.0, haze_top, wpos.y)) + 0.25 * (1.0 - smoothstep(0.0, 45.0, wpos.y));
+	h += depth_haze * smoothstep(depth_span.x, depth_span.y, wpos.x);
 	h = clamp(h + day * 0.05, 0.0, 0.95);
 	ALBEDO = mix(col, mix(haze_color, day_haze, day), h);
 }

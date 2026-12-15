@@ -34,6 +34,7 @@ var kit: DistrictKit
 var rng: RandomNumberGenerator
 var root: Node3D
 var skyline_material: ShaderMaterial
+var searchlight_material: ShaderMaterial
 var far_light_material: ShaderMaterial
 
 # Water edges for kerbs, railings, lamps and mooring posts: [from, to, out over the water]
@@ -529,21 +530,42 @@ func _far_lights() -> ShaderMaterial:
 func _far_dot(p: Vector3, col: Color, r: float) -> void:
 	_far.add(DistrictKit.ball(r, 6), DistrictKit.at(p), _far_lights(), col)
 
+# Three rows of towers back from the water, with haze between them
+const SKYLINE_LAYERS := [Vector2(320, 370), Vector2(390, 440), Vector2(460, 520)]
+# The sun-lamp ring's centre, low enough to see from the water, with a gap in the near towers in front of it
+const SUN_LAMP := Vector3(340, 80, -24)
+const SUN_LAMP_GAP := 26.0  # The ring's radius and a little more
+
+# Whether a tower's footprint reaches into the view of the sun-lamp ring from the water
+static func blocks_sun_lamp(centre: Vector3, size: Vector3) -> bool:
+	return centre.x - size.x * 0.5 < SUN_LAMP.x and absf(centre.z - SUN_LAMP.z) - size.z * 0.5 < SUN_LAMP_GAP
+
+static func skyline_layer(x: float) -> int:
+	return 0 if x < 380.0 else (1 if x < 455.0 else 2)
+
+# The skyline's ordinary towers: [centre on the ground, size], spread over the three layers
+static func skyline_towers(rng: RandomNumberGenerator) -> Array:
+	var towers := []  # [centre on the ground, size]
+	for i in 150:
+		var z := rng.randf_range(-300, 280)
+		var band: Vector2 = SKYLINE_LAYERS[i % SKYLINE_LAYERS.size()]
+		var x := rng.randf_range(band.x, band.y)
+		var core := exp(-pow((z + 10.0) / 120.0, 2.0))  # Downtown, straight across from the Floodgate
+		if rng.randf() > 0.35 + core:
+			continue  # Thinner toward the edges, so the skyline has gaps and doesn't wall off the bay
+		var h := rng.randf_range(14, 45) + core * rng.randf_range(30, 160) * (1.0 - (x - 320) / 300.0)
+		var size := Vector3(rng.randf_range(10, 26), h, rng.randf_range(10, 26))
+		if blocks_sun_lamp(Vector3(x, 0, z), size):
+			continue
+		towers.append([Vector3(x, 0, z), size])
+	return towers
+
 # The dry city across the water: a MultiMesh of towers in the skyline shader, tallest in the middle, with a
 # few giant signs, and the Halcyon Bridge strung with lights in front of it
 func _build_skyline() -> void:
 	skyline_material = ShaderMaterial.new()
 	skyline_material.shader = load("res://world/look/skyline/skyline.gdshader")
-	var towers := []  # [centre on the ground, size]
-	for i in 150:
-		var z := rng.randf_range(-300, 280)
-		var x := rng.randf_range(320, 520)
-		var core := exp(-pow((z + 10.0) / 120.0, 2.0))  # Downtown, straight across from the Floodgate
-		if rng.randf() > 0.35 + core:
-			continue  # Thinner toward the edges, so the skyline has gaps and doesn't wall off the bay
-		var h := rng.randf_range(14, 45) + core * rng.randf_range(30, 160) * (1.0 - (x - 320) / 300.0)
-		var w := rng.randf_range(10, 26)
-		towers.append([Vector3(x, 0, z), Vector3(w, h, rng.randf_range(10, 26))])
+	var towers := skyline_towers(rng)
 	# Three spires downtown
 	for spec in [[Vector3(340, 0, -24), Vector3(26, 240, 26)], [Vector3(365, 0, 34), Vector3(22, 195, 22)], [Vector3(352, 0, -84), Vector3(20, 175, 24)]]:
 		towers.append(spec)
@@ -597,10 +619,70 @@ func _build_skyline() -> void:
 	while z < 290.0:
 		_far_dot(Vector3(bx - 2.6, deck_y + 1.2, z), Color(1.0, 0.75, 0.4), 0.45)
 		z += 8.0
+	_build_sun_lamp(city)
+	# A searchlight off the middle spire, and two billboards on the spires' faces
+	var beam := MeshInstance3D.new()
+	beam.name = "Searchlight"
+	var cone := CylinderMesh.new()
+	cone.top_radius = 16.0
+	cone.bottom_radius = 1.2
+	cone.height = 260.0
+	cone.cap_top = false
+	cone.cap_bottom = false
+	beam.mesh = _beam_mesh(cone)
+	searchlight_material = ShaderMaterial.new()
+	searchlight_material.shader = load("res://world/look/skyline/searchlight.gdshader")
+	beam.material_override = searchlight_material
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.custom_aabb = AABB(Vector3(-280, -10, -280), Vector3(560, 280, 560))
+	beam.position = Vector3(365, 226, 34)
+	root.add_child(beam)
+	# The billboards stand on pylons in front of the near row, where no tower hides them
+	for spec in [[Vector3(314, 52, -118), Vector2(36, 22), 300], [Vector3(314, 44, 76), Vector2(30, 18), 301]]:
+		var board := AdvertScreen.make(spec[1], spec[2], WardBuilder.NEON.amber, WardBuilder.NEON.pink, 0.8, true)
+		board.position = spec[0]
+		board.rotation.y = -PI / 2
+		root.add_child(board)
+		var foot: float = spec[0].y - spec[1].y * 0.5
+		_far.add(ProcMesh.rounded_box(Vector3(2.0, foot, 2.0), 0.2), DistrictKit.at(Vector3(spec[0].x + 1.5, foot * 0.5, spec[0].z)), _far_lights(), dark)
+		_far.add(ProcMesh.rounded_box(Vector3(1.0, spec[1].y + 1.0, spec[1].x + 1.0), 0.2), DistrictKit.at(spec[0] + Vector3(0.7, 0, 0)), _far_lights(), dark)
 	var lights := Node3D.new()
 	lights.name = "FarLights"
 	root.add_child(lights)
 	_far.commit(lights, "FarLights", false)
+
+# The cone, moved so its narrow end sits at the origin and it reaches up +Y
+static func _beam_mesh(cone: CylinderMesh) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.append_from(cone, 0, Transform3D(Basis.IDENTITY, Vector3(0, cone.height * 0.5, 0)))
+	return st.commit()
+
+# Halcyon's mark, the one shape the ward knows it by: a ring of sun lamps around its tallest spire
+func _build_sun_lamp(city: Node3D) -> void:
+	var tower := Node3D.new()
+	tower.name = "SunLampTower"
+	tower.position = SUN_LAMP + Vector3(0, -46, 0)
+	city.add_child(tower)
+	var parts := ProcMesh.Merger.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 21.0
+	ring.outer_radius = 23.5
+	ring.rings = 48
+	parts.add(ring, Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0, 46, 0)), _far_lights(), Color(1.0, 0.62, 0.22, 1.0))
+	var disc := CylinderMesh.new()
+	disc.top_radius = 19.0
+	disc.bottom_radius = 19.0
+	disc.height = 0.6
+	disc.radial_segments = 32
+	parts.add(disc, Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(1.0, 46, 0)), _far_lights(), Color(0.35, 0.2, 0.08, 1.0))
+	for k in 8:
+		var a := TAU * k / 8.0
+		_far_dot_on(parts, Vector3(-1.5, 46 + sin(a) * 22.2, cos(a) * 22.2), Color(1.0, 0.95, 0.8), 1.4)
+	parts.commit(tower, "SunLamp", false)
+
+func _far_dot_on(merger: ProcMesh.Merger, p: Vector3, col: Color, r: float) -> void:
+	merger.add(DistrictKit.ball(r, 6), DistrictKit.at(p), _far_lights(), col)
 
 # --- Life ---
 

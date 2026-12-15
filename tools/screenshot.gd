@@ -1,6 +1,6 @@
 extends Node
 # Saves screenshots of the ward for checking the look without a controller.
-#   xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21 [--only=rpg|barge|foot]
+#   xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21 [--only=rpg|barge|foot|skyline]
 # Takes one picture each of the title, roaming at the start, the market dock, the storm drain, the Washline Cut,
 # the Sunken Arcade, the Floodgate, the estuary and Upper Halcyon by night and day, and a cast, then the barge with
 # every upgrade, the cabin and Hex's workshop, then the RPG layer. --only=barge or --only=rpg skips straight to
@@ -68,6 +68,10 @@ func _run() -> void:
 		ward._start_game(true)
 		GameState.credits = credits
 		await _rpg_shots(ward, game_state)
+		get_tree().quit()
+		return
+	if only == "skyline":
+		await _skyline_shots(ward)
 		get_tree().quit()
 		return
 	if only == "haul":
@@ -462,6 +466,23 @@ func _fish_shots(ward: Ward) -> void:
 # The canal's reflections at the start hour, then after the clock moves to the other end of the day (21:00 and
 # 13:00 swap). Shot once from each start, probes_after_21 should match probes_start_13 and the other way round,
 # unless the reflection probes kept the light they first captured.
+# Upper Halcyon from the estuary, looking up at its spires: the sun-lamp ring, the billboards and the searchlight,
+# by night and by day
+func _skyline_shots(ward: Ward) -> void:
+	ward._start_game(true)
+	ward.hud.toast("", 0.0)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.position = Vector3(150, 30, -20)
+	cam.fov = 60
+	cam.look_at(Vector3(350, 130, -20))
+	cam.make_current()
+	for h in [21.0, 13.0]:
+		GameState.hour = h
+		ward._apply_time_of_day(true)
+		await _shot("skyline_%02d" % int(h), 40)
+	cam.queue_free()
+
 func _probe_shots(ward: Ward) -> void:
 	ward._start_game(true)
 	GameState.hour = hour

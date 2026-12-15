@@ -8,6 +8,11 @@ instance uniform vec4 tint_b : source_color = vec4(0.2, 0.85, 1.0, 1.0);
 instance uniform float level = 1.0;
 uniform float energy = 2.2;
 uniform float cut_period = 9.0;
+// Far screens across the water haze and fade by day like the skyline around them; near ones leave these at 0
+uniform float haze = 0.0;
+uniform float day : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 haze_color : source_color = vec3(0.2, 0.09, 0.2);
+uniform vec3 day_haze : source_color = vec3(0.6, 0.62, 0.66);
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -52,5 +57,6 @@ void fragment() {
 	float noise = hash(floor(uv * vec2(80.0, 50.0)) + floor(TIME * 24.0));
 	col = mix(col, vec3(noise) * 0.6, step(cut_period - 0.25, local));
 	col *= 0.78 + 0.22 * sin(uv.y * 260.0);
-	ALBEDO = col * energy * level;
+	col *= energy * level * (1.0 - day * 0.75);
+	ALBEDO = mix(col, mix(haze_color, day_haze, day), clamp(haze + day * 0.3 * step(0.001, haze), 0.0, 0.95));
 }
