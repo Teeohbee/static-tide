@@ -1,13 +1,17 @@
 extends Node3D
 # A line-up of the ward's people under neon, for checking FigureKit without playing.
 #   xvfb-run godot --path . res://tools/figure_lineup.tscn -- --out=/tmp/lineup.png [--day] [--close] [--silhouette]
+#     [--walk=PHASE] [--fidget=SECONDS]
 # Left to right: the fisher, Auntie Rui, Hex, then passers-by, one of each build in turn. --silhouette draws them
-# unlit black on white: each should still read as a different person.
+# unlit black on white: each should still read as a different person. --walk puts the fisher side-on, mid-walk at
+# PHASE steps; --fidget holds Rui and Hex that far into their fidgets.
 
 var out_path := "/tmp/lineup.png"
 var day := false
 var close := false
 var silhouette := false
+var walk_phase := -1.0
+var fidget_at := -1.0
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -19,6 +23,10 @@ func _ready() -> void:
 			close = true
 		elif arg == "--silhouette":
 			silhouette = true
+		elif arg.begins_with("--walk="):
+			walk_phase = float(arg.trim_prefix("--walk="))
+		elif arg.begins_with("--fidget="):
+			fidget_at = float(arg.trim_prefix("--fidget="))
 	var env := WorldEnvironment.new()
 	env.environment = load("res://world/look/environment/night_rain.tres")
 	add_child(env)
@@ -48,13 +56,25 @@ func _ready() -> void:
 	rng.seed = 7
 	var builder := WardBuilder.new(self)
 	var x := -4.2
-	var fisher := FigureKit.make(FisherFigure.spec(FigureKit.Pose.FISH))
+	var fisher: Node3D
+	if walk_phase >= 0.0:
+		var walker := FisherFigure.new()
+		walker.animate(1.0, walk_phase, Walker.SPEED)
+		walker.rotation.y = PI * 0.5
+		fisher = walker
+	else:
+		fisher = FigureKit.make(FisherFigure.spec(FigureKit.Pose.FISH))
+		fisher.rotation.y = PI + 0.5
 	fisher.position = Vector3(x, 0, 0)
-	fisher.rotation.y = PI + 0.5
 	add_child(fisher)
 	var rui := builder._make_rui(self, Vector3(x + 1.2, 0, 0))
 	rui.rotation.y = PI - 0.3
-	builder._make_hex(self, Vector3(x + 2.4, 0, 0))
+	var hex := builder._make_hex(self, Vector3(x + 2.4, 0, 0))
+	for named: Node3D in [rui, hex]:
+		var idle: FigureIdle = named.get_node("Idle")
+		idle.auto = fidget_at < 0.0
+		if fidget_at >= 0.0:
+			FigurePose.apply(named, FigurePose.sample(idle.fidget, fidget_at))
 	var m := ProcMesh.Merger.new()
 	var g := ProcMesh.Merger.new()
 	var poses := [FigureKit.Pose.STAND, FigureKit.Pose.WALK, FigureKit.Pose.LEAN, FigureKit.Pose.SIT, FigureKit.Pose.STAND, FigureKit.Pose.WALK]
@@ -69,7 +89,13 @@ func _ready() -> void:
 
 	var cam := Camera3D.new()
 	add_child(cam)
-	if close:
+	if walk_phase >= 0.0:
+		cam.look_at_from_position(Vector3(-4.2, 1.0, 3.0), Vector3(-4.2, 0.85, 0), Vector3.UP)
+		cam.fov = 40
+	elif fidget_at >= 0.0:
+		cam.look_at_from_position(Vector3(-2.4, 1.5, 3.0), Vector3(-2.4, 1.25, 0), Vector3.UP)
+		cam.fov = 40
+	elif close:
 		cam.look_at_from_position(Vector3(-2.8, 1.65, 2.6), Vector3(-3.0, 1.2, 0), Vector3.UP)
 		cam.fov = 40
 	else:

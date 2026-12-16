@@ -93,7 +93,8 @@ static func glow_material() -> ShaderMaterial:
 static func make(spec: Dictionary) -> Node3D:
 	return emit_segmented(spec)
 
-# A node tree with one Node3D per segment, named as in SEGMENTS, each at its joint with no rotation at rest
+# A node tree with one Node3D per segment, named as in SEGMENTS, each at its joint with no rotation at rest. Shins
+# and forearms carry a "tip" meta: the ankle or the hand, from their joint.
 static func emit_segmented(spec: Dictionary) -> Node3D:
 	var node := Node3D.new()
 	node.name = "Figure"
@@ -112,6 +113,8 @@ static func emit_segmented(spec: Dictionary) -> Node3D:
 		nodes[seg] = n
 		segs[seg].m.commit(n, "Body")
 		segs[seg].g.commit(n, "Glow", false)
+		if segs[seg].has("tip"):
+			n.set_meta("tip", segs[seg].tip - segs[seg].pivot)
 	var mouth := Node3D.new()
 	mouth.name = "Mouth"
 	mouth.transform = Transform3D(mouth_xf.basis.orthonormalized(), mouth_xf.origin - segs.head.pivot)
@@ -120,6 +123,8 @@ static func emit_segmented(spec: Dictionary) -> Node3D:
 	var lip := ProcMesh.Merger.new()
 	lip.add(block(Vector3(0, -size.y * 0.5, 0), size), Transform3D.IDENTITY, material(), MOUTH_COLOR)
 	lip.commit(mouth, "Body")
+	nodes.erase("")
+	node.set_meta("segments", nodes)
 	if lift > 0.0:
 		for child in node.find_children("Body*", "GeometryInstance3D", true, false):
 			(child as GeometryInstance3D).set_instance_shader_parameter("lift", lift)
@@ -230,6 +235,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 		joint.call("thigh" + lr, hip)
 		joint.call("shin" + lr, knee)
 		if split:
+			segs["shin" + lr]["tip"] = place * ankle
 			var knee_joint := knee_ring + [ankle - hip]
 			cur.seg = "thigh" + lr
 			add.call(loft([hip_ring, knee_joint], 5, PI * 0.5), s.trousers)
@@ -308,6 +314,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 		var elbow_ring := [elbow, 0.058 * limb, 0.058 * limb]
 		var hand_ring := [hand, 0.045 * limb, 0.045 * limb]
 		if split:
+			segs["forearm" + lr]["tip"] = place * hand
 			var elbow_joint := elbow_ring + [hand - sh]
 			cur.seg = "upper_arm" + lr
 			add.call(loft([sh_ring, elbow_joint], 5, PI * 0.5), coat * 0.86)

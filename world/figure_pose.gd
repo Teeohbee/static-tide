@@ -43,7 +43,6 @@ static func sample(clip: Dictionary, time: float) -> Dictionary:
 	return blend(keys[i][1], next, clampf((t - t0) / maxf(t1 - t0, 0.0001), 0.0, 1.0))
 
 static func apply(figure: Node3D, pose: Dictionary) -> void:
-	for seg: String in FigureKit.SEGMENTS:
-		var node := figure.find_child(seg, true, false) as Node3D
-		if node:
-			node.quaternion = Quaternion.from_euler(pose.get(seg, Vector3.ZERO))
+	var segs: Dictionary = figure.get_meta("segments", {})
+	for seg: String in segs:
+		(segs[seg] as Node3D).quaternion = Quaternion.from_euler(pose.get(seg, Vector3.ZERO))
