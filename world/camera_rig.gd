@@ -41,6 +41,7 @@ var hold := false  # Tools that place the camera themselves set this, and the ri
 var talk_focus := Vector3.INF  # Who the fisher is talking to on the quay, for the TALK shot
 var menu_beside := false  # A menu sits on the right: the talk shot puts the two of them on the left
 const MENU_SHIFT := 1.0  # Metres the talk shot aims right of the pair when a menu is beside them
+const SHOP_MENU_SHIFT := 1.6  # The same in Rui's shop, where the camera stands further back
 const FISHER_CLEARANCE := 0.35  # The talk shot never looks at the speaker through the fisher's head
 var push_in := 0.0  # The fishing shots lean this share of the way toward what they look at (a bite's push-in)
 var _kick := 0.0  # A jolt tipping the camera up, in radians (the hook-set), dying away
@@ -198,6 +199,8 @@ func _shop_target() -> Transform3D:
 	var head := walker.global_position + Vector3(0, 1.3, 0)
 	var eye := RuiShop.at(RuiShop.CAMERA) + Vector3(walker.position.x - RuiShop.ORIGIN.x, 0, 0) * 0.35
 	var focus := head.lerp(RuiShop.at(Vector3(0, 1.2, -1.5)), 0.45)
+	if menu_beside:
+		focus += Basis.looking_at(focus - eye).x * SHOP_MENU_SHIFT
 	return Transform3D(Basis.looking_at(focus - eye), eye)
 
 func _talk_target() -> Transform3D:

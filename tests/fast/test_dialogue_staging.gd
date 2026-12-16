@@ -125,3 +125,11 @@ func test_a_docked_menu_sits_on_the_right_of_the_screen() -> void:
 	assert_float(menu.anchor_left).is_equal(1.0)
 	menu.dock_right(false)
 	assert_float(menu.anchor_left).is_equal(0.5)
+
+func test_in_the_shop_a_menu_beside_rui_moves_her_to_the_left_of_the_shot() -> void:
+	var rui := RuiShop.at(RuiShop.RUI_SPOT) + Vector3(0, 1.3, 0)
+	walker.position = RuiShop.at(RuiShop.DOOR)
+	var centred := rig.target(CameraRig.Shot.SHOP)
+	rig.menu_beside = true
+	var beside := rig.target(CameraRig.Shot.SHOP)
+	assert_float((beside.affine_inverse() * rui).x).is_less((centred.affine_inverse() * rui).x - 0.5)
