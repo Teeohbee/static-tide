@@ -39,6 +39,9 @@ func tick() -> void:
 		open(ward.menu.selected)
 
 func on_captured() -> void:
+	if ward.remap_capture.refused:
+		Audio.play_cue("ui_deny")
+		ward.hud.toast("That one's taken, and this has no button to swap for it. Pick a free one.")
 	_save()
 	open(ward.menu.selected)
 

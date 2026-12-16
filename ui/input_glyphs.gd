@@ -97,8 +97,7 @@ static func pad_label(button_label: String) -> String:
 	var actions: Array = ACTIONS_FOR_BUTTON_LABEL.get(button_label, [])
 	if actions.size() != 1 or InputRemap.pad_button(actions[0]) == InputRemap.default_pad_button(actions[0]):
 		return button_label
-	var moved_to := InputRemap.pad_name(InputRemap.pad_button(actions[0]))
-	return moved_to if PAD_ICON_PATH_FOR_BUTTON_LABEL.has(moved_to) else button_label
+	return InputRemap.pad_name(InputRemap.pad_button(actions[0]))
 
 func pad_icon(button_label: String) -> Texture2D:
 	button_label = pad_label(button_label)

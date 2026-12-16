@@ -8,11 +8,13 @@ signal finished
 const TIMEOUT := 5.0
 
 var action := ""
+var refused := false  # The last press belonged to an action this one had nothing to swap with
 var _left := 0.0
 var _ended_frame := -1
 
 func begin(for_action: String) -> void:
 	action = for_action
+	refused = false
 	_left = TIMEOUT
 
 func busy() -> bool:
@@ -32,10 +34,10 @@ func _input(event: InputEvent) -> void:
 	if action == "" or not event.is_pressed() or event.is_echo():
 		return
 	if event is InputEventJoypadButton:
-		InputRemap.bind_pad(action, (event as InputEventJoypadButton).button_index)
+		refused = not InputRemap.bind_pad(action, (event as InputEventJoypadButton).button_index)
 	elif event is InputEventKey:
 		var keycode := (event as InputEventKey).physical_keycode
-		InputRemap.bind_key(action, keycode if keycode != KEY_NONE else (event as InputEventKey).keycode)
+		refused = not InputRemap.bind_key(action, keycode if keycode != KEY_NONE else (event as InputEventKey).keycode)
 	else:
 		return
 	get_viewport().set_input_as_handled()

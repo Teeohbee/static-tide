@@ -62,3 +62,35 @@ func _key_fires(keycode: Key, action: String) -> bool:
 	event.physical_keycode = keycode
 	event.pressed = true
 	return InputMap.event_is_action(event, action, true)
+
+func test_an_action_with_no_pad_button_cant_take_one_another_action_needs() -> void:
+	assert_bool(InputRemap.bind_pad("look_left", JOY_BUTTON_A)).is_false()
+	assert_int(InputRemap.pad_button("act")).is_equal(JOY_BUTTON_A)
+	assert_int(InputRemap.pad_button("look_left")).is_equal(-1)
+	assert_bool(InputRemap.bind_pad("look_left", JOY_BUTTON_LEFT_SHOULDER)).is_true()
+
+func test_a_swap_onto_a_second_key_trades_that_key_only() -> void:
+	InputRemap.bind_key("rest", KEY_ENTER)
+	assert_bool(_key_fires(KEY_ENTER, "rest")).is_true()
+	assert_bool(_key_fires(KEY_SPACE, "act")).is_true()
+	assert_bool(_key_fires(KEY_R, "act")).is_true()
+	assert_bool(_key_fires(KEY_ENTER, "act")).is_false()
+
+func test_a_swapped_second_key_stays_swapped_after_a_restart() -> void:
+	InputRemap.bind_key("rest", KEY_L)
+	var saved := InputRemap.changes()
+	InputRemap.apply(saved)
+	assert_bool(_key_fires(KEY_L, "fish_log")).is_false()
+	assert_bool(_key_fires(KEY_R, "fish_log")).is_true()
+	assert_bool(_key_fires(KEY_L, "rest")).is_true()
+
+func test_binding_an_action_to_its_own_second_key_keeps_both() -> void:
+	InputRemap.bind_key("fish_log", KEY_L)
+	assert_int(InputRemap.key("fish_log")).is_equal(KEY_L)
+	assert_bool(_key_fires(KEY_TAB, "fish_log")).is_true()
+	var keys := InputMap.action_get_events("fish_log").filter(func(e): return e is InputEventKey)
+	assert_int(keys.size()).is_equal(2)
+
+func test_a_prompt_for_an_action_moved_off_the_face_buttons_names_its_button() -> void:
+	InputRemap.bind_pad("act", JOY_BUTTON_LEFT_SHOULDER)
+	assert_str(InputGlyphs.pad_label("A")).is_equal("LB")

@@ -1,7 +1,7 @@
 class_name InputRemap
 extends RefCounted
 # Rebinding the controls: each action's first pad button and first key can be changed, a binding another action
-# holds swaps with it, and reset goes back to project.godot's map. Sticks and triggers stay as they are.
+# holds swaps slot for slot, and reset goes back to project.godot's map. Sticks and triggers stay as they are.
 # GameSettings keeps the changes; the ward applies them at start.
 
 const ACTIONS := {
@@ -44,59 +44,105 @@ static func default_key(action: String) -> int:
 static func pad_name(button: int) -> String:
 	return PAD_NAMES.get(button, "-" if button < 0 else "PAD %d" % button)
 
-static func bind_pad(action: String, button: int) -> void:
-	_bind(action, _pad_event(button), _pad_event(pad_button(action)) if pad_button(action) >= 0 else null)
+# Each returns false, changing nothing, when the binding belongs to another action and this one has none of that
+# kind to give it in exchange
+static func bind_pad(action: String, button: int) -> bool:
+	return _bind(action, _pad_event(button))
 
-static func bind_key(action: String, keycode: int) -> void:
-	_bind(action, _key_event(keycode), _key_event(key(action)) if key(action) != 0 else null)
+static func bind_key(action: String, keycode: int) -> bool:
+	return _bind(action, _key_event(keycode))
 
-# Gives action the binding; whoever held it gets action's old one, or loses it if there was none
-static func _bind(action: String, event: InputEvent, old: InputEvent) -> void:
+# Puts event in action's first slot of its kind. Whoever held it gets action's old one in that same slot.
+static func _bind(action: String, event: InputEvent) -> bool:
+	var events := InputMap.action_get_events(action)
+	var first := _index_of_kind(events, event.get_class())
+	var own := _index_matching(events, event)
+	if own >= 0:
+		if own != first:
+			events[own] = events[first]
+			events[first] = event
+			_set_events(action, events)
+		return true
 	for other in ACTIONS:
 		if other == action:
 			continue
-		for held in InputMap.action_get_events(other):
-			if held.is_match(event, true):
-				InputMap.action_erase_event(other, held)
-				if old:
-					_set_first(other, old)
-	_set_first(action, event)
+		var theirs := InputMap.action_get_events(other)
+		var at := _index_matching(theirs, event)
+		if at < 0:
+			continue
+		if first < 0:
+			return false
+		theirs[at] = events[first]
+		_set_events(other, theirs)
+	if first < 0:
+		events.append(event)
+	else:
+		events[first] = event
+	_set_events(action, events)
+	return true
 
-static func _set_first(action: String, event: InputEvent) -> void:
-	var events := InputMap.action_get_events(action)
-	var replaced := false
+static func _index_of_kind(events: Array, kind: String) -> int:
+	for i in events.size():
+		if events[i].get_class() == kind:
+			return i
+	return -1
+
+static func _index_matching(events: Array, event: InputEvent) -> int:
+	for i in events.size():
+		if events[i].get_class() == event.get_class() and events[i].is_match(event, true):
+			return i
+	return -1
+
+static func _set_events(action: String, events: Array) -> void:
 	InputMap.action_erase_events(action)
-	for held in events:
-		if not replaced and held.get_class() == event.get_class():
-			InputMap.action_add_event(action, event)
-			replaced = true
-		else:
-			InputMap.action_add_event(action, held)
-	if not replaced:
+	for event in events:
 		InputMap.action_add_event(action, event)
 
 static func reset() -> void:
 	InputMap.load_from_project_settings()
 
-# What differs from the project's map: {action: {"pad": button, "key": physical keycode}}
+# The actions whose bindings differ from the project's, each with its whole list: [{"pad": b} | {"key": k}
+# | {"axis": a, "value": v}]
 static func changes() -> Dictionary:
 	var out := {}
 	for action in ACTIONS:
-		if pad_button(action) != default_pad_button(action) or key(action) != default_key(action):
-			out[action] = {"pad": pad_button(action), "key": key(action)}
+		var now := _encode(InputMap.action_get_events(action))
+		if now != _encode(_defaults(action)):
+			out[action] = now
 	return out
 
 static func apply(saved: Dictionary) -> void:
 	reset()
 	for action in saved:
-		if not ACTIONS.has(action) or not saved[action] is Dictionary:
+		if ACTIONS.has(action) and saved[action] is Array:
+			_set_events(action, _decode(saved[action]))
+
+static func _encode(events: Array) -> Array:
+	var out := []
+	for event in events:
+		if event is InputEventJoypadButton:
+			out.append({"pad": event.button_index})
+		elif event is InputEventKey:
+			out.append({"key": event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode})
+		elif event is InputEventJoypadMotion:
+			out.append({"axis": event.axis, "value": event.axis_value})
+	return out
+
+static func _decode(entries: Array) -> Array:
+	var out := []
+	for entry in entries:
+		if not entry is Dictionary:
 			continue
-		var pad := int(saved[action].get("pad", -1))
-		var keycode := int(saved[action].get("key", 0))
-		if pad >= 0 and pad != pad_button(action):
-			_set_first(action, _pad_event(pad))
-		if keycode != 0 and keycode != key(action):
-			_set_first(action, _key_event(keycode))
+		if entry.has("pad"):
+			out.append(_pad_event(int(entry.pad)))
+		elif entry.has("key"):
+			out.append(_key_event(int(entry.key)))
+		elif entry.has("axis"):
+			var motion := InputEventJoypadMotion.new()
+			motion.axis = int(entry.axis) as JoyAxis
+			motion.axis_value = float(entry.value)
+			out.append(motion)
+	return out
 
 static func _defaults(action: String) -> Array:
 	var setting = ProjectSettings.get_setting("input/" + action, {})
