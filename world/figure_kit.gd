@@ -65,6 +65,11 @@ const DEFAULTS := {
 	"glow_color": Color(0.15, 0.85, 1.0),
 	"lift": 0.0,                        # Extra self light (make() only), for the fisher
 	"stride": 1.0,                      # WALK: which foot leads and how far, -1 to 1
+	"led_trim": Color(0, 0, 0, 0),      # A lit strip down the coat's front and round its hem; alpha 0: none
+	"tech_collar": false,               # A hard ring at the neck with a lit seam
+	"braids": Color(0, 0, 0, 0),        # Two cable braids down the back of the head, lit at the tips
+	"mask": Color(0, 0, 0, 0),          # A rebreather over the mouth
+	"pattern": Color(0, 0, 0, 0),       # Bands round a raincoat, in this colour
 }
 
 # Muted coats: mostly near-black, with some 70s rust, mustard, olive and teal
@@ -148,7 +153,7 @@ static func random_spec(rng: RandomNumberGenerator, pose: int, coat: Color, umbr
 		"height": rng.randf_range(0.92, 1.06),
 		"build": rng.randf_range(0.85, 1.1),
 		"skin": SKINS[rng.randi() % SKINS.size()],
-		"coat": coat if rng.randf() < 0.6 else COATS[rng.randi() % COATS.size()],
+		"coat": coat if rng.randf() < 0.45 else COATS[rng.randi() % COATS.size()],
 		"coat_len": rng.randf_range(0.0, 0.9),
 		"collar": rng.randf() < 0.4,
 		"trousers": Color(0.04, 0.04, 0.05) if rng.randf() < 0.7 else Color(0.18, 0.12, 0.08),
@@ -172,7 +177,27 @@ static func random_spec(rng: RandomNumberGenerator, pose: int, coat: Color, umbr
 	if not umbrella and pose != Pose.SIT and rng.randf() < 0.35:
 		var bags := [Color(0.3, 0.18, 0.1), Color(0.08, 0.08, 0.08), Color(0.5, 0.45, 0.4)]
 		spec["bag"] = bags[rng.randi() % bags.size()]
+	_dress(rng, spec)
 	return spec
+
+const ACCENT_COATS := [Color(0.75, 0.6, 0.08), Color(0.7, 0.12, 0.22), Color(0.1, 0.5, 0.55), Color(0.55, 0.65, 0.15)]
+const PATTERNS := [Color(0.85, 0.8, 0.6), Color(0.9, 0.5, 0.1), Color(0.15, 0.15, 0.17)]
+const TRIMS := [Color(0.15, 0.85, 1.0), Color(1.0, 0.18, 0.62), Color(1.0, 0.65, 0.2)]
+
+# The ward's kit, rolled after the rest so the older rolls keep their stream
+static func _dress(rng: RandomNumberGenerator, spec: Dictionary) -> void:
+	if rng.randf() < 0.1:
+		spec["coat"] = ACCENT_COATS[rng.randi() % ACCENT_COATS.size()]
+	if rng.randf() < 0.12:
+		spec["pattern"] = PATTERNS[rng.randi() % PATTERNS.size()]
+	if rng.randf() < 0.15:
+		spec["led_trim"] = TRIMS[rng.randi() % TRIMS.size()]
+	if not spec.collar and rng.randf() < 0.12:
+		spec["tech_collar"] = true
+	if spec.hat == "" and spec.hair_style != "bald" and rng.randf() < 0.12:
+		spec["braids"] = spec.hair
+	if not spec.moustache and rng.randf() < 0.08:
+		spec["mask"] = Color(0.16, 0.17, 0.19) if rng.randf() < 0.6 else spec.coat * 0.7
 
 # Pours one figure into the mergers: solid parts into m (figure material), glowing parts into g. Returns where the
 # mouth's upper lip sits; with mouth_apart the mouth is left out for the caller to build as its own part. Given
@@ -259,6 +284,14 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 		[up.call(Vector3(0, hip_y + 0.5, 0)), 0.26 * build, 0.125 * depth],
 		[up.call(Vector3(0, hip_y + 0.56, 0.01)), 0.13, 0.085],
 	], 8, PI / 8.0), coat)
+	var pattern: Color = s.pattern
+	if pattern.a > 0.0:
+		for band_y in [0.22, 0.32]:
+			add.call(loft([[up.call(Vector3(0, hip_y + band_y, -0.008)), 0.19 * build + 0.006, 0.13 * depth + 0.006],
+				[up.call(Vector3(0, hip_y + band_y + 0.04, -0.009)), 0.195 * build + 0.006, 0.132 * depth + 0.006]], 8, PI / 8.0, false, false), pattern)
+	var trim: Color = s.led_trim
+	if trim.a > 0.0:
+		add_glow.call(block(up.call(Vector3(0, hip_y + 0.26, -0.135 * depth - 0.004)), Vector3(0.014, 0.42, 0.01)), trim, 2.2)
 	# Coat skirt, flaring to the hem
 	var coat_len: float = clampf(float(s.coat_len) + float(a.coat), 0.0, 1.0)
 	if pose == Pose.SIT:
@@ -272,6 +305,9 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 			[Vector3(0, hip_y - 0.03, 0.0), 0.19 * sqrt(build), 0.135 * depth],
 			[Vector3(0, hem_y, hem_z), (0.2 + 0.11 * coat_len) * sqrt(build), (0.15 + 0.07 * coat_len) * depth],
 		], 8, PI / 8.0), coat * 0.92)
+		if trim.a > 0.0:
+			var hem := [(0.2 + 0.11 * coat_len) * sqrt(build) + 0.006, (0.15 + 0.07 * coat_len) * depth + 0.006]
+			add_glow.call(loft([[Vector3(0, hem_y, hem_z), hem[0], hem[1]], [Vector3(0, hem_y + 0.025, hem_z), hem[0], hem[1]]], 8, PI / 8.0, false, false), trim, 1.6)
 	if s.apron.a > 0.0:
 		add.call(block(Vector3(0, hip_y - 0.16, -0.165 * depth), Vector3(0.3 * build, 0.62, 0.02), Basis(Vector3.RIGHT, 0.12)), s.apron)
 		cur.seg = "torso"
@@ -371,8 +407,20 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	var mouth_xf := head_place * Transform3D(tilt, mouth_at)
 	if not mouth_apart:
 		add.call(block(mouth_at + tilt * Vector3(0, -MOUTH_SIZE.y * 0.5, 0), MOUTH_SIZE, tilt), MOUTH_COLOR)
-	if s.moustache:
+	var mask: Color = s.mask
+	if mask.a > 0.0:
+		add.call(block(up.call(Vector3(0, hb + 0.065, -0.1)), Vector3(0.12, 0.075, 0.05)), mask)
+		for side: float in [-1.0, 1.0]:
+			add.call(block(up.call(Vector3(side * 0.062, hb + 0.05, -0.092)), Vector3(0.04, 0.05, 0.05), Basis(Vector3.UP, side * 0.5)), mask * 0.5)
+	elif s.moustache:
 		add.call(block(up.call(Vector3(0, hb + 0.07, -0.098)), Vector3(0.07, 0.018, 0.02)), s.hair)
+	var braids: Color = s.braids
+	if braids.a > 0.0:
+		for side: float in [-1.0, 1.0]:
+			var root: Vector3 = up.call(Vector3(side * 0.05, hb + 0.17, 0.09))
+			var tip: Vector3 = up.call(Vector3(side * 0.075, hb - 0.12, 0.11))
+			add.call(loft([[root, 0.02, 0.02], [tip, 0.016, 0.016]], 3), braids)
+			add_glow.call(block(tip + Vector3(0, -0.015, 0), Vector3(0.02, 0.03, 0.02)), s.glow_color, 2.0)
 	if s.sideburns:
 		for side: float in [-1.0, 1.0]:
 			add.call(block(up.call(Vector3(side * 0.09, hb + 0.11, 0.0)), Vector3(0.018, 0.08, 0.045)), s.hair)
@@ -431,6 +479,9 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 		add.call(block(up.call(Vector3(0, hb + 0.0, 0.085)), Vector3(0.24, 0.17, 0.03), Basis(Vector3.RIGHT, 0.15)), coat * 0.8)
 		for side: float in [-1.0, 1.0]:
 			add.call(block(up.call(Vector3(side * 0.13, hb - 0.04, 0.01)), Vector3(0.025, 0.11, 0.12), Basis(Vector3.UP, side * 0.35) * Basis(Vector3.FORWARD, side * 0.25)), coat * 0.8)
+	if s.tech_collar:
+		add.call(loft([[up.call(Vector3(0, hip_y + 0.55, 0.0)), 0.1, 0.09], [up.call(Vector3(0, hip_y + 0.62, 0.0)), 0.095, 0.085]], 6, PI * 0.5), Color(0.08, 0.09, 0.1))
+		add_glow.call(loft([[up.call(Vector3(0, hip_y + 0.6, 0.0)), 0.098, 0.088], [up.call(Vector3(0, hip_y + 0.61, 0.0)), 0.098, 0.088]], 6, PI * 0.5, false, false), s.glow_color, 1.8)
 	var scarf: Color = s.scarf
 	if scarf.a > 0.0:
 		add.call(loft([[up.call(Vector3(0, hip_y + 0.53, 0.0)), 0.13, 0.105], [up.call(Vector3(0, hip_y + 0.6, -0.005)), 0.08, 0.075]], 6, PI * 0.5, true, false), scarf)
