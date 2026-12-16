@@ -35,21 +35,23 @@ const CAST := {
 			["feature", {"line": [Vector2(48, 46), Vector2(52, 46)]}],
 		],
 		"eyes": [Vector2(42, 46), Vector2(58, 46)], "mouth": Vector2(50, 57), "mouth_width": 8.0, "slit_eyes": false,
+		"palette": {"cloth": Color(0.42, 0.1, 0.12), "accent": Color(0.82, 0.8, 0.72), "hair": Color(0.7, 0.7, 0.72)},
 	},
 	"hex": {
 		"parts": [
 			["cloth", [Vector2(6, 100), Vector2(14, 76), Vector2(34, 66), Vector2(66, 66), Vector2(86, 76), Vector2(94, 100)]],
-			["cloth", [Vector2(30, 70), Vector2(28, 40), Vector2(36, 22), Vector2(64, 22), Vector2(72, 40), Vector2(70, 70)]],  # Hood
-			["skin", [Vector2(44, 58), Vector2(56, 58), Vector2(57, 70), Vector2(43, 70)]],
-			["skin", [Vector2(36, 28), Vector2(64, 28), Vector2(66, 46), Vector2(60, 60), Vector2(50, 64), Vector2(40, 60), Vector2(34, 46)]],
-			["hair", [Vector2(34, 38), Vector2(34, 24), Vector2(46, 15), Vector2(66, 17), Vector2(71, 30), Vector2(66, 50), Vector2(62, 36), Vector2(56, 28), Vector2(40, 31)]],
-			["accent", [Vector2(33, 26), Vector2(67, 26), Vector2(67, 31), Vector2(33, 31)]],  # Goggles, pushed up
-			["accent", [Vector2(37, 22), Vector2(48, 22), Vector2(48, 31), Vector2(37, 31)]],
-			["accent", [Vector2(52, 22), Vector2(63, 22), Vector2(63, 31), Vector2(52, 31)]],
-			["accent", {"circle": Vector2(33, 46), "radius": 4.0}],  # Headset
-			["accent", {"line": [Vector2(33, 50), Vector2(42, 58)]}],
+			["cloth", [Vector2(32, 72), Vector2(30, 56), Vector2(40, 62), Vector2(60, 62), Vector2(70, 56), Vector2(68, 72)]],  # Collar up
+			["skin", [Vector2(44, 56), Vector2(56, 56), Vector2(57, 68), Vector2(43, 68)]],
+			["skin", [Vector2(37, 28), Vector2(63, 28), Vector2(65, 46), Vector2(59, 58), Vector2(50, 62), Vector2(41, 58), Vector2(35, 46)]],
+			["hair", [Vector2(44, 30), Vector2(42, 14), Vector2(50, 4), Vector2(58, 14), Vector2(56, 30)]],  # Fin
+			["hair", [Vector2(36, 34), Vector2(37, 27), Vector2(63, 27), Vector2(64, 34), Vector2(58, 30), Vector2(42, 30)]],
+			["accent", [Vector2(34, 39), Vector2(66, 39), Vector2(66, 48), Vector2(34, 48)]],  # Visor
+			["feature", {"line": [Vector2(34, 43), Vector2(31, 40)]}],  # Strap
+			["feature", {"line": [Vector2(66, 43), Vector2(69, 40)]}],
+			["cloth", [Vector2(70, 72), Vector2(84, 76), Vector2(86, 100), Vector2(74, 100)]],  # Bag
 		],
-		"eyes": [Vector2(43, 44), Vector2(57, 44)], "mouth": Vector2(50, 54), "mouth_width": 7.0, "slit_eyes": false,
+		"eyes": [Vector2(43, 44), Vector2(57, 44)], "mouth": Vector2(50, 54), "mouth_width": 7.0, "slit_eyes": true,
+		"palette": {"cloth": Color(0.1, 0.12, 0.14), "accent": Color(0.3, 1.0, 0.5), "hair": Color(0.25, 0.85, 0.5)},
 	},
 	"marta": {
 		"parts": [
@@ -64,15 +66,103 @@ const CAST := {
 		],
 		"eyes": [Vector2(44, 42), Vector2(56, 42)], "mouth": Vector2(50, 52), "mouth_width": 6.0, "slit_eyes": true,
 	},
+	"yuki": {
+		"parts": [
+			["cloth", [Vector2(10, 100), Vector2(18, 76), Vector2(36, 69), Vector2(64, 69), Vector2(82, 76), Vector2(90, 100)]],
+			["skin", [Vector2(45, 58), Vector2(55, 58), Vector2(55, 70), Vector2(45, 70)]],
+			["accent", [Vector2(35, 69), Vector2(65, 69), Vector2(60, 78), Vector2(40, 78)]],  # Scarf
+			["skin", [Vector2(37, 27), Vector2(63, 27), Vector2(65, 45), Vector2(59, 59), Vector2(50, 63), Vector2(41, 59), Vector2(35, 45)]],
+			["hair", [Vector2(32, 66), Vector2(31, 30), Vector2(40, 17), Vector2(60, 17), Vector2(69, 30), Vector2(68, 66), Vector2(63, 66), Vector2(63, 33), Vector2(50, 26), Vector2(37, 33), Vector2(37, 66)]],
+		],
+		"eyes": [Vector2(44, 43), Vector2(56, 43)], "mouth": Vector2(50, 53), "mouth_width": 6.0, "slit_eyes": false,
+		"palette": {"cloth": Color(0.08, 0.14, 0.13), "accent": Color(0.5, 0.36, 0.08)},
+	},
+	"pell": {
+		"parts": [
+			["cloth", [Vector2(8, 100), Vector2(16, 77), Vector2(34, 70), Vector2(66, 70), Vector2(84, 77), Vector2(92, 100)]],
+			["accent", [Vector2(30, 72), Vector2(36, 70), Vector2(76, 100), Vector2(68, 100)]],  # Satchel strap
+			["skin", [Vector2(44, 59), Vector2(56, 59), Vector2(57, 71), Vector2(43, 71)]],
+			["skin", [Vector2(35, 30), Vector2(65, 30), Vector2(66, 47), Vector2(60, 60), Vector2(50, 64), Vector2(40, 60), Vector2(34, 47)]],
+			["hair", [Vector2(34, 38), Vector2(35, 30), Vector2(65, 30), Vector2(66, 38), Vector2(60, 33), Vector2(40, 33)]],
+			["accent", [Vector2(33, 31), Vector2(34, 21), Vector2(44, 14), Vector2(58, 14), Vector2(66, 21), Vector2(67, 31)]],  # Cap
+			["accent", [Vector2(26, 33), Vector2(50, 28), Vector2(50, 33), Vector2(28, 36)]],  # Peak
+		],
+		"eyes": [Vector2(43, 45), Vector2(57, 45)], "mouth": Vector2(50, 55), "mouth_width": 7.0, "slit_eyes": false,
+		"palette": {"cloth": Color(0.1, 0.1, 0.14)},
+	},
+	"ines": {
+		"parts": [
+			["cloth", [Vector2(10, 100), Vector2(18, 75), Vector2(36, 68), Vector2(64, 68), Vector2(82, 75), Vector2(90, 100)]],
+			["cloth", [Vector2(33, 74), Vector2(31, 52), Vector2(40, 60), Vector2(60, 60), Vector2(69, 52), Vector2(67, 74)]],  # Collar up
+			["skin", [Vector2(45, 56), Vector2(55, 56), Vector2(55, 66), Vector2(45, 66)]],
+			["skin", [Vector2(38, 26), Vector2(62, 26), Vector2(64, 44), Vector2(58, 56), Vector2(50, 60), Vector2(42, 56), Vector2(36, 44)]],
+			["hair", [Vector2(34, 50), Vector2(33, 26), Vector2(42, 16), Vector2(58, 16), Vector2(67, 26), Vector2(66, 50), Vector2(62, 50), Vector2(62, 30), Vector2(38, 30), Vector2(38, 50)]],
+			["feature", [Vector2(37, 38), Vector2(63, 38), Vector2(62, 45), Vector2(52, 45), Vector2(50, 41), Vector2(48, 45), Vector2(38, 45)]],  # Shades
+		],
+		"eyes": [Vector2(44, 41), Vector2(56, 41)], "mouth": Vector2(50, 51), "mouth_width": 6.0, "slit_eyes": true,
+		"palette": {"cloth": Color(0.2, 0.05, 0.06)},
+	},
+	"bo": {
+		"parts": [
+			["cloth", [Vector2(8, 100), Vector2(14, 80), Vector2(32, 72), Vector2(68, 72), Vector2(86, 80), Vector2(92, 100)]],
+			["skin", [Vector2(44, 62), Vector2(56, 62), Vector2(57, 74), Vector2(43, 74)]],
+			["skin", [Vector2(34, 32), Vector2(66, 32), Vector2(67, 50), Vector2(61, 63), Vector2(50, 67), Vector2(39, 63), Vector2(33, 50)]],
+			["hair", [Vector2(33, 50), Vector2(33, 38), Vector2(37, 38), Vector2(38, 50)]],  # Grey at the temples
+			["hair", [Vector2(67, 50), Vector2(67, 38), Vector2(63, 38), Vector2(62, 50)]],
+			["accent", [Vector2(32, 36), Vector2(33, 24), Vector2(42, 16), Vector2(58, 16), Vector2(67, 24), Vector2(68, 36)]],  # Beanie
+			["hair", [Vector2(41, 55), Vector2(59, 55), Vector2(61, 60), Vector2(55, 58), Vector2(45, 58), Vector2(39, 60)]],  # Moustache
+		],
+		"eyes": [Vector2(43, 46), Vector2(57, 46)], "mouth": Vector2(50, 61), "mouth_width": 7.0, "slit_eyes": true,
+		"palette": {"cloth": Color(0.15, 0.1, 0.08), "accent": Color(0.35, 0.16, 0.08), "hair": Color(0.55, 0.55, 0.58)},
+	},
+	"sefa": {
+		"parts": [
+			["cloth", [Vector2(6, 100), Vector2(14, 77), Vector2(33, 69), Vector2(67, 69), Vector2(86, 77), Vector2(94, 100)]],
+			["skin", [Vector2(44, 58), Vector2(56, 58), Vector2(57, 70), Vector2(43, 70)]],
+			["skin", [Vector2(35, 30), Vector2(65, 30), Vector2(66, 47), Vector2(60, 59), Vector2(50, 63), Vector2(40, 59), Vector2(34, 47)]],
+			["accent", [Vector2(22, 31), Vector2(78, 31), Vector2(74, 26), Vector2(26, 26)]],  # Brim
+			["accent", [Vector2(34, 27), Vector2(36, 14), Vector2(64, 14), Vector2(66, 27)]],  # Crown
+			["hair", [Vector2(34, 40), Vector2(34, 31), Vector2(38, 31), Vector2(38, 42)]],
+			["hair", [Vector2(66, 40), Vector2(66, 31), Vector2(62, 31), Vector2(62, 42)]],
+		],
+		"eyes": [Vector2(43, 44), Vector2(57, 44)], "mouth": Vector2(50, 54), "mouth_width": 7.0, "slit_eyes": false,
+		"palette": {"cloth": Color(0.35, 0.16, 0.08)},
+	},
 }
 
+const SILHOUETTE := "local_"  # local_<FigureKit archetype>: a stranger, drawn as their build in shadow
+
 static func has_portrait(who: String) -> bool:
-	return CAST.has(who)
+	return CAST.has(who) or (who.begins_with(SILHOUETTE) and FigureKit.ARCHETYPES.has(who.trim_prefix(SILHOUETTE)))
+
+static func portrait(who: String) -> Dictionary:
+	return CAST[who] if CAST.has(who) else silhouette(who.trim_prefix(SILHOUETTE))
+
+# A stranger of one of FigureKit's builds: shoulders, head and height from the archetype, all in shadow
+static func silhouette(archetype: String) -> Dictionary:
+	var a: Dictionary = FigureKit.ARCHETYPES[archetype]
+	var shoulders := 28.0 * float(a.shoulders)
+	var head := 15.0 * float(a.head)
+	var top := 12.0 + 30.0 * (1.0 - minf(float(a.height), 1.0))  # Shorter builds sit lower in the frame
+	var lean := 10.0 * float(a.hunch)
+	var neck := Vector2(50.0 + lean, top + head * 2.0 + 4.0)
+	var centre := Vector2(50.0 + lean * 1.4, top + head)
+	return {
+		"parts": [
+			["shadow", [Vector2(50.0 - shoulders - 10.0, 100), Vector2(50.0 - shoulders, neck.y + 12.0), Vector2(neck.x - 8.0, neck.y + 4.0),
+				Vector2(neck.x + 8.0, neck.y + 4.0), Vector2(50.0 + shoulders, neck.y + 12.0), Vector2(50.0 + shoulders + 10.0, 100)]],
+			["shadow", [neck + Vector2(-6, -6), neck + Vector2(6, -6), neck + Vector2(6, 6), neck + Vector2(-6, 6)]],
+			["shadow", {"circle": centre, "radius": head}],
+		],
+		"eyes": [centre + Vector2(-head * 0.35, 0), centre + Vector2(head * 0.35, 0)],
+		"mouth": centre + Vector2(0, head * 0.5), "mouth_width": head * 0.4, "slit_eyes": true,
+		"shadowed": true,
+	}
 
 # Every point a portrait's shapes use, on its grid
 static func grid_points(who: String) -> Array[Vector2]:
 	var points: Array[Vector2] = []
-	var portrait: Dictionary = CAST[who]
+	var portrait: Dictionary = portrait(who)
 	for part: Array in portrait.parts:
 		var shape = part[1]
 		if shape is Array:
@@ -96,8 +186,12 @@ static func mouth_open(time: float, talking: bool) -> float:
 static func is_blinking(time: float) -> bool:
 	return fmod(time, BLINK_EVERY) < BLINK_LENGTH
 
-static func role_colour(role: String, look: Look, colour: Color) -> Color:
+static func role_colour(role: String, look: Look, colour: Color, palette := {}) -> Color:
+	if role == "shadow":
+		return colour.darkened(0.5) if look == Look.FILM else colour.darkened(0.55)
 	if look == Look.FILM:
+		if palette.has(role):
+			return palette[role]
 		match role:
 			"cloth": return colour.darkened(0.62)
 			"skin": return UiKit.BONE
@@ -114,7 +208,8 @@ static func role_colour(role: String, look: Look, colour: Color) -> Color:
 # The draw commands for one frame of a portrait inside rect. Each is a dictionary with a kind (polygon, circle,
 # ring, line, eye, mouth, scanline) and what draw() needs for it.
 static func commands(who: String, look: Look, colour: Color, rect: Rect2, time: float, talking: bool) -> Array:
-	var portrait: Dictionary = CAST[who]
+	var portrait: Dictionary = portrait(who)
+	var palette: Dictionary = portrait.get("palette", {})
 	var scale := rect.size / 100.0
 	var to_rect := func(point: Vector2) -> Vector2: return rect.position + point * scale
 	var width := LINE_WIDTH * scale.x
@@ -122,7 +217,7 @@ static func commands(who: String, look: Look, colour: Color, rect: Rect2, time: 
 	for part: Array in portrait.parts:
 		var role: String = part[0]
 		var shape = part[1]
-		var part_colour := role_colour(role, look, colour)
+		var part_colour := role_colour(role, look, colour, palette)
 		if shape is Array:
 			var points := PackedVector2Array()
 			for point: Vector2 in shape:
@@ -135,7 +230,7 @@ static func commands(who: String, look: Look, colour: Color, rect: Rect2, time: 
 			var kind := "circle" if shape.has("circle") else "ring"
 			drawn.append({"kind": kind, "centre": to_rect.call(shape.get(kind)), "radius": shape.radius * scale.x,
 				"colour": part_colour, "width": width})
-	var feature := role_colour("feature", look, colour)
+	var feature := role_colour("shadow" if portrait.get("shadowed", false) else "feature", look, colour)
 	var blinking := is_blinking(time)
 	for eye: Vector2 in portrait.eyes:
 		var size := Vector2(5.2, 1.4) if blinking or portrait.slit_eyes else Vector2(2.8, 3.2)
