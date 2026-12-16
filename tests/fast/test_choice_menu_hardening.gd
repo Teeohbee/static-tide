@@ -117,3 +117,25 @@ func test_the_tank_has_an_add_tab_and_a_let_go_tab() -> void:
 	for row in free:
 		assert_str(row.text).not_contains("Let go")
 	GameState.reset()
+
+func test_reopening_the_same_menu_stays_put() -> void:
+	var menu := _menu()
+	menu.open("Aquarium", _rows(3))
+	_run(menu, 0.3)
+	menu.open("Aquarium", _rows(4))
+	assert_float(menu.modulate.a).is_equal(1.0)
+
+func test_a_menu_opened_mid_entrance_never_drops_back_to_nothing() -> void:
+	var menu := _menu()
+	menu.open("First", _rows(3))
+	_run(menu, 0.1)
+	var shown := menu.modulate.a
+	menu.open("Second", _rows(3))
+	assert_float(menu.modulate.a).is_greater_equal(shown)
+
+func test_a_handover_hides_the_menu_at_once() -> void:
+	var menu := _menu()
+	menu.open("Pause", _rows(3))
+	_run(menu, 0.3)
+	menu.close(false)
+	assert_bool(menu.visible).is_false()

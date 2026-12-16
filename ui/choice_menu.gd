@@ -76,7 +76,8 @@ func dock_right(on: bool) -> void:
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func open(title: String, p_options: Array, edge := UiKit.AMBER, subtitle := "") -> void:
-	var replacing := is_open() and _enter >= 1.0 and title.to_upper() != title_label.text
+	var was_open := is_open()
+	var same := was_open and title.to_upper() == title_label.text
 	title_label.text = title.to_upper()
 	sub_label.text = subtitle
 	sub_label.visible = subtitle != ""
@@ -90,8 +91,9 @@ func open(title: String, p_options: Array, edge := UiKit.AMBER, subtitle := "") 
 		selected += 1
 	visible = true
 	_leaving = -1.0
-	_enter = REPLACE_FROM if replacing else 0.0
-	modulate.a = _enter
+	if not same:  # Reopening the same menu (a tab, a pick) stays put; a new one over an old one dips
+		_enter = maxf(_enter, REPLACE_FROM) if was_open else 0.0
+		modulate.a = _enter
 	_build_rows()
 	_scroll_to_selection()
 
@@ -223,6 +225,10 @@ func pick() -> void:
 	else:
 		Audio.play_cue("ui_deny")
 
-func close() -> void:
-	if is_open():
+# fade false hides at once, for a handover to another screen (the log, dialogue) the fade would sit over
+func close(fade := true) -> void:
+	if not fade:
+		visible = false
+		_leaving = -1.0
+	elif is_open():
 		_leaving = 0.0
