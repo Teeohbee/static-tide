@@ -132,3 +132,14 @@ func test_each_build_of_stranger_has_its_own_silhouette() -> void:
 		heads[archetype] = head.radius
 	assert_float(heads.kid).is_greater(heads.slim)
 	assert_bool(PortraitKit.has_portrait(PortraitKit.SILHOUETTE + "giant")).is_false()
+
+func test_hats_and_hair_stand_apart_from_the_face_they_sit_on() -> void:
+	for who in PortraitKit.CAST:
+		var palette: Dictionary = PortraitKit.CAST[who].get("palette", {})
+		var speaker_colour := UiKit.BONE
+		for name in UiKit.SPEAKERS:
+			if UiKit.SPEAKERS[name].get("portrait", "") == who:
+				speaker_colour = UiKit.SPEAKERS[name].color
+		for role in ["accent", "hair"]:
+			var colour := PortraitKit.role_colour(role, PortraitKit.Look.FILM, speaker_colour, palette)
+			assert_bool(colour.is_equal_approx(UiKit.BONE)).override_failure_message("%s %s" % [who, role]).is_false()

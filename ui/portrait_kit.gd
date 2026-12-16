@@ -88,7 +88,7 @@ const CAST := {
 			["accent", [Vector2(26, 33), Vector2(50, 28), Vector2(50, 33), Vector2(28, 36)]],  # Peak
 		],
 		"eyes": [Vector2(43, 45), Vector2(57, 45)], "mouth": Vector2(50, 55), "mouth_width": 7.0, "slit_eyes": false,
-		"palette": {"cloth": Color(0.1, 0.1, 0.14)},
+		"palette": {"cloth": Color(0.1, 0.1, 0.14), "accent": Color(0.55, 0.22, 0.1)},
 	},
 	"ines": {
 		"parts": [
