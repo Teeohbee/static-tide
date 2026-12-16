@@ -458,6 +458,7 @@ func _process(delta: float) -> void:
 	Ambience.on_water = ashore == ""
 	Ambience.set_music_state(Score.state_for(barge.rig.hauling, Ambience.indoors, Ambience.storming, _daylight, story_music))
 	camera_rig.menu_beside = mode == Mode.MENU and menu.docked_right
+	hud.dimmed = hud_dimmed_in(mode)
 	camera_rig.update(delta, camera_shot())
 	_animate_world(delta)
 	_named_locals_watch_the_fisher()
@@ -484,6 +485,9 @@ func _mouth_the_words(who: String) -> void:
 
 func local_idle(id: String) -> FigureIdle:
 	return builder.locals[id].get_node("Idle")
+
+static func hud_dimmed_in(m: Mode) -> bool:
+	return m in [Mode.MENU, Mode.DIALOGUE, Mode.LOG]
 
 func _build_mode_controllers() -> void:
 	walking = WalkMode.new(self)
