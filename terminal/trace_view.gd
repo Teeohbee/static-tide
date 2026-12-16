@@ -33,6 +33,18 @@ const FEED_SIZE := Vector2i(448, 280)  # The camera's picture, scaled into FEED_
 func _init() -> void:
 	size = DESIGN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_prompt_bar()
+
+var prompt_bar: PromptBar
+
+func _add_prompt_bar() -> void:
+	prompt_bar = PromptBar.new()
+	prompt_bar.align = HORIZONTAL_ALIGNMENT_LEFT
+	prompt_bar.font_size = TerminalStyle.SIZE_BODY + 2
+	prompt_bar.color = TerminalStyle.TEXT
+	prompt_bar.position = Vector2(LEFT, DESIGN.y - 70)
+	prompt_bar.size = Vector2(DESIGN.x - 2 * LEFT, 40)
+	add_child(prompt_bar)
 
 func advance(delta: float) -> void:
 	time += delta
@@ -61,8 +73,7 @@ func status_lines() -> Array[String]:
 				var mood := DiveSession.site_mood(app.dive.site)
 				if mood != "":
 					lines.append(mood)  # Sets the scene before the night's first haul
-			lines.append("Press A to start the winch. Hold A to haul, let go on amber.")
-			lines.append("B: back to the terminal.")
+			lines.append("Start the winch, hold to haul, let go on amber.")
 		TraceApp.Screen.HAULING:
 			var haul := app.dive.haul
 			lines.append("HAULING: " + String(app.dive.record_coming_up().get("title", "Unknown record")).to_upper())
@@ -71,7 +82,7 @@ func status_lines() -> Array[String]:
 			elif haul.telling():
 				lines.append("HIT INCOMING. LET GO.")
 			else:
-				lines.append("Hold A to haul.")
+				lines.append("Haul.")
 		TraceApp.Screen.LANDED:
 			var landing := app.last_landing
 			lines.append(OUTCOME_TEXT.get(landing.outcome, ""))
@@ -81,12 +92,20 @@ func status_lines() -> Array[String]:
 					lines.append("HEX: " + String(app.last_record().hex_says))
 				if int(landing.credits) > 0:
 					lines.append("SALVAGE: Hex pays %d cr" % landing.credits)
-			lines.append("Press A to go on.")
 		TraceApp.Screen.NIGHT_OVER:
 			lines.append("TONIGHT'S DIVE IS DONE.")
 			lines.append("Sleep in the cabin to see the morning.")
-			lines.append("B: back to the terminal.")
 	return lines
+
+func prompts() -> Array:
+	match app.screen:
+		TraceApp.Screen.READY:
+			return [["A", "Start the winch"], ["B", "Back to the terminal"]]
+		TraceApp.Screen.HAULING:
+			return [["A", "Hold to haul"]]
+		TraceApp.Screen.LANDED:
+			return [["A", "Go on"]]
+	return [["B", "Back to the terminal"]]
 
 # How tall a status line is once wrapped to the left column, so the next one starts below it
 func status_line_height(line: String) -> float:
@@ -99,6 +118,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, DESIGN), TerminalStyle.BACKGROUND)
 	if app == null:
 		return
+	prompt_bar.set_prompts(prompts())
 	var grid := Color(TerminalStyle.BORDER, 0.6)
 	for grid_x in range(0, int(DESIGN.x), 64):
 		draw_line(Vector2(grid_x, 0), Vector2(grid_x, DESIGN.y), grid)
