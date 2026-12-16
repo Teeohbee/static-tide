@@ -64,10 +64,17 @@ func commit(parent: Node3D) -> void:
 	detail.name = "Detail"
 	parent.add_child(detail)
 	M.commit(detail, "Detail")
+	for mesh: MeshInstance3D in detail.find_children("*", "MeshInstance3D", true, false):
+		if crowd_mesh(mesh):
+			mesh.set_instance_shader_parameter("sway", 1.0)
 	var glowing := Node3D.new()
 	glowing.name = "Glow"
 	parent.add_child(glowing)
 	G.commit(glowing, "Glow", false)
+
+# A merged mesh that carries people (FigureKit's material), so it sways
+static func crowd_mesh(mesh: MeshInstance3D) -> bool:
+	return mesh.material_override == FigureKit.material()
 
 # --- Helpers ---
 

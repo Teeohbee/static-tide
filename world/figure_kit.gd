@@ -64,6 +64,7 @@ const DEFAULTS := {
 	"umbrella_color": Color(0.05, 0.05, 0.07),
 	"glow_color": Color(0.15, 0.85, 1.0),
 	"lift": 0.0,                        # Extra self light (make() only), for the fisher
+	"stride": 1.0,                      # WALK: which foot leads and how far, -1 to 1
 }
 
 # Muted coats: mostly near-black, with some 70s rust, mustard, olive and teal
@@ -72,6 +73,7 @@ const COATS := [
 	Color(0.12, 0.12, 0.1), Color(0.35, 0.16, 0.08), Color(0.4, 0.3, 0.1), Color(0.18, 0.2, 0.1), Color(0.08, 0.22, 0.24),
 ]
 const SKINS := [Color(0.55, 0.38, 0.28), Color(0.4, 0.27, 0.2), Color(0.7, 0.52, 0.4), Color(0.28, 0.18, 0.13), Color(0.62, 0.45, 0.34)]
+const STRIDES := [1.0, -1.0, 0.45, -0.7]  # Passers-by caught at different points of a step
 const HAIRS := [Color(0.05, 0.04, 0.04), Color(0.05, 0.04, 0.04), Color(0.2, 0.12, 0.07), Color(0.55, 0.55, 0.58), Color(0.35, 0.12, 0.06)]
 
 static var _material: ShaderMaterial
@@ -162,6 +164,7 @@ static func random_spec(rng: RandomNumberGenerator, pose: int, coat: Color, umbr
 	}
 	var umbrellas := [Color(0.05, 0.05, 0.07), Color(0.05, 0.05, 0.07), Color(0.3, 0.04, 0.08), Color(0.55, 0.55, 0.6)]
 	spec["umbrella_color"] = umbrellas[rng.randi() % umbrellas.size()]
+	spec["stride"] = STRIDES[int(spec.height * 1000.0) % STRIDES.size()]  # From what's drawn, so the ward's dice don't move
 	spec["hat_color"] = spec.coat * 0.8 if rng.randf() < 0.5 else Color(0.06, 0.06, 0.07)
 	if rng.randf() < 0.3:
 		var scarves := [Color(0.5, 0.08, 0.1), Color(0.08, 0.3, 0.32), Color(0.45, 0.4, 0.3), Color(0.5, 0.35, 0.08)]
@@ -217,8 +220,9 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 		var ankle: Vector3
 		match pose:
 			Pose.WALK:
-				ankle = Vector3(side * 0.1, 0.08 + maxf(side, 0.0) * 0.05, side * 0.24)
-				knee = Vector3(side * 0.1, 0.5, side * 0.06 - 0.06)
+				var lead := side * float(s.stride)
+				ankle = Vector3(side * 0.1, 0.08 + maxf(lead, 0.0) * 0.05, lead * 0.24)
+				knee = Vector3(side * 0.1, 0.5, lead * 0.06 - 0.06)
 			Pose.SIT:
 				knee = Vector3(side * 0.11, 0.52, -0.44)
 				ankle = Vector3(side * 0.12, 0.08, -0.5)
@@ -284,7 +288,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 		var hand: Vector3
 		match pose:
 			Pose.WALK:
-				hand = Vector3(side * 0.28, hip_y - 0.03, -side * 0.17)
+				hand = Vector3(side * 0.28, hip_y - 0.03, -side * float(s.stride) * 0.17)
 			Pose.LEAN:
 				hand = Vector3(side * 0.22, hip_y + 0.1, -0.42)
 			Pose.SIT:

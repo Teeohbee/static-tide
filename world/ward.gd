@@ -457,6 +457,15 @@ func _process(delta: float) -> void:
 	Ambience.set_music_state(Score.state_for(barge.rig.hauling, Ambience.indoors, Ambience.storming, _daylight, story_music))
 	camera_rig.update(delta, camera_shot())
 	_animate_world(delta)
+	_named_locals_watch_the_fisher()
+
+func _named_locals_watch_the_fisher() -> void:
+	var watch := walker.global_position + Vector3(0, FigureIdle.HEAD_HEIGHT, 0) if walker.visible else Vector3.INF
+	for id in ["rui", "hex"]:
+		local_idle(id).look_target = watch
+
+func local_idle(id: String) -> FigureIdle:
+	return builder.locals[id].get_node("Idle")
 
 func _build_mode_controllers() -> void:
 	walking = WalkMode.new(self)
@@ -854,7 +863,7 @@ func enter_shop() -> void:
 	_set_weather_indoors(true)
 	walker.place(builder.shop.map, RuiShop.at(RuiShop.DOOR), 0.0)
 	builder.locals.rui.global_position = RuiShop.at(RuiShop.RUI_SPOT)
-	builder.locals.rui.rotation.y = PI  # Facing the door
+	local_idle("rui").face(PI, true)  # Facing the door
 	camera_rig.yaw = 0.0
 	snap_camera()
 	hud.show_place("rui_shop", "Auntie Rui's")
@@ -865,7 +874,7 @@ func leave_shop() -> void:
 	_set_weather_indoors(false)
 	walker.place(builder.walk_map, WardBuilder.RUI_DOOR + Vector3(0, 0, 1.2), PI)
 	builder.locals.rui.global_position = _rui_stall
-	builder.locals.rui.rotation.y = PI  # Facing the canal
+	local_idle("rui").face(PI, true)  # Facing the canal
 	camera_rig.yaw = 0.0
 	snap_camera()
 

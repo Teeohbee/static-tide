@@ -92,7 +92,7 @@ func talk_on_foot(id: String) -> void:
 		ward.walker.heading = atan2(-to_talker.x, -to_talker.z)
 		ward.walker.velocity = Vector3.ZERO
 		if id in ["rui", "hex"]:
-			ward.builder.locals[id].rotation.y = atan2(to_talker.x, to_talker.z)  # Figures face -z, so this turns them back toward the fisher
+			ward.local_idle(id).face(FigureIdle.yaw_toward(ward.builder.locals[id].global_position, ward.walker.global_position))
 	if id in ["rui", "hex", "yuki"]:
 		ward.talk_to(id)
 	else:
