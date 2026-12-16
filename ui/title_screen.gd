@@ -47,6 +47,11 @@ func _process(delta: float) -> void:
 		_ticker_x -= delta * 70.0
 	queue_redraw()
 
+static func logo_jitter(time: float, level: int) -> float:
+	if level != GameSettings.EFFECTS_FULL or fmod(time, 4.3) >= 0.12:
+		return 0.0
+	return sin(time * 90.0) * 6.0
+
 static func ticker_moves(level: int) -> bool:
 	return level != GameSettings.EFFECTS_OFF
 
@@ -60,9 +65,7 @@ func _draw() -> void:
 	var top := s.y * 0.13
 	# The name: two stacked words, with a red/teal split that twitches now and then
 	var big := int(clampf(s.y * 0.17, 90, 190))
-	var jitter := 0.0
-	if fmod(_time, 4.3) < 0.12:
-		jitter = sin(_time * 90.0) * 6.0
+	var jitter := logo_jitter(_time, effects)
 	for word_i in 2:
 		var word: String = ["STATIC", "TIDE"][word_i]
 		var pos := Vector2(left, top + big * (0.9 + word_i * 0.98))

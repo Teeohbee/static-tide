@@ -34,8 +34,8 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 		Group.DISPLAY:
 			rows.append({"id": "quality", "text": "Quality", "value": _quality_text(settings, deck_screen),
 				"desc": "Auto uses the lighter Steam Deck preset on an 800-line screen. Fewer shadows and lighter fog."})
-			rows.append({"id": "frame_cap", "text": "Frame cap", "value": _frame_cap_text(settings, deck_screen),
-				"desc": "A lower cap saves the Deck's battery. Auto is 60, or 40 on the Steam Deck preset."})
+			rows.append({"id": "frame_cap", "text": "Frame cap", "value": _frame_cap_text(settings),
+				"desc": "A lower cap saves the Deck's battery. Auto leaves it to the screen's refresh."})
 			rows.append({"id": "retro", "text": "Retro filter", "value": _on(settings.retro_filter)})
 			rows.append({"id": "crt", "text": "Terminal CRT", "value": GameSettings.CRT_NAMES[settings.crt],
 				"desc": "Scanlines on the barge's terminal."})
@@ -109,7 +109,8 @@ static func _quality_text(settings: GameSettings, deck_screen: bool) -> String:
 		return "AUTO (%s)" % ("DECK" if deck_screen else "HIGH")
 	return "STEAM DECK" if settings.quality == GameSettings.QUALITY_DECK else "HIGH"
 
-static func _frame_cap_text(settings: GameSettings, deck_screen: bool) -> String:
-	var fps := GameSettings.frame_cap_fps(settings.frame_cap, GameSettings.uses_deck_preset(settings.quality, deck_screen))
-	var text := "UNCAPPED" if fps == 0 else "%d FPS" % fps
-	return "AUTO (%s)" % text if settings.frame_cap == GameSettings.FRAME_CAP_AUTO else text
+static func _frame_cap_text(settings: GameSettings) -> String:
+	if settings.frame_cap == GameSettings.FRAME_CAP_AUTO:
+		return "AUTO (VSYNC)"
+	var fps := GameSettings.frame_cap_fps(settings.frame_cap)
+	return "UNCAPPED" if fps == 0 else "%d FPS" % fps

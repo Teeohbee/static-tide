@@ -45,6 +45,8 @@ func test_reduced_effects_drop_the_glitch_fringe_and_grain_and_off_fades_plainly
 	assert_bool(fx.fades_plainly()).is_true()
 	assert_bool(TitleScreen.ticker_moves(GameSettings.EFFECTS_OFF)).is_false()
 	assert_bool(TitleScreen.ticker_moves(GameSettings.EFFECTS_REDUCED)).is_true()
+	assert_float(absf(TitleScreen.logo_jitter(0.05, GameSettings.EFFECTS_FULL))).is_greater(0.0)
+	assert_float(TitleScreen.logo_jitter(0.05, GameSettings.EFFECTS_REDUCED)).is_equal(0.0)
 
 func test_instant_text_shows_the_whole_line_at_once() -> void:
 	var box: DialogueBox = auto_free(DialogueBox.new())

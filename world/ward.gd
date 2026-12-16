@@ -192,7 +192,7 @@ func apply_settings() -> void:
 	title.effects = settings.screen_effects
 	dialogue.chars_per_second = GameSettings.TEXT_SPEEDS[settings.text_speed]
 	if DisplayServer.get_name() != "headless":  # Tests run flat out
-		Engine.max_fps = GameSettings.frame_cap_fps(settings.frame_cap, GameSettings.uses_deck_preset(settings.quality, on_a_deck_screen))
+		Engine.max_fps = GameSettings.frame_cap_fps(settings.frame_cap)
 
 func _set_bus_volume(bus_name: String, volume_db: float) -> void:
 	var bus_index := AudioServer.get_bus_index(bus_name)

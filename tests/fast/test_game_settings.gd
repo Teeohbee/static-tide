@@ -124,11 +124,10 @@ func test_an_old_settings_file_takes_defaults_for_the_keys_it_lacks_and_clamps_t
 	assert_int(settings.text_speed).is_equal(GameSettings.TEXT_SPEED_NORMAL)
 	assert_int(settings.frame_cap).is_equal(GameSettings.FRAME_CAP_AUTO)
 
-func test_the_frame_cap_defaults_to_60_or_40_on_the_deck_preset() -> void:
-	assert_int(GameSettings.frame_cap_fps(GameSettings.FRAME_CAP_AUTO, false)).is_equal(60)
-	assert_int(GameSettings.frame_cap_fps(GameSettings.FRAME_CAP_AUTO, true)).is_equal(40)
+func test_the_frame_cap_is_off_unless_chosen_so_vsync_sets_the_pace() -> void:
+	assert_int(GameSettings.frame_cap_fps(GameSettings.FRAME_CAP_AUTO)).is_equal(0)
 	assert_array(GameSettings.FRAME_CAPS).is_equal([30, 40, 60, 0])
-	assert_int(GameSettings.frame_cap_fps(0, true)).is_equal(30)
+	assert_int(GameSettings.frame_cap_fps(0)).is_equal(30)
 
 func test_text_speed_runs_from_slow_to_instant_with_today_as_normal() -> void:
 	assert_float(GameSettings.TEXT_SPEEDS[GameSettings.TEXT_SPEED_NORMAL]).is_equal(52.0)

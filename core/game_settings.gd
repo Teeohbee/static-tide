@@ -27,7 +27,7 @@ const TEXT_SPEED_NAMES: Array[String] = ["SLOW", "NORMAL", "FAST", "INSTANT"]
 const TEXT_SPEED_NORMAL := 1
 const TEXT_SPEED_INSTANT := 3
 const FRAME_CAPS: Array[int] = [30, 40, 60, 0]  # 0 is uncapped
-const FRAME_CAP_AUTO := -1  # 60, or 40 on the Deck preset
+const FRAME_CAP_AUTO := -1  # No cap: vsync, or the Deck's own frame limiter, sets the pace
 
 var path := DEFAULT_PATH
 var music := VOLUME_STEPS
@@ -117,10 +117,8 @@ static func next_rumble(level: int) -> int:
 static func next_step(value: int, count: int, first := 0) -> int:
 	return first + posmod(value - first + 1, count - first)
 
-static func frame_cap_fps(cap: int, deck_preset: bool) -> int:
-	if cap == FRAME_CAP_AUTO:
-		return 40 if deck_preset else 60
-	return FRAME_CAPS[cap]
+static func frame_cap_fps(cap: int) -> int:
+	return 0 if cap == FRAME_CAP_AUTO else FRAME_CAPS[cap]
 
 static func uses_deck_preset(chosen_quality: String, on_a_deck_screen: bool) -> bool:
 	match chosen_quality:
