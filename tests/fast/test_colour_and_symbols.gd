@@ -56,7 +56,21 @@ func test_red_is_for_alerts_and_rewards_so_the_log_and_gifts_are_not_red() -> vo
 
 func test_the_haul_marks_where_amber_starts_and_ticks_when_it_crosses() -> void:
 	assert_float(TraceView.AMBER_AT).is_equal(60.0)
-	assert_bool(TraceView.crossed_into_amber(55.0, 61.0)).is_true()
-	assert_bool(TraceView.crossed_into_amber(61.0, 70.0)).is_false()
-	assert_bool(TraceView.crossed_into_amber(65.0, 50.0)).is_false()
+	assert_array(TraceView.amber_tick(true, 61.0)).is_equal([true, false])
+	assert_array(TraceView.amber_tick(false, 70.0)).is_equal([false, false])
+
+func test_pumping_the_winch_round_amber_ticks_once_not_every_pump() -> void:
+	var armed := true
+	var ticks := 0
+	for pump in 6:
+		for load_now in [55.0, 62.0, 84.0, 59.0]:
+			var tick := TraceView.amber_tick(armed, load_now)
+			ticks += 1 if tick[0] else 0
+			armed = tick[1]
+	assert_int(ticks).is_equal(1)
+	for load_now in [30.0, 65.0]:  # Let right off, then climb again: a fresh warning
+		var tick := TraceView.amber_tick(armed, load_now)
+		ticks += 1 if tick[0] else 0
+		armed = tick[1]
+	assert_int(ticks).is_equal(2)
 	assert_bool(Audio.CUES.has("strain_warn")).is_true()

@@ -35,22 +35,26 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 const AMBER_AT := 60.0  # Line load where the winch turns amber: let go
+const REARM_BELOW := 45.0  # The tick sounds again only once the load has truly dropped, not on every pump
 
-var _load_was := 0.0
+var _warn_armed := true
 
-static func crossed_into_amber(was: float, now: float) -> bool:
-	return was < AMBER_AT and now >= AMBER_AT
+# Whether this frame's load sounds the tick, and whether it's armed for the next
+static func amber_tick(armed: bool, load_now: float) -> Array:
+	if armed and load_now >= AMBER_AT:
+		return [true, false]
+	return [false, armed or load_now < REARM_BELOW]
 
 func advance(delta: float) -> void:
 	time += delta
 	since_hit += delta
 	if app != null and app.dive != null and app.screen == TraceApp.Screen.HAULING:
-		var load_now := app.dive.haul.line_load
-		if crossed_into_amber(_load_was, load_now):
+		var tick := amber_tick(_warn_armed, app.dive.haul.line_load)
+		if tick[0]:
 			Audio.play_cue("strain_warn")
-		_load_was = load_now
+		_warn_armed = tick[1]
 	else:
-		_load_was = 0.0
+		_warn_armed = true
 	if app != null and "hit" in app.last_events:
 		since_hit = 0.0
 	queue_redraw()
