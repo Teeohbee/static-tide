@@ -133,3 +133,50 @@ func test_in_the_shop_a_menu_beside_rui_moves_her_to_the_left_of_the_shot() -> v
 	rig.menu_beside = true
 	var beside := rig.target(CameraRig.Shot.SHOP)
 	assert_float((beside.affine_inverse() * rui).x).is_less((centred.affine_inverse() * rui).x - 0.5)
+
+func _rui_idle() -> FigureIdle:
+	var rui: Node3D = auto_free(FigureKit.make(WardBuilder.RUI_SPEC))
+	add_child(rui)
+	return FigureIdle.attach(rui, "")
+
+func _biggest_jump(idle: FigureIdle, seconds: float, seg: String) -> float:
+	var node: Node3D = idle.figure.get_meta("segments")[seg]
+	var was := node.quaternion
+	var jump := 0.0
+	for frame in roundi(seconds / DT):
+		idle._process(DT)
+		jump = maxf(jump, node.quaternion.angle_to(was))
+		was = node.quaternion
+	return jump
+
+func test_a_line_cut_short_fades_its_gesture_out_rather_than_snapping_the_arm_to_rest() -> void:
+	var idle := _rui_idle()
+	idle.gesture("point")
+	_biggest_jump(idle, 0.5, "upper_arm_r")
+	idle.gesture("shrug")
+	assert_float(_biggest_jump(idle, 0.5, "upper_arm_r")).is_less(0.15)
+
+func test_a_gesture_during_a_fidget_adds_to_it_rather_than_wiping_it() -> void:
+	var idle := _rui_idle()
+	idle.fidget = FigureIdle.FIDGETS.visor
+	idle._fidget_at = 0.0
+	_biggest_jump(idle, 0.8, "upper_arm_r")
+	idle.gesture("open_hand")
+	assert_float(_biggest_jump(idle, 0.3, "upper_arm_r")).is_less(0.15)
+
+func test_a_short_menu_after_a_long_one_is_its_own_size() -> void:
+	var menu: ChoiceMenu = auto_free(ChoiceMenu.new())
+	add_child(menu)
+	var many := []
+	for i in 14:
+		many.append({"id": str(i), "text": "Row %d" % i})
+	menu.dock_right(true)
+	menu.open("Gear", many)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var tall := menu.size.y
+	menu.dock_right(true)
+	menu.open("Rui", many.slice(0, 3))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_float(menu.size.y).is_less(tall - 200.0)

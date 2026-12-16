@@ -52,12 +52,12 @@ func _init() -> void:
 
 func dock_right(on: bool) -> void:
 	docked_right = on
-	if on:
-		set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, DOCK_MARGIN)
-		grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	else:
-		set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
-		grow_horizontal = Control.GROW_DIRECTION_BOTH
+	set_anchors_preset(Control.PRESET_CENTER_RIGHT if on else Control.PRESET_CENTER)
+	offset_left = -DOCK_MARGIN if on else 0.0
+	offset_right = offset_left
+	offset_top = 0.0
+	offset_bottom = 0.0
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN if on else Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func open(title: String, p_options: Array, edge := UiKit.AMBER, subtitle := "") -> void:

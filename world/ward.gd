@@ -748,7 +748,7 @@ func open_menu(ward_menu: WardMenu, keep_row := 0) -> void:
 	if current_menu == null:
 		Audio.play_cue("menu_open")
 	current_menu = ward_menu
-	menu.dock_right(ashore != "" and (inside or camera_rig.talk_focus != Vector3.INF))
+	menu.dock_right(ashore != "" and camera_rig.talk_focus != Vector3.INF)
 	ward_menu.open(keep_row)
 
 func close_menu_and_resume() -> void:

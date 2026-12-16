@@ -69,6 +69,7 @@ const GESTURES := {
 		[1.5, {}],
 	]},
 }
+const GESTURE_FADE := 0.25  # Seconds a cut-short gesture takes to fade out
 const MOUTH_CLOSE := 12.0  # Per second, after each voice blip
 
 var figure: Node3D
@@ -79,6 +80,8 @@ var face_yaw := NAN  # The yaw the body is turning to, or NAN to stay as it is
 var _look := Vector2.ZERO  # The head's turn now, eased: yaw, pitch
 var _gesture := {}
 var _gesture_t := 0.0
+var _fading := {}  # The gesture a new one cut short, fading out under it
+var _fade_t := 0.0
 var _mouth := 0.0
 var _t := 0.0
 var _shift := 0.0
@@ -122,9 +125,27 @@ static func gesture_for(line: Dictionary) -> String:
 	var names := GESTURES.keys()
 	return names[absi(hash(String(line.get("text", "")))) % names.size()]
 
+# A new gesture takes over from one still playing, which fades out under it rather than snapping to rest
 func gesture(gesture_name: String) -> void:
+	if not _gesture.is_empty():
+		_fading = FigurePose.sample(_gesture, _gesture_t)
+		_fade_t = 0.0
 	_gesture = GESTURES.get(gesture_name, {})
 	_gesture_t = 0.0
+
+func _gesture_pose(delta: float) -> Dictionary:
+	if _gesture.is_empty():
+		return {}
+	_gesture_t += delta
+	if _gesture_t >= float(_gesture["length"]):
+		_gesture = {}
+		return {}
+	return FigurePose.sample(_gesture, _gesture_t)
+
+# Adds a layer's turns on top of the pose (both from rest)
+static func _layer(pose: Dictionary, layer: Dictionary) -> void:
+	for seg in layer:
+		pose[seg] = pose.get(seg, Vector3.ZERO) + (layer[seg] as Vector3)
 
 # A voice blip: the mouth opens and falls shut
 func speak() -> void:
@@ -175,12 +196,16 @@ func _process(delta: float) -> void:
 	if not auto or figure == null:
 		return
 	var pose := step(delta)
-	if not _gesture.is_empty():
-		_gesture_t += delta
-		if _gesture_t >= float(_gesture["length"]):
-			_gesture = {}
-		else:
-			pose.merge(FigurePose.sample(_gesture, _gesture_t), true)
+	_layer(pose, _gesture_pose(delta))
+	if not _fading.is_empty():
+		_fade_t += delta
+		var weight := 1.0 - smoothstep(0.0, GESTURE_FADE, _fade_t)
+		var fading := {}
+		for seg in _fading:
+			fading[seg] = (_fading[seg] as Vector3) * weight
+		_layer(pose, fading)
+		if weight <= 0.0:
+			_fading = {}
 	if _mouth > 0.0:
 		_mouth = move_toward(_mouth, 0.0, delta * MOUTH_CLOSE)
 		FigureKit.open_mouth(figure, _mouth)
