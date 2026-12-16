@@ -286,12 +286,14 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	], 8, PI / 8.0), coat)
 	var pattern: Color = s.pattern
 	if pattern.a > 0.0:
-		for band_y in [0.22, 0.32]:
-			add.call(loft([[up.call(Vector3(0, hip_y + band_y, -0.008)), 0.19 * build + 0.006, 0.13 * depth + 0.006],
-				[up.call(Vector3(0, hip_y + band_y + 0.04, -0.009)), 0.195 * build + 0.006, 0.132 * depth + 0.006]], 8, PI / 8.0, false, false), pattern)
+		var waist := func(y: float) -> Array:  # The torso's ring between hip_y+0.1 and +0.36, a touch proud
+			var t := clampf((y - 0.1) / 0.26, 0.0, 1.0)
+			return [up.call(Vector3(0, hip_y + y, -0.01 * t)), lerpf(0.15 * sqrt(build), 0.2 * build, t) + 0.006, lerpf(0.105, 0.135, t) * depth + 0.006]
+		for band_y in [0.2, 0.3]:
+			add.call(loft([waist.call(band_y), waist.call(band_y + 0.04)], 8, PI / 8.0, false, false), pattern)
 	var trim: Color = s.led_trim
 	if trim.a > 0.0:
-		add_glow.call(block(up.call(Vector3(0, hip_y + 0.26, -0.135 * depth - 0.004)), Vector3(0.014, 0.42, 0.01)), trim, 2.2)
+		add_glow.call(block(up.call(Vector3(0, hip_y + 0.38, -0.01 - 0.135 * depth * 0.924 - 0.004)), Vector3(0.014, 0.16, 0.01), tilt), trim, 2.2)
 	# Coat skirt, flaring to the hem
 	var coat_len: float = clampf(float(s.coat_len) + float(a.coat), 0.0, 1.0)
 	if pose == Pose.SIT:
@@ -409,16 +411,16 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 		add.call(block(mouth_at + tilt * Vector3(0, -MOUTH_SIZE.y * 0.5, 0), MOUTH_SIZE, tilt), MOUTH_COLOR)
 	var mask: Color = s.mask
 	if mask.a > 0.0:
-		add.call(block(up.call(Vector3(0, hb + 0.065, -0.1)), Vector3(0.12, 0.075, 0.05)), mask)
+		add.call(block(up.call(Vector3(0, hb + 0.065, -0.1)), Vector3(0.12, 0.075, 0.05), tilt), mask)
 		for side: float in [-1.0, 1.0]:
-			add.call(block(up.call(Vector3(side * 0.062, hb + 0.05, -0.092)), Vector3(0.04, 0.05, 0.05), Basis(Vector3.UP, side * 0.5)), mask * 0.5)
+			add.call(block(up.call(Vector3(side * 0.062, hb + 0.05, -0.092)), Vector3(0.04, 0.05, 0.05), tilt * Basis(Vector3.UP, side * 0.5)), mask * 0.5)
 	elif s.moustache:
 		add.call(block(up.call(Vector3(0, hb + 0.07, -0.098)), Vector3(0.07, 0.018, 0.02)), s.hair)
 	var braids: Color = s.braids
 	if braids.a > 0.0:
 		for side: float in [-1.0, 1.0]:
 			var root: Vector3 = up.call(Vector3(side * 0.05, hb + 0.17, 0.09))
-			var tip: Vector3 = up.call(Vector3(side * 0.075, hb - 0.12, 0.11))
+			var tip: Vector3 = up.call(Vector3(side * 0.075, hb - 0.12, 0.12 + 0.1 * (depth - 1.0)))
 			add.call(loft([[root, 0.02, 0.02], [tip, 0.016, 0.016]], 3), braids)
 			add_glow.call(block(tip + Vector3(0, -0.015, 0), Vector3(0.02, 0.03, 0.02)), s.glow_color, 2.0)
 	if s.sideburns:

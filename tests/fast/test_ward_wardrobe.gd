@@ -71,3 +71,26 @@ func test_the_crowd_reads_under_neon_with_mid_tones_and_a_few_bright_coats() -> 
 			saturated += 1
 	assert_float(near_black / float(n)).is_less(0.45)
 	assert_float(saturated / float(n)).is_between(0.03, 0.2)
+
+func _points(merger: ProcMesh.Merger) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	for key in merger._parts:
+		points.append_array(merger._parts[key].v)
+	return points
+
+func test_braid_tips_hang_clear_of_the_coat_on_every_build() -> void:
+	for archetype in FigureKit.ARCHETYPES:
+		var plain_m := ProcMesh.Merger.new()
+		FigureKit.emit(plain_m, ProcMesh.Merger.new(), FigureKit.glow_material(), Transform3D.IDENTITY, {"archetype": archetype})
+		var m := ProcMesh.Merger.new()
+		var g := ProcMesh.Merger.new()
+		FigureKit.emit(m, g, FigureKit.glow_material(), Transform3D.IDENTITY, {"archetype": archetype, "braids": Color(0.1, 0.1, 0.1)})
+		var body := _points(plain_m)
+		for tip in _points(g):
+			if tip.z < 0.05:
+				continue
+			var back := -INF
+			for p in body:
+				if absf(p.y - tip.y) < 0.03 and absf(p.x - tip.x) < 0.05:
+					back = maxf(back, p.z)
+			assert_float(tip.z).override_failure_message("%s: tip %.3f, coat %.3f" % [archetype, tip.z, back]).is_greater(back)
