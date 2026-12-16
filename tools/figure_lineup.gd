@@ -134,6 +134,7 @@ func _fishing(beat: String) -> void:
 				barge.strain(0.9, 1.0, 1.0 / 60.0, 0.0)
 		barge.set_process(false)
 		barge._process(1.0 / 60.0)
+	barge._stop_rod_tween()  # Held at this frame, not settled back by the whip's tween
 	var eye := barge.fisher.global_transform * Vector3(2.6, 1.3, -0.4)
 	var cam := Camera3D.new()
 	add_child(cam)

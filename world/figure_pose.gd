@@ -47,8 +47,7 @@ static func apply(figure: Node3D, pose: Dictionary) -> void:
 	for seg: String in segs:
 		(segs[seg] as Node3D).quaternion = Quaternion.from_euler(pose.get(seg, Vector3.ZERO))
 
-# Turns an arm (side "l" or "r") from rest so its hand reaches target, the elbow bending toward hint; both are in
-# the figure's own space. A target out of reach gets the arm pointing straight at it.
+# Turns an arm ("l" or "r") so its hand reaches target, elbow toward hint, both in the figure's space
 static func reach(figure: Node3D, side: String, target: Vector3, hint: Vector3) -> void:
 	var segs: Dictionary = figure.get_meta("segments", {})
 	var upper: Node3D = segs["upper_arm_" + side]

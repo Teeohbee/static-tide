@@ -253,9 +253,12 @@ func _process(delta: float) -> void:
 
 # The body takes the beat's pose (FishingPoses), the rod rides the chest, and the hands are solved onto the rod
 func _pose_the_fisher(delta: float) -> void:
+	if not fisher.visible:
+		return
 	poses.line_out = line_out
+	var landing := poses.beat == FishingPoses.Beat.LAND
 	FigurePose.apply(fisher_figure, poses.step(delta))
-	if poses.beat == FishingPoses.Beat.LAND:
+	if landing:
 		rod.rotation.x = ROD_REST + poses.rod_lift()
 	var segs: Dictionary = fisher_figure.get_meta("segments")
 	rod_mount.transform = FigurePose.in_figure(fisher_figure, segs.torso) * _torso_rest.affine_inverse()
@@ -337,8 +340,7 @@ func set_hook() -> void:
 	rod.rotation.x = ROD_FIGHT + HOOK_LIFT
 	poses.hook()
 
-# Playing a fish: the rod bows toward the water with the tension and swings toward the side it's running to, the
-# fisher leaning back against it, cranking as hard as reeling says (0-1)
+# Playing a fish: the rod bows toward the water with the tension and swings toward the side it's running to
 func strain(tension: float, lean: float, delta: float, reeling := 0.0) -> void:
 	poses.fight(tension, lean, reeling)
 	_hook_lift *= exp(-6.0 * delta)

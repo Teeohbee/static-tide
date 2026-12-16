@@ -110,7 +110,6 @@ func test_the_fight_leans_back_with_the_tension_and_over_toward_the_run() -> voi
 	right.fight(0.6, 1.0, 0.0)
 	var left := FishingPoses.new()
 	left.fight(0.6, -1.0, 0.0)
-	# A roll about z tips the chest toward -x for a positive angle, so a run to the right (+x) wants it negative
 	assert_float(_torso(right, 1.0).z).is_less(0.0)
 	assert_float(_torso(left, 1.0).z).is_greater(0.0)
 
@@ -151,3 +150,9 @@ func test_waiting_on_the_float_the_fisher_glances_down_at_it_and_back() -> void:
 	for frame in roundi(12.0 / DT):
 		steady = minf(steady, no_line.step(DT).head.x)
 	assert_float(steady).is_equal_approx(FishingPoses.WAIT_POSE.head.x, 0.001)
+
+func test_a_hitch_at_the_end_of_the_landing_still_puts_the_rod_back_at_rest() -> void:
+	barge.lift_catch({"id": "x"}, 1.0)
+	_frames(1.0)
+	barge._process(1.0)
+	assert_float(barge.rod.rotation.x).is_equal_approx(Barge.ROD_REST, 0.001)
