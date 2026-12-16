@@ -19,6 +19,7 @@ const TOAST_FONT_SIZE: int = TEXT.toast
 const DIM_ALPHA := 0.3  # Under a menu, dialogue or the log: one thing to read at a time
 const DIM_RATE := 4.0
 const PLACE_SECONDS := 3.2
+const PLACE_READ := 1.0  # A place card up this long has been read; a toast then cuts it short
 const TOAST_MAX_LINES := 3
 const TOAST_LINE_HEIGHT := 30.0
 const EXTRA_LINE_SECONDS := 1.5  # Each line past the first holds the toast this much longer, to read it
@@ -35,6 +36,8 @@ var _time := 0.0
 var _shown_credits := 0.0
 var credits_at_once := false  # Under a shop menu, which shows its own total: no counting up to it
 var dimmed := false
+var _overlay: Control  # Toasts and the place card, over the readout
+var readout: Control  # The readout and fish log, which step back under menus; toasts and the place card don't
 var readout_visible := true  # Off while fishing: the frame is the water's, with only the prompts and the toasts
 # Solid plates behind the readout and the fish log, so they read over a bright sign as well as over the dark
 var _plate := UiKit.panel_style(UiKit.FAINT, PLATE_ALPHA, 12.0)
@@ -49,6 +52,18 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiKit.theme()
+	readout = Control.new()
+	readout.set_anchors_preset(Control.PRESET_FULL_RECT)
+	readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	readout.draw.connect(func():
+		if readout_visible:
+			_draw_readout_and_log(UiKit.MONO_FONT, UiKit.BOLD_FONT))
+	add_child(readout)
+	_overlay = Control.new()
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.draw.connect(func(): _draw_toast_and_place(UiKit.MONO_FONT, UiKit.BOLD_FONT))
+	add_child(_overlay)
 	prompt_bar = PromptBar.new()
 	prompt_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	prompt_bar.offset_top = -78
@@ -65,12 +80,13 @@ func _process(delta: float) -> void:
 	_time += delta
 	_toast_t += delta
 	_place_t += delta
-	self_modulate.a = move_toward(self_modulate.a, DIM_ALPHA if dimmed else 1.0, DIM_RATE * delta)
+	readout.modulate.a = move_toward(readout.modulate.a, DIM_ALPHA if dimmed else 1.0, DIM_RATE * delta)
 	if credits_at_once:
 		_shown_credits = GameState.credits
 	else:
 		_shown_credits = move_toward(_shown_credits, GameState.credits, maxf(1.0, absf(GameState.credits - _shown_credits)) * delta * 6.0)
-	queue_redraw()
+	readout.queue_redraw()
+	_overlay.queue_redraw()
 
 # The credits the readout shows right now
 func shown_credits() -> int:
@@ -92,7 +108,9 @@ func toast(text: String, seconds := 3.5) -> void:
 	_toast_lines = wrap_toast(text, width)
 	_toast_len = toast_seconds(text, seconds, width)
 	_toast_t = 0.0
-	if place_showing():
+	if place_name != "" and _place_t < PLACE_READ:
+		_place_t = -(_toast_len + 0.3)  # Barely seen or still waiting: it shows after this toast
+	elif place_showing():
 		_place_t = maxf(_place_t, PLACE_SECONDS - 0.3)
 
 func toast_showing() -> bool:
@@ -133,12 +151,7 @@ func show_place(id: String, title: String) -> void:
 	place_kana = PLACE_KANA.get(id, "")
 	_place_t = -(_toast_len + 0.3 - _toast_t) if toast_showing() else 0.0
 
-func _draw() -> void:
-	var mono := UiKit.MONO_FONT
-	var bold := UiKit.BOLD_FONT
-	if readout_visible:
-		_draw_readout_and_log(mono, bold)
-	_draw_toast_and_place(mono, bold)
+
 
 # The readout top left and the fish log's cells top right
 func _draw_readout_and_log(mono: Font, bold: Font) -> void:
@@ -155,23 +168,23 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	var readout_right := maxf(maxf(x + mono.get_string_size(date, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.date).x,
 			x + 160 + mono.get_string_size(weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.weather).x),
 			x + 130 + bold.get_string_size(cooler_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler).x)
-	_plate.draw(get_canvas_item(), Rect2(x - 24, y - 14, readout_right - x + 46, 152))
-	draw_rect(Rect2(x - 14, y - 6, 4, 136), UiKit.RED)
-	draw_string(mono, Vector2(x, y + 14), date, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.date, UiKit.AMBER if Calendar.is_festival(GameState.day) else SECONDARY)
+	_plate.draw(readout.get_canvas_item(), Rect2(x - 24, y - 14, readout_right - x + 46, 152))
+	readout.draw_rect(Rect2(x - 14, y - 6, 4, 136), UiKit.RED)
+	readout.draw_string(mono, Vector2(x, y + 14), date, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.date, UiKit.AMBER if Calendar.is_festival(GameState.day) else SECONDARY)
 	var h := int(GameState.hour)
 	var m := int((GameState.hour - h) * 60.0) / 10 * 10
 	var colon := ":" if fmod(_time, 1.0) < 0.6 else " "
-	draw_string(mono, Vector2(x - 2, y + 66), "%02d%s%02d" % [h, colon, m], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.time, UiKit.BONE)
+	readout.draw_string(mono, Vector2(x - 2, y + 66), "%02d%s%02d" % [h, colon, m], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.time, UiKit.BONE)
 	var night := GameState.is_night()
 	var tag := "NIGHT" if night else "DAY"
 	var tag_col := UiKit.TEAL if night else UiKit.AMBER
 	var tag_w := bold.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.tag).x
-	draw_rect(Rect2(x + 160, y + 30, tag_w + 16, 26), tag_col)
-	draw_string(bold, Vector2(x + 168, y + 50), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.tag, UiKit.INK)
-	draw_string(mono, Vector2(x + 160, y + 76), weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.weather, UiKit.TEAL if w == "storm" else SECONDARY)
-	draw_string(bold, Vector2(x, y + 104), "%d CR" % roundi(_shown_credits), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.credits, UiKit.AMBER)
+	readout.draw_rect(Rect2(x + 160, y + 30, tag_w + 16, 26), tag_col)
+	readout.draw_string(bold, Vector2(x + 168, y + 50), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.tag, UiKit.INK)
+	readout.draw_string(mono, Vector2(x + 160, y + 76), weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.weather, UiKit.TEAL if w == "storm" else SECONDARY)
+	readout.draw_string(bold, Vector2(x, y + 104), "%d CR" % roundi(_shown_credits), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.credits, UiKit.AMBER)
 	var cooler_col := UiKit.RED if GameState.cooler_full() else (UiKit.BONE if cooler > 0 else SECONDARY)
-	draw_string(bold, Vector2(x + 130, y + 104), cooler_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler, cooler_col)
+	readout.draw_string(bold, Vector2(x + 130, y + 104), cooler_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler, cooler_col)
 	# --- Fish log cells, top right ---
 	var fish_list := []
 	for f in FishDb.all():
@@ -181,15 +194,15 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	var gap := 6.0 if fish_list.size() <= 10 else 4.0
 	var right := size.x - 34.0
 	var cx := right - fish_list.size() * (cell + gap)
-	_plate.draw(get_canvas_item(), Rect2(cx - 18, 16, right - cx + 30, 72))
-	draw_string(mono, Vector2(cx, 44), "FISH LOG  %02d/%02d" % [GameState.species_caught(), GameState.species_total()], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.log, SECONDARY)
+	_plate.draw(readout.get_canvas_item(), Rect2(cx - 18, 16, right - cx + 30, 72))
+	readout.draw_string(mono, Vector2(cx, 44), "FISH LOG  %02d/%02d" % [GameState.species_caught(), GameState.species_total()], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.log, SECONDARY)
 	for i in fish_list.size():
 		var r := Rect2(cx + i * (cell + gap), 56 + (18.0 - cell) * 0.5, cell, cell)
 		if GameState.caught.has(fish_list[i].id):
 			var c: Array = fish_list[i].color
-			draw_rect(r, Color(c[0], c[1], c[2]))
+			readout.draw_rect(r, Color(c[0], c[1], c[2]))
 		else:
-			draw_rect(r, UiKit.FAINT, false, 2.0)
+			readout.draw_rect(r, UiKit.FAINT, false, 2.0)
 
 func _draw_toast_and_place(mono: Font, bold: Font) -> void:
 	# --- Toast: a comms strip that drops in from the top ---
@@ -204,18 +217,18 @@ func _draw_toast_and_place(mono: Font, bold: Font) -> void:
 		var th := 62.0 + TOAST_LINE_HEIGHT * maxi(0, _toast_lines.size() - 1)
 		var tx := (size.x - tw) / 2.0
 		var ty := lerpf(110, 150, ease(t_in, 0.4))
-		draw_rect(Rect2(tx, ty, tw, th), Color(0.02, 0.02, 0.04, 0.9 * a))
-		draw_rect(Rect2(tx, ty, 6, th), Color(UiKit.AMBER, a))
-		draw_rect(Rect2(tx, ty + th - 1, tw * clampf(1.0 - _toast_t / _toast_len, 0, 1), 1), Color(UiKit.AMBER, 0.6 * a))
-		draw_string(mono, Vector2(tx + 22, ty + 23), "COMMS", HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.comms, Color(UiKit.AMBER, a))
+		_overlay.draw_rect(Rect2(tx, ty, tw, th), Color(0.02, 0.02, 0.04, 0.9 * a))
+		_overlay.draw_rect(Rect2(tx, ty, 6, th), Color(UiKit.AMBER, a))
+		_overlay.draw_rect(Rect2(tx, ty + th - 1, tw * clampf(1.0 - _toast_t / _toast_len, 0, 1), 1), Color(UiKit.AMBER, 0.6 * a))
+		_overlay.draw_string(mono, Vector2(tx + 22, ty + 23), "COMMS", HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.comms, Color(UiKit.AMBER, a))
 		for i in _toast_lines.size():
-			draw_string(bold, Vector2(tx + 22, ty + 51 + TOAST_LINE_HEIGHT * i), _toast_lines[i], HORIZONTAL_ALIGNMENT_LEFT, tw - 40, TOAST_FONT_SIZE, Color(UiKit.BONE, a))
+			_overlay.draw_string(bold, Vector2(tx + 22, ty + 51 + TOAST_LINE_HEIGHT * i), _toast_lines[i], HORIZONTAL_ALIGNMENT_LEFT, tw - 40, TOAST_FONT_SIZE, Color(UiKit.BONE, a))
 	# --- Place card, bottom left, when you arrive somewhere ---
 	if place_showing():
 		var a := clampf(_place_t / 0.25, 0, 1) * clampf((PLACE_SECONDS - _place_t) / 0.5, 0, 1)
 		var slide := (1.0 - ease(clampf(_place_t / 0.35, 0, 1), 0.3)) * -40.0
 		var py := size.y - 190
-		draw_rect(Rect2(34 + slide, py, 60, 4), Color(UiKit.RED, a))
-		draw_string(UiKit.DISPLAY_FONT, Vector2(34 + slide, py + 52), place_name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.place, Color(UiKit.BONE, a))
-		draw_string(UiKit.DISPLAY_FONT, Vector2(36 + slide, py + 84), place_kana, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.place_kana, Color(UiKit.RED, a))
+		_overlay.draw_rect(Rect2(34 + slide, py, 60, 4), Color(UiKit.RED, a))
+		_overlay.draw_string(UiKit.DISPLAY_FONT, Vector2(34 + slide, py + 52), place_name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.place, Color(UiKit.BONE, a))
+		_overlay.draw_string(UiKit.DISPLAY_FONT, Vector2(36 + slide, py + 84), place_kana, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.place_kana, Color(UiKit.RED, a))
 
