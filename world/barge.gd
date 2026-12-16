@@ -29,6 +29,15 @@ var line_mesh: ImmediateMesh
 var bobber_target := Vector3.ZERO
 var line_out := false
 var rod: Node3D  # The rod, pivoting at the fisher's hands: wound back to cast, whipped forward to throw
+var rod_mount: Node3D  # Carries the rod with the fisher's chest as it leans and turns
+var fisher_figure: Node3D  # The segmented figure at the rod, posed beat by beat (poses)
+var poses := FishingPoses.new()
+var _torso_rest := Transform3D.IDENTITY
+var _grips := {}  # Each hand's place on the rod, in the rod's own space
+const ELBOW_HINTS := {"l": Vector3(-0.5, -0.2, 0.7), "r": Vector3(0.5, -0.2, 0.7)}  # FigureKit's, out and back
+const ROD_BUILT_AT := Vector3(0.22, 0.98, -0.3)  # Where the fishing figure's hands were built round it...
+const ROD_HELD_AT := Vector3(0.12, 0.98, -0.3)  # ...and where it's held, nearer the middle so the arms have slack
+var _rod_tween: Tween  # The whip, so a new beat can cut it short
 var _flight_from := Vector3.ZERO
 var _flight_seconds := 0.0
 var _flight_time := -1.0  # Seconds into the float's flight, or below zero when it isn't flying
@@ -84,12 +93,21 @@ func _build() -> void:
 	fisher = Node3D.new()
 	fisher.position = BOW_DECK
 	hull.add_child(fisher)
-	fisher.add_child(FigureKit.make(FisherFigure.spec(FigureKit.Pose.FISH)))
+	fisher_figure = FigureKit.make(FisherFigure.spec(FigureKit.Pose.FISH))
+	fisher.add_child(fisher_figure)
 	# The rod, angled out over the bow
+	rod_mount = Node3D.new()
+	fisher.add_child(rod_mount)
 	rod = Node3D.new()
-	rod.position = Vector3(0.22, 0.98, -0.3)  # In the fisher's hands
+	rod.position = ROD_BUILT_AT  # In the fisher's hands
 	rod.rotation.x = ROD_REST
-	fisher.add_child(rod)
+	rod_mount.add_child(rod)
+	var segs: Dictionary = fisher_figure.get_meta("segments")
+	_torso_rest = FigurePose.in_figure(fisher_figure, segs.torso)
+	for side in ["l", "r"]:
+		var forearm: Node3D = segs["forearm_" + side]
+		_grips[side] = rod.transform.affine_inverse() * (FigurePose.in_figure(fisher_figure, forearm) * (forearm.get_meta("tip") as Vector3))
+	rod.position = ROD_HELD_AT
 	b.cylinder(rod, 0.025, 2.6, Vector3(0, 1.3, 0), WardBuilder.flat_material(Color(0.1, 0.1, 0.1), 0.4, 0.6))
 	rod_tip = Node3D.new()
 	rod_tip.position = Vector3(0, 2.6, 0)
@@ -230,7 +248,24 @@ func _process(delta: float) -> void:
 	_fly_the_leaper(delta)
 	_lift_the_catch(delta)
 	_spread_ripples(delta)
+	_pose_the_fisher(delta)
 	_draw_line()
+
+# The body takes the beat's pose (FishingPoses), the rod rides the chest, and the hands are solved onto the rod
+func _pose_the_fisher(delta: float) -> void:
+	poses.line_out = line_out
+	FigurePose.apply(fisher_figure, poses.step(delta))
+	if poses.beat == FishingPoses.Beat.LAND:
+		rod.rotation.x = ROD_REST + poses.rod_lift()
+	var segs: Dictionary = fisher_figure.get_meta("segments")
+	rod_mount.transform = FigurePose.in_figure(fisher_figure, segs.torso) * _torso_rest.affine_inverse()
+	for side in ["l", "r"]:
+		FigurePose.reach(fisher_figure, side, grip_point(side), ELBOW_HINTS[side])
+
+# Where a hand is meant to be on the rod, in the fisher's space: the right one on the reel's handle
+func grip_point(side: String) -> Vector3:
+	var grip: Vector3 = _grips[side] + (poses.crank_offset() if side == "r" else Vector3.ZERO)
+	return rod_mount.transform * rod.transform * grip
 
 func forward() -> Vector3:
 	return Vector3(-sin(heading), 0, -cos(heading))
@@ -266,6 +301,8 @@ func hide_line() -> void:
 	_flight_time = -1.0
 	rod.rotation = Vector3(ROD_REST, 0, 0)
 	_hook_lift = 0.0
+	_stop_rod_tween()
+	poses.wait()
 	if _leaper != null:
 		_leaper.queue_free()
 		_leaper = null
@@ -273,20 +310,37 @@ func hide_line() -> void:
 # Charging the cast: the rod winds back as the power builds
 func wind(power: float) -> void:
 	rod.rotation.x = ROD_REST + ROD_WOUND * clampf(power, 0.0, 1.0)
+	poses.wind(power)
+	_stop_rod_tween()
 
 # Letting go: the rod whips forward past where it rests, then settles
 func whip() -> void:
-	var tween := create_tween()
+	poses.whip()
+	var tween := _rod_tween_new()
 	tween.tween_property(rod, "rotation:x", ROD_REST - 0.35, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(rod, "rotation:x", ROD_REST, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
+func _rod_tween_new() -> Tween:
+	_stop_rod_tween()
+	_rod_tween = create_tween()
+	return _rod_tween
+
+func _stop_rod_tween() -> void:
+	if _rod_tween != null and _rod_tween.is_valid():
+		_rod_tween.kill()
+	_rod_tween = null
+
 # Striking: the rod snaps up, and strain() eases it back down into the fight
 func set_hook() -> void:
+	_stop_rod_tween()
 	_hook_lift = HOOK_LIFT
 	rod.rotation.x = ROD_FIGHT + HOOK_LIFT
+	poses.hook()
 
-# Playing a fish: the rod bows toward the water with the tension and swings toward the side it's running to
-func strain(tension: float, lean: float, delta: float) -> void:
+# Playing a fish: the rod bows toward the water with the tension and swings toward the side it's running to, the
+# fisher leaning back against it, cranking as hard as reeling says (0-1)
+func strain(tension: float, lean: float, delta: float, reeling := 0.0) -> void:
+	poses.fight(tension, lean, reeling)
 	_hook_lift *= exp(-6.0 * delta)
 	var ease := 1.0 - exp(-10.0 * delta)
 	rod.rotation.x = lerpf(rod.rotation.x, ROD_FIGHT - tension * ROD_BEND + _hook_lift, ease)
@@ -325,10 +379,12 @@ func _fly_the_leaper(delta: float) -> void:
 		_leaper.queue_free()
 		_leaper = null
 
-# A catch coming in: the fish (FishKit) rises out of the water at the float, swings once on the line as it comes
-# over the rail, and drops on the bow deck, where it lies until clear_catch
+# A catch coming in: the rod comes up and the fish (FishKit) rises out of the water at the float, swings once on
+# the line as it comes over the rail, and drops on the bow deck, where it lies until clear_catch
 func lift_catch(fish: Dictionary, seconds: float) -> void:
 	clear_catch()
+	_stop_rod_tween()
+	poses.land()
 	if FishKit.shape(fish).is_empty():
 		return
 	_catch = FishKit.make(fish, clampf(float(FishKit.shape(fish).get("length", 0.4)), 0.3, 0.9))
