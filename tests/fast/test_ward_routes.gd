@@ -36,6 +36,8 @@ func _wait_for_cut_to_start_and_finish() -> void:
 			break
 		await runner.simulate_frames(1)
 	await _wait_for_cut()
+	if ward.mode == Ward.Mode.HINT:  # A first-time hint card came up with the cut: put it away, with no time passing
+		ward.mode_controllers[Ward.Mode.HINT].put_away()
 
 func _start_new_game() -> void:
 	await _press("act")  # Press start
@@ -523,21 +525,23 @@ func test_the_first_night_moored_gives_the_dive_hint_and_later_nights_dont() -> 
 	await _start_new_game()
 	ward.barge.position = WardBuilder.SPOTS.canal
 	await ward.start_night("canal")
-	assert_str(ward.hud.toast_label.text).contains("SIGNAL TRACE")
+	assert_str(ward.hint_card.body_label.text).contains("SIGNAL TRACE")
+	await _press("act")
 	GameState.night_site = ""
 	GameState.night_dive = null
 	GameState.hour = Clock.DUSK_START
 	await ward.start_night("canal")
+	assert_bool(ward.hint_card.visible).is_false()
 	assert_str(ward.hud.toast_label.text).not_contains("SIGNAL TRACE")
 
 func test_stepping_back_with_a_new_job_points_to_the_board_once() -> void:
 	await _start_new_game()
 	JobBook.open_job(GameState.jobs, "job_1")
 	ward.tell_or_resume()
-	assert_str(ward.hud.toast_label.text).contains("BOARD")
-	ward.hud.toast("")
+	assert_str(ward.hint_card.body_label.text).contains("BOARD")
+	await _press("act")
 	ward.tell_or_resume()
-	assert_str(ward.hud.toast_label.text).not_contains("BOARD")
+	assert_bool(ward.hint_card.visible).is_false()
 
 func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
 	await _start_new_game()
@@ -584,6 +588,8 @@ func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
 	assert_bool(ward.terminal.app_open()).is_false()
 	await _press("back")
 	for frame in MAX_CUT_FRAMES:
+		if ward.mode == Ward.Mode.HINT:  # The first record opens a job: its hint card comes first
+			await _press("act")
 		if ward.mode == Ward.Mode.ROAM:
 			break
 		await runner.simulate_frames(1)
@@ -829,3 +835,17 @@ func test_every_menu_reads_cleanly_and_leaves_by_back() -> void:
 				.override_failure_message("%s / %s: a double space in '%s' / '%s'" % [heading, option.id, text, desc]).is_false()
 			if option.id in EXIT_ROW_IDS:
 				assert_str(text).override_failure_message("%s: the way out is '%s'" % [heading, text]).is_equal("Back")
+
+func test_a_first_time_hint_is_a_card_that_holds_the_world_until_dismissed() -> void:
+	await _start_new_game()
+	ward.barge.position = WardBuilder.SPOTS.canal
+	await ward.start_night("canal")
+	assert_int(ward.mode).is_equal(Ward.Mode.HINT)
+	assert_bool(ward.hint_card.visible).is_true()
+	var hour := GameState.hour
+	await runner.simulate_frames(30)
+	assert_float(GameState.hour).is_equal(hour)
+	await _press("act")
+	assert_bool(ward.hint_card.visible).is_false()
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	assert_bool(ward.terminal_view.visible).is_false()  # The press closed the card and did nothing else

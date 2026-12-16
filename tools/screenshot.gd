@@ -139,6 +139,10 @@ func _run() -> void:
 	await _shot("fish_log", 30)
 	ward.fish_log.visible = false
 	ward._set_mode(Ward.Mode.ROAM)
+	GameState.hints_seen.erase(Onboarding.FIRST_NIGHT)
+	ward.show_hint(Onboarding.FIRST_NIGHT)
+	await _shot("hint_card", 30)
+	ward.mode_controllers[Ward.Mode.HINT].put_away()
 	ward.talk_to("rui")
 	await _shot("dialogue", 150)
 	ward.dialogue.visible = false
