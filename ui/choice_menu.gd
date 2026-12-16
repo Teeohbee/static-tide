@@ -76,6 +76,7 @@ func dock_right(on: bool) -> void:
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func open(title: String, p_options: Array, edge := UiKit.AMBER, subtitle := "") -> void:
+	_apply_text_size()
 	var was_open := is_open()
 	var same := was_open and title.to_upper() == title_label.text
 	title_label.text = title.to_upper()
@@ -100,8 +101,23 @@ func open(title: String, p_options: Array, edge := UiKit.AMBER, subtitle := "") 
 func is_open() -> bool:
 	return visible and _leaving < 0.0
 
+func _apply_text_size() -> void:
+	custom_minimum_size.x = 620 * UiKit.text_scale
+	sub_label.add_theme_font_size_override("font_size", UiKit.px(18))
+	title_label.add_theme_font_size_override("font_size", UiKit.px(34))
+	desc_label.add_theme_font_size_override("font_size", UiKit.px(24))
+	desc_label.custom_minimum_size.x = 560 * UiKit.text_scale
+	prompts.font_size = UiKit.px(20)
+
+# Bigger text shows fewer rows at once, so the menu still fits the screen
+func visible_rows() -> int:
+	return floori(VISIBLE_ROWS / UiKit.text_scale)
+
+func row_font_size() -> int:
+	return UiKit.px(30)
+
 func scrolls() -> bool:
-	return options.size() > VISIBLE_ROWS
+	return options.size() > visible_rows()
 
 func first_row() -> int:
 	return _first
@@ -110,7 +126,7 @@ func more_above() -> bool:
 	return scrolls() and _first > 0
 
 func more_below() -> bool:
-	return scrolls() and _first + VISIBLE_ROWS < options.size()
+	return scrolls() and _first + visible_rows() < options.size()
 
 func selection_colour() -> Color:
 	return SELECTION
@@ -136,8 +152,8 @@ func _scroll_to_selection() -> void:
 		_first = 0
 	elif selected < _first:
 		_first = selected
-	elif selected >= _first + VISIBLE_ROWS:
-		_first = selected - VISIBLE_ROWS + 1
+	elif selected >= _first + visible_rows():
+		_first = selected - visible_rows() + 1
 	_arrow_up.visible = scrolls()
 	_arrow_down.visible = scrolls()
 	_arrow_up.queue_redraw()
@@ -148,9 +164,9 @@ func _build_rows() -> void:
 	for child in list.get_children():
 		child.queue_free()
 	rows.clear()
-	for i in mini(options.size(), VISIBLE_ROWS):
+	for i in mini(options.size(), visible_rows()):
 		var row := Control.new()
-		row.custom_minimum_size = Vector2(560, ROW_HEIGHT if options.size() <= ROOMY_ROWS else COMPACT_ROW_HEIGHT)
+		row.custom_minimum_size = Vector2(560, ROW_HEIGHT if options.size() <= ROOMY_ROWS else COMPACT_ROW_HEIGHT) * UiKit.text_scale
 		row.draw.connect(_draw_row.bind(row, i))
 		list.add_child(row)
 		rows.append(row)
@@ -199,15 +215,15 @@ func _draw_row(row: Control, slot: int) -> void:
 		var slide := ease(_enter, 0.3)
 		row.draw_rect(Rect2(0, 0, s.x * slide, s.y), SELECTION if enabled else UiKit.FAINT)
 	var ink := UiKit.INK if is_sel else (UiKit.BONE if enabled else UiKit.FAINT)
-	row.draw_string(UiKit.MONO_FONT, Vector2(12, s.y * 0.66), "%02d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.INK if is_sel else UiKit.FAINT)
-	row.draw_string(UiKit.BOLD_FONT, Vector2(56, s.y * 0.7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, ink)
+	row.draw_string(UiKit.MONO_FONT, Vector2(12, s.y * 0.66), "%02d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(18), UiKit.INK if is_sel else UiKit.FAINT)
+	row.draw_string(UiKit.BOLD_FONT, Vector2(UiKit.px(56), s.y * 0.7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, row_font_size(), ink)
 	var right := s.x - 14
 	if option.has("meter"):
 		var meter: Array = option.meter
-		right -= UiKit.draw_meter(row, right, s.y * 0.5, meter[0], meter[1], meter[2], 9.0, UiKit.INK if is_sel else UiKit.AMBER) + 12
+		right -= UiKit.draw_meter(row, right, s.y * 0.5, meter[0], meter[1], meter[2], 9.0 * UiKit.text_scale, UiKit.INK if is_sel else UiKit.AMBER) + 12
 	if value != "":
-		var vw := UiKit.MONO_FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		row.draw_string(UiKit.MONO_FONT, Vector2(right - vw, s.y * 0.66), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+		var vw := UiKit.MONO_FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(22)).x
+		row.draw_string(UiKit.MONO_FONT, Vector2(right - vw, s.y * 0.66), value, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(22), ink)
 
 func move(step: int) -> void:
 	selected = wrapi(selected + step, 0, options.size())

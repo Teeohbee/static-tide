@@ -11,6 +11,7 @@ var card_label: Label
 var card_sub: Label
 var _bars := 0.0  # 0 open, 1 closed
 var _glitch := 0.0
+var effects := GameSettings.EFFECTS_FULL
 
 func _init() -> void:
 	layer = 100
@@ -46,11 +47,30 @@ func _process(delta: float) -> void:
 	(filter.material as ShaderMaterial).set_shader_parameter("glitch", _glitch)
 	shutter.queue_redraw()
 
+func set_effects(level: int) -> void:
+	effects = level
+	var film := filter.material as ShaderMaterial
+	var full := level == GameSettings.EFFECTS_FULL
+	film.set_shader_parameter("fringe", 0.0012 if full else 0.0)
+	film.set_shader_parameter("grain", 0.045 if full else 0.0)
+	if not full:
+		_glitch = 0.0
+	shutter.queue_redraw()
+
+# With effects off a cut is a plain fade to black, no shutter bars
+func fades_plainly() -> bool:
+	return effects == GameSettings.EFFECTS_OFF
+
 func glitch(amount := 1.0) -> void:
+	if effects != GameSettings.EFFECTS_FULL:
+		return
 	_glitch = maxf(_glitch, amount)
 
 func _draw_shutter() -> void:
 	if _bars <= 0.001:
+		return
+	if fades_plainly():
+		shutter.draw_rect(Rect2(Vector2.ZERO, shutter.size), Color(UiKit.INK, _bars))
 		return
 	var size := shutter.size
 	var count := 14

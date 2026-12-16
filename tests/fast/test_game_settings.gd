@@ -89,3 +89,49 @@ func test_rumble_strength_is_kept_and_starts_at_normal() -> void:
 	assert_int(GameSettings.load_from(path).rumble).is_equal(3)
 	assert_int(GameSettings.next_rumble(3)).is_equal(0)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+func test_a_first_launch_reads_at_normal_size_and_speed_with_full_effects_and_held_reeling() -> void:
+	var settings := GameSettings.load_from(SCRATCH_PATH)
+	assert_int(settings.text_size).is_equal(0)
+	assert_int(settings.screen_effects).is_equal(GameSettings.EFFECTS_FULL)
+	assert_int(settings.text_speed).is_equal(GameSettings.TEXT_SPEED_NORMAL)
+	assert_bool(settings.reel_toggle).is_false()
+	assert_int(settings.frame_cap).is_equal(GameSettings.FRAME_CAP_AUTO)
+
+func test_the_new_settings_come_back_the_same_after_saving() -> void:
+	var settings := GameSettings.load_from(SCRATCH_PATH)
+	settings.text_size = 2
+	settings.screen_effects = GameSettings.EFFECTS_OFF
+	settings.text_speed = GameSettings.TEXT_SPEED_INSTANT
+	settings.reel_toggle = true
+	settings.frame_cap = 1
+	settings.save()
+	var loaded := GameSettings.load_from(SCRATCH_PATH)
+	assert_int(loaded.text_size).is_equal(2)
+	assert_int(loaded.screen_effects).is_equal(GameSettings.EFFECTS_OFF)
+	assert_int(loaded.text_speed).is_equal(GameSettings.TEXT_SPEED_INSTANT)
+	assert_bool(loaded.reel_toggle).is_true()
+	assert_int(loaded.frame_cap).is_equal(1)
+
+func test_an_old_settings_file_takes_defaults_for_the_keys_it_lacks_and_clamps_the_rest() -> void:
+	var file := ConfigFile.new()
+	file.set_value("audio", "music", 3)
+	file.set_value("display", "text_size", 9)
+	file.save(SCRATCH_PATH)
+	var settings := GameSettings.load_from(SCRATCH_PATH)
+	assert_int(settings.music).is_equal(3)
+	assert_int(settings.text_size).is_equal(GameSettings.TEXT_SCALES.size() - 1)
+	assert_int(settings.text_speed).is_equal(GameSettings.TEXT_SPEED_NORMAL)
+	assert_int(settings.frame_cap).is_equal(GameSettings.FRAME_CAP_AUTO)
+
+func test_the_frame_cap_defaults_to_60_or_40_on_the_deck_preset() -> void:
+	assert_int(GameSettings.frame_cap_fps(GameSettings.FRAME_CAP_AUTO, false)).is_equal(60)
+	assert_int(GameSettings.frame_cap_fps(GameSettings.FRAME_CAP_AUTO, true)).is_equal(40)
+	assert_array(GameSettings.FRAME_CAPS).is_equal([30, 40, 60, 0])
+	assert_int(GameSettings.frame_cap_fps(0, true)).is_equal(30)
+
+func test_text_speed_runs_from_slow_to_instant_with_today_as_normal() -> void:
+	assert_float(GameSettings.TEXT_SPEEDS[GameSettings.TEXT_SPEED_NORMAL]).is_equal(52.0)
+	assert_float(GameSettings.TEXT_SPEEDS[0]).is_less(52.0)
+	assert_float(GameSettings.TEXT_SPEEDS[2]).is_greater(52.0)
+	assert_float(GameSettings.TEXT_SPEEDS[GameSettings.TEXT_SPEED_INSTANT]).is_equal(INF)

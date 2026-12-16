@@ -10,8 +10,19 @@ const PUSH_SPEED := 0.5  # ... over 0.2 s
 const HOOK_KICK := 0.035  # Radians (2 degrees): the camera jolts up as the hook sets
 
 var reel: ReelApp  # The casts at this spot, or null when not fishing
+var _reel_latched := false  # Reeling on, with the reel setting on toggle
+var _act_held := false
+
+# Whether A reels this frame, and whether toggle reeling stays on: [held, latched]
+static func reel_input(toggle: bool, latched: bool, act_down: bool, act_pressed: bool) -> Array:
+	if not toggle:
+		return [act_down, false]
+	if act_pressed:
+		latched = not latched
+	return [latched, latched]
 
 func enter() -> void:
+	_reel_latched = false
 	reel = ReelApp.new(ward.nearest_spot(), ward.rng)
 	reel.landed.connect(GameState.save)
 	ward.barge.hide_line()
@@ -57,11 +68,22 @@ func process(delta: float, input: WardInput) -> void:
 	if step != 0 and reel.move_sideways(step):
 		Audio.play_cue("ui_move")
 	var reel_strength := Input.get_action_strength("reel")
-	reel.tick(delta, input.act_down, input.act_pressed, reel_strength, Input.get_axis("move_left", "move_right"))
+	_act_held = _reeling_act(input)
+	reel.tick(delta, _act_held, input.act_pressed, reel_strength, Input.get_axis("move_left", "move_right"))
 	_play(input, reel_strength)
 	_pose(delta, maxf(reel_strength, 1.0 if input.act_down else 0.0))
 	ward.hud.set_prompts(prompts())
 	_show_instruments()
+
+# Held A, or with toggle reeling, A on until the next press; the press that hooks a fish starts it
+func _reeling_act(input: WardInput) -> bool:
+	var state := reel.session.state if reel.screen == ReelApp.Screen.CASTING else -1
+	if state == FishingSession.State.REELING:
+		var step: Array = reel_input(ward.settings.reel_toggle, _reel_latched, input.act_down, input.act_pressed)
+		_reel_latched = step[1]
+		return step[0]
+	_reel_latched = ward.settings.reel_toggle and state == FishingSession.State.BITE and input.act_pressed
+	return input.act_down
 
 # Where the overlay's instruments go: where the cast would land while charging, by the float once it's out
 func _show_instruments() -> void:
@@ -99,6 +121,8 @@ func prompts() -> Array:
 		FishingSession.State.BITE:
 			return [["A", "Hook it"]]
 		FishingSession.State.REELING:
+			if ward.settings.reel_toggle:
+				return [["A", "Stop reeling" if _reel_latched else "Reel"], ["STICK", "Against its run"]]
 			return [["RT", "Reel"], ["STICK", "Against its run"]]
 	return []
 
@@ -163,7 +187,7 @@ func _play(input: WardInput, reel_strength: float) -> void:
 		ward.barge.hide_line()
 		ward.hud.toast(reel.message, 4.0)
 	if reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.REELING:
-		Audio.reel_winch(maxf(reel_strength, 1.0 if input.act_down else 0.0), reel.session.tension)
+		Audio.reel_winch(maxf(reel_strength, 1.0 if _act_held else 0.0), reel.session.tension)
 		# The strain follows the tension the whole fight, and pulses in the red
 		var tension := reel.session.tension
 		if tension >= FishingHud.RED_LINE:

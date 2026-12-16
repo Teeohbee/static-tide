@@ -16,6 +16,18 @@ const CRT_SCAN_ALPHAS: Array[float] = [0.0, 0.05, 0.1, 0.16]  # Off, low (Deadca
 const CRT_NAMES: Array[String] = ["OFF", "LOW", "MEDIUM", "HIGH"]
 const RUMBLE_NAMES: Array[String] = ["OFF", "LOW", "NORMAL", "STRONG"]  # Haptics.STRENGTH_SCALES
 const RUMBLE_NORMAL := 2
+const TEXT_SCALES: Array[float] = [1.0, 1.15, 1.3]
+const TEXT_SIZE_NAMES: Array[String] = ["100%", "115%", "130%"]
+const EFFECTS_FULL := 0
+const EFFECTS_REDUCED := 1  # No glitch on cuts, no colour fringe, no grain
+const EFFECTS_OFF := 2  # And the cuts are a plain fade and the title ticker stands still
+const EFFECT_NAMES: Array[String] = ["FULL", "REDUCED", "OFF"]
+const TEXT_SPEEDS: Array[float] = [30.0, 52.0, 110.0, INF]  # Characters a second
+const TEXT_SPEED_NAMES: Array[String] = ["SLOW", "NORMAL", "FAST", "INSTANT"]
+const TEXT_SPEED_NORMAL := 1
+const TEXT_SPEED_INSTANT := 3
+const FRAME_CAPS: Array[int] = [30, 40, 60, 0]  # 0 is uncapped
+const FRAME_CAP_AUTO := -1  # 60, or 40 on the Deck preset
 
 var path := DEFAULT_PATH
 var music := VOLUME_STEPS
@@ -29,6 +41,11 @@ var rumble := RUMBLE_NORMAL
 var easy_reel := false  # The line never snaps, and a fish's tell shows for longer
 var simple_steering := false  # The barge drifts where the stick points instead of steering like a boat
 var brisk_walk := false  # On foot at the old 3.4 m/s instead of 2.2
+var text_size := 0
+var screen_effects := EFFECTS_FULL
+var text_speed := TEXT_SPEED_NORMAL
+var reel_toggle := false  # A starts and stops reeling instead of being held
+var frame_cap := FRAME_CAP_AUTO
 
 static func load_from(settings_path: String) -> GameSettings:
 	var settings := GameSettings.new()
@@ -49,6 +66,11 @@ static func load_from(settings_path: String) -> GameSettings:
 	settings.simple_steering = bool(file.get_value("controls", "simple_steering", false))
 	settings.brisk_walk = bool(file.get_value("controls", "brisk_walk", false))
 	settings.rumble = clampi(int(file.get_value("controls", "rumble", RUMBLE_NORMAL)), 0, RUMBLE_NAMES.size() - 1)
+	settings.reel_toggle = bool(file.get_value("controls", "reel_toggle", false))
+	settings.text_size = clampi(int(file.get_value("display", "text_size", 0)), 0, TEXT_SCALES.size() - 1)
+	settings.screen_effects = clampi(int(file.get_value("display", "screen_effects", EFFECTS_FULL)), 0, EFFECT_NAMES.size() - 1)
+	settings.text_speed = clampi(int(file.get_value("display", "text_speed", TEXT_SPEED_NORMAL)), 0, TEXT_SPEEDS.size() - 1)
+	settings.frame_cap = clampi(int(file.get_value("display", "frame_cap", FRAME_CAP_AUTO)), FRAME_CAP_AUTO, FRAME_CAPS.size() - 1)
 	return settings
 
 func save() -> void:
@@ -64,6 +86,11 @@ func save() -> void:
 	file.set_value("controls", "easy_reel", easy_reel)
 	file.set_value("controls", "simple_steering", simple_steering)
 	file.set_value("controls", "brisk_walk", brisk_walk)
+	file.set_value("controls", "reel_toggle", reel_toggle)
+	file.set_value("display", "text_size", text_size)
+	file.set_value("display", "screen_effects", screen_effects)
+	file.set_value("display", "text_speed", text_speed)
+	file.set_value("display", "frame_cap", frame_cap)
 	var error := file.save(path)
 	if error != OK:
 		push_warning("GameSettings: couldn't save %s (error %d)" % [path, error])
@@ -85,6 +112,15 @@ static func next_crt(level: int) -> int:
 
 static func next_rumble(level: int) -> int:
 	return (level + 1) % RUMBLE_NAMES.size()
+
+# Steps a setting with count values round to its next one; the frame cap's first value is FRAME_CAP_AUTO
+static func next_step(value: int, count: int, first := 0) -> int:
+	return first + posmod(value - first + 1, count - first)
+
+static func frame_cap_fps(cap: int, deck_preset: bool) -> int:
+	if cap == FRAME_CAP_AUTO:
+		return 40 if deck_preset else 60
+	return FRAME_CAPS[cap]
 
 static func uses_deck_preset(chosen_quality: String, on_a_deck_screen: bool) -> bool:
 	match chosen_quality:

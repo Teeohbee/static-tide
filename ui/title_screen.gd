@@ -13,6 +13,7 @@ var selected := 0
 var pressed_start := false
 var _time := 0.0
 var _ticker_x := 0.0
+var effects := GameSettings.EFFECTS_FULL
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -42,8 +43,12 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_time += delta
-	_ticker_x -= delta * 70.0
+	if ticker_moves(effects):
+		_ticker_x -= delta * 70.0
 	queue_redraw()
+
+static func ticker_moves(level: int) -> bool:
+	return level != GameSettings.EFFECTS_OFF
 
 func _draw() -> void:
 	var s := size

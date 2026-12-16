@@ -313,9 +313,15 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	ward.open_menu(PauseMenu.new(ward))
 	ward.menu.move(2)
 	await _shot("rpg_pause", 30)
-	ward.open_menu(SettingsMenu.new(ward))
+	var settings_menu := SettingsMenu.new(ward)
+	settings_menu.group = SettingsMenu.Group.ACCESSIBILITY
+	ward.open_menu(settings_menu)
 	ward.menu.select(ward.menu.options.find_custom(func(o): return o.id == "easy_reel"))
 	await _shot("rpg_settings", 30)
+	UiKit.text_scale = GameSettings.TEXT_SCALES[-1]
+	settings_menu.open(ward.menu.selected)
+	await _shot("rpg_settings_big_text", 30)
+	UiKit.text_scale = 1.0
 	ward.close_menu_and_resume()
 	# A sea fog night in Smog Season
 	for d in range(15, 22):

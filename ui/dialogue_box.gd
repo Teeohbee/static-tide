@@ -7,7 +7,7 @@ signal finished
 signal line_started(line: Dictionary)
 signal voiced(who: String)
 
-const CHARS_PER_SECOND := 52.0
+var chars_per_second := 52.0
 
 var lines: Array = []
 var index := 0
@@ -61,7 +61,15 @@ func _init() -> void:
 	box.add_child(hint_label)
 	visible = false
 
+func apply_text_size() -> void:
+	speaker_label.add_theme_font_size_override("font_size", UiKit.px(30))
+	kana_label.add_theme_font_size_override("font_size", UiKit.px(18))
+	text_label.add_theme_font_size_override("font_size", UiKit.px(30))
+	text_label.custom_minimum_size = Vector2(880, 104 * UiKit.text_scale)
+	hint_label.add_theme_font_size_override("font_size", UiKit.px(18))
+
 func play(p_lines: Array) -> void:
+	apply_text_size()
 	lines = p_lines
 	index = 0
 	visible = true
@@ -80,7 +88,7 @@ func _show_line() -> void:
 	var is_log: bool = line.who == "TIDEWARDEN"
 	text_label.text = ("> " + line.text) if is_log else line.text
 	text_label.add_theme_font_override("font", UiKit.MONO_FONT if is_log else UiKit.BODY_FONT)
-	text_label.add_theme_font_size_override("font_size", 26 if is_log else 30)
+	text_label.add_theme_font_size_override("font_size", UiKit.px(26 if is_log else 30))
 	text_label.add_theme_color_override("font_color", UiKit.TEAL if is_log else UiKit.BONE)
 	text_label.visible_characters = 0
 	_shown = 0.0
@@ -97,9 +105,9 @@ func _process(delta: float) -> void:
 	_enter = minf(_enter + delta * 5.0, 1.0)
 	modulate.a = _enter
 	if is_typing():
-		_shown += delta * CHARS_PER_SECOND
+		_shown = INF if is_inf(chars_per_second) else _shown + delta * chars_per_second
 		var before := text_label.visible_characters
-		text_label.visible_characters = int(_shown)
+		text_label.visible_characters = -1 if is_inf(_shown) else int(_shown)
 		_blip_left -= delta
 		if text_label.visible_characters != before and _blip_left <= 0.0:
 			var ch := text_label.text.substr(maxi(text_label.visible_characters - 1, 0), 1)
