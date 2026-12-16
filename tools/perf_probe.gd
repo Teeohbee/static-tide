@@ -69,6 +69,7 @@ func _run() -> void:
 	add_child(ward)
 	ward.settings.quality = quality
 	ward.apply_settings()
+	Engine.max_fps = 0  # Measure the frame's cost, not the player's cap
 	ward._start_game(true)
 	GameState.day = _first_downpour_day()
 	GameState.hour = 21.0

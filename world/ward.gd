@@ -166,8 +166,8 @@ func _chosen_quality() -> NightRainEnvironment.Quality:
 		return NightRainEnvironment.Quality.STEAM_DECK
 	return NightRainEnvironment.Quality.HIGH
 
-# Puts the settings into effect: the three volumes, the quality preset (live), the retro filter, the CRT, rumble and
-# the assists
+# Puts the settings into effect: volumes, quality (live), the retro filter, the CRT, rumble, text, screen effects, the
+# frame cap and the assists
 func apply_settings() -> void:
 	Ambience.music_volume_db = Ambience.MUSIC_DB + GameSettings.volume_offset_db(settings.music)
 	_set_bus_volume(Audio.SFX_BUS, GameSettings.volume_offset_db(settings.effects))
@@ -187,6 +187,12 @@ func apply_settings() -> void:
 	ReelApp.easy_reel = settings.easy_reel
 	barge.simple_steering = settings.simple_steering
 	walker.brisk = settings.brisk_walk
+	UiKit.text_scale = GameSettings.TEXT_SCALES[settings.text_size]
+	fx.set_effects(settings.screen_effects)
+	title.effects = settings.screen_effects
+	dialogue.chars_per_second = GameSettings.TEXT_SPEEDS[settings.text_speed]
+	if DisplayServer.get_name() != "headless":  # Tests run flat out
+		Engine.max_fps = GameSettings.frame_cap_fps(settings.frame_cap)
 
 func _set_bus_volume(bus_name: String, volume_db: float) -> void:
 	var bus_index := AudioServer.get_bus_index(bus_name)

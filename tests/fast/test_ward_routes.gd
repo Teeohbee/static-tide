@@ -752,7 +752,7 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	await _start_new_game()
 	await _press("pause")
 	await _choose("settings")
-	assert_array(_option_ids()).is_equal(["music", "effects", "ambience", "voice", "quality", "retro", "crt", "rumble", "easy_reel", "simple_steering", "brisk_walk", "back"])
+	assert_array(_option_ids()).is_equal(["music", "effects", "ambience", "voice", "back"])
 	# Music steps round from full to off, keeping its row
 	await _choose("music")
 	assert_int(ward.settings.music).is_equal(0)
@@ -772,6 +772,7 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	assert_float(Ambience.loudest_rain_db()).is_less_equal(-60.0)
 	assert_float(Ambience.hum_player.volume_db).is_less_equal(-60.0)
 	# Quality can force the Deck preset, live
+	await _settings_tab("DISPLAY")
 	await _choose("quality")
 	assert_str(ward.settings.quality).is_equal(GameSettings.QUALITY_DECK)
 	assert_int(ward.weather.quality).is_equal(NightRainEnvironment.Quality.STEAM_DECK)
@@ -781,8 +782,17 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	await _choose("crt")
 	assert_float(ward.terminal_view.crt_material.get_shader_parameter("scan_alpha")).is_equal(GameSettings.CRT_SCAN_ALPHAS[2])
 	# Rumble steps from normal to strong
+	await _settings_tab("CONTROLS")
 	await _choose("rumble")
 	assert_int(Haptics.strength).is_equal(3)
+	await _choose("reel_toggle")
+	await _settings_tab("ACCESSIBILITY")
+	await _choose("text_size")
+	assert_float(UiKit.text_scale).is_equal(1.15)
+	await _choose("text_speed")
+	assert_float(ward.dialogue.chars_per_second).is_greater(52.0)
+	await _choose("screen_effects")
+	assert_int(ward.fx.effects).is_equal(GameSettings.EFFECTS_REDUCED)
 	await _choose("easy_reel")
 	assert_bool(ReelApp.easy_reel).is_true()
 	await _choose("simple_steering")
@@ -801,6 +811,15 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	assert_bool(saved.easy_reel).is_true()
 	assert_bool(saved.simple_steering).is_true()
 	assert_bool(saved.brisk_walk).is_true()
+	assert_bool(saved.reel_toggle).is_true()
+	assert_int(saved.text_size).is_equal(1)
+	assert_int(saved.screen_effects).is_equal(GameSettings.EFFECTS_REDUCED)
+
+func _settings_tab(group: String) -> void:
+	for step in SettingsMenu.Group.size():
+		if ward.menu.sub_label.text.contains("[%s]" % group):
+			return
+		await _press("move_right")
 
 
 func test_the_settings_menu_fits_a_deck_screen_whichever_row_is_picked() -> void:
@@ -808,10 +827,27 @@ func test_the_settings_menu_fits_a_deck_screen_whichever_row_is_picked() -> void
 	await _press("pause")
 	await _choose("settings")
 	# The menu is centred on screen; it fits if it's no taller than the screen, with a little room
-	for row in ward.menu.options.size():
-		ward.menu.select(row)
-		await runner.simulate_frames(5)
-		assert_float(ward.menu.get_combined_minimum_size().y).override_failure_message("row %s" % ward.menu.options[row].id).is_less_equal(780.0)
+	for group in SettingsMenu.Group.size():
+		for row in ward.menu.options.size():
+			ward.menu.select(row)
+			await runner.simulate_frames(5)
+			assert_float(ward.menu.get_combined_minimum_size().y).override_failure_message("row %s" % ward.menu.options[row].id).is_less_equal(780.0)
+		await _press("move_right")
+
+func test_settings_come_in_four_tabs_that_hold_every_setting() -> void:
+	await _start_new_game()
+	await _press("pause")
+	await _choose("settings")
+	var seen := []
+	for group in SettingsMenu.Group.size():
+		assert_str(ward.menu.sub_label.text).contains("[%s]" % SettingsMenu.GROUP_NAMES[group])
+		for option in ward.menu.options:
+			seen.append(option.id)
+		await _press("move_right")
+	assert_str(ward.menu.sub_label.text).contains("[SOUND]")
+	for id in ["music", "voice", "quality", "frame_cap", "crt", "rumble", "reel_toggle", "text_size", "screen_effects",
+			"text_speed", "easy_reel", "simple_steering", "brisk_walk"]:
+		assert_array(seen).contains([id])
 
 
 # --- How the menus read ---
