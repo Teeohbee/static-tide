@@ -322,6 +322,11 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	settings_menu.open(ward.menu.selected)
 	await _shot("rpg_settings_big_text", 30)
 	UiKit.text_scale = 1.0
+	InputRemap.bind_pad("rest", JOY_BUTTON_Y)
+	ward.open_menu(RemapMenu.new(ward))
+	ward.menu.select(3)
+	await _shot("rpg_controls", 30)
+	InputRemap.reset()
 	ward.close_menu_and_resume()
 	# A sea fog night in Smog Season
 	for d in range(15, 22):
