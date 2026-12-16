@@ -1,11 +1,12 @@
 extends Node3D
 # A line-up of the ward's people under neon, for checking FigureKit without playing.
 #   xvfb-run godot --path . res://tools/figure_lineup.tscn -- --out=/tmp/lineup.png [--day] [--close] [--silhouette]
-#     [--walk=PHASE] [--fidget=SECONDS] [--fish=BEAT]
+#     [--walk=PHASE] [--fidget=SECONDS] [--fish=BEAT] [--wardrobe]
 # Left to right: the fisher, Auntie Rui, Hex, then passers-by, one of each build in turn. --silhouette draws them
 # unlit black on white: each should still read as a different person. --walk puts the fisher side-on, mid-walk at
 # PHASE steps; --fidget holds Rui and Hex that far into their fidgets. --fish shows the fisher on the barge's bow,
-# side-on, at a beat of a cast: wait, wind, whip, hook, fight, run or land.
+# side-on, at a beat of a cast: wait, wind, whip, hook, fight, run or land. --wardrobe dresses each passer-by in
+# one piece of the ward's kit.
 
 var out_path := "/tmp/lineup.png"
 var day := false
@@ -14,6 +15,9 @@ var silhouette := false
 var walk_phase := -1.0
 var fidget_at := -1.0
 var fish_beat := ""
+var wardrobe := false
+const WARDROBE := [{"led_trim": Color(0.15, 0.85, 1.0)}, {"tech_collar": true}, {"braids": Color(0.05, 0.04, 0.04), "hat": ""},
+	{"mask": Color(0.16, 0.17, 0.19)}, {"pattern": Color(0.85, 0.8, 0.6), "coat": Color(0.7, 0.12, 0.22)}, {"led_trim": Color(1.0, 0.18, 0.62), "coat": Color(0.75, 0.6, 0.08)}]
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -29,6 +33,8 @@ func _ready() -> void:
 			walk_phase = float(arg.trim_prefix("--walk="))
 		elif arg.begins_with("--fish="):
 			fish_beat = arg.trim_prefix("--fish=")
+		elif arg == "--wardrobe":
+			wardrobe = true
 		elif arg.begins_with("--fidget="):
 			fidget_at = float(arg.trim_prefix("--fidget="))
 	var env := WorldEnvironment.new()
@@ -88,6 +94,8 @@ func _ready() -> void:
 	for i in poses.size():
 		var spec := FigureKit.random_spec(rng, poses[i], FigureKit.COATS[i % FigureKit.COATS.size()], i % 3 == 1)
 		spec["archetype"] = FigureKit.ARCHETYPES.keys()[i % FigureKit.ARCHETYPES.size()]
+		if wardrobe:
+			spec.merge(WARDROBE[i], true)
 		FigureKit.emit(m, g, FigureKit.glow_material(), Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.6, 0.6)), Vector3(x + 3.8 + i * 1.1, 0, 0)), spec)
 	m.commit(self, "Crowd")
 	g.commit(self, "CrowdGlow", false)

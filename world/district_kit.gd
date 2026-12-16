@@ -487,7 +487,8 @@ func steam(parent: Node3D, pos: Vector3, size: float) -> void:
 # --- People ---
 
 enum Pose { STAND, WALK, LEAN, SIT }
-const COATS := [Color(0.08, 0.08, 0.1), Color(0.15, 0.1, 0.08), Color(0.06, 0.1, 0.12), Color(0.2, 0.05, 0.06), Color(0.12, 0.12, 0.1)]
+const COATS := [Color(0.08, 0.08, 0.1), Color(0.22, 0.16, 0.12), Color(0.1, 0.2, 0.24), Color(0.32, 0.08, 0.1), Color(0.24, 0.24, 0.22),
+	Color(0.12, 0.12, 0.15), Color(0.3, 0.26, 0.18)]
 
 # A passer-by standing at p (feet), facing -Z turned by yaw, built by FigureKit: maybe a hat, a bag or an
 # umbrella (some with a glowing shaft). Pose STAND, WALK, LEAN and SIT match FigureKit.Pose.
