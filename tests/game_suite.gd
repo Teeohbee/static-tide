@@ -19,6 +19,7 @@ func after_test() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_SETTINGS_PATH))
 	Ward.settings_path = GameSettings.DEFAULT_PATH
 	UiKit.text_scale = 1.0
+	InputRemap.reset()
 	_remove_scratch_saves()
 	GameState.save_file_path = real_path
 	GameState.reset()

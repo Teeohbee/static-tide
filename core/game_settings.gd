@@ -46,6 +46,7 @@ var screen_effects := EFFECTS_FULL
 var text_speed := TEXT_SPEED_NORMAL
 var reel_toggle := false  # A starts and stops reeling instead of being held
 var frame_cap := FRAME_CAP_AUTO
+var bindings := {}  # InputRemap.changes(): only what differs from project.godot
 
 static func load_from(settings_path: String) -> GameSettings:
 	var settings := GameSettings.new()
@@ -71,6 +72,8 @@ static func load_from(settings_path: String) -> GameSettings:
 	settings.screen_effects = clampi(int(file.get_value("display", "screen_effects", EFFECTS_FULL)), 0, EFFECT_NAMES.size() - 1)
 	settings.text_speed = clampi(int(file.get_value("display", "text_speed", TEXT_SPEED_NORMAL)), 0, TEXT_SPEEDS.size() - 1)
 	settings.frame_cap = clampi(int(file.get_value("display", "frame_cap", FRAME_CAP_AUTO)), FRAME_CAP_AUTO, FRAME_CAPS.size() - 1)
+	var saved_bindings = file.get_value("controls", "bindings", {})
+	settings.bindings = saved_bindings if saved_bindings is Dictionary else {}
 	return settings
 
 func save() -> void:
@@ -87,6 +90,7 @@ func save() -> void:
 	file.set_value("controls", "simple_steering", simple_steering)
 	file.set_value("controls", "brisk_walk", brisk_walk)
 	file.set_value("controls", "reel_toggle", reel_toggle)
+	file.set_value("controls", "bindings", bindings)
 	file.set_value("display", "text_size", text_size)
 	file.set_value("display", "screen_effects", screen_effects)
 	file.set_value("display", "text_speed", text_speed)

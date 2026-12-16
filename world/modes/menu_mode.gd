@@ -3,6 +3,10 @@ extends WardMode
 # A menu (see world/menus/): up and down move, left and right turn tabs, act picks, back or pause goes back
 
 func process(_delta: float, input: WardInput) -> void:
+	if ward.remap_capture.busy():
+		if ward.current_menu is RemapMenu:
+			ward.current_menu.tick()
+		return
 	if input.just_pressed("move_up"):
 		ward.menu.move(-1)
 	elif input.just_pressed("move_down"):

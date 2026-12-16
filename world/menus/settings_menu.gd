@@ -13,6 +13,8 @@ const VOLUME_ROWS := {
 enum Group { SOUND, DISPLAY, CONTROLS, ACCESSIBILITY }
 const GROUP_NAMES := ["SOUND", "DISPLAY", "CONTROLS", "ACCESSIBILITY"]
 
+const REMAP_ROW := 2  # In the CONTROLS tab
+
 var group := Group.SOUND
 
 func open(keep_row := 0) -> void:
@@ -44,6 +46,7 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 				"desc": "How hard the pad shakes on a bite, a run and a catch."})
 			rows.append({"id": "reel_toggle", "text": "Reel", "value": "TOGGLE" if settings.reel_toggle else "HOLD",
 				"desc": "Toggle: A starts reeling and A again stops it, so you needn't hold it down."})
+			rows.append({"id": "remap", "text": "Buttons and keys", "desc": "Move any action to another button or key."})
 		Group.ACCESSIBILITY:
 			rows.append({"id": "text_size", "text": "Text size", "value": GameSettings.TEXT_SIZE_NAMES[settings.text_size],
 				"desc": "Menus and conversations."})
@@ -88,6 +91,9 @@ func choose(id: String) -> void:
 			settings.simple_steering = not settings.simple_steering
 		"brisk_walk":
 			settings.brisk_walk = not settings.brisk_walk
+		"remap":
+			ward.open_menu(RemapMenu.new(ward))
+			return
 		"back":
 			back()
 			return

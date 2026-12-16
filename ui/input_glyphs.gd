@@ -92,7 +92,16 @@ static func mouse_mode_for(device_mode: int) -> Input.MouseMode:
 # The Steam Deck icon for a button label, or null on a keyboard or for a label without one. Kept here once
 # loaded: callers only hold an icon while they draw, and Godot's resource cache doesn't keep it alive, so a
 # texture nobody holds is freed after the draw and the canvas shows a blank square where it was.
+# The face button a prompt's action is on now, so a remapped action shows the button it moved to
+static func pad_label(button_label: String) -> String:
+	var actions: Array = ACTIONS_FOR_BUTTON_LABEL.get(button_label, [])
+	if actions.size() != 1 or InputRemap.pad_button(actions[0]) == InputRemap.default_pad_button(actions[0]):
+		return button_label
+	var moved_to := InputRemap.pad_name(InputRemap.pad_button(actions[0]))
+	return moved_to if PAD_ICON_PATH_FOR_BUTTON_LABEL.has(moved_to) else button_label
+
 func pad_icon(button_label: String) -> Texture2D:
+	button_label = pad_label(button_label)
 	if mode != Mode.PAD or not PAD_ICON_PATH_FOR_BUTTON_LABEL.has(button_label):
 		return null
 	if not _pad_icons.has(button_label):

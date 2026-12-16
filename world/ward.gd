@@ -37,6 +37,7 @@ var terminal_view: TerminalView  # The terminal filling the screen while it's in
 var feed: SubViewport  # CAM 02, the night rig's camera, rendering only while the Signal trace is open
 var feed_camera: Camera3D
 var fx: ScreenFx
+var remap_capture: RemapCapture
 var dim: ColorRect
 var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
 var retro_filter := false
@@ -187,6 +188,7 @@ func apply_settings() -> void:
 	ReelApp.easy_reel = settings.easy_reel
 	barge.simple_steering = settings.simple_steering
 	walker.brisk = settings.brisk_walk
+	InputRemap.apply(settings.bindings)
 	UiKit.text_scale = GameSettings.TEXT_SCALES[settings.text_size]
 	fx.set_effects(settings.screen_effects)
 	title.effects = settings.screen_effects
@@ -251,6 +253,11 @@ func _build_ui() -> void:
 	title.chosen.connect(_on_title_chosen)
 	ui.add_child(title)
 	fx = ScreenFx.new()
+	remap_capture = RemapCapture.new()
+	remap_capture.finished.connect(func():
+		if current_menu is RemapMenu:
+			current_menu.on_captured())
+	add_child(remap_capture)
 	add_child(fx)
 	catch_card.fx = fx
 

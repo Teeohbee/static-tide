@@ -886,3 +886,29 @@ func test_a_first_time_hint_is_a_card_that_holds_the_world_until_dismissed() -> 
 	assert_bool(ward.hint_card.visible).is_false()
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 	assert_bool(ward.terminal_view.visible).is_false()  # The press closed the card and did nothing else
+
+func test_a_button_can_be_moved_from_the_controls_page_and_is_kept() -> void:
+	await _start_new_game()
+	await _press("pause")
+	await _choose("settings")
+	await _settings_tab("CONTROLS")
+	await _choose("remap")
+	assert_str(_menu_heading()).is_equal("CONTROLS")
+	await _choose("rest")
+	assert_str(ward.remap_capture.action).is_equal("rest")
+	var press := InputEventKey.new()
+	press.physical_keycode = KEY_T
+	press.pressed = true
+	Input.parse_input_event(press)
+	await runner.simulate_frames(3)
+	press.pressed = false
+	Input.parse_input_event(press)
+	await runner.simulate_frames(3)
+	assert_str(ward.remap_capture.action).is_equal("")
+	assert_int(InputRemap.key("rest")).is_equal(KEY_T)
+	assert_str(_menu_heading()).is_equal("CONTROLS")
+	assert_dict(GameSettings.load_from(Ward.settings_path).bindings).contains_keys(["rest"])
+	await _choose("reset")
+	assert_int(InputRemap.key("rest")).is_equal(KEY_R)
+	await _press("back")
+	assert_str(_menu_heading()).is_equal("SETTINGS")
