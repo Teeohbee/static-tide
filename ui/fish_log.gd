@@ -1,5 +1,7 @@
 class_name FishLog
 extends PanelContainer
+
+const SELECTION := UiKit.AMBER
 # The collection, as a field guide: a numbered list on the left (??? until caught), and the selected entry on the
 # right, drawn large with its habitat, best size and Rui's note.
 
@@ -21,7 +23,7 @@ func _init() -> void:
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 	custom_minimum_size = Vector2(1140, 640)
-	add_theme_stylebox_override("panel", UiKit.panel_style(UiKit.RED, 0.95, 24.0))
+	add_theme_stylebox_override("panel", UiKit.panel_style(UiKit.DIM, 0.95, 24.0))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	add_child(box)
@@ -30,7 +32,7 @@ func _init() -> void:
 	box.add_child(head)
 	title_label = UiKit.display("FISH LOG", 40, UiKit.BONE)
 	head.add_child(title_label)
-	var kana := UiKit.label("魚図鑑", 22, UiKit.RED, UiKit.DISPLAY_FONT)
+	var kana := UiKit.label("魚図鑑", 22, UiKit.AMBER, UiKit.DISPLAY_FONT)
 	kana.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(kana)
 	var spacer := Control.new()
@@ -94,7 +96,7 @@ func _draw_list() -> void:
 		var y := (i - first) * row_h
 		var is_sel := i == selected
 		if is_sel:
-			list_view.draw_rect(Rect2(0, y + 2, list_view.size.x, row_h - 4), UiKit.RED)
+			list_view.draw_rect(Rect2(0, y + 2, list_view.size.x, row_h - 4), SELECTION)
 		var ink := UiKit.INK if is_sel else (UiKit.BONE if known else UiKit.FAINT)
 		var num := "%02d" % (i + 1)
 		list_view.draw_string(UiKit.MONO_FONT, Vector2(12, y + row_h * 0.66), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.INK if is_sel else UiKit.FAINT)
@@ -154,9 +156,11 @@ func _draw_detail() -> void:
 	_draw_wrapped(Vector2(x, y), s.x - 52, text, 26, UiKit.BONE if known else UiKit.DIM)
 	if known:
 		var entry: Dictionary = GameState.caught[fish.id]
-		var stats := "CAUGHT %d    RECORD %.2f KG %s" % [entry.count, entry.best, FishDb.star_text(FishDb.stars(fish, entry.best))]
+		var stats := "CAUGHT %d    RECORD %.2f KG" % [entry.count, entry.best]
 		detail_view.draw_rect(Rect2(0, s.y - 52, s.x, 52), Color(0, 0, 0, 0.35))
 		detail_view.draw_string(UiKit.MONO_FONT, Vector2(x, s.y - 18), stats, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiKit.TEAL)
+		var stats_end := x + UiKit.MONO_FONT.get_string_size(stats, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		UiKit.draw_meter(detail_view, stats_end + 16 + 9.0 * 2.4 * 3, s.y - 26, "star", FishDb.stars(fish, entry.best), 3, 9.0, UiKit.AMBER)
 
 func _draw_wrapped(pos: Vector2, width: float, text: String, size: int, color: Color) -> void:
 	var words := text.split(" ")

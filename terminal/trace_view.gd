@@ -34,9 +34,23 @@ func _init() -> void:
 	size = DESIGN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+const AMBER_AT := 60.0  # Line load where the winch turns amber: let go
+
+var _load_was := 0.0
+
+static func crossed_into_amber(was: float, now: float) -> bool:
+	return was < AMBER_AT and now >= AMBER_AT
+
 func advance(delta: float) -> void:
 	time += delta
 	since_hit += delta
+	if app != null and app.dive != null and app.screen == TraceApp.Screen.HAULING:
+		var load_now := app.dive.haul.line_load
+		if crossed_into_amber(_load_was, load_now):
+			Audio.play_cue("strain_warn")
+		_load_was = load_now
+	else:
+		_load_was = 0.0
 	if app != null and "hit" in app.last_events:
 		since_hit = 0.0
 	queue_redraw()
@@ -47,7 +61,7 @@ static func payload_y(haul: HaulSim) -> float:
 static func load_colour(haul: HaulSim) -> Color:
 	if haul.line_load >= haul.red_zone:
 		return TerminalStyle.RED
-	if haul.line_load >= 60.0:
+	if haul.line_load >= AMBER_AT:
 		return TerminalStyle.AMBER
 	return TerminalStyle.GREEN
 
@@ -146,6 +160,9 @@ func _draw_winch_head(haul: HaulSim) -> void:
 	draw_rect(Rect2(bar_x, TOP - 58, bar_width * haul.line_load / 100.0, 36), load_colour(haul))
 	var red_from := bar_width * haul.red_zone / 100.0
 	draw_rect(Rect2(bar_x + red_from, TOP - 58, bar_width - red_from, 36), Color(TerminalStyle.RED, 0.25))
+	var notch := bar_x + bar_width * AMBER_AT / 100.0  # Where amber starts, as a shape as well as a colour
+	draw_colored_polygon(PackedVector2Array([Vector2(notch - 7, TOP - 68), Vector2(notch + 7, TOP - 68), Vector2(notch, TOP - 58)]), TerminalStyle.AMBER)
+	draw_line(Vector2(notch, TOP - 58), Vector2(notch, TOP - 22), Color(TerminalStyle.AMBER, 0.8), 2.0)
 	var label := "WINCH  %d%%" % roundi(haul.line_load)
 	var label_width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var label_at := Vector2(X - label_width / 2.0, TOP - 32)

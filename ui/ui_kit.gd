@@ -1,7 +1,8 @@
 class_name UiKit
 extends RefCounted
 # The look of the interface, after neo-noir film titles and old anime posters: warm bone-white type on near
-# black, one hot red for what matters, amber and teal for light. Panels are hard-edged with cut corners and
+# black, one hot red for alerts and rewards only, amber and teal for light; anything that warns has a shape or a
+# word as well as a colour. Panels are hard-edged with cut corners and
 # bracket marks, never rounded. Three faces:
 #   DISPLAY  Dela Gothic One: heavy poster type for titles, names and big moments (has kana and kanji)
 #   BODY     Rajdhani: narrow and technical, for everything you read
@@ -215,7 +216,7 @@ static func draw_fish(ci: CanvasItem, center: Vector2, length: float, fish: Dict
 		ci.draw_string(font, center + Vector2(-length * 0.08, depth * 0.2), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(depth * 0.7), FAINT.lightened(0.2))
 
 # A five-pointed star, filled or as an outline
-static func draw_star(ci: CanvasItem, center: Vector2, radius: float, color: Color, filled := true) -> void:
+static func draw_star(ci, center: Vector2, radius: float, color: Color, filled := true) -> void:
 	var points := PackedVector2Array()
 	for i in 10:
 		var a := -PI * 0.5 + i * PI / 5.0
@@ -225,6 +226,33 @@ static func draw_star(ci: CanvasItem, center: Vector2, radius: float, color: Col
 	else:
 		points.append(points[0])
 		ci.draw_polyline(points, color, 2.0, true)
+
+# A heart from two lobes and a point; hollow ones are an outline, so an empty one reads as empty, not failed
+static func draw_heart(ci, center: Vector2, radius: float, color: Color, filled := true) -> void:
+	var points := PackedVector2Array()
+	for i in 24:
+		var t := TAU * i / 24.0
+		var x := 16.0 * pow(sin(t), 3)
+		var y := -(13.0 * cos(t) - 5.0 * cos(2 * t) - 2.0 * cos(3 * t) - cos(4 * t))
+		points.append(center + Vector2(x, y) * radius / 16.0)
+	if filled:
+		ci.draw_colored_polygon(points, color)
+	else:
+		points.append(points[0])
+		ci.draw_polyline(points, color, 2.0, true)
+
+# A row of hearts or stars ending at right_x: filled of total. Returns its width.
+static func draw_meter(ci, right_x: float, center_y: float, kind: String, filled: int, total: int, radius: float, color: Color) -> float:
+	var step := radius * (2.7 if kind == "heart" else 2.4)
+	var width := step * total
+	for i in total:
+		var c := Vector2(right_x - width + step * (i + 0.5), center_y)
+		var on := i < filled
+		if kind == "heart":
+			draw_heart(ci, c, radius, color if on else DIM, on)
+		else:
+			draw_star(ci, c, radius, color if on else DIM, on)
+	return width
 
 static func _draw_chip(ci: CanvasItem, center: Vector2, r: float, color: Color, known: bool) -> void:
 	var rect := Rect2(center - Vector2(r, r * 0.7), Vector2(r * 2, r * 1.4))

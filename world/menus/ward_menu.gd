@@ -47,7 +47,7 @@ static func gift_row(local: String) -> Dictionary:
 		description = "You've already given %s something today." % Locals.NAMES[local]
 	elif GameState.cooler.is_empty():
 		description = "Your cooler is empty. Catch something first."
-	return {"id": "gift", "text": "Give a gift", "value": Locals.heart_text(GameState.friendship.get(local, 0)),
+	return {"id": "gift", "text": "Give a gift", "meter": Locals.heart_meter(GameState.friendship.get(local, 0)),
 		"enabled": can_give, "desc": description}
 
 # Chatting: once a local likes you, now and then they say something only a friend hears

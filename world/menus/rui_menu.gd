@@ -14,7 +14,7 @@ func open(keep_row := 0) -> void:
 	rows.append({"id": "bait", "text": "Bait", "value": Bait.info(GameState.current_bait).short,
 		"desc": "Neon shrimp, ghost roe and a lure. Different bait, different bites."})
 	rows.append(gift_row("rui"))
-	rows.append({"id": "chat", "text": "Chat", "value": Locals.heart_text(GameState.friendship.get("rui", 0)),
+	rows.append({"id": "chat", "text": "Chat", "meter": Locals.heart_meter(GameState.friendship.get("rui", 0)),
 		"desc": "Rui always has something to say."})
 	rows.append({"id": "leave", "text": "Back"})
 	show_rows("Bait & Noodles", rows, UiKit.AMBER, "AUNTIE RUI'S %s  //  YOU HAVE %d CR" % ["SHOP" if ward.inside else "STALL", GameState.credits], keep_row)

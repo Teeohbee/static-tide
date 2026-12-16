@@ -144,6 +144,14 @@ static func toast_seconds(text: String, seconds: float, width: float) -> float:
 static func _toast_text_size(text: String) -> float:
 	return UiKit.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TOAST_FONT_SIZE).x
 
+static func cooler_text() -> String:
+	var text := "COOLER %d/%d" % [GameState.cooler.size(), GameState.cooler_slots()]
+	return text + "  FULL" if GameState.cooler_full() else text
+
+# A full cooler's readout breathes, so it reads as an alert without the red
+static func full_pulse(time: float) -> float:
+	return 0.55 + 0.45 * cos(time * TAU * 1.25)
+
 func show_place(id: String, title: String) -> void:
 	if title == place_name and _place_t < 4.0:
 		return
@@ -164,7 +172,7 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	var w := GameState.weather()
 	var weather_text := "%s  %d%%" % [Calendar.WEATHER_NAMES[w].to_upper(), roundi(Calendar.RAIN[w] * 100)]
 	var cooler := GameState.cooler.size()
-	var cooler_text := "COOLER %d/%d" % [cooler, GameState.cooler_slots()]
+	var cooler_text := cooler_text()
 	var readout_right := maxf(maxf(x + mono.get_string_size(date, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.date).x,
 			x + 160 + mono.get_string_size(weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.weather).x),
 			x + 130 + bold.get_string_size(cooler_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler).x)
@@ -183,7 +191,7 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	readout.draw_string(bold, Vector2(x + 168, y + 50), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.tag, UiKit.INK)
 	readout.draw_string(mono, Vector2(x + 160, y + 76), weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.weather, UiKit.TEAL if w == "storm" else SECONDARY)
 	readout.draw_string(bold, Vector2(x, y + 104), "%d CR" % roundi(_shown_credits), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.credits, UiKit.AMBER)
-	var cooler_col := UiKit.RED if GameState.cooler_full() else (UiKit.BONE if cooler > 0 else SECONDARY)
+	var cooler_col := Color(UiKit.RED, full_pulse(_time)) if GameState.cooler_full() else (UiKit.BONE if cooler > 0 else SECONDARY)
 	readout.draw_string(bold, Vector2(x + 130, y + 104), cooler_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler, cooler_col)
 	# --- Fish log cells, top right ---
 	var fish_list := []
@@ -201,6 +209,7 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 		if GameState.caught.has(fish_list[i].id):
 			var c: Array = fish_list[i].color
 			readout.draw_rect(r, Color(c[0], c[1], c[2]))
+			readout.draw_rect(Rect2(r.get_center() - Vector2(2, 2), Vector2(4, 4)), UiKit.INK)  # Caught reads without the colour
 		else:
 			readout.draw_rect(r, UiKit.FAINT, false, 2.0)
 

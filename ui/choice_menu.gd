@@ -201,9 +201,13 @@ func _draw_row(row: Control, slot: int) -> void:
 	var ink := UiKit.INK if is_sel else (UiKit.BONE if enabled else UiKit.FAINT)
 	row.draw_string(UiKit.MONO_FONT, Vector2(12, s.y * 0.66), "%02d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.INK if is_sel else UiKit.FAINT)
 	row.draw_string(UiKit.BOLD_FONT, Vector2(56, s.y * 0.7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, ink)
+	var right := s.x - 14
+	if option.has("meter"):
+		var meter: Array = option.meter
+		right -= UiKit.draw_meter(row, right, s.y * 0.5, meter[0], meter[1], meter[2], 9.0, UiKit.INK if is_sel else UiKit.AMBER) + 12
 	if value != "":
 		var vw := UiKit.MONO_FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		row.draw_string(UiKit.MONO_FONT, Vector2(s.x - vw - 14, s.y * 0.66), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+		row.draw_string(UiKit.MONO_FONT, Vector2(right - vw, s.y * 0.66), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
 
 func move(step: int) -> void:
 	selected = wrapi(selected + step, 0, options.size())

@@ -1,5 +1,7 @@
 class_name GiftMenu
 extends WardMenu
+
+const ACCENT := UiKit.AMBER
 # The cooler as a list of gifts for Rui or Hex, the ones they'll like most first
 
 var local: String
@@ -27,10 +29,10 @@ func open(keep_row := 0) -> void:
 		seen[key] = true
 		var fish := FishDb.get_fish(item.id)
 		var known: bool = GameState.flag("taste_%s_%s" % [local, item.id])
-		rows.append({"id": "give_%d" % i, "text": fish.name, "value": "%.1f KG %s" % [item.weight, FishDb.star_text(FishDb.stars(fish, item.weight))],
+		rows.append({"id": "give_%d" % i, "text": fish.name, "value": "%.1f KG" % item.weight, "meter": ["star", FishDb.stars(fish, item.weight), 3],
 			"desc": ("%s %s" % [Locals.NAMES[local], {"love": "loves these.", "like": "likes these.", "neutral": "is polite about these."}[Locals.taste(local, item.id)]]) if known else "You don't know yet how %s feels about these." % Locals.NAMES[local]})
 	rows.append({"id": "back", "text": "Back"})
-	show_rows("Give a gift", rows, UiKit.RED, "%s  //  %s" % [Locals.NAMES[local].to_upper(), Locals.heart_text(GameState.friendship.get(local, 0))], keep_row)
+	show_rows("Give a gift", rows, ACCENT, "%s  //  %s HEARTS" % [Locals.NAMES[local].to_upper(), Locals.heart_text(GameState.friendship.get(local, 0))], keep_row)
 
 func choose(id: String) -> void:
 	if id.begins_with("give_"):
@@ -54,4 +56,4 @@ func _give(cooler_index: int) -> void:
 	for reward in result.rewards:
 		lines.append({"who": who, "text": reward.text})
 	ward.play_dialogue(lines, ward.open_menu.bind(for_local(local, ward)))
-	ward.hud.toast("%s  %s" % [who, Locals.heart_text(GameState.friendship.get(local, 0))], 3.0)
+	ward.hud.toast("%s  %s hearts" % [who, Locals.heart_text(GameState.friendship.get(local, 0))], 3.0)

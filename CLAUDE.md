@@ -27,6 +27,6 @@ A cosy cyberpunk fishing RPG for SteamOS in Godot 4.7.2 (GDScript, Forward+). Re
 - **Deck budget:** the Deck preset holds 40 fps average and 33 fps 1% low at 800p (`tools/perf_probe.tscn`). A PR
   that adds per-frame cost runs the probe on main and on the branch and puts both numbers in its body.
 - **Releases** are `v*` tags; CI publishes the Linux build. Ask before tagging.
-- **UI style** lives in `ui/ui_kit.gd`: bone-white type on near black, one hot red, amber and teal for light;
+- **UI style** lives in `ui/ui_kit.gd`: bone-white type on near black, one hot red (alerts and rewards only), amber and teal for light;
   hard cut-corner panels (`CutPanelStyle`), never rounded. DISPLAY for titles, BODY to read, MONO for numbers.
   `ScreenFx` is the film filter and the cuts between moments. Keep the 3D world out of `ui/`.
