@@ -21,7 +21,7 @@ func choose(id: String) -> void:
 		"friends":
 			open()
 		"log":
-			ward.menu.close()
+			ward.menu.close(false)
 			ward.current_menu = null
 			ward.fish_log.open()
 			ward._set_mode(Ward.Mode.LOG)

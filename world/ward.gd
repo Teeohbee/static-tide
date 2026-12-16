@@ -660,7 +660,7 @@ func play_dialogue(lines: Array, then: Callable) -> void:
 		GameState.set_flag("motif_heard_mei")
 		Ambience.play_motif()
 	_after_dialogue = then
-	menu.close()  # Rui's stall menu reopens after she's done talking; it shouldn't sit under the dialogue box
+	menu.close(false)  # Rui's stall menu reopens after she's done talking; it shouldn't sit under the dialogue box
 	_set_mode(Mode.DIALOGUE)
 	dialogue.play(lines)
 
