@@ -44,7 +44,7 @@ func _start_new_game() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 
 func _menu_heading() -> String:
-	return ward.menu.title_label.text if ward.menu.visible else ""
+	return ward.menu.title_label.text if ward.menu.is_open() else ""
 
 func _option_ids() -> Array:
 	return ward.menu.options.map(func(option): return option.id)
@@ -197,7 +197,7 @@ func test_the_pause_menu_rows_and_where_each_one_goes() -> void:
 	# Resume goes back to the water
 	await _choose("resume")
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
-	assert_bool(ward.menu.visible).is_false()
+	assert_bool(ward.menu.is_open()).is_false()
 	assert_bool(ward.dim.visible).is_false()
 	# The friends row just reopens the menu
 	await _press("pause")
@@ -213,7 +213,7 @@ func test_the_pause_menu_rows_and_where_each_one_goes() -> void:
 	await _choose("log")
 	assert_int(ward.mode).is_equal(Ward.Mode.LOG)
 	assert_bool(ward.fish_log.visible).is_true()
-	assert_bool(ward.menu.visible).is_false()
+	assert_bool(ward.menu.is_open()).is_false()
 	assert_bool(ward.hud.visible).is_false()
 	await _press("back")
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
@@ -224,7 +224,7 @@ func test_back_and_pause_both_close_the_pause_menu() -> void:
 	await _press("pause")
 	await _press("back")
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
-	assert_bool(ward.menu.visible).is_false()
+	assert_bool(ward.menu.is_open()).is_false()
 	await _press("pause")
 	await _press("pause")
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
@@ -261,7 +261,7 @@ func test_the_cabin_without_a_tank_rests_and_orders_decor() -> void:
 	# Back outside
 	await _choose("close")
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
-	assert_bool(ward.menu.visible).is_false()
+	assert_bool(ward.menu.is_open()).is_false()
 
 func test_resting_in_the_cabin_turns_the_day_over_and_saves() -> void:
 	await _start_new_game()
@@ -269,7 +269,7 @@ func test_resting_in_the_cabin_turns_the_day_over_and_saves() -> void:
 	await _press("rest")
 	assert_str(_option("rest").text).is_equal("Skip tonight")  # A new game opens at dusk
 	await _choose("rest")
-	assert_bool(ward.menu.visible).is_false()
+	assert_bool(ward.menu.is_open()).is_false()
 	await _wait_for_cut_to_start_and_finish()
 	assert_int(GameState.day).is_equal(2)
 	assert_float(GameState.hour).is_equal(7.0)
@@ -330,6 +330,7 @@ func test_the_cabin_with_a_tank_stocks_the_tank() -> void:
 	await _choose("stock:0")
 	assert_int(GameState.tank.size()).is_equal(1)
 	assert_int(GameState.cooler.size()).is_equal(0)
+	await _press("move_right")  # The let-go tab
 	await _choose("free:0")
 	assert_int(GameState.tank.size()).is_equal(0)
 	assert_array(_option_ids()).is_equal(["none", "back"])

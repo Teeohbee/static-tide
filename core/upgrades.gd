@@ -157,7 +157,7 @@ static func offers(levels: Dictionary, shop: String, credits: int) -> Array:
 			if entry.kind == "decor":
 				continue
 			rows.append({"id": "owned:" + entry.id, "text": current(levels, entry.id).name, "value": "OWNED",
-				"enabled": false, "desc": current(levels, entry.id).get("desc", "")})
+				"enabled": false, "desc": current(levels, entry.id).get("desc", ""), "why": "You have the best there is."})
 			continue
 		var short: int = int(tier.cost) - credits
 		var label: String = tier.name
@@ -167,10 +167,10 @@ static func offers(levels: Dictionary, shop: String, credits: int) -> Array:
 		var desc: String = tier.get("desc", "")
 		if entry.kind == "decor":
 			desc += " +%d comfort." % int(tier.get("comfort", 0))
+		var row := {"id": "buy:" + entry.id, "text": label, "value": "%d CR" % int(tier.cost), "enabled": short <= 0, "desc": desc}
 		if short > 0:
-			desc += " (%d CR short)" % short
-		rows.append({"id": "buy:" + entry.id, "text": label, "value": "%d CR" % int(tier.cost),
-			"enabled": short <= 0, "desc": desc})
+			row["why"] = "%d CR short. %s" % [short, tier.get("desc", "")]
+		rows.append(row)
 	return rows
 
 static func roman(n: int) -> String:

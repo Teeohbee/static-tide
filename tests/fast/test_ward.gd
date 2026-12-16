@@ -93,14 +93,14 @@ func test_rui_menu_closes_while_she_talks() -> void:
 	while ward.mode == Ward.Mode.DIALOGUE:
 		ward.dialogue.text_label.visible_characters = -1
 		ward.dialogue.advance()
-	assert_bool(ward.menu.visible).is_true()
+	assert_bool(ward.menu.is_open()).is_true()
 	ward._on_menu_chosen("chat")
 	assert_int(ward.mode).is_equal(Ward.Mode.DIALOGUE)
-	assert_bool(ward.menu.visible).is_false()
+	assert_bool(ward.menu.is_open()).is_false()
 	while ward.mode == Ward.Mode.DIALOGUE:
 		ward.dialogue.text_label.visible_characters = -1
 		ward.dialogue.advance()
-	assert_bool(ward.menu.visible).is_true()
+	assert_bool(ward.menu.is_open()).is_true()
 
 func test_moored_boats_block_the_barge() -> void:
 	ward._start_game(true)

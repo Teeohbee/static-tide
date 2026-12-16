@@ -16,6 +16,10 @@ func open(_keep_row := 0) -> void:
 func choose(_id: String) -> void:
 	pass
 
+# Left and right: a menu with tabs turns them
+func tab(_step: int) -> void:
+	pass
+
 # What back (B) does: by default the menu closes and you're back on the water or the quay
 func back() -> void:
 	ward.close_menu_and_resume()
