@@ -87,5 +87,8 @@ static func gift_points(local: String, fish: Dictionary, weight: float) -> int:
 	return base + (BIG_BONUS if FishDb.stars(fish, weight) >= 2 else 0)
 
 static func heart_text(points: int) -> String:
-	var h := hearts(points)
-	return "♥".repeat(h) + "♡".repeat(MAX_HEARTS - h)
+	return "%d/%d" % [hearts(points), MAX_HEARTS]
+
+# The hearts as a ChoiceMenu meter: drawn, not typed
+static func heart_meter(points: int) -> Array:
+	return ["heart", hearts(points), MAX_HEARTS]

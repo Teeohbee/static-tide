@@ -42,6 +42,8 @@ const CUES := {
 		"bus": STINGS_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.0},
 	# On the water: the float going in, a fish at the bait, a fish coming out and onto the deck
 	"rod_swish": {"sound": "swish", "bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.1},
+	"strain_warn": {"sound": "chime", "notes": [1760.0, 1320.0], "note_length": 0.04, "volume": 0.12,
+		"bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"nibble_tick": {"sound": "chime", "notes": [2350.0], "note_length": 0.02, "volume": 0.07,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
 	"cast_plop": {"sound": "plop", "bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.08},

@@ -137,7 +137,7 @@ static func stars(fish: Dictionary, weight: float) -> int:
 	return n
 
 static func star_text(n: int) -> String:
-	return "★".repeat(n) + "☆".repeat(3 - n)
+	return "%d/3" % n
 
 # A fish's sale price: its base value at the smallest size, up to double at the biggest, and a tenth more per star
 static func price(fish: Dictionary, weight: float) -> int:
