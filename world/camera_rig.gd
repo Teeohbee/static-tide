@@ -39,6 +39,9 @@ var walk_map: WalkMap  # The quays: where the camera may stand ashore
 var yaw := 0.0  # Which way the follow shots look from, in radians about Y
 var hold := false  # Tools that place the camera themselves set this, and the rig leaves it alone
 var talk_focus := Vector3.INF  # Who the fisher is talking to on the quay, for the TALK shot
+var menu_beside := false  # A menu sits on the right: the talk shot puts the two of them on the left
+const MENU_SHIFT := 1.0  # Metres the talk shot aims right of the pair when a menu is beside them
+const FISHER_CLEARANCE := 0.35  # The talk shot never looks at the speaker through the fisher's head
 var push_in := 0.0  # The fishing shots lean this share of the way toward what they look at (a bite's push-in)
 var _kick := 0.0  # A jolt tipping the camera up, in radians (the hook-set), dying away
 var _kicked := 0.0  # How much of it the camera wears now
@@ -198,18 +201,49 @@ func _shop_target() -> Transform3D:
 	return Transform3D(Basis.looking_at(focus - eye), eye)
 
 func _talk_target() -> Transform3D:
-	# Side on to the two of them, from whichever side has room; behind the fisher if neither has
 	var head := walker.global_position + Vector3(0, 1.3, 0)
-	var middle := (head + talk_focus + Vector3(0, 1.3, 0)) / 2.0
-	var across := (talk_focus - walker.global_position).cross(Vector3.UP)
-	across.y = 0
-	if across.length() > 0.01:
-		across = across.normalized()
-		for side in [1.0, -1.0]:
-			var eye := pull_in(middle, middle + across * side * 3.4 + Vector3(0, 0.6, 0) - (talk_focus - walker.global_position).normalized() * 1.2)
-			if eye.distance_to(middle) > 2.4:
-				return Transform3D(Basis.looking_at(middle - eye), eye)
+	var speaker := talk_focus + Vector3(0, 1.3, 0)
+	var middle := (head + speaker) / 2.0
+	var along := talk_focus - walker.global_position
+	along.y = 0
+	if along.length() > 0.01:
+		along = along.normalized()
+		for want in talk_eyes(middle, head, along):
+			var eye := pull_in(middle, want)
+			if eye.distance_to(middle) > 2.4 and sees_both(eye, speaker, head):
+				var focus := middle
+				if menu_beside:
+					focus += Basis.looking_at(middle - eye).x * MENU_SHIFT
+				return Transform3D(Basis.looking_at(focus - eye), eye)
 	return _walk_target()
+
+# Where the talk shot would like to stand, best first: side on from either side, then over either shoulder
+static func talk_eyes(middle: Vector3, head: Vector3, along: Vector3) -> Array[Vector3]:
+	var across := along.cross(Vector3.UP).normalized()
+	var eyes: Array[Vector3] = []
+	for side in [1.0, -1.0]:
+		eyes.append(middle + across * side * 3.4 + Vector3(0, 0.6, 0) - along * 1.2)
+	for side in [1.0, -1.0]:
+		eyes.append(head - along * 2.2 + across * side * 0.9 + Vector3(0, 0.45, 0))
+	return eyes
+
+# Whether the camera at eye sees the speaker past the fisher and both past the props and people on the quay
+func sees_both(eye: Vector3, speaker: Vector3, fisher_head: Vector3) -> bool:
+	if _distance_to_segment(fisher_head, eye, speaker) < FISHER_CLEARANCE:
+		return false
+	var mine := [Vector2(speaker.x, speaker.z), Vector2(fisher_head.x, fisher_head.z)]
+	for circle in walk_map.circles:
+		if mine.any(func(p: Vector2) -> bool: return p.distance_to(circle[0]) <= circle[1] + 0.05):
+			continue
+		for target in [speaker, fisher_head]:
+			var a := Vector2(eye.x, eye.z)
+			var b := Vector2(target.x, target.z)
+			if Geometry2D.get_closest_point_to_segment(circle[0], a, b).distance_to(circle[0]) < circle[1]:
+				return false
+	return true
+
+static func _distance_to_segment(p: Vector3, a: Vector3, b: Vector3) -> float:
+	return Geometry3D.get_closest_point_to_segment(p, a, b).distance_to(p)
 
 func _walk_target() -> Transform3D:
 	var head := walker.global_position + Vector3(0, 1.3, 0)

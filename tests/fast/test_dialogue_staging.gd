@@ -1,0 +1,127 @@
+extends GdUnitTestSuite
+# Talking on foot: the shot sees both of them clear of props and never through the fisher; speakers gesture and
+# mouth their lines; a menu sits beside them rather than over them
+
+const FAR_QUAY := Vector3(500, 0, 500)
+const DT := 1.0 / 60.0
+
+var camera: Camera3D
+var barge: Barge
+var walker: Walker
+var walk_map: WalkMap
+var rig: CameraRig
+
+func before_test() -> void:
+	camera = auto_free(Camera3D.new())
+	add_child(camera)
+	barge = auto_free(Barge.new())
+	add_child(barge)
+	barge.position = FAR_QUAY + Vector3(60, 0, 60)
+	walker = auto_free(Walker.new())
+	add_child(walker)
+	walk_map = WalkMap.new(0.0)
+	walk_map.add_area(Rect2(480, 480, 40, 40))
+	walker.position = FAR_QUAY
+	rig = CameraRig.new(camera, barge, walker, walk_map)
+	rig.talk_focus = FAR_QUAY + Vector3(0, 0, -1.5)
+	walk_map.add_circle(Vector2(rig.talk_focus.x, rig.talk_focus.z), 0.4)  # The speaker
+
+func _eye() -> Vector3:
+	return rig.target(CameraRig.Shot.TALK).origin
+
+func _side_of(eye: Vector3) -> float:
+	return signf(eye.x - FAR_QUAY.x)
+
+func test_the_talk_shot_is_side_on_when_both_sides_are_clear() -> void:
+	var eye := _eye()
+	assert_float(absf(eye.x - FAR_QUAY.x)).is_greater(2.5)
+
+func test_a_lamp_post_in_the_way_sends_the_shot_round_to_the_other_side() -> void:
+	var first := _side_of(_eye())
+	var middle := (walker.position + rig.talk_focus) / 2.0
+	walk_map.add_circle(Vector2(middle.x + first * 1.4, middle.z + 0.3), 0.3)
+	assert_float(_side_of(_eye())).is_equal(-first)
+
+func test_the_shot_never_looks_at_the_speaker_through_the_fisher() -> void:
+	var head := walker.position + Vector3(0, 1.3, 0)
+	var speaker := rig.talk_focus + Vector3(0, 1.3, 0)
+	var behind_the_fisher := head + (head - speaker).normalized() * 2.0
+	assert_bool(rig.sees_both(behind_the_fisher, speaker, head)).is_false()
+	assert_bool(rig.sees_both(_eye(), speaker, head)).is_true()
+
+func test_hemmed_in_on_both_sides_it_looks_over_a_shoulder() -> void:
+	var middle := (walker.position + rig.talk_focus) / 2.0
+	for side in [1.0, -1.0]:
+		walk_map.add_circle(Vector2(middle.x + side * 1.4, middle.z + 0.3), 0.3)
+	var eye := _eye()
+	assert_float(eye.z).is_greater(walker.position.z + 1.0)  # Behind the fisher, looking past them
+	assert_bool(rig.sees_both(eye, rig.talk_focus + Vector3(0, 1.3, 0), walker.position + Vector3(0, 1.3, 0))).is_true()
+
+func test_a_menu_beside_them_puts_the_pair_on_the_left_of_the_shot() -> void:
+	var middle := (walker.position + rig.talk_focus) / 2.0 + Vector3(0, 1.3, 0)
+	var centred := rig.target(CameraRig.Shot.TALK)
+	assert_float((centred.affine_inverse() * middle).x).is_equal_approx(0.0, 0.01)
+	rig.menu_beside = true
+	var beside := rig.target(CameraRig.Shot.TALK)
+	assert_float((beside.affine_inverse() * middle).x).is_less(-0.5)
+
+func test_a_line_that_names_its_gesture_gets_it_and_the_rest_are_picked_by_their_words() -> void:
+	assert_str(FigureIdle.gesture_for({"text": "Over there.", "gesture": "point"})).is_equal("point")
+	var line := {"text": "Fish don't care who's asking."}
+	assert_str(FigureIdle.gesture_for(line)).is_equal(FigureIdle.gesture_for(line.duplicate()))
+	var seen := {}
+	for i in 40:
+		seen[FigureIdle.gesture_for({"text": "line %d" % i})] = true
+	assert_int(seen.size()).is_equal(FigureIdle.GESTURES.size())
+
+func test_a_gesture_plays_and_comes_back_to_rest() -> void:
+	var rui: Node3D = auto_free(FigureKit.make(WardBuilder.RUI_SPEC))
+	add_child(rui)
+	var idle := FigureIdle.attach(rui, "")
+	idle.gesture("point")
+	var arm: Node3D = rui.get_meta("segments").upper_arm_r
+	var furthest := 0.0
+	for frame in roundi(0.6 / DT):
+		idle._process(DT)
+		furthest = maxf(furthest, arm.rotation.x)
+	assert_float(furthest).is_greater(1.0)
+	for frame in roundi(1.0 / DT):
+		idle._process(DT)
+	assert_float(arm.rotation.x).is_equal_approx(0.0, 0.01)
+
+func test_each_voice_blip_opens_the_mouth_and_it_falls_shut() -> void:
+	var rui: Node3D = auto_free(FigureKit.make(WardBuilder.RUI_SPEC))
+	add_child(rui)
+	var idle := FigureIdle.attach(rui, "")
+	var mouth: Node3D = rui.find_child("Mouth", true, false)
+	idle.speak()
+	idle._process(DT)
+	assert_float(mouth.scale.y).is_greater(2.0)
+	for frame in 20:
+		idle._process(DT)
+	assert_float(mouth.scale.y).is_equal_approx(1.0, 0.001)
+
+func test_the_dialogue_box_says_when_each_line_starts_and_when_it_voices() -> void:
+	var box: DialogueBox = auto_free(DialogueBox.new())
+	add_child(box)
+	var started: Array = []
+	var voiced: Array = []
+	box.line_started.connect(func(line: Dictionary) -> void: started.append(line.text))
+	box.voiced.connect(func(who: String) -> void: voiced.append(who))
+	box.play([{"who": "Hex", "text": "Bring me the drive."}, {"who": "Hex", "text": "Quietly."}])
+	for frame in 30:
+		box._process(DT)
+	assert_array(started).contains_exactly(["Bring me the drive."])
+	assert_bool(voiced.size() > 0 and voiced.all(func(w: String) -> bool: return w == "Hex")).is_true()
+	box.advance()
+	box.advance()
+	assert_array(started).contains_exactly(["Bring me the drive.", "Quietly."])
+
+func test_a_docked_menu_sits_on_the_right_of_the_screen() -> void:
+	var menu: ChoiceMenu = auto_free(ChoiceMenu.new())
+	add_child(menu)
+	menu.dock_right(true)
+	menu.open("Bait & noodles", [{"id": "a", "text": "Sell"}])
+	assert_float(menu.anchor_left).is_equal(1.0)
+	menu.dock_right(false)
+	assert_float(menu.anchor_left).is_equal(0.5)

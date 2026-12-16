@@ -40,12 +40,46 @@ const FIDGETS := {
 	]},
 }
 
+# One gesture a line, as the line starts (gesture_for picks one if the line doesn't name it)
+const GESTURES := {
+	"open_hand": {"length": 1.4, "loop": false, "keys": [
+		[0.0, {}],
+		[0.35, {"upper_arm_r": Vector3(0.7, 0.0, -0.25), "forearm_r": Vector3(0.9, 0.0, 0.3), "head": Vector3(0.0, 0.0, 0.06)}],
+		[1.0, {"upper_arm_r": Vector3(0.65, 0.0, -0.3), "forearm_r": Vector3(0.85, 0.0, 0.35), "head": Vector3(0.0, 0.0, 0.04)}],
+		[1.4, {}],
+	]},
+	"shrug": {"length": 1.2, "loop": false, "keys": [
+		[0.0, {}],
+		[0.3, {"upper_arm_l": Vector3(0.2, 0.0, -0.35), "upper_arm_r": Vector3(0.2, 0.0, 0.35), "forearm_l": Vector3(0.6, 0.0, 0.0),
+			"forearm_r": Vector3(0.6, 0.0, 0.0), "head": Vector3(0.0, 0.0, 0.12), "torso": Vector3(0.04, 0.0, 0.0)}],
+		[0.8, {"upper_arm_l": Vector3(0.15, 0.0, -0.3), "upper_arm_r": Vector3(0.15, 0.0, 0.3), "forearm_l": Vector3(0.5, 0.0, 0.0),
+			"forearm_r": Vector3(0.5, 0.0, 0.0), "head": Vector3(0.0, 0.0, 0.1)}],
+		[1.2, {}],
+	]},
+	"point": {"length": 1.3, "loop": false, "keys": [
+		[0.0, {}],
+		[0.3, {"upper_arm_r": Vector3(1.35, 0.0, -0.15), "forearm_r": Vector3(0.15, 0.0, 0.0), "torso": Vector3(-0.03, -0.08, 0.0)}],
+		[0.9, {"upper_arm_r": Vector3(1.3, 0.0, -0.15), "forearm_r": Vector3(0.2, 0.0, 0.0), "torso": Vector3(-0.03, -0.08, 0.0)}],
+		[1.3, {}],
+	]},
+	"lean_in": {"length": 1.5, "loop": false, "keys": [
+		[0.0, {}],
+		[0.4, {"torso": Vector3(-0.16, 0.0, 0.0), "head": Vector3(0.1, 0.0, 0.0)}],
+		[1.1, {"torso": Vector3(-0.15, 0.0, 0.0), "head": Vector3(0.08, 0.0, 0.0)}],
+		[1.5, {}],
+	]},
+}
+const MOUTH_CLOSE := 12.0  # Per second, after each voice blip
+
 var figure: Node3D
 var fidget := {}
 var auto := true
 var look_target := Vector3.INF  # A point in the world to watch, or INF
 var face_yaw := NAN  # The yaw the body is turning to, or NAN to stay as it is
 var _look := Vector2.ZERO  # The head's turn now, eased: yaw, pitch
+var _gesture := {}
+var _gesture_t := 0.0
+var _mouth := 0.0
 var _t := 0.0
 var _shift := 0.0
 var _shift_to := 0.0
@@ -80,6 +114,21 @@ func step(delta: float) -> Dictionary:
 		else:
 			pose.merge(FigurePose.sample(fidget, into), true)
 	return pose
+
+# A gesture for this line: the one it names, or one picked from its words so the same line always moves the same
+static func gesture_for(line: Dictionary) -> String:
+	if GESTURES.has(line.get("gesture", "")):
+		return line.gesture
+	var names := GESTURES.keys()
+	return names[absi(hash(String(line.get("text", "")))) % names.size()]
+
+func gesture(gesture_name: String) -> void:
+	_gesture = GESTURES.get(gesture_name, {})
+	_gesture_t = 0.0
+
+# A voice blip: the mouth opens and falls shut
+func speak() -> void:
+	_mouth = 1.0
 
 # Turn to this yaw (radians about y, 0 facing -z), the head first; instantly puts the body straight there
 func face(yaw: float, instantly := false) -> void:
@@ -126,6 +175,15 @@ func _process(delta: float) -> void:
 	if not auto or figure == null:
 		return
 	var pose := step(delta)
+	if not _gesture.is_empty():
+		_gesture_t += delta
+		if _gesture_t >= float(_gesture["length"]):
+			_gesture = {}
+		else:
+			pose.merge(FigurePose.sample(_gesture, _gesture_t), true)
+	if _mouth > 0.0:
+		_mouth = move_toward(_mouth, 0.0, delta * MOUTH_CLOSE)
+		FigureKit.open_mouth(figure, _mouth)
 	var look := regard(delta)
 	pose["head"] = pose.get("head", Vector3.ZERO) + Vector3(look.y, look.x, 0.0)
 	FigurePose.apply(figure, pose)

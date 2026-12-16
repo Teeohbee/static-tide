@@ -224,6 +224,8 @@ func _build_ui() -> void:
 	ui.add_child(dim)
 	dialogue = DialogueBox.new()
 	dialogue.finished.connect(_on_dialogue_finished)
+	dialogue.line_started.connect(_stage_line)
+	dialogue.voiced.connect(_mouth_the_words)
 	ui.add_child(dialogue)
 	menu = ChoiceMenu.new()
 	menu.chosen.connect(_on_menu_chosen)
@@ -455,6 +457,7 @@ func _process(delta: float) -> void:
 	_fade_flash()
 	Ambience.on_water = ashore == ""
 	Ambience.set_music_state(Score.state_for(barge.rig.hauling, Ambience.indoors, Ambience.storming, _daylight, story_music))
+	camera_rig.menu_beside = mode == Mode.MENU and menu.docked_right
 	camera_rig.update(delta, camera_shot())
 	_animate_world(delta)
 	_named_locals_watch_the_fisher()
@@ -463,6 +466,21 @@ func _named_locals_watch_the_fisher() -> void:
 	var watch := walker.global_position + Vector3(0, FigureIdle.HEAD_HEIGHT, 0) if walker.visible else Vector3.INF
 	for id in ["rui", "hex"]:
 		local_idle(id).look_target = watch
+
+# The named local speaking a line, or null for anyone else
+func speaking_local(who: String) -> FigureIdle:
+	var id := UiKit.portrait_for(who)
+	return local_idle(id) if id in ["rui", "hex"] else null
+
+func _stage_line(line: Dictionary) -> void:
+	var speaker := speaking_local(String(line.who))
+	if speaker:
+		speaker.gesture(FigureIdle.gesture_for(line))
+
+func _mouth_the_words(who: String) -> void:
+	var speaker := speaking_local(who)
+	if speaker:
+		speaker.speak()
 
 func local_idle(id: String) -> FigureIdle:
 	return builder.locals[id].get_node("Idle")
@@ -730,6 +748,7 @@ func open_menu(ward_menu: WardMenu, keep_row := 0) -> void:
 	if current_menu == null:
 		Audio.play_cue("menu_open")
 	current_menu = ward_menu
+	menu.dock_right(ashore != "" and (inside or camera_rig.talk_focus != Vector3.INF))
 	ward_menu.open(keep_row)
 
 func close_menu_and_resume() -> void:
