@@ -24,6 +24,18 @@ var _time := 0.0
 func _init() -> void:
 	size = DESIGN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_prompt_bar()
+
+var prompt_bar: PromptBar
+
+func _add_prompt_bar() -> void:
+	prompt_bar = PromptBar.new()
+	prompt_bar.align = HORIZONTAL_ALIGNMENT_LEFT
+	prompt_bar.font_size = TerminalStyle.SIZE_BODY + 2
+	prompt_bar.color = TerminalStyle.TEXT
+	prompt_bar.position = Vector2(LEFT, DESIGN.y - 70)
+	prompt_bar.size = Vector2(DESIGN.x - 2 * LEFT, 40)
+	add_child(prompt_bar)
 
 # The PortraitKit face a relay contact shows: its speaker's, or "" when the speaker has no face
 static func portrait_for(contact: Dictionary) -> String:
@@ -43,13 +55,13 @@ static func line_text(line: Dictionary) -> String:
 func line_height(text: String) -> float:
 	return font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, WIDTH, LINE_SIZE).y
 
-func hint() -> String:
+func prompts() -> Array:
 	match app.screen:
 		RelayApp.Screen.READING:
-			return "A: go on" + ("" if app.can_leave() else "   (this call can't be put down)")
+			return [["A", "Go on" if app.can_leave() else "Go on (this call can't be put down)"]]
 		RelayApp.Screen.REPLYING:
-			return "Up/down: choose a reply   A: send"
-	return "B: back to the terminal"
+			return [["D-PAD", "Choose a reply"], ["A", "Send"]]
+	return [["B", "Back to the terminal"]]
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, DESIGN), TerminalStyle.BACKGROUND)
@@ -70,8 +82,7 @@ func _draw() -> void:
 		_draw_conversation()
 	if app.screen == RelayApp.Screen.REPLYING:
 		_draw_replies()
-	draw_string(font, Vector2(LEFT, DESIGN.y - 48), hint(), HORIZONTAL_ALIGNMENT_LEFT, WIDTH, TerminalStyle.SIZE_BODY,
-		TerminalStyle.DIM)
+	prompt_bar.set_prompts(prompts())
 
 func _draw_portrait(contact: Dictionary) -> void:
 	var portrait := portrait_for(contact)

@@ -27,16 +27,26 @@ var font: Font = load(TerminalStyle.FONT_PATH)
 func _init() -> void:
 	size = DESIGN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_prompt_bar()
+
+var prompt_bar: PromptBar
+
+func _add_prompt_bar() -> void:
+	prompt_bar = PromptBar.new()
+	prompt_bar.align = HORIZONTAL_ALIGNMENT_LEFT
+	prompt_bar.font_size = TerminalStyle.SIZE_BODY + 2
+	prompt_bar.color = TerminalStyle.TEXT
+	prompt_bar.position = Vector2(LEFT, DESIGN.y - 70)
+	prompt_bar.size = Vector2(DESIGN.x - 2 * LEFT, 40)
+	add_child(prompt_bar)
 
 
-func hint() -> String:
-	if app.screen == BoardApp.Screen.NO_JOB:
-		return "B: back to the terminal"
-	if app.board.solved:
-		return "B: back to the terminal"
+func prompts() -> Array:
+	if app.screen == BoardApp.Screen.NO_JOB or app.board.solved:
+		return [["B", "Back to the terminal"]]
 	if app.on_check():
-		return "Up/down: move   A: check the board   B: back"
-	return "Up/down: move   Left/right or A: change the word   B: back"
+		return [["D-PAD", "Move"], ["A", "Check the board"], ["B", "Back"]]
+	return [["D-PAD", "Move"], ["← →", "Change the word"], ["B", "Back"]]
 
 
 static func feedback_colour(feedback: String) -> Color:
@@ -62,8 +72,7 @@ func _draw() -> void:
 		_draw_lines()
 		_draw_check_row()
 		_draw_bank()
-	draw_string(font, Vector2(LEFT, DESIGN.y - 48), hint(), HORIZONTAL_ALIGNMENT_LEFT, WIDTH, TerminalStyle.SIZE_BODY,
-		TerminalStyle.DIM)
+	prompt_bar.set_prompts(prompts())
 
 
 func _draw_header(text: String) -> void:

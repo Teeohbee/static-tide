@@ -15,9 +15,9 @@ const AMBER := Color("#f59e0b")  # Warnings
 const RED := Color("#ef4444")  # Critical
 const TEXT := Color("#d1d5db")  # Bright values
 
-const SIZE_VALUE := 18  # Headline readouts
-const SIZE_BODY := 14  # Labels and instructions
-const SIZE_AMBIENT := 12  # Telemetry, chrome, captions
+const SIZE_VALUE := 22  # Headline readouts
+const SIZE_BODY := 18  # Labels and instructions
+const SIZE_AMBIENT := 16  # Telemetry, chrome, captions: the smallest type, 16 px on the Deck
 
 static var _theme: Theme = null
 
