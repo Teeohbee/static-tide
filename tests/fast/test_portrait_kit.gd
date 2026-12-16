@@ -14,8 +14,14 @@ func test_the_three_regulars_have_portraits_and_the_machine_has_none() -> void:
 	assert_bool(PortraitKit.has_portrait("tidewarden")).is_false()
 	assert_bool(PortraitKit.has_portrait("")).is_false()
 
+func _every_portrait() -> Array:
+	var all := PortraitKit.CAST.keys()
+	for archetype in FigureKit.ARCHETYPES:
+		all.append(PortraitKit.SILHOUETTE + archetype)
+	return all
+
 func test_every_shape_stays_on_its_grid() -> void:
-	for who in PortraitKit.CAST:
+	for who in _every_portrait():
 		for point in PortraitKit.grid_points(who):
 			assert_bool(Rect2(0, 0, 100, 100).has_point(point) or point.x == 100 or point.y == 100) \
 				.override_failure_message("%s: %s" % [who, point]).is_true()
@@ -67,7 +73,7 @@ func test_dialogue_speakers_name_their_portraits() -> void:
 	assert_str(UiKit.portrait_for("Hex")).is_equal("hex")
 	assert_str(UiKit.portrait_for("Marta")).is_equal("marta")
 	assert_str(UiKit.portrait_for("TIDEWARDEN")).is_equal("")  # Keeps its mark: it's a machine
-	assert_str(UiKit.portrait_for("Old Bo")).is_equal("")
+	assert_str(UiKit.portrait_for("Old Bo")).is_equal("bo")
 
 func test_the_dialogue_box_shows_a_face_for_a_regular_and_a_mark_for_the_machine() -> void:
 	var box: DialogueBox = auto_free(DialogueBox.new())
@@ -89,3 +95,51 @@ func test_a_relay_caller_shows_its_speakers_face() -> void:
 	assert_str(RelayView.portrait_for({"caller_id": "M. VOSS", "speaker": "marta"})).is_equal("marta")
 	assert_str(RelayView.portrait_for({"caller_id": "AXIOM CREDIT", "speaker": "axiom"})).is_equal("")
 	assert_str(RelayView.portrait_for({"caller_id": "NOBODY"})).is_equal("")
+
+func test_every_person_who_speaks_has_a_face_and_only_the_machine_keeps_a_mark() -> void:
+	for who in UiKit.SPEAKERS:
+		var face := UiKit.portrait_for(who)
+		if who == "TIDEWARDEN":
+			assert_str(face).is_equal("")
+		else:
+			assert_bool(PortraitKit.has_portrait(face)).override_failure_message(who).is_true()
+	for id in Story.PASSERBY_NAMES:
+		var name: String = Story.PASSERBY_NAMES[id]
+		assert_bool(PortraitKit.has_portrait(UiKit.portrait_for(name))).override_failure_message(name).is_true()
+
+func test_rui_and_hex_are_painted_in_their_models_colours() -> void:
+	var rui: Dictionary = PortraitKit.CAST.rui.palette
+	assert_that(rui.cloth).is_equal(WardBuilder.RUI_SPEC.coat)
+	assert_that(rui.accent).is_equal(WardBuilder.RUI_SPEC.apron)
+	assert_that(rui.hair).is_equal(WardBuilder.RUI_SPEC.hair)
+	var hex: Dictionary = PortraitKit.CAST.hex.palette
+	assert_that(hex.cloth).is_equal(WardBuilder.HEX_SPEC.coat)
+	assert_that(hex.accent).is_equal(WardBuilder.HEX_SPEC.eye_color)
+	assert_that(hex.hair).is_equal(WardBuilder.HEX_SPEC.hair)
+	var film := PortraitKit.commands("rui", PortraitKit.Look.FILM, UiKit.AMBER, RECT, 0.0, false)
+	assert_array(film.map(func(command): return command.colour)).contains([WardBuilder.RUI_SPEC.coat])
+
+func test_the_feed_look_keeps_to_its_terminal_colour_whatever_the_palette() -> void:
+	var feed := PortraitKit.commands("rui", PortraitKit.Look.FEED, UiKit.AMBER, RECT, 0.0, false)
+	assert_array(feed.map(func(command): return command.colour)).not_contains([WardBuilder.RUI_SPEC.coat])
+
+func test_each_build_of_stranger_has_its_own_silhouette() -> void:
+	var heads := {}
+	for archetype in FigureKit.ARCHETYPES:
+		var who: String = PortraitKit.SILHOUETTE + archetype
+		assert_bool(PortraitKit.has_portrait(who)).is_true()
+		var head: Dictionary = PortraitKit.portrait(who).parts[-1][1]
+		heads[archetype] = head.radius
+	assert_float(heads.kid).is_greater(heads.slim)
+	assert_bool(PortraitKit.has_portrait(PortraitKit.SILHOUETTE + "giant")).is_false()
+
+func test_hats_and_hair_stand_apart_from_the_face_they_sit_on() -> void:
+	for who in PortraitKit.CAST:
+		var palette: Dictionary = PortraitKit.CAST[who].get("palette", {})
+		var speaker_colour := UiKit.BONE
+		for name in UiKit.SPEAKERS:
+			if UiKit.SPEAKERS[name].get("portrait", "") == who:
+				speaker_colour = UiKit.SPEAKERS[name].color
+		for role in ["accent", "hair"]:
+			var colour := PortraitKit.role_colour(role, PortraitKit.Look.FILM, speaker_colour, palette)
+			assert_bool(colour.is_equal_approx(UiKit.BONE)).override_failure_message("%s %s" % [who, role]).is_false()

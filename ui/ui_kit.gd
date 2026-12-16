@@ -32,6 +32,12 @@ const SPEAKERS := {
 	"Hex": {"color": GREEN, "kana": "ヘックス", "pitch": 780.0, "mark": "H", "portrait": "hex"},
 	"Marta": {"color": PINK, "kana": "マルタ", "pitch": 640.0, "mark": "M", "portrait": "marta"},
 	"TIDEWARDEN": {"color": TEAL, "kana": "潮守 // SEAWALL MIND", "pitch": 1400.0, "mark": "◇"},
+	"Yuki": {"color": TEAL, "kana": "ユキ", "pitch": 700.0, "mark": "Y", "portrait": "yuki"},
+	"Pell": {"color": BONE, "kana": "ペル", "pitch": 560.0, "mark": "P", "portrait": "pell"},
+	"Ines": {"color": PINK, "kana": "イネス", "pitch": 660.0, "mark": "I", "portrait": "ines"},
+	"Old Bo": {"color": AMBER, "kana": "ボーじい", "pitch": 420.0, "mark": "B", "portrait": "bo"},
+	"Sefa": {"color": GREEN, "kana": "セファ", "pitch": 600.0, "mark": "S", "portrait": "sefa"},
+	"Local": {"color": DIM, "kana": "通りすがり", "pitch": 600.0, "mark": "?", "portrait": "local_slim"},
 }
 
 static var _theme: Theme
