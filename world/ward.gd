@@ -4,7 +4,7 @@ extends Node3D
 # runs the modes: the title, roaming on the barge, fishing from the bow, walking ashore, the terminal, talking, the
 # shop, the fish log and the pause menu.
 
-enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH }
+enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT }
 
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
@@ -28,6 +28,7 @@ var hud: Hud
 var fishing_hud: FishingHud  # The instruments beside the float while fishing from the bow
 var catch_card: CatchCard  # The reveal once a catch is on deck
 var dialogue: DialogueBox
+var hint_card: HintCard
 var menu: ChoiceMenu
 var fish_log: FishLog
 var title: TitleScreen
@@ -232,6 +233,8 @@ func _build_ui() -> void:
 	ui.add_child(menu)
 	fish_log = FishLog.new()
 	ui.add_child(fish_log)
+	hint_card = HintCard.new()
+	ui.add_child(hint_card)
 	terminal = TerminalScreen.new()
 	add_child(terminal)
 	barge.mount_terminal(terminal.get_texture())
@@ -499,13 +502,14 @@ func _build_mode_controllers() -> void:
 		Mode.LOG: LogMode.new(self),
 		Mode.WALK: walking,
 		Mode.TERMINAL: TerminalMode.new(self),
+		Mode.HINT: HintMode.new(self),
 		Mode.FISH: FishMode.new(self),
 	}
 
 func _set_mode(new_mode: Mode) -> void:
 	mode_controllers[mode].exit()
 	mode = new_mode
-	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.DIALOGUE, Mode.MENU, Mode.FISH]
+	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.DIALOGUE, Mode.MENU, Mode.FISH, Mode.HINT]
 	title.visible = mode == Mode.TITLE
 	dim.visible = mode in [Mode.MENU, Mode.LOG]
 	hud.credits_at_once = mode == Mode.MENU
@@ -517,14 +521,16 @@ func _set_mode(new_mode: Mode) -> void:
 func rest() -> void:
 	var to: Dictionary = GameState.rest_target()
 	var when := ""
+	var hinted := false
 	await fx.cut(func():
 		when = GameState.rest()
 		barge.can_move = ashore == ""  # The night is over: the mooring is let go
 		GameState.save()
 		_apply_time_of_day(true)
+		hinted = when == "morning" and show_hint(Onboarding.FIRST_MORNING)
 	, "DAY %02d" % to.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(to.day).to_upper(), to.hour, Calendar.WEATHER_NAMES[Calendar.weather(to.day)].to_upper()], 1.0)
-	var first_morning := GameState.take_hint(Onboarding.FIRST_MORNING) if when == "morning" else ""
-	hud.toast(first_morning if first_morning != "" else _wake_line(when), 7.0 if first_morning != "" else 3.5)
+	if not hinted:
+		hud.toast(_wake_line(when))
 
 func _wake_line(when: String) -> String:
 	if when == "dusk":
@@ -540,15 +546,25 @@ func _wake_line(when: String) -> String:
 # fishing here; it ends when you sleep in the cabin.
 func start_night(site: String) -> void:
 	Audio.play_cue("ui_select")
+	var hinted := false
 	await fx.cut(func():
 		GameState.start_night(site)
 		barge.velocity = Vector3.ZERO
 		barge.can_move = false
 		GameState.save()
 		_apply_time_of_day(true)
+		hinted = show_hint(Onboarding.FIRST_NIGHT)
 	, "NIGHT %02d" % GameState.day, FishDb.SPOT_NAMES.get(site, site).to_upper(), 1.0)
-	var first_night := GameState.take_hint(Onboarding.FIRST_NIGHT)
-	hud.toast(first_night if first_night != "" else "Moored for the night. Dive the site from the terminal (in the cabin), fish, then sleep.", 7.0 if first_night != "" else 5.0)
+	if not hinted:
+		hud.toast("Moored for the night. Dive the site from the terminal (in the cabin), fish, then sleep.", 5.0)
+
+# A first-time hint on its card, once ever; false if it has been seen
+func show_hint(moment: String) -> bool:
+	if GameState.take_hint(moment) == "":
+		return false
+	hint_card.show_hint(moment)
+	_set_mode(Mode.HINT)
+	return true
 
 func nearest_spot() -> String:
 	for spot in WardBuilder.SPOTS:
@@ -646,9 +662,7 @@ func _point_to_the_board() -> void:
 	var any_job_open := GameState.jobs.keys().any(func(job_id): return JobBook.state(GameState.jobs, job_id) == JobBook.OPEN)
 	if not any_job_open:
 		return
-	var hint := GameState.take_hint(Onboarding.FIRST_JOB)
-	if hint != "":
-		hud.toast(hint, 7.0)
+	show_hint(Onboarding.FIRST_JOB)
 
 func _finish_telling(effects: Array) -> void:
 	GameState.apply_story_effects(effects)
