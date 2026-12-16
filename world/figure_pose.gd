@@ -46,3 +46,34 @@ static func apply(figure: Node3D, pose: Dictionary) -> void:
 	var segs: Dictionary = figure.get_meta("segments", {})
 	for seg: String in segs:
 		(segs[seg] as Node3D).quaternion = Quaternion.from_euler(pose.get(seg, Vector3.ZERO))
+
+# Turns an arm ("l" or "r") so its hand reaches target, elbow toward hint, both in the figure's space
+static func reach(figure: Node3D, side: String, target: Vector3, hint: Vector3) -> void:
+	var segs: Dictionary = figure.get_meta("segments", {})
+	var upper: Node3D = segs["upper_arm_" + side]
+	var fore: Node3D = segs["forearm_" + side]
+	var torso := in_figure(figure, upper.get_parent() as Node3D)
+	var shoulder := upper.position
+	var to := torso.affine_inverse() * target - shoulder
+	var bend_toward := torso.basis.inverse() * hint
+	var elbow0 := fore.position
+	var hand0: Vector3 = fore.get_meta("tip")
+	var a := elbow0.length()
+	var b := hand0.length()
+	var dist := clampf(to.length(), absf(a - b) + 0.0001, a + b - 0.0001)
+	var dir := to.normalized()
+	var across := (bend_toward - dir * bend_toward.dot(dir)).normalized()
+	var cos_at_shoulder := clampf((a * a + dist * dist - b * b) / (2.0 * a * dist), -1.0, 1.0)
+	var elbow := dir * a * cos_at_shoulder + across * a * sqrt(1.0 - cos_at_shoulder * cos_at_shoulder)
+	var turn_upper := Quaternion(elbow0.normalized(), elbow.normalized())
+	upper.quaternion = turn_upper
+	fore.quaternion = Quaternion(hand0.normalized(), turn_upper.inverse() * (dir * dist - elbow).normalized())
+
+# A segment's transform in its figure's own space
+static func in_figure(figure: Node3D, node: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	while node != null and node != figure:
+		xf = node.transform * xf
+		node = node.get_parent() as Node3D
+	return xf
+

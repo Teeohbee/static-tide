@@ -1,10 +1,11 @@
 extends Node3D
 # A line-up of the ward's people under neon, for checking FigureKit without playing.
 #   xvfb-run godot --path . res://tools/figure_lineup.tscn -- --out=/tmp/lineup.png [--day] [--close] [--silhouette]
-#     [--walk=PHASE] [--fidget=SECONDS]
+#     [--walk=PHASE] [--fidget=SECONDS] [--fish=BEAT]
 # Left to right: the fisher, Auntie Rui, Hex, then passers-by, one of each build in turn. --silhouette draws them
 # unlit black on white: each should still read as a different person. --walk puts the fisher side-on, mid-walk at
-# PHASE steps; --fidget holds Rui and Hex that far into their fidgets.
+# PHASE steps; --fidget holds Rui and Hex that far into their fidgets. --fish shows the fisher on the barge's bow,
+# side-on, at a beat of a cast: wait, wind, whip, hook, fight, run or land.
 
 var out_path := "/tmp/lineup.png"
 var day := false
@@ -12,6 +13,7 @@ var close := false
 var silhouette := false
 var walk_phase := -1.0
 var fidget_at := -1.0
+var fish_beat := ""
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -25,6 +27,8 @@ func _ready() -> void:
 			silhouette = true
 		elif arg.begins_with("--walk="):
 			walk_phase = float(arg.trim_prefix("--walk="))
+		elif arg.begins_with("--fish="):
+			fish_beat = arg.trim_prefix("--fish=")
 		elif arg.begins_with("--fidget="):
 			fidget_at = float(arg.trim_prefix("--fidget="))
 	var env := WorldEnvironment.new()
@@ -52,6 +56,9 @@ func _ready() -> void:
 		sun.light_energy = 1.4
 		add_child(sun)
 
+	if fish_beat != "":
+		_fishing(fish_beat)
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var builder := WardBuilder.new(self)
@@ -101,6 +108,38 @@ func _ready() -> void:
 	else:
 		cam.look_at_from_position(Vector3(0.6, 1.6, 6.5), Vector3(0.6, 0.9, 0), Vector3.UP)
 		cam.fov = 55
+	cam.current = true
+	_capture.call_deferred()
+
+# The barge's fisher held at a beat of a cast, seen side-on from the starboard
+func _fishing(beat: String) -> void:
+	var barge := Barge.new()
+	barge.position = Vector3(0, 0, 6)  # Clear of the wall
+	add_child(barge)
+	var frames := {"wait": 60, "wind": 60, "whip": 5, "hook": 4, "fight": 60, "run": 60, "land": 25}
+	match beat:
+		"whip":
+			barge.whip()
+		"hook":
+			barge.set_hook()
+		"land":
+			barge.lift_catch(FishDb.get_fish("chrome_carp"), 20.0)
+	for frame in int(frames.get(beat, 60)):
+		match beat:
+			"wind":
+				barge.wind(1.0)
+			"fight":
+				barge.strain(0.5, 0.0, 1.0 / 60.0, 1.0)
+			"run":
+				barge.strain(0.9, 1.0, 1.0 / 60.0, 0.0)
+		barge.set_process(false)
+		barge._process(1.0 / 60.0)
+	barge._stop_rod_tween()  # Held at this frame, not settled back by the whip's tween
+	var eye := barge.fisher.global_transform * Vector3(2.6, 1.3, -0.4)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.look_at_from_position(eye, barge.fisher.global_transform * Vector3(0, 1.05, -0.4), Vector3.UP)
+	cam.fov = 45
 	cam.current = true
 	_capture.call_deferred()
 

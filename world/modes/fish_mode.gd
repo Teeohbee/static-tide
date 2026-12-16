@@ -59,7 +59,7 @@ func process(delta: float, input: WardInput) -> void:
 	var reel_strength := Input.get_action_strength("reel")
 	reel.tick(delta, input.act_down, input.act_pressed, reel_strength, Input.get_axis("move_left", "move_right"))
 	_play(input, reel_strength)
-	_pose(delta)
+	_pose(delta, maxf(reel_strength, 1.0 if input.act_down else 0.0))
 	ward.hud.set_prompts(prompts())
 	_show_instruments()
 
@@ -171,13 +171,14 @@ func _play(input: WardInput, reel_strength: float) -> void:
 		elif tension > 0.1:
 			Haptics.hold("strain", tension * 0.6)
 
-# The rod winds back while charging; the camera leans in on a bite and eases back after
-func _pose(delta: float) -> void:
+# The rod winds back while charging and bows in the fight, reeled at reeling (0-1); the camera leans in on a bite
+# and eases back after
+func _pose(delta: float, reeling: float) -> void:
 	var charging := reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.CHARGING
 	if charging:
 		ward.barge.wind(reel.session.power)
 	elif reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.REELING:
-		ward.barge.strain(reel.session.tension, float(reel.session.fish_dir), delta)
+		ward.barge.strain(reel.session.tension, float(reel.session.fish_dir), delta, reeling)
 	var biting := reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.BITE
 	var rig := ward.camera_rig
 	rig.push_in = move_toward(rig.push_in, BITE_PUSH if biting else 0.0, delta * (PUSH_SPEED if biting else PUSH_SPEED * 0.4))
