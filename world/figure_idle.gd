@@ -1,12 +1,19 @@
 class_name FigureIdle
 extends Node
 # A segmented figure standing still: it breathes, shifts its weight every 4-8 s and now and then plays its fidget.
-# Attached to a named figure it runs itself; the fisher's figure calls step() and blends it with the walk.
+# Attached to a named figure it runs itself, turning to face whoever it's told to (face) with the head leading, and
+# watching look_target while it's near and in front; the fisher's figure calls step() and blends it with the walk.
 
 const BREATH := 0.01  # Torso scale either way
 const BREATH_SECONDS := 4.0
 const SHIFT_EVERY := Vector2(4.0, 8.0)
 const FIDGET_EVERY := Vector2(10.0, 20.0)
+const TURN_RATE := 10.0  # Per second: a body turn is all but done in 0.3 s
+const LOOK_RATE := 8.0
+const LOOK_RANGE := 4.5  # Metres
+const LOOK_CONE := 1.3  # Radians either side of straight ahead
+const LOOK_LIMIT := Vector2(1.0, 0.4)  # The head turns this far at most: yaw, pitch
+const HEAD_HEIGHT := 1.55
 const FIDGETS := {
 	"sky": {"length": 3.0, "loop": false, "keys": [
 		[0.0, {}],
@@ -36,6 +43,9 @@ const FIDGETS := {
 var figure: Node3D
 var fidget := {}
 var auto := true
+var look_target := Vector3.INF  # A point in the world to watch, or INF
+var face_yaw := NAN  # The yaw the body is turning to, or NAN to stay as it is
+var _look := Vector2.ZERO  # The head's turn now, eased: yaw, pitch
 var _t := 0.0
 var _shift := 0.0
 var _shift_to := 0.0
@@ -71,13 +81,54 @@ func step(delta: float) -> Dictionary:
 			pose.merge(FigurePose.sample(fidget, into), true)
 	return pose
 
+# Turn to this yaw (radians about y, 0 facing -z), the head first; instantly puts the body straight there
+func face(yaw: float, instantly := false) -> void:
+	face_yaw = yaw
+	if instantly and figure:
+		figure.rotation.y = yaw
+		_look = Vector2.ZERO
+
+# The yaw that faces from one point to another
+static func yaw_toward(from: Vector3, to: Vector3) -> float:
+	return atan2(-(to.x - from.x), -(to.z - from.z))
+
+# How far the head turns (yaw, pitch) from a body at body_yaw with its head at head to watch target: zero when the
+# target is out of range or behind the body's cone, and never past LOOK_LIMIT
+static func head_look(body_yaw: float, head: Vector3, target: Vector3) -> Vector2:
+	if target == Vector3.INF:
+		return Vector2.ZERO
+	var flat := Vector2(target.x - head.x, target.z - head.z)
+	if flat.length() > LOOK_RANGE or flat.length() < 0.01:
+		return Vector2.ZERO
+	var yaw := angle_difference(body_yaw, yaw_toward(head, target))
+	if absf(yaw) > LOOK_CONE:
+		return Vector2.ZERO
+	var pitch := atan2(target.y - head.y, flat.length())
+	return Vector2(clampf(yaw, -LOOK_LIMIT.x, LOOK_LIMIT.x), clampf(pitch, -LOOK_LIMIT.y, LOOK_LIMIT.y))
+
+# Turns the body toward face_yaw and eases the head toward what it wants to watch; the head's turn, from rest
+func regard(delta: float) -> Vector2:
+	var body_yaw := figure.rotation.y
+	var want := head_look(body_yaw, figure.global_position + Vector3(0, HEAD_HEIGHT, 0), look_target)
+	if not is_nan(face_yaw):
+		var left := angle_difference(body_yaw, face_yaw)
+		want.x = clampf(left, -LOOK_LIMIT.x, LOOK_LIMIT.x)  # The head leads the turn
+		figure.rotation.y = body_yaw + left * (1.0 - exp(-TURN_RATE * delta))
+		if absf(left) < 0.05:
+			want = head_look(figure.rotation.y, figure.global_position + Vector3(0, HEAD_HEIGHT, 0), look_target)
+	_look = _look.lerp(want, 1.0 - exp(-LOOK_RATE * delta))
+	return _look
+
 func breath() -> float:
 	return 1.0 + BREATH * sin(_t * TAU / BREATH_SECONDS)
 
 func _process(delta: float) -> void:
 	if not auto or figure == null:
 		return
-	FigurePose.apply(figure, step(delta))
+	var pose := step(delta)
+	var look := regard(delta)
+	pose["head"] = pose.get("head", Vector3.ZERO) + Vector3(look.y, look.x, 0.0)
+	FigurePose.apply(figure, pose)
 	var torso: Node3D = figure.get_meta("segments", {}).get("torso")
 	if torso:
 		torso.scale.y = breath()

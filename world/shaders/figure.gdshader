@@ -7,6 +7,19 @@ uniform float mid_band = 0.45;       // How much light the middle band gets
 uniform float rim_strength = 0.8;
 uniform float ambient_lift = 0.12;   // A little self light so faces don't go to pure black
 instance uniform float lift = 0.0;   // Extra self light, so the fisher still reads from behind at night
+instance uniform float sway = 0.0;   // 1 on merged crowds: each person sways a little about their feet
+uniform float sway_floor = 0.7;      // The quays' height, where feet stay put
+uniform float sway_reach = 0.025;    // Metres the top of a head drifts
+
+void vertex() {
+	if (sway > 0.0) {
+		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float height = clamp((world.y - sway_floor) / 1.8, 0.0, 1.2);
+		float phase = world.x * 0.9 + world.z * 0.6;  // Slow across a body, so neighbours drift apart
+		vec2 drift = vec2(sin(TIME * 0.8 + phase), cos(TIME * 0.6 + phase * 1.3)) * sway_reach * sway * height * height;
+		VERTEX += (vec4(drift.x, 0.0, drift.y, 0.0) * MODEL_MATRIX).xyz;  // Merged meshes aren't scaled
+	}
+}
 
 void fragment() {
 	ALBEDO = COLOR.rgb;
