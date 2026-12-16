@@ -43,7 +43,7 @@ func glyph_for_button(button: String) -> Dictionary:
 		var pad_icon := InputGlyphs.pad_icon(button)
 		if pad_icon:
 			return {"kind": "pad_icon", "icon": pad_icon}
-		return {"kind": "pad_label", "text": button}
+		return {"kind": "pad_label", "text": InputGlyphs.pad_label(button)}
 	var keycap := InputGlyphs.keycap(button)
 	if keycap.is_empty():
 		keycap = button
