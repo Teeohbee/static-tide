@@ -4,6 +4,8 @@ extends PanelContainer
 # typing out with soft voice blips. TIDEWARDEN's logs read like a terminal. Act finishes typing, then moves on.
 
 signal finished
+signal line_started(line: Dictionary)
+signal voiced(who: String)
 
 const CHARS_PER_SECOND := 52.0
 
@@ -83,6 +85,7 @@ func _show_line() -> void:
 	text_label.visible_characters = 0
 	_shown = 0.0
 	hint_label.text = "%d / %d" % [index + 1, lines.size()]
+	line_started.emit(line)
 
 func is_typing() -> bool:
 	return text_label.visible_characters >= 0 and text_label.visible_characters < text_label.text.length()
@@ -102,6 +105,7 @@ func _process(delta: float) -> void:
 			var ch := text_label.text.substr(maxi(text_label.visible_characters - 1, 0), 1)
 			if ch.strip_edges() != "":
 				Audio.play_voice(_speaker.get("pitch", 600.0))
+				voiced.emit(String(lines[index].who))
 				_blip_left = 0.07
 		if text_label.visible_characters >= text_label.text.length():
 			text_label.visible_characters = -1
