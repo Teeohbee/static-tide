@@ -89,7 +89,7 @@ func _ready() -> void:
 	barge = Barge.new()
 	barge.name = "Barge"
 	barge.position = WardBuilder.BARGE_START
-	barge.bumped.connect(Haptics.play.bind("hull_bump"))
+	barge.bumped.connect(_on_barge_bumped)
 	Ambience.lightning.connect(flash)
 	add_child(barge)
 	_build_ashore()
@@ -690,6 +690,10 @@ func play_dialogue(lines: Array, then: Callable) -> void:
 	menu.close(false)  # Rui's stall menu reopens after she's done talking; it shouldn't sit under the dialogue box
 	_set_mode(Mode.DIALOGUE)
 	dialogue.play(lines)
+
+func _on_barge_bumped(impact: float, _at: Vector3) -> void:
+	Haptics.play("hull_bump", lerpf(0.4, 1.0, impact))
+	camera_rig.shake(impact)
 
 func _on_dialogue_finished() -> void:
 	if _after_dialogue.is_valid():

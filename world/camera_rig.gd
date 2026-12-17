@@ -47,6 +47,11 @@ var push_in := 0.0  # The fishing shots lean this share of the way toward what t
 var _kick := 0.0  # A jolt tipping the camera up, in radians (the hook-set), dying away
 var _kicked := 0.0  # How much of it the camera wears now
 const KICK_FADE := 8.0  # Per second: a kick is all but gone in half a second
+var _shake := 0.0  # A rattle of the camera's position (a hull bump), dying away
+var _shaken := Vector3.ZERO  # The offset the camera wears now
+var _shake_time := 0.0
+const SHAKE_METRES := 0.08
+const SHAKE_FADE := 12.0  # Per second: a shake is all but gone in a third of a second
 var title_time := 0.0
 
 func _init(rig_camera: Camera3D, rig_barge: Barge, rig_walker: Walker, rig_walk_map: WalkMap) -> void:
@@ -72,6 +77,10 @@ func snap(shot: Shot) -> void:
 func kick(angle: float) -> void:
 	_kick += angle
 
+# Rattles the camera, amount 0 to 1, settling over a third of a second
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, clampf(amount, 0.0, 1.0))
+
 # Eases toward the shot. Afloat, the camera also swings round behind the barge.
 func update(delta: float, shot: Shot) -> void:
 	if shot == Shot.TITLE:
@@ -83,10 +92,16 @@ func update(delta: float, shot: Shot) -> void:
 	var weight := 1.0 - exp(-(FISH_EASE if is_fishing(shot) else FOLLOW_SPEED) * delta)
 	# Take the kick off, ease, then put what's left of it back, so the easing never chases the jolt
 	camera.global_basis = camera.global_basis * Basis(Vector3.RIGHT, -_kicked)
+	camera.global_position -= _shaken
 	camera.global_transform = camera.global_transform.interpolate_with(target(shot), weight)
 	_kick *= exp(-KICK_FADE * delta)
 	_kicked = _kick
 	camera.global_basis = camera.global_basis * Basis(Vector3.RIGHT, _kicked)
+	_shake *= exp(-SHAKE_FADE * delta)
+	_shake_time += delta
+	var t := _shake_time
+	_shaken = Vector3(sin(t * 53.0 + 0.7), sin(t * 41.0 + 1.9), sin(t * 47.0 + 3.1)) * _shake * SHAKE_METRES
+	camera.global_position += _shaken
 
 func target(shot: Shot) -> Transform3D:
 	match shot:

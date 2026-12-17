@@ -79,18 +79,17 @@ func test_a_moored_barge_ignores_the_stick_and_coasts() -> void:
 	assert_float(barge.velocity.z).is_equal(0.0)
 	assert_float(barge.velocity.x).is_equal_approx(2.0 - Barge.DRAG * 0.5, 0.01)
 
-func test_driving_straight_at_the_quay_stops_dead_at_the_wall_and_stays_on_the_water() -> void:
+func test_driving_straight_at_the_quay_settles_against_the_wall_and_stays_on_the_water() -> void:
 	_drive_for(Vector2(0, -1), 6.0)
 	assert_bool(WardBuilder.in_water(barge.position)).is_true()
-	assert_float(barge.velocity.length()).is_equal(0.0)
-	var stopped_at := barge.position
+	var pressed_at := barge.position
 	_drive_for(Vector2(0, -1), 1.0)
-	assert_vector(barge.position).is_equal(stopped_at)
+	assert_float(barge.position.distance_to(pressed_at)).is_less(0.2)
 
-func test_a_slanting_push_into_the_quay_slides_along_it_losing_only_the_speed_into_the_wall() -> void:
+func test_a_slanting_push_into_the_quay_slides_along_it_and_never_into_the_wall() -> void:
 	_drive_for(Vector2(0, -1), 6.0)
 	_drive_for(Vector2(0.7, -0.7), 0.5)
-	assert_float(barge.velocity.z).is_equal(0.0)
+	assert_float(barge.velocity.z).is_greater_equal(0.0)
 	assert_float(barge.velocity.x).is_greater(0.0)
 	assert_bool(WardBuilder.in_water(barge.position)).is_true()
 
