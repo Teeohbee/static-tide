@@ -127,6 +127,21 @@ func test_the_strike_knocks_jolts_and_snaps_the_rod_up() -> void:
 	assert_array(Haptics.history).contains(["hook"])
 	assert_float(ward.barge.rod.rotation.x).is_greater(Barge.ROD_FIGHT)
 
+func test_a_fish_reeled_right_in_comes_to_the_bow_not_under_the_hull() -> void:
+	await _sailing_at_a_spot_by_day()
+	_process_mode(WardInput.for_frame(true, false))
+	var fishing: FishMode = ward.mode_controllers[Ward.Mode.FISH]
+	var session := fishing.reel.session
+	session.fish = FishDb.get_fish("chrome_carp")
+	ward.barge.show_line(ward.barge.cast_point(15.0))
+	session.state = FishingSession.State.REELING
+	session.state_detail = ""
+	session.distance = 0.0
+	for frame in 120:
+		ward._animate_world(1.0 / 60.0)
+	var ahead := (ward.barge.bobber.global_position - ward.barge.global_position).dot(ward.barge.forward())
+	assert_float(ahead).is_greater(Barge.BOW_TIP)
+
 func test_a_catch_is_lifted_aboard_then_its_card_comes_up_and_the_next_cast_clears_both() -> void:
 	await _sailing_at_a_spot_by_day()
 	_process_mode(WardInput.for_frame(true, false))

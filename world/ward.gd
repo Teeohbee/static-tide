@@ -631,7 +631,7 @@ func _animate_world(delta: float) -> void:
 				var reach := DART_REACH if session.state_detail in ["run", "jump"] else 1.2
 				var side := barge.basis.x * float(session.fish_dir) * reach
 				var pull := clampf(session.distance / maxf(session.cast_distance, 1.0), 0.0, 1.2)
-				base = barge.global_position.lerp(barge.bobber_target, pull) + side
+				base = barge.line_home().lerp(barge.bobber_target, pull) + side
 				y = -0.1 + sin(t * 14.0) * 0.05 * session.tension
 		var current := barge.bobber.global_position
 		barge.bobber.global_position = current.lerp(Vector3(base.x, y, base.z), clampf(delta * 6.0, 0, 1))

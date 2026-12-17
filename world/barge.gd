@@ -298,7 +298,11 @@ func forward() -> Vector3:
 
 # Where the float lands for a cast of this many metres: scaled down so it stays in the canal
 func cast_point(distance: float) -> Vector3:
-	return global_position + forward() * (2.5 + clampf(distance * 0.3, 0.0, 6.0))
+	return global_position + forward() * (LINE_HOME + 1.0 + clampf(distance * 0.25, 0.0, 4.0))
+
+# Where a fish reeled all the way in comes to: in the water just off the platform, in view
+func line_home() -> Vector3:
+	return global_position + forward() * LINE_HOME
 
 func show_line(at: Vector3) -> void:
 	line_out = true
@@ -600,6 +604,8 @@ func mount_terminal(screen_texture: Texture2D) -> void:
 const BOAT_SCALE := 1.1
 const ROOF_Y := 2.0 * BOAT_SCALE - 0.12  # The model's roof is 2 units up; it sits 0.12 m low in the water
 const BOW_DECK := Vector3(0, 1.0 * BOAT_SCALE - 0.12 + 0.06, -2.45)  # Top of the fishing platform, level with the gunwale
+const BOW_TIP := 2.92 * BOAT_SCALE  # The platform's front rail, metres ahead of the barge's centre
+const LINE_HOME := BOW_TIP + 0.6
 
 func _build_boat() -> void:
 	var kit := DistrictKit.new(41)
