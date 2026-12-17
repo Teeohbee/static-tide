@@ -22,6 +22,7 @@ const PITCH_MAX := deg_to_rad(2.0)
 const COAST_PITCH := deg_to_rad(1.0)  # The bow's dip when coasting under COAST_DRAG alone
 const SQUAT_MAX := 0.04  # Metres the stern settles at full throttle
 const BOB_RATE_AT_SPEED := 1.6
+const RESTITUTION := 0.4  # Share of the speed into a quay the barge bounces back with
 
 static func boat(velocity: Vector3, heading: float, stick: Vector2, max_speed: float, accel: float, delta: float) -> Dictionary:
 	var strength := minf(stick.length(), 1.0)
@@ -69,6 +70,13 @@ static func pose(speed: float, yaw_rate: float, surge: float, max_speed: float, 
 		"pitch": clampf(pitch, -PITCH_MAX, PITCH_MAX),
 		"squat": clampf(gaining / accel, 0.0, 1.0) * SQUAT_MAX,
 	}
+
+# Off a quay whose face points along wall_normal: the speed into it comes back at RESTITUTION, the speed along it stays
+static func bounce(velocity: Vector3, wall_normal: Vector3) -> Vector3:
+	var into := velocity.dot(wall_normal)
+	if into >= 0.0:
+		return velocity
+	return velocity - wall_normal * into * (1.0 + RESTITUTION)
 
 static func bob_rate(speed: float, max_speed: float) -> float:
 	return lerpf(1.0, BOB_RATE_AT_SPEED, clampf(absf(speed) / max_speed, 0.0, 1.0))

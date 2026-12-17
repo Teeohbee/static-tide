@@ -392,8 +392,8 @@ func _on_button_pressed() -> void:
 func _on_walker_stepped() -> void:
 	play_cue("footstep_dry" if Ambience.indoors else "footstep")
 
-func _on_barge_bumped() -> void:
-	play_cue("hull_bump")
+func _on_barge_bumped(impact: float, _at: Vector3) -> void:
+	play_cue("hull_bump", 1.0, linear_to_db(lerpf(0.35, 1.0, impact)))
 
 func _track_barge(barge: Barge) -> void:
 	tracked_barge = barge

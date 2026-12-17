@@ -8,9 +8,10 @@ const MAX_SPEED := 7.0  # With the starter outboard; engine upgrades raise max_s
 const ACCEL := 5.0
 const DRAG := BargeMotion.DRAG
 
-signal bumped  # Run into a quay hard enough to hear
+signal bumped(impact: float, at: Vector3)  # Run into a quay hard enough to hear: impact is 0 to 1 of top speed
 
-const BUMP_SPEED := 1.2  # Metres a second lost against a wall that make a knock
+const BUMP_SPEED := 1.2  # Metres a second into a wall that make a knock
+const BEAM := 1.0  # Metres from the barge's middle to where it meets a wall, near enough
 
 var max_speed := MAX_SPEED
 var accel := ACCEL
@@ -228,22 +229,27 @@ func drive(move: Vector2, delta: float) -> void:
 	velocity = motion.velocity
 	heading = motion.heading
 	var next := position + velocity * delta
-	var speed_before := velocity.length()
-	# Stay on the water: slide along the quay walls by trying each axis on its own
+	# Stay on the water: bounce off the quay walls, sliding along them by trying each axis on its own
 	if not WardBuilder.in_water(next):
 		var only_x := Vector3(next.x, position.y, position.z)
 		var only_z := Vector3(position.x, position.y, next.z)
+		var wall_normal := -velocity.normalized()
 		if WardBuilder.in_water(only_x):
 			next = only_x
-			velocity.z = 0
+			wall_normal = Vector3(0, 0, -signf(velocity.z))
 		elif WardBuilder.in_water(only_z):
 			next = only_z
-			velocity.x = 0
+			wall_normal = Vector3(-signf(velocity.x), 0, 0)
 		else:
 			next = position
-			velocity = Vector3.ZERO
-		if speed_before - velocity.length() > BUMP_SPEED:
-			bumped.emit()
+		var impact := -velocity.dot(wall_normal)
+		velocity = BargeMotion.bounce(velocity, wall_normal)
+		if impact > BUMP_SPEED:
+			var at := position - wall_normal * BEAM
+			var share := clampf(impact / max_speed, 0.0, 1.0)
+			if wake != null:
+				wake.splash(at, share)
+			bumped.emit(share, at)
 	position = Vector3(next.x, 0, next.z)
 	_surge = (velocity.dot(forward()) - speed_was) / delta if delta > 0.0 else 0.0
 

@@ -18,6 +18,8 @@ var _ribbon: ImmediateMesh
 var _bow_arms: Array[MeshInstance3D] = []
 var _bow_material: StandardMaterial3D
 var _spray: CPUParticles3D
+var _splash: CPUParticles3D
+const SPLASH_FROM := 0.3  # Share of top speed into a wall that throws spray
 var _water: ShaderMaterial
 var _sent := Vector3.INF
 
@@ -47,6 +49,13 @@ func _ready() -> void:
 		_bow_arms.append(arm)
 	_spray = _make_spray()
 	add_child(_spray)
+	_splash = _make_spray()
+	_splash.name = "BumpSplash"
+	_splash.one_shot = true
+	_splash.explosiveness = 0.9
+	_splash.direction = Vector3.UP
+	_splash.spread = 60.0
+	add_child(_splash)
 	_water = load(WATER_MATERIAL)
 
 func _foam_material() -> StandardMaterial3D:
@@ -81,6 +90,15 @@ func _make_spray() -> CPUParticles3D:
 	material.albedo_color = Color(FOAM, 0.35)
 	spray.material_override = material
 	return spray
+
+# Spray where the hull hit a quay, more the harder it hit
+func splash(at: Vector3, impact: float) -> void:
+	if impact < SPLASH_FROM or _splash == null:
+		return
+	_splash.global_position = Vector3(at.x, 0.3, at.z)
+	_splash.amount = roundi(lerpf(10.0, 24.0, impact))
+	_splash.initial_velocity_max = lerpf(2.0, 4.0, impact)
+	_splash.restart()
 
 # speed_share: the barge's speed ahead as a share of its top speed, 0 to 1
 func update(speed_share: float, delta: float) -> void:
