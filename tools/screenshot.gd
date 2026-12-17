@@ -6,7 +6,8 @@ extends Node
 # every upgrade, the cabin and Hex's workshop, then the RPG layer. --only=barge or --only=rpg skips straight to
 # those. --only=foot (or --set=foot) takes only the on-foot pictures: the jetty, Rui's door, inside her shop,
 # Hex's, a local. --set=fish takes only fishing from the bow, one still per beat. --set=probes takes the canal's
-# reflections before and after the hour changes, for checking the reflection probes follow the day.
+# reflections before and after the hour changes, for checking the reflection probes follow the day. --set=sail
+# drives the barge down the main canal on the stick: opening the throttle, at top speed, turning hard, coasting.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
@@ -58,6 +59,10 @@ func _run() -> void:
 		ward._start_game(true)
 		GameState.credits = credits
 		await _fish_shots(ward)
+		get_tree().quit()
+		return
+	if only == "sail":
+		await _sail_shots(ward)
 		get_tree().quit()
 		return
 	if only == "probes":
@@ -510,6 +515,24 @@ func _probe_shots(ward: Ward) -> void:
 	GameState.hour = 13.0 if hour >= 18.0 or hour < 6.0 else 21.0
 	ward._apply_time_of_day(true)
 	await _shot("probes_after_%02d" % int(hour), 60)
+
+func _sail_shots(ward: Ward) -> void:
+	ward._start_game(true)
+	GameState.hour = hour
+	ward._apply_time_of_day(true)
+	ward.hud.toast("", 0.0)
+	ward.barge.position = Vector3(-30, 0, 0)
+	ward.barge.heading = -PI / 2
+	ward.snap_camera()
+	await _shot("sail_start", 30)
+	Input.action_press("move_up")
+	await _shot("sail_throttle", 25)
+	await _shot("sail_top_speed", 90)
+	Input.action_press("move_left")
+	await _shot("sail_turn", 30)
+	Input.action_release("move_left")
+	Input.action_release("move_up")
+	await _shot("sail_coast", 30)
 
 # Fishing from the bow at the canal (the review's REEL stills, since REEL left the terminal)
 func _open_reel(ward: Ward) -> ReelApp:
