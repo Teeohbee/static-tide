@@ -20,6 +20,10 @@ var simple_steering := false  # The Simple steering setting: the old drift inste
 var heading := 0.0  # Radians about Y; 0 faces -z (north)
 var bob_time := 0.0
 var bob_scale := 1.0  # The weather's swell: more in a storm
+var _yaw_rate := 0.0
+var _surge := 0.0
+var _pose := {"bank": 0.0, "pitch": 0.0, "squat": 0.0}
+const POSE_EASE := 4.0
 
 var hull: Node3D
 var fisher: Node3D  # Hidden while the fisher is ashore (the Walker carries them then)
@@ -215,6 +219,8 @@ func drive(move: Vector2, delta: float) -> void:
 		move = Vector2.ZERO
 	var motion := BargeMotion.simple(velocity, heading, move, max_speed, accel, delta) if simple_steering \
 		else BargeMotion.boat(velocity, heading, move, max_speed, accel, delta)
+	var speed_was := velocity.dot(forward())
+	_yaw_rate = angle_difference(heading, motion.heading) / delta if delta > 0.0 else 0.0
 	velocity = motion.velocity
 	heading = motion.heading
 	var next := position + velocity * delta
@@ -235,13 +241,19 @@ func drive(move: Vector2, delta: float) -> void:
 		if speed_before - velocity.length() > BUMP_SPEED:
 			bumped.emit()
 	position = Vector3(next.x, 0, next.z)
+	_surge = (velocity.dot(forward()) - speed_was) / delta if delta > 0.0 else 0.0
 
 func _process(delta: float) -> void:
-	bob_time += delta
+	var speed := velocity.dot(forward())
+	bob_time += delta * BargeMotion.bob_rate(speed, max_speed)
 	rotation.y = heading
-	hull.position.y = sin(bob_time * 1.3) * 0.06 * bob_scale
-	hull.rotation.z = sin(bob_time * 0.9) * 0.025 * bob_scale
-	hull.rotation.x = sin(bob_time * 1.1 + 1.0) * 0.02 + list_aft
+	var target := BargeMotion.pose(speed, _yaw_rate, _surge, max_speed, accel)
+	var ease := 1.0 - exp(-POSE_EASE * delta)
+	for part in _pose:
+		_pose[part] = lerpf(_pose[part], target[part], ease)
+	hull.position.y = sin(bob_time * 1.3) * 0.06 * bob_scale - _pose.squat
+	hull.rotation.z = sin(bob_time * 0.9) * 0.025 * bob_scale + _pose.bank
+	hull.rotation.x = sin(bob_time * 1.1 + 1.0) * 0.02 + list_aft + _pose.pitch
 	_fly_the_float(delta)
 	_trail_the_float(delta)
 	_light_the_float(delta)

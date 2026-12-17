@@ -17,6 +17,11 @@ const TURN_AT_SPEED := 1.6  # ...and at top speed
 const MIN_TURN_THRUST := 0.3  # Share of thrust kept while steering hard across
 const REVERSE_ANGLE := PI * 0.75  # A stick pointing further than this from the bow backs up
 const REVERSE_SHARE := 0.4
+const BANK_MAX := deg_to_rad(4.0)
+const PITCH_MAX := deg_to_rad(2.0)
+const COAST_PITCH := deg_to_rad(1.0)  # The bow's dip when coasting under COAST_DRAG alone
+const SQUAT_MAX := 0.04  # Metres the stern settles at full throttle
+const BOB_RATE_AT_SPEED := 1.6
 
 static func boat(velocity: Vector3, heading: float, stick: Vector2, max_speed: float, accel: float, delta: float) -> Dictionary:
 	var strength := minf(stick.length(), 1.0)
@@ -52,6 +57,21 @@ static func simple(velocity: Vector3, heading: float, stick: Vector2, max_speed:
 	else:
 		velocity = velocity.move_toward(Vector3.ZERO, DRAG * delta)
 	return {"velocity": velocity, "heading": heading}
+
+# The hull's lean under way, in radians and metres. speed runs along the heading, yaw_rate is radians a second
+# (positive turns left) and surge is speed's change, metres a second a second
+static func pose(speed: float, yaw_rate: float, surge: float, max_speed: float, accel: float) -> Dictionary:
+	var turning := speed * yaw_rate / (max_speed * TURN_AT_SPEED)
+	var gaining := surge * signf(speed) if speed != 0.0 else absf(surge)  # Speeding up either way lifts the bow
+	var pitch := gaining / accel * PITCH_MAX if gaining >= 0.0 else gaining / COAST_DRAG * COAST_PITCH
+	return {
+		"bank": clampf(turning, -1.0, 1.0) * BANK_MAX,
+		"pitch": clampf(pitch, -PITCH_MAX, PITCH_MAX),
+		"squat": clampf(gaining / accel, 0.0, 1.0) * SQUAT_MAX,
+	}
+
+static func bob_rate(speed: float, max_speed: float) -> float:
+	return lerpf(1.0, BOB_RATE_AT_SPEED, clampf(absf(speed) / max_speed, 0.0, 1.0))
 
 static func _forward(heading: float) -> Vector3:
 	return Vector3(-sin(heading), 0, -cos(heading))
