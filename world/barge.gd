@@ -84,6 +84,7 @@ var dressing: BargeDressing  # What the upgrades look like
 var rig: NightRig  # The night haul's cable and grab off the stern winch
 var list_aft := 0.0  # Radians the hull sits stern-down, from the rig's load
 var terminal_screen: MeshInstance3D  # The aft terminal's screen on the cabin wall (see mount_terminal)
+var wake: BargeWake
 
 func _ready() -> void:
 	_build()
@@ -139,6 +140,9 @@ func _build() -> void:
 	hull.add_child(dressing)
 	rig = NightRig.new(self)
 	hull.add_child(rig)
+	wake = BargeWake.new()
+	wake.name = "Wake"
+	add_child(wake)
 	dress({}, [])
 
 # Shows and applies the upgrades: levels is upgrade id -> tiers bought, tank the fish in the aquarium
@@ -254,6 +258,7 @@ func _process(delta: float) -> void:
 	hull.position.y = sin(bob_time * 1.3) * 0.06 * bob_scale - _pose.squat
 	hull.rotation.z = sin(bob_time * 0.9) * 0.025 * bob_scale + _pose.bank
 	hull.rotation.x = sin(bob_time * 1.1 + 1.0) * 0.02 + list_aft + _pose.pitch
+	wake.update(clampf(speed / max_speed, 0.0, 1.0), delta)
 	_fly_the_float(delta)
 	_trail_the_float(delta)
 	_light_the_float(delta)
