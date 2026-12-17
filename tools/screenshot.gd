@@ -7,7 +7,8 @@ extends Node
 # those. --only=foot (or --set=foot) takes only the on-foot pictures: the jetty, Rui's door, inside her shop,
 # Hex's, a local. --set=fish takes only fishing from the bow, one still per beat. --set=probes takes the canal's
 # reflections before and after the hour changes, for checking the reflection probes follow the day. --set=sail
-# drives the barge down the main canal on the stick: opening the throttle, at top speed, turning hard, coasting.
+# drives the barge down the main canal on the stick: opening the throttle, at top speed, turning hard, coasting,
+# then into the north quay.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
@@ -533,6 +534,11 @@ func _sail_shots(ward: Ward) -> void:
 	Input.action_release("move_left")
 	Input.action_release("move_up")
 	await _shot("sail_coast", 30)
+	ward.barge.position = Vector3(-30, 0, -4.5)
+	ward.barge.heading = 0.0
+	ward.barge.velocity = Vector3(0, 0, -6.0)
+	ward.snap_camera()
+	await _shot("sail_bump", 24)
 
 # Fishing from the bow at the canal (the review's REEL stills, since REEL left the terminal)
 func _open_reel(ward: Ward) -> ReelApp:
