@@ -23,7 +23,21 @@ uniform float ripple_scale = 0.9;
 uniform float ripple_speed = 1.2;
 uniform float ripple_strength : hint_range(0.0, 2.0) = 0.05;
 
+group_uniforms wake; // Set by BargeWake: the hull's keel line (bow xz, stern xz) and its speed share
+uniform vec4 wake_line = vec4(0.0, -1.0, 0.0, 1.0);
+uniform float wake_share = 0.0;
+uniform float wake_strength : hint_range(0.0, 0.5) = 0.08;
+
 varying vec3 world_pos;
+
+vec2 wake_slope(vec2 p, float t) {
+	vec2 a = wake_line.xy;
+	vec2 ab = wake_line.zw - a;
+	vec2 away = p - (a + ab * clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0));
+	float d = length(away);
+	float ring = sin(d * 5.0 - t * 7.0) * exp(-d * 0.8) * smoothstep(0.6, 1.2, d);
+	return away / max(d, 1e-3) * ring * wake_strength * wake_share;
+}
 
 float wave_h(vec2 p, float t) {
 	return st_noise(p * wave_scale + flow * t * wave_scale)
@@ -42,6 +56,9 @@ void fragment() {
 	vec2 slope = vec2(wave_h(p + vec2(e, 0.0), TIME) - h, wave_h(p + vec2(0.0, e), TIME) - h) / e;
 	slope *= wave_strength;
 	slope += st_rain_ripples(p, ripple_scale, ripple_speed, TIME) * ripple_strength * weather_rain * 0.3;
+	if (wake_share > 0.001) {
+		slope += wake_slope(p, TIME);
+	}
 
 	vec3 wn = normalize(vec3(-slope.x, 1.0, -slope.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
