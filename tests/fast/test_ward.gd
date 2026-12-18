@@ -190,22 +190,27 @@ func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	assert_bool(ward.walker.visible).is_true()
 	assert_bool(ward.barge.fisher.visible).is_false()
 	assert_bool(ward.walking.at_gangplank()).is_true()
-	# Off the jetty, round the stall, to Rui's door
-	for p in [Vector2(-40.0, -9.3), Vector2(-42.4, -11.9), Vector2(-42.4, -14.1)]:
-		_walk_to(p)
-	assert_bool(ward.walking.at_door()).override_failure_message("stuck at %s" % ward.walker.position).is_true()
-	ward.enter_shop()
-	assert_bool(ward.inside).is_true()
-	assert_bool(ward.weather.get_node("Rain").visible).is_false()
-	# Up to the counter, where Rui is now
-	var counter := RuiShop.at(Vector3(0.9, 0, -1.0))
-	_walk_to(Vector2(counter.x, counter.z))
+	# Off the jetty to Rui at her stall: it's dusk, so she's out front
+	_walk_to(Vector2(-40.0, -9.3))
+	_walk_to(Vector2(-45.4, -9.1))
 	assert_str(ward.walking.nearest_talker()).is_equal("rui")
 	ward.walking.talk_on_foot("rui")
 	_talk_through()
 	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
 	ward._on_menu_chosen("leave")
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
+	# Round the stall to her door
+	for p in [Vector2(-43.6, -8.95), Vector2(-40.0, -9.3), Vector2(-42.4, -11.9), Vector2(-42.4, -14.1)]:
+		_walk_to(p)
+	assert_bool(ward.walking.at_door()).override_failure_message("stuck at %s" % ward.walker.position).is_true()
+	ward.enter_shop()
+	assert_bool(ward.inside).is_true()
+	assert_bool(ward.weather.get_node("Rain").visible).is_false()
+	# Rui's still out at her stall, so the counter's empty
+	var counter := RuiShop.at(Vector3(0.9, 0, -1.0))
+	_walk_to(Vector2(counter.x, counter.z))
+	assert_str(ward.walking.nearest_talker()).is_not_equal("rui")
+	assert_float(ward.builder.locals.rui.global_position.distance_to(ward._rui_stall)).is_less(0.01)
 	# Out, back down the jetty and aboard
 	var door := RuiShop.at(RuiShop.DOOR)
 	_walk_to(Vector2(door.x, door.z))
@@ -213,7 +218,6 @@ func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	ward.leave_shop()
 	assert_bool(ward.inside).is_false()
 	assert_bool(ward.weather.get_node("Rain").visible).is_true()
-	assert_float(ward.builder.locals.rui.global_position.distance_to(ward._rui_stall)).is_less(0.01)
 	var step: Vector3 = WardBuilder.DOCKS.jetty.step
 	for p in [Vector2(-42.4, -11.9), Vector2(-40.0, -9.3), Vector2(step.x, step.z)]:
 		_walk_to(p)
@@ -415,3 +419,34 @@ func test_starting_to_fish_under_way_brings_the_barge_up_short_at_the_spot() -> 
 	for frame in 120:
 		ward.barge.drive(Vector2.ZERO, 1.0 / 60.0)
 	assert_float(ward.barge.position.distance_to(WardBuilder.SPOTS.canal)).is_less(0.01)
+
+func test_rui_keeps_her_stall_by_day_and_dusk_and_her_shop_at_night() -> void:
+	assert_bool(Locals.rui_in_shop(Clock.Phase.DAY)).is_false()
+	assert_bool(Locals.rui_in_shop(Clock.Phase.DUSK)).is_false()
+	assert_bool(Locals.rui_in_shop(Clock.Phase.NIGHT)).is_true()
+
+func test_rui_goes_into_her_shop_when_night_falls_and_out_again_by_morning() -> void:
+	ward._start_game(true)
+	ward._process(1.0 / 60.0)
+	assert_float(ward.builder.locals.rui.global_position.distance_to(ward._rui_stall)).is_less(0.01)
+	GameState.night_site = "neon_canal"
+	ward._process(1.0 / 60.0)
+	assert_float(ward.builder.locals.rui.global_position.distance_to(RuiShop.at(RuiShop.RUI_SPOT))).is_less(0.01)
+	GameState.night_site = ""
+	ward._process(1.0 / 60.0)
+	assert_float(ward.builder.locals.rui.global_position.distance_to(ward._rui_stall)).is_less(0.01)
+
+func test_at_night_rui_is_not_hailed_from_the_canal_but_talks_across_her_counter() -> void:
+	ward._start_game(true)
+	GameState.night_site = "neon_canal"
+	ward._process(1.0 / 60.0)
+	ward.barge.position = WardBuilder.LOCALS.rui
+	assert_str(ward.nearest_local()).is_equal("")
+	ward.go_ashore("jetty")
+	ward.enter_shop()
+	var counter := RuiShop.at(Vector3(0.9, 0, -1.0))
+	_walk_to(Vector2(counter.x, counter.z))
+	assert_str(ward.walking.nearest_talker()).is_equal("rui")
+	ward.leave_shop()
+
+
