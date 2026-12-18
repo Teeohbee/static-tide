@@ -13,6 +13,10 @@ const BIG_BONUS := 15  # A star-quality gift is worth a bit more
 
 const NAMES := {"rui": "Auntie Rui", "hex": "Hex"}
 
+# Rui keeps her noodle stall from morning through the evening rush, then shuts it and sees out the night in her shop
+static func rui_in_shop(phase: Clock.Phase) -> bool:
+	return phase == Clock.Phase.NIGHT
+
 const TASTES := {
 	"rui": {
 		"loves": ["chrome_carp", "cablejaw_pike", "petal_ray"],

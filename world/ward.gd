@@ -78,6 +78,7 @@ var gangplank: MeshInstance3D
 var ashore := ""  # The mooring the barge is tied up at while the fisher walks, or ""
 var inside := false  # In Rui's shop
 var _rui_stall: Vector3
+var _rui_in_shop := false
 
 func _ready() -> void:
 	rng.randomize()
@@ -468,6 +469,7 @@ func _process(delta: float) -> void:
 		if mode != Mode.ROAM:
 			barge.drive(Vector2.ZERO, delta)
 	_apply_time_of_day()
+	_place_rui()
 	_retake_next_probe()
 	_run_dusk_wave(delta)
 	_fade_flash()
@@ -588,6 +590,8 @@ func nearest_spot() -> String:
 
 func nearest_local() -> String:
 	for local in WardBuilder.LOCALS:
+		if local == "rui" and _rui_in_shop:
+			continue
 		var p: Vector3 = WardBuilder.LOCALS[local]
 		if Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z)) < LOCAL_RADIUS:
 			return local
@@ -840,6 +844,7 @@ func _start_game(fresh: bool) -> void:
 	barge.can_move = true
 	_set_mode(Mode.ROAM)
 	_apply_time_of_day(true)
+	_place_rui(true)
 	_retake_probes()  # They were taken in the title's light
 	if fresh:
 		hud.toast("The Saltlight Ward, at dusk. Rain again. Sail to a fishing spot to spend the night, or call on Auntie Rui at the west end.", 7.0)
@@ -916,21 +921,28 @@ func enter_shop() -> void:
 	inside = true
 	_set_weather_indoors(true)
 	walker.place(builder.shop.map, RuiShop.at(RuiShop.DOOR), 0.0)
-	builder.locals.rui.global_position = RuiShop.at(RuiShop.RUI_SPOT)
-	local_idle("rui").face(PI, true)  # Facing the door
 	camera_rig.yaw = 0.0
 	snap_camera()
 	hud.show_place("rui_shop", "Auntie Rui's")
+	if not _rui_in_shop:
+		hud.toast("Rui's out front at her stall till night.", 4.0)
 
 func leave_shop() -> void:
 	Audio.play_cue("door")
 	inside = false
 	_set_weather_indoors(false)
 	walker.place(builder.walk_map, WardBuilder.RUI_DOOR + Vector3(0, 0, 1.2), PI)
-	builder.locals.rui.global_position = _rui_stall
-	local_idle("rui").face(PI, true)  # Facing the canal
 	camera_rig.yaw = 0.0
 	snap_camera()
+
+# One Rui: behind her counter at night, otherwise at her stall, facing the door or the canal
+func _place_rui(force := false) -> void:
+	var in_shop := Locals.rui_in_shop(GameState.phase())
+	if in_shop == _rui_in_shop and not force:
+		return
+	_rui_in_shop = in_shop
+	builder.locals.rui.global_position = RuiShop.at(RuiShop.RUI_SPOT) if in_shop else _rui_stall
+	local_idle("rui").face(PI, true)
 
 # Inside, the rain stops falling past the camera and goes quiet on the roof
 func _set_weather_indoors(on: bool) -> void:
