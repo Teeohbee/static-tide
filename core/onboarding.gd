@@ -5,12 +5,12 @@ extends RefCounted
 # GameState.take_hint marks a hint seen and keeps it in the save; the ward shows it on a HintCard. Buttons are
 # tokens ({act}, {back}, {reel}, {log}) that resolve to the glyph for the device in hand.
 
-const FIRST_NIGHT := "first_night"  # Moored for the first night
+const FIRST_NIGHT := "first_night"  # The first night begins
 const FIRST_MORNING := "first_morning"  # Woken on the first morning
 const FIRST_JOB := "first_job"  # Back from the terminal with a job open
 
 const HINTS := {
-	FIRST_NIGHT: "Moored for the night. Step aft to the terminal ({act} with the barge stopped) and open SIGNAL TRACE. Press {act} to start the winch, hold {act} to haul, let go on amber.",
+	FIRST_NIGHT: "Tonight's dive is here. Step aft to the terminal ({act} with the barge stopped) and open SIGNAL TRACE. Press {act} to start the winch, hold {act} to haul, let go on amber. The ward's yours till you sleep.",
 	FIRST_MORNING: "Morning. By day, stop at a fishing spot and press {act} to fish. Sell your cooler to Auntie Rui at the market; Hex at the Storm Drain fits upgrades.",
 	FIRST_JOB: "A job is open. The terminal's BOARD holds its blanks; the words you land fill them. Records name the places to dive next.",
 }

@@ -17,8 +17,6 @@ func process(delta: float, input: WardInput) -> void:
 	var spot := ward.nearest_spot()
 	var local := ward.nearest_local()
 	var dock := ward.nearest_dock()
-	if GameState.phase() == Clock.Phase.NIGHT:
-		dock = ""  # Moored at tonight's spot: no stepping ashore until morning
 	var phase := GameState.phase()
 	_announce_dusk(phase)
 	_show_prompts(dock, local, spot, phase)
@@ -35,8 +33,8 @@ func process(delta: float, input: WardInput) -> void:
 				Upgrades.current(GameState.upgrades, "engine").name.to_lower(), Upgrades.engine_needed_for(spot)], 5.0)
 		elif spot != "" and phase == Clock.Phase.DUSK:
 			ward.start_night(spot)
-		elif spot != "" and GameState.night_dive != null:
-			ward.open_terminal()  # Moored for the dive: the terminal's SIGNAL TRACE
+		elif GameState.dive_at(spot) != null:
+			ward.open_terminal()  # At tonight's site: the terminal's SIGNAL TRACE
 		elif spot != "":
 			ward.start_fishing()  # By day you fish the spot from the bow
 		elif _can_step_aft():
@@ -71,7 +69,7 @@ func _show_prompts(dock: String, local: String, spot: String, phase: Clock.Phase
 		prompts.append(["A", "Needs a " + Upgrades.engine_needed_for(spot)])
 	elif spot != "" and phase == Clock.Phase.DUSK:
 		prompts.append(["A", "Spend the night here"])
-	elif spot != "" and GameState.night_dive != null:
+	elif GameState.dive_at(spot) != null:
 		prompts.append(["A", "Use the terminal"])
 	elif spot != "":
 		prompts.append(["A", "Fish here"])

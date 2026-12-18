@@ -213,6 +213,10 @@ func advance_time(seconds: float) -> void:
 func phase() -> Clock.Phase:
 	return Clock.phase(hour, night_site)
 
+# Tonight's dive, if the barge is at tonight's site; the rest of the ward is free to roam but has nothing to haul
+func dive_at(spot: String) -> DiveSession:
+	return night_dive if spot != "" and spot == night_site else null
+
 # Moors for the night at a site: the night begins. The dive hauls only records in play (not held back for a job
 # still to be offered) and within the winch's reach.
 func start_night(site: String) -> void:

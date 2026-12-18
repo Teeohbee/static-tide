@@ -19,6 +19,7 @@ const APPS := [
 var selected := 0
 var app_rows: Array[Label] = []
 var status_label: Label
+var spot := ""  # The fishing spot the barge is at, if any: tonight's dive opens only at tonight's site
 var home_screen: Control
 var trace_view: TraceView
 var trace_app: TraceApp  # Tonight's dive while the app is open, or null
@@ -109,9 +110,11 @@ func pick() -> void:
 	elif app.id == "board":
 		_open_board()
 	elif GameState.night_dive == null:
-		status_label.text = "No dive tonight. Moor at a fishing spot at dusk to dive it."
+		status_label.text = "No dive tonight. Choose a fishing spot at dusk to dive it."
+	elif GameState.dive_at(spot) == null:
+		status_label.text = "Tonight's dive is at %s. Sail back there to dive." % FishDb.SPOT_NAMES.get(GameState.night_site, GameState.night_site)
 	else:
-		_open_trace(GameState.night_dive)
+		_open_trace(GameState.dive_at(spot))
 	_redraw()
 
 func app_open() -> bool:
