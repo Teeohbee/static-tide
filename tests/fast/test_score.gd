@@ -108,3 +108,7 @@ func test_the_motif_is_six_to_ten_notes_in_the_key_and_the_leads_range() -> void
 		assert_array(in_key).contains([posmod(note[0], 12)])
 		seconds += note[1]
 	assert_float(seconds).is_between(4.0, 10.0)
+
+func test_no_state_scatters_lead_notes_over_the_pads() -> void:
+	for state: String in Score.STATE_NAMES:
+		assert_bool(Score.STATES[state].lead).override_failure_message("%s plays leads" % state).is_false()
