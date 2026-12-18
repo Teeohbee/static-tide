@@ -9,6 +9,11 @@ func before_test() -> void:
 	await get_tree().process_frame
 	barge.show_line(barge.cast_point(15.0))
 
+func test_the_shortest_cast_lands_in_open_water_past_the_bow() -> void:
+	var ahead := (barge.cast_point(0.0) - barge.global_position).dot(barge.forward())
+	assert_float(ahead).is_greater(Barge.LINE_HOME + 0.5)
+	assert_float(Barge.LINE_HOME).is_greater(Barge.BOW_TIP)
+
 func test_a_float_dragged_fast_trails_a_wake_and_a_still_one_doesnt() -> void:
 	for frame in 30:
 		barge._trail_the_float(1.0 / 60.0)
