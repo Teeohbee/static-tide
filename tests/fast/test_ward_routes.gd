@@ -283,7 +283,7 @@ func test_resting_in_the_cabin_turns_the_day_over_and_saves() -> void:
 	await _press("rest")
 	assert_str(_option("rest").text).is_equal("Rest until dusk")
 
-func test_a_day_ends_at_dusk_with_a_night_moored_at_a_spot_then_sleep() -> void:
+func test_a_day_ends_at_dusk_with_a_night_at_a_spot_free_to_roam_then_sleep() -> void:
 	await _start_new_game()
 	await _press("rest")
 	await _choose("rest")  # Skip the first night, to start from a morning
@@ -298,19 +298,19 @@ func test_a_day_ends_at_dusk_with_a_night_moored_at_a_spot_then_sleep() -> void:
 	await await_idle_frame()
 	assert_float(GameState.hour).is_equal(Clock.DUSK_START)
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Spend the night here"])
-	# Choosing the spot moors the barge for the night
+	# Choosing the spot starts the night there, and the barge stays free
 	await _press("act")
 	await _wait_for_cut_to_start_and_finish()
 	assert_str(GameState.night_site).is_equal("canal")
 	assert_float(GameState.hour).is_greater_equal(Clock.NIGHT_START)
-	assert_bool(ward.barge.can_move).is_false()
+	assert_bool(ward.barge.can_move).is_true()
 	await await_idle_frame()
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Use the terminal"])  # Data by night
-	# Going ashore and back aboard in the night doesn't let the mooring go
+	# The night is for roaming too: ashore and back aboard, still free
 	ward.go_ashore("jetty")
 	ward.board()
-	assert_bool(ward.barge.can_move).is_false()
-	# Sleeping ends the night and lets the mooring go
+	assert_bool(ward.barge.can_move).is_true()
+	# Sleeping ends the night
 	await _press("rest")
 	assert_str(_option("rest").text).is_equal("Sleep until morning")
 	await _choose("rest")
@@ -544,14 +544,25 @@ func test_stepping_back_with_a_new_job_points_to_the_board_once() -> void:
 	ward.tell_or_resume()
 	assert_bool(ward.hint_card.visible).is_false()
 
-func test_a_night_moored_beside_a_quay_offers_no_way_ashore() -> void:
+func test_at_night_the_quays_are_open() -> void:
 	await _start_new_game()
 	ward.barge.position = Vector3(27, 0, -44.5)  # The Storm Drain spot, within reach of the Drain Steps mooring
-	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Step ashore"])  # At dusk the quay comes first
 	GameState.start_night("drain")
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Use the terminal"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Step ashore"])
+
+func test_tonights_dive_is_only_at_tonights_site() -> void:
+	await _start_new_game()
+	GameState.start_night("drain")
+	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.velocity = Vector3.ZERO
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])  # Another spot is for fishing
+	ward.open_terminal()
+	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
+	await _press("act")
+	assert_bool(ward.terminal.app_open()).is_false()
+	assert_str(ward.terminal.status_label.text).contains("Sail back")
 
 func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
 	await _start_new_game()

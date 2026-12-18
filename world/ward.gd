@@ -539,7 +539,7 @@ func rest() -> void:
 	var hinted := false
 	await fx.cut(func():
 		when = GameState.rest()
-		barge.can_move = ashore == ""  # The night is over: the mooring is let go
+		barge.can_move = ashore == ""
 		GameState.save()
 		_apply_time_of_day(true)
 		hinted = when == "morning" and show_hint(Onboarding.FIRST_MORNING)
@@ -557,21 +557,20 @@ func _wake_line(when: String) -> String:
 		line = "%s has come to the ward. New fish are moving in the canals." % Calendar.SEASON_NAMES[GameState.season()]
 	return line
 
-# Moors the barge at a fishing spot for the night: the choice dusk waits for. Until the dive arrives the night is
-# fishing here; it ends when you sleep in the cabin.
+# Chooses a fishing spot for the night: the choice dusk waits for. Tonight's dive is there; the barge stays free to
+# roam, and the night ends when you sleep in the cabin.
 func start_night(site: String) -> void:
 	Audio.play_cue("ui_select")
 	var hinted := false
 	await fx.cut(func():
 		GameState.start_night(site)
 		barge.velocity = Vector3.ZERO
-		barge.can_move = false
 		GameState.save()
 		_apply_time_of_day(true)
 		hinted = show_hint(Onboarding.FIRST_NIGHT)
 	, "NIGHT %02d" % GameState.day, FishDb.SPOT_NAMES.get(site, site).to_upper(), 1.0)
 	if not hinted:
-		hud.toast("Moored for the night. Dive the site from the terminal (in the cabin), fish, then sleep.", 5.0)
+		hud.toast("The night is yours. Dive this site from the terminal, roam the ward, then sleep in the cabin.", 5.0)
 
 # A first-time hint on its card, once ever; false if it has been seen
 func show_hint(moment: String) -> bool:
@@ -810,6 +809,7 @@ func _on_menu_chosen(id: String) -> void:
 # app_id opens one of its apps straight away ("reel" to fish the spot), or "" for its home screen
 func open_terminal(app_id := "") -> void:
 	Audio.play_cue("ui_select")
+	terminal.spot = nearest_spot()
 	terminal_app_to_open = app_id
 	_set_mode(Mode.TERMINAL)
 
@@ -907,7 +907,7 @@ func board() -> void:
 	walker.visible = false
 	gangplank.visible = false
 	barge.fisher.visible = true
-	barge.can_move = GameState.phase() != Clock.Phase.NIGHT  # Still moored at tonight's spot
+	barge.can_move = true
 	ashore = ""
 	_set_mode(Mode.ROAM)
 	snap_camera()
