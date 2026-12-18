@@ -1,8 +1,8 @@
 class_name Score
 extends RefCounted
 # The music, as rules and raw samples: a slow, wandering walk round a few dark D minor chords, held long
-# under the rain, with the odd soft electric-piano note falling through an echo. Long synth pads in the
-# old film-noir way, but kept warm so it stays cosy.
+# under the rain. Long synth pads in the old film-noir way, but kept warm so it stays cosy. The electric-piano
+# lead plays only Mei's motif.
 # Nothing here touches a node: Ambience plays it, and tests read it.
 # Every sound is synthesised here, so there is no licence to track beyond the project's own.
 
@@ -79,17 +79,17 @@ const HAUL_BPM := Vector2(84.0, 140.0)  # The pulse, slack line to breaking poin
 const STATE_NAMES: Array[String] = ["night", "day", "indoors", "haul", "storm", "finale", "ending"]
 const STATES := {
 	"night": {"next": NEXT, "first": "Dm9", "cutoff": Vector2(700, 2400), "sweep": 35.0,
-		"chord_seconds": CHORD_SECONDS, "pad_db": 0.0, "lead": true},
+		"chord_seconds": CHORD_SECONDS, "pad_db": 0.0, "lead": false},
 	"day": {"next": DAY_NEXT, "first": "Fmaj9", "cutoff": Vector2(1800, 4200), "sweep": 50.0,
-		"chord_seconds": Vector2(14.0, 22.0), "pad_db": -1.0, "lead": true},
+		"chord_seconds": Vector2(14.0, 22.0), "pad_db": -1.0, "lead": false},
 	"indoors": {"next": NEXT, "first": "Dm9", "cutoff": Vector2(450, 800), "sweep": 20.0,
-		"chord_seconds": CHORD_SECONDS, "pad_db": -3.0, "lead": true, "crackle": true},
+		"chord_seconds": CHORD_SECONDS, "pad_db": -3.0, "lead": false, "crackle": true},
 	"haul": {"next": HAUL_NEXT, "first": "Dm9", "cutoff": Vector2(900, 1800), "sweep": 60.0,
 		"chord_seconds": Vector2(6.0, 9.0), "pad_db": -60.0, "lead": false, "pulse": true},
 	"storm": {"next": STORM_NEXT, "first": "Dm9", "cutoff": Vector2(400, 3200), "sweep": 180.0,
 		"chord_seconds": Vector2(10.0, 16.0), "pad_db": 0.0, "lead": false},
 	"finale": {"next": FINALE_NEXT, "first": "Gm9", "cutoff": Vector2(1000, 3000), "sweep": 40.0,
-		"chord_seconds": Vector2(12.0, 16.0), "pad_db": 0.0, "lead": true},
+		"chord_seconds": Vector2(12.0, 16.0), "pad_db": 0.0, "lead": false},
 	"ending": {"next": ENDING_NEXT, "first": "Fmaj9", "cutoff": Vector2(1400, 3600), "sweep": 30.0,
 		"chord_seconds": Vector2(14.0, 20.0), "pad_db": 0.0, "lead": false},
 }
