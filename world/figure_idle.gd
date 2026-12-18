@@ -70,7 +70,8 @@ const GESTURES := {
 	]},
 }
 const GESTURE_FADE := 0.25  # Seconds a cut-short gesture takes to fade out
-const MOUTH_CLOSE := 12.0  # Per second, after each voice blip
+const NOD_TIME := 0.32  # Seconds for the nod that each voice blip gets
+const NOD_DEPTH := 0.07  # Radians the head dips
 
 var figure: Node3D
 var fidget := {}
@@ -82,7 +83,7 @@ var _gesture := {}
 var _gesture_t := 0.0
 var _fading := {}  # The gesture a new one cut short, fading out under it
 var _fade_t := 0.0
-var _mouth := 0.0
+var _nod := -1.0  # Seconds into the nod, or negative at rest
 var _t := 0.0
 var _shift := 0.0
 var _shift_to := 0.0
@@ -147,9 +148,9 @@ static func _layer(pose: Dictionary, layer: Dictionary) -> void:
 	for seg in layer:
 		pose[seg] = pose.get(seg, Vector3.ZERO) + (layer[seg] as Vector3)
 
-# A voice blip: the mouth opens and falls shut
+# A voice blip: the head nods once
 func speak() -> void:
-	_mouth = 1.0
+	_nod = 0.0
 
 # Turn to this yaw (radians about y, 0 facing -z), the head first; instantly puts the body straight there
 func face(yaw: float, instantly := false) -> void:
@@ -206,11 +207,14 @@ func _process(delta: float) -> void:
 		_layer(pose, fading)
 		if weight <= 0.0:
 			_fading = {}
-	if _mouth > 0.0:
-		_mouth = move_toward(_mouth, 0.0, delta * MOUTH_CLOSE)
-		FigureKit.open_mouth(figure, _mouth)
+	var nod := 0.0
+	if _nod >= 0.0:
+		_nod += delta
+		nod = -NOD_DEPTH * sin(PI * minf(_nod / NOD_TIME, 1.0))
+		if _nod >= NOD_TIME:
+			_nod = -1.0
 	var look := regard(delta)
-	pose["head"] = pose.get("head", Vector3.ZERO) + Vector3(look.y, look.x, 0.0)
+	pose["head"] = pose.get("head", Vector3.ZERO) + Vector3(look.y + nod, look.x, 0.0)
 	FigurePose.apply(figure, pose)
 	var torso: Node3D = figure.get_meta("segments", {}).get("torso")
 	if torso:
