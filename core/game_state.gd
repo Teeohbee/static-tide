@@ -5,7 +5,7 @@ extends Node
 signal changed
 
 const DAY_START_HOUR := 18.0  # A new game opens at dusk, as the signs come on
-const SAVE_VERSION := 3  # Night dives, the relay, jobs and words. Older saves aren't loaded: New game keeps a copy
+const SAVE_VERSION := 3  # Night dives, the relay, jobs and words. A bump adds its step to SaveMigration
 const HAULS_A_NIGHT := 3  # The spec says two or three
 const SECONDS_PER_HOUR := 30.0  # Real seconds per game hour: the day, seven till dusk, is five and a half minutes
 
@@ -161,9 +161,11 @@ func load_from_disk() -> void:
 			return
 		push_warning("Save file unreadable, loaded the backup (%s)" % backup_path())
 	if int(data.get("version", 0)) < SAVE_VERSION:
-		old_save_found = true  # The title offers a new game instead, keeping a copy of this one
-		changed.emit()
-		return
+		data = SaveMigration.migrate(data, SAVE_VERSION)
+		if data.is_empty():
+			old_save_found = true  # The title offers a new game instead, keeping a copy of this one
+			changed.emit()
+			return
 	credits = int(data.get("credits", 0))
 	var saved_upgrades: Dictionary = data.get("upgrades", {})
 	for id in saved_upgrades:
