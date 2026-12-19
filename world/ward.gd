@@ -50,6 +50,8 @@ var on_a_deck_screen := false
 var current_menu: WardMenu  # The menu that's open (see world/menus/), or null
 var _after_dialogue: Callable
 var _act_was_down := false
+var _buffered: Array[String] = []
+const BUFFERED_ACTIONS: Array[String] = ["back", "pause", "fish_log", "rest"]
 var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
 var _last_daylight := -1.0
 var _probe_clock := ProbeClock.new()
@@ -470,8 +472,11 @@ func _process(delta: float) -> void:
 	var act_down := Input.is_action_pressed("act")
 	var input := WardInput.for_frame(act_down, _act_was_down)
 	_act_was_down = act_down
-	if not fx.is_busy():  # Mid-cut the world keeps moving, but nobody's hands are on anything
-		mode_controllers[mode].process(delta, input)
+	if fx.is_busy():  # Mid-cut the world keeps moving, but nobody's hands are on anything
+		_buffer_press(input)
+	else:
+		mode_controllers[mode].process(delta, input.with_buffered(_buffered))
+		_buffered = []
 		if mode != Mode.ROAM:
 			barge.drive(Vector2.ZERO, delta)
 	_apply_time_of_day()
@@ -486,6 +491,22 @@ func _process(delta: float) -> void:
 	camera_rig.update(delta, camera_shot())
 	_animate_world(delta)
 	_named_locals_watch_the_fisher()
+
+# Once the screen is dark, the last button pressed is kept for the moment it opens; presses before that are mashing
+func _buffer_press(input: WardInput) -> void:
+	if not fx.past_cover():
+		return
+	if input.act_pressed:
+		_buffered = ["act"]
+		return
+	for action in BUFFERED_ACTIONS:
+		if Input.is_action_just_pressed(action):
+			_buffered = [action]
+
+# A small change of place: a quick blink and a soft swell
+func blink_to(middle: Callable) -> void:
+	Audio.play_cue("swell")
+	fx.blink(middle)
 
 func _named_locals_watch_the_fisher() -> void:
 	var watch := walker.global_position + Vector3(0, FigureIdle.HEAD_HEIGHT, 0) if walker.visible else Vector3.INF

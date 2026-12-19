@@ -77,6 +77,9 @@ const CUES := {
 		"bus": SFX_BUS, "volume_db": -14.0, "pitch": 1.0, "pitch_variation": 0.04},
 	"menu_close": {"sound": "noise_burst", "filter_hz": 1200.0, "attack": 0.02, "decay": 0.14,
 		"bus": SFX_BUS, "volume_db": -14.0, "pitch": 1.0, "pitch_variation": 0.04},
+	# A small change of place: going ashore, boarding, a door (under ScreenFx.blink)
+	"swell": {"sound": "noise_burst", "filter_hz": 520.0, "attack": 0.12, "decay": 0.22,
+		"bus": SFX_BUS, "volume_db": -16.0, "pitch": 1.0, "pitch_variation": 0.04},
 	# The line singing out as a fish runs, and the hull meeting a quay
 	"line_zing": {"sound": "pluck", "freq": 520.0, "decay": 0.5,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},

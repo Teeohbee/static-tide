@@ -5,12 +5,16 @@ extends CanvasLayer
 
 signal covered
 
+const BLINK_SECONDS := 0.25
+
 var filter: ColorRect
 var shutter: Control
 var card_label: Label
 var card_sub: Label
 var _bars := 0.0  # 0 open, 1 closed
 var _glitch := 0.0
+var _thin := false  # A blink's bars
+var _past_cover := false  # The screen has gone dark and the change behind it is made
 var effects := GameSettings.EFFECTS_FULL
 
 func _init() -> void:
@@ -73,7 +77,7 @@ func _draw_shutter() -> void:
 		shutter.draw_rect(Rect2(Vector2.ZERO, shutter.size), Color(UiKit.INK, _bars))
 		return
 	var size := shutter.size
-	var count := 14
+	var count := 28 if _thin else 14
 	var h := size.y / count
 	for i in count:
 		# Bars close from alternate sides, staggered, like blinds dropping
@@ -81,7 +85,7 @@ func _draw_shutter() -> void:
 		var w := size.x * t
 		var x := 0.0 if i % 2 == 0 else size.x - w
 		shutter.draw_rect(Rect2(x, i * h, w, h + 1), UiKit.INK)
-		if t > 0.0 and t < 1.0:
+		if t > 0.0 and t < 1.0 and not _thin:
 			var edge_x := x + w if i % 2 == 0 else x
 			shutter.draw_rect(Rect2(edge_x - 2, i * h, 4, h), UiKit.RED)
 
@@ -91,10 +95,13 @@ func _set_bars(v: float) -> void:
 # Closes the shutter, calls the middle step, then opens again. With a title, holds a card in the dark.
 func cut(middle: Callable, title := "", sub := "", hold := 0.0) -> void:
 	glitch(0.6)
+	_thin = false
+	_past_cover = false
 	var tw := create_tween()
 	tw.tween_method(_set_bars, 0.0, 1.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	await tw.finished
 	middle.call()
+	_past_cover = true
 	covered.emit()
 	if title != "":
 		card_label.text = title
@@ -113,5 +120,26 @@ func cut(middle: Callable, title := "", sub := "", hold := 0.0) -> void:
 	await tw2.finished
 	glitch(0.3)
 
+# A quick shutter of thin bars round the middle step, with no card
+func blink(middle: Callable, seconds := BLINK_SECONDS) -> void:
+	glitch(0.2)
+	_thin = true
+	_past_cover = false
+	var tw := create_tween()
+	tw.tween_method(_set_bars, 0.0, 1.0, seconds * 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	await tw.finished
+	middle.call()
+	_past_cover = true
+	covered.emit()
+	var tw2 := create_tween()
+	tw2.tween_method(_set_bars, 1.0, 0.0, seconds * 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await tw2.finished
+
 func is_busy() -> bool:
 	return _bars > 0.001
+
+func is_blinking() -> bool:
+	return is_busy() and _thin
+
+func past_cover() -> bool:
+	return is_busy() and _past_cover
