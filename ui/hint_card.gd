@@ -1,9 +1,13 @@
 class_name HintCard
 extends PanelContainer
-# A first-time hint (Onboarding) as its own card: a title, the hint with its buttons drawn for the device in hand,
-# and A to put it away. The ward holds the world still while it's up (Ward.Mode.HINT).
+# A first-time hint (Onboarding) as its own card: who's calling with their portrait, a title, the hint with its
+# buttons drawn for the device in hand, and A to put it away. The ward holds the world still while it's up (Ward.Mode.HINT).
 
 var title_label: Label
+var from_label: Label
+var portrait: Control
+var portrait_id := ""
+var _time := 0.0
 var body_label: Label
 var prompts: PromptBar
 var moment := ""
@@ -16,11 +20,20 @@ func _init() -> void:
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	offset_bottom = -120
-	custom_minimum_size = Vector2(680, 0)
+	custom_minimum_size = Vector2(810, 0)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	add_child(row)
+	portrait = Control.new()
+	portrait.custom_minimum_size = Vector2(110, 125)
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	portrait.draw.connect(_draw_portrait)
+	row.add_child(portrait)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
-	add_child(box)
-	box.add_child(UiKit.mono("FIRST TIME", 20, UiKit.DIM))
+	row.add_child(box)
+	from_label = UiKit.mono("FIRST TIME", 20, UiKit.DIM)
+	box.add_child(from_label)
 	title_label = UiKit.display("", 32, UiKit.AMBER)
 	box.add_child(title_label)
 	body_label = UiKit.label("", 26, UiKit.BONE, UiKit.BODY_FONT)
@@ -55,6 +68,11 @@ func show_hint(p_moment: String) -> void:
 	Audio.play_cue("ui_select")
 
 func _fill() -> void:
+	var who: String = Onboarding.SPEAKERS.get(moment, "")
+	portrait_id = UiKit.portrait_for(who)
+	portrait.visible = portrait_id != ""
+	from_label.text = "%s  //  ON THE RADIO" % who.to_upper() if who != "" else "FIRST TIME"
+	portrait.queue_redraw()
 	title_label.text = String(Onboarding.TITLES.get(moment, "")).to_upper()
 	body_label.text = Onboarding.resolve(Onboarding.HINTS.get(moment, ""), InputGlyphs.mode)
 
@@ -62,7 +80,18 @@ func dismiss() -> void:
 	visible = false
 	Audio.play_cue("ui_move")
 
+func _draw_portrait() -> void:
+	if portrait_id == "":
+		return
+	var r := Rect2(Vector2.ZERO, portrait.size)
+	portrait.draw_rect(r, Color(UiKit.AMBER, 0.1))
+	PortraitKit.draw(portrait, PortraitKit.commands(portrait_id, PortraitKit.Look.FILM, UiKit.AMBER, r, _time, _enter < 1.0))
+	portrait.draw_rect(r, UiKit.AMBER, false, 2.0)
+
 func _process(delta: float) -> void:
+	if visible and portrait_id != "":
+		_time += delta
+		portrait.queue_redraw()
 	if visible and _enter < 1.0:
 		_enter = minf(_enter + delta * 6.0, 1.0)
 		modulate.a = _enter

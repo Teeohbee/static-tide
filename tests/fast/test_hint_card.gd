@@ -33,3 +33,22 @@ func test_the_card_shows_a_hint_and_act_dismisses_it() -> void:
 	assert_str(card.body_label.text).not_contains("{")
 	card.dismiss()
 	assert_bool(card.visible).is_false()
+
+func test_every_hint_is_a_call_from_rui_or_hex_with_their_portrait() -> void:
+	for moment in Onboarding.HINTS:
+		var who: String = Onboarding.SPEAKERS.get(moment, "")
+		assert_array([Story.RUI, Story.HEX]).override_failure_message(moment).contains([who])
+		assert_str(UiKit.portrait_for(who)).override_failure_message(moment).is_not_empty()
+	assert_str(Onboarding.SPEAKERS[Onboarding.FIRST_MORNING]).is_equal(Story.RUI)  # Fishing and selling
+	assert_str(Onboarding.SPEAKERS[Onboarding.FIRST_NIGHT]).is_equal(Story.HEX)  # The terminal and the nights
+
+func test_the_card_shows_who_is_calling() -> void:
+	var card: HintCard = auto_free(HintCard.new())
+	add_child(card)
+	card.show_hint(Onboarding.FIRST_NIGHT)
+	assert_str(card.from_label.text).is_equal("HEX  //  ON THE RADIO")
+	assert_str(card.portrait_id).is_equal(UiKit.portrait_for(Story.HEX))
+	assert_bool(card.portrait.visible).is_true()
+
+func test_hexs_first_night_call_tells_the_premise() -> void:
+	assert_str(Onboarding.HINTS[Onboarding.FIRST_NIGHT]).contains("ward's memory went into the canal")

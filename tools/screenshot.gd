@@ -10,7 +10,7 @@ extends Node
 # drives the barge down the main canal on the stick: opening the throttle, at top speed, turning hard, coasting,
 # then into the north quay. --set=weather takes the main canal from the barge under a drizzle, a clear sky and an
 # amber sky, each at midday, dusk and night. --set=rest takes going to sleep at night and waking in the morning.
-# --set=open takes a new game's cold open and Rui's hail.
+# --set=open takes a new game's cold open and Rui's hail. --set=hints takes each first-time hint card.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
@@ -85,6 +85,16 @@ func _run() -> void:
 		return
 	if only == "skyline":
 		await _skyline_shots(ward)
+		get_tree().quit()
+		return
+	if only == "hints":
+		ward._start_game(true)
+		ward.hud.toast("", 0.0)
+		for moment in Onboarding.HINTS:
+			GameState.hints_seen.erase(moment)
+			ward.show_hint(moment)
+			await _shot("hint_" + moment, 30)
+			ward.mode_controllers[Ward.Mode.HINT].put_away()
 		get_tree().quit()
 		return
 	if only == "open":
