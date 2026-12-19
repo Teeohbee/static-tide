@@ -8,7 +8,8 @@ extends Node
 # Hex's, a local. --set=fish takes only fishing from the bow, one still per beat. --set=probes takes the canal's
 # reflections before and after the hour changes, for checking the reflection probes follow the day. --set=sail
 # drives the barge down the main canal on the stick: opening the throttle, at top speed, turning hard, coasting,
-# then into the north quay.
+# then into the north quay. --set=weather takes the main canal from the barge under a drizzle, a clear sky and an
+# amber sky, each at midday, dusk and night.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
@@ -74,6 +75,10 @@ func _run() -> void:
 		ward._start_game(true)
 		GameState.credits = credits
 		await _rpg_shots(ward, game_state)
+		get_tree().quit()
+		return
+	if only == "weather":
+		await _weather_shots(ward)
 		get_tree().quit()
 		return
 	if only == "skyline":
@@ -503,6 +508,19 @@ func _skyline_shots(ward: Ward) -> void:
 		ward._apply_time_of_day(true)
 		await _shot("skyline_%02d" % int(h), 40)
 	cam.queue_free()
+
+func _weather_shots(ward: Ward) -> void:
+	ward._start_game(true)
+	ward.hud.toast("", 0.0)
+	ward.barge.position = Vector3(13, 0, 0)
+	ward.barge.heading = -PI / 2
+	ward.snap_camera()
+	for w in ["drizzle", "clear", "sunset"]:
+		for h in [13.0, 18.5, 23.0]:
+			GameState.hour = h
+			ward._apply_time_of_day(true)
+			ward.apply_weather_look(w)
+			await _shot("weather_%s_%04.1f" % [w, h], 60)
 
 func _probe_shots(ward: Ward) -> void:
 	ward._start_game(true)

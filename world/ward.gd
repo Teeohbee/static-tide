@@ -67,6 +67,7 @@ var story_music := ""  # "finale" or "ending" while the story plays its own musi
 var _dusk_time := -1.0  # Seconds into the dusk wave, or below zero when none is running
 var _dusk_delays: Array = []
 var _daylight := 0.0
+var _sky: Dictionary = WeatherLook.OVERCAST
 var _probe_queue: Array[ReflectionProbe] = []
 var _weather_day := -1  # The day whose weather is showing
 var _base_fog := -1.0
@@ -314,19 +315,20 @@ func _apply_time_of_day(instant := false) -> void:
 	# 0 at deep night, 1 at midday, eased through dawn and dusk
 	var h := GameState.hour
 	var daylight := clampf(smoothstep(5.0, 8.0, h) - smoothstep(17.5, 20.0, h), 0.0, 1.0)
-	var dusk := clampf(1.0 - absf(h - 18.5) / 1.5, 0.0, 1.0) + clampf(1.0 - absf(h - 6.5) / 1.5, 0.0, 1.0)
-	environment.ambient_light_color = Color(0.16, 0.14, 0.26).lerp(Color(0.55, 0.6, 0.66), daylight).lerp(Color(0.4, 0.2, 0.3), dusk * 0.3)
+	var dusk_hours: float = _sky.dusk_hours
+	var dusk := clampf(1.0 - absf(h - 18.5) / dusk_hours, 0.0, 1.0) + clampf(1.0 - absf(h - 6.5) / dusk_hours, 0.0, 1.0)
+	environment.ambient_light_color = Color(0.16, 0.14, 0.26).lerp(_sky.ambient, daylight).lerp(Color(0.4, 0.2, 0.3), dusk * 0.3)
 	environment.ambient_light_energy = lerpf(0.7, 1.4, daylight)
 	environment.ambient_light_sky_contribution = lerpf(0.4, 0.2, daylight)
 	environment.fog_light_color = Color(0.13, 0.1, 0.2).lerp(Color(0.45, 0.5, 0.55), daylight)
 	environment.volumetric_fog_emission = Color(0.012, 0.008, 0.02).lerp(Color(0.12, 0.13, 0.15), daylight)
 	environment.tonemap_exposure = lerpf(1.3, 1.0, daylight)  # A touch brighter than the look-dev at night, so the canal reads from the barge camera
-	sun.light_energy = lerpf(0.22, 1.1, daylight) + _flash_boost
+	sun.light_energy = lerpf(0.22, _sky.sun_energy, daylight) + _flash_boost
 	var is_day := daylight > 0.5
 	if is_day != _emitters_by_day:
 		_emitters_by_day = is_day
 		SoundEmitters.follow_daylight(get_tree(), daylight)
-	sun.light_color = Color(0.55, 0.62, 0.95).lerp(Color(0.85, 0.88, 0.95), daylight)
+	sun.light_color = Color(0.55, 0.62, 0.95).lerp((_sky.sun as Color).lerp(_sky.dusk_sun, minf(dusk, 1.0)), daylight)
 	_daylight = daylight
 	if instant:
 		_dusk_time = -1.0  # A jump in the clock ends any wave; the new hour sets the signs
@@ -337,11 +339,13 @@ func _apply_time_of_day(instant := false) -> void:
 		_retake_probes()
 	if instant or absf(daylight - _last_daylight) > 0.01:
 		_last_daylight = daylight
-		# The sky itself: a grey overcast day, a pink-tinted dusk, the neon-lit cloud deck at night
+		# The sky itself: the day's sky (grey overcast or clear blue), a tinted dusk, the neon-lit clouds or stars at night
 		var sky := environment.sky.sky_material as ShaderMaterial
-		sky.set_shader_parameter("zenith_color", Color(0.006, 0.008, 0.02).lerp(Color(0.34, 0.39, 0.46), daylight))
-		sky.set_shader_parameter("horizon_color", Color(0.09, 0.04, 0.12).lerp(Color(0.55, 0.57, 0.6), daylight).lerp(Color(0.5, 0.25, 0.35), dusk * 0.4))
+		sky.set_shader_parameter("zenith_color", Color(0.006, 0.008, 0.02).lerp(_sky.zenith, daylight))
+		sky.set_shader_parameter("horizon_color", Color(0.09, 0.04, 0.12).lerp(_sky.horizon, daylight).lerp(_sky.dusk, minf(dusk, 1.0) * float(_sky.dusk_amount)))
 		sky.set_shader_parameter("city_glow_energy", lerpf(0.7, 0.12, daylight))
+		sky.set_shader_parameter("cloud_cover", _sky.clouds)
+		sky.set_shader_parameter("stars", float(_sky.stars) * (1.0 - daylight))
 		environment.volumetric_fog_albedo = Color(0.75, 0.78, 0.9).lerp(Color(0.85, 0.87, 0.9), daylight)
 		# Signs, windows and glowing bits read as lit at night, and turn down in daylight
 		var lit := lerpf(1.0, 0.3, daylight)
@@ -424,6 +428,11 @@ func apply_weather_look(w: String) -> void:
 	barge.bob_scale = look.bob
 	_storm = w == "storm"
 	SoundEmitters.mix(get_tree(), Ambience.indoors, _storm)
+	if _sky != WeatherLook.SKIES[w]:
+		_sky = WeatherLook.SKIES[w]
+		_last_daylight = -1.0
+		_weather_day = GameState.day
+		_apply_time_of_day()
 
 # A lightning strike: the sky and the water jump for two frames, brighter the nearer it struck
 func flash(closeness: float) -> void:

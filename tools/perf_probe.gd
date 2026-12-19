@@ -1,11 +1,11 @@
 extends Node
 # A scripted tour for frame time, on the Deck preset at 800p unless told otherwise:
 #   godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=deck|high]
-#     [--seconds=15] [--settle=30]
+#     [--seconds=15] [--settle=30] [--weather=downpour]
 # Start it windowed: the game starts fullscreen, and leaving fullscreen on macOS doesn't always stick. A frame drawn
 # at any size but 800p is left out and the window put back; if a leg loses more than a tenth of its frames that
 # way, or the run ends at the wrong size, summary.csv says INVALID and it exits with 1.
-# Four legs on a downpour night: sail the main canal east, fight a fish at the Neon Canal, haul at the canal on the
+# Four legs on a downpour night (--weather=clear or any other for another): sail the main canal east, fight a fish at the Neon Canal, haul at the canal on the
 # terminal, walk from the jetty to Rui's door and into her shop. Each records every frame's time, draw calls and
 # VRAM to frames.csv and a still from halfway to <leg>.png, then writes summary.csv (one row per leg and one for the whole tour) and prints it.
 # --settle drops each leg's first frames, where the camera cuts and the leg's materials first draw.
@@ -16,6 +16,7 @@ var out_dir := "/tmp/perf"
 var quality := GameSettings.QUALITY_DECK
 var seconds_per_leg := 15.0
 var settle_frames := 30
+var weather_name := "downpour"
 
 var ward: Ward
 var _leg := ""
@@ -34,6 +35,8 @@ func _ready() -> void:
 			quality = arg.trim_prefix("--quality=")
 		elif arg.begins_with("--seconds="):
 			seconds_per_leg = float(arg.trim_prefix("--seconds="))
+		elif arg.begins_with("--weather="):
+			weather_name = arg.trim_prefix("--weather=")
 		elif arg.begins_with("--settle="):
 			settle_frames = int(arg.trim_prefix("--settle="))
 	DirAccess.make_dir_recursive_absolute(out_dir)
@@ -71,7 +74,7 @@ func _run() -> void:
 	ward.apply_settings()
 	Engine.max_fps = 0  # Measure the frame's cost, not the player's cap
 	ward._start_game(true)
-	GameState.day = _first_downpour_day()
+	GameState.day = _first_day_of(weather_name)
 	GameState.hour = 21.0
 	ward._apply_time_of_day(true)
 	ward.hud.toast("", 0.0)
@@ -95,9 +98,9 @@ func _size_window() -> void:
 	for frame in 10:
 		await get_tree().process_frame
 
-func _first_downpour_day() -> int:
+func _first_day_of(weather: String) -> int:
 	for day in range(2, 200):
-		if Calendar.weather(day) == "downpour":
+		if Calendar.weather(day) == weather:
 			return day
 	return 2
 
