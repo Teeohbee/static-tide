@@ -10,6 +10,7 @@ extends Node
 # drives the barge down the main canal on the stick: opening the throttle, at top speed, turning hard, coasting,
 # then into the north quay. --set=weather takes the main canal from the barge under a drizzle, a clear sky and an
 # amber sky, each at midday, dusk and night. --set=rest takes going to sleep at night and waking in the morning.
+# --set=open takes a new game's cold open and Rui's hail.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
@@ -21,6 +22,7 @@ var pad := false
 var credits := 640
 
 func _ready() -> void:
+	Ward.cold_open = false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out_dir = arg.trim_prefix("--out=")
@@ -83,6 +85,10 @@ func _run() -> void:
 		return
 	if only == "skyline":
 		await _skyline_shots(ward)
+		get_tree().quit()
+		return
+	if only == "open":
+		await _open_shots(ward)
 		get_tree().quit()
 		return
 	if only == "rest":
@@ -538,6 +544,18 @@ func _probe_shots(ward: Ward) -> void:
 	GameState.hour = 13.0 if hour >= 18.0 or hour < 6.0 else 21.0
 	ward._apply_time_of_day(true)
 	await _shot("probes_after_%02d" % int(hour), 60)
+
+# A new game's cold open: the drift with the log half typed, then Rui's hail at dusk
+func _open_shots(ward: Ward) -> void:
+	Ward.cold_open = true
+	ward._start_game(true)
+	await _shot("open_log", 60 * 11)
+	await _shot("open_log_late", 60 * 14)
+	while ward.mode != Ward.Mode.DIALOGUE:
+		await get_tree().process_frame
+	while ward.fx.is_busy():
+		await get_tree().process_frame
+	await _shot("open_rui_hail", 60)
 
 # Going to sleep at night and waking: the cabin as the lamp dims, then the same shot in the morning light
 func _rest_shots(ward: Ward) -> void:

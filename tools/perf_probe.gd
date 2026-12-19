@@ -28,6 +28,7 @@ var _resized_frames := {}  # Leg -> frames drawn at the wrong size and left out
 const MOST_RESIZED := 0.1  # A leg that loses more than this share of its frames to resizing doesn't count
 
 func _ready() -> void:
+	Ward.cold_open = false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out_dir = arg.trim_prefix("--out=")

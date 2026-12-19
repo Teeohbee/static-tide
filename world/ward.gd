@@ -4,7 +4,7 @@ extends Node3D
 # runs the modes: the title, roaming on the barge, fishing from the bow, walking ashore, the terminal, talking, the
 # shop, the fish log and the pause menu.
 
-enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK }
+enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN }
 
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
@@ -38,6 +38,7 @@ var terminal_view: TerminalView  # The terminal filling the screen while it's in
 var feed: SubViewport  # CAM 02, the night rig's camera, rendering only while the Signal trace is open
 var feed_camera: Camera3D
 var fx: ScreenFx
+var cold_open_log: ColdOpenLog
 var remap_capture: RemapCapture
 var dim: ColorRect
 var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
@@ -45,6 +46,7 @@ var retro_filter := false
 var _neon_signs: Array[NeonSign] = []
 
 static var settings_path := GameSettings.DEFAULT_PATH  # Tests point it at a scratch file
+static var cold_open := true  # A new game opens on ColdOpen; tests and tools turn it off
 var settings: GameSettings
 var on_a_deck_screen := false
 
@@ -256,6 +258,8 @@ func _build_ui() -> void:
 	title = TitleScreen.new()
 	title.chosen.connect(_on_title_chosen)
 	ui.add_child(title)
+	cold_open_log = ColdOpenLog.new()
+	ui.add_child(cold_open_log)
 	fx = ScreenFx.new()
 	remap_capture = RemapCapture.new()
 	remap_capture.finished.connect(func():
@@ -555,6 +559,7 @@ func _build_mode_controllers() -> void:
 		Mode.HINT: HintMode.new(self),
 		Mode.FISH: FishMode.new(self),
 		Mode.DOCK: docking,
+		Mode.OPEN: ColdOpenMode.new(self),
 	}
 
 func _set_mode(new_mode: Mode) -> void:
@@ -665,7 +670,7 @@ func _animate_world(delta: float) -> void:
 	var reel := active_reel()
 	for spot in builder.spot_markers:
 		var marker: Node3D = builder.spot_markers[spot]
-		marker.visible = reel == null or spot != reel.spot  # The ring makes way for the float
+		marker.visible = (reel == null or spot != reel.spot) and mode != Mode.OPEN  # The ring makes way for the float; none in the past
 		marker.scale = Vector3.ONE * (1.0 + sin(t * 2.0) * 0.06)
 	if builder.koi_lights.visible:
 		builder.koi_lights.rotation.y += delta * 0.4
@@ -835,7 +840,10 @@ func title_back() -> void:
 	title.selected = 1  # Back on New game, where the question came from
 
 func _cut_to_new_game() -> void:
-	fx.cut(_start_game.bind(true), "SALTLIGHT WARD", "塩光区  //  DAY 01  //  18:00", 1.4)
+	if cold_open:
+		fx.cut(_start_game.bind(true))  # Its card comes at the end of the open
+	else:
+		fx.cut(_start_game.bind(true), "SALTLIGHT WARD", "塩光区  //  DAY 01  //  18:00", 1.4)
 
 # --- Menus ---
 
@@ -903,8 +911,22 @@ func _start_game(fresh: bool) -> void:
 	_apply_time_of_day(true)
 	shore.place_rui(true)
 	_retake_probes()  # They were taken in the title's light
-	if fresh:
-		hud.toast("The Saltlight Ward, at dusk. Rain again. Sail to a fishing spot to spend the night, or call on Auntie Rui at the west end.", 7.0)
+	if fresh and cold_open:
+		_set_mode(Mode.OPEN)
+	elif fresh:
+		hud.toast(NEW_GAME_TOAST, 7.0)
+
+const NEW_GAME_TOAST := "The Saltlight Ward, at dusk. Rain again. Sail to a fishing spot to spend the night, or call on Auntie Rui at the west end."
+
+# Rui's last line of the hail hands the barge over
+func after_cold_open() -> void:
+	blink_to(func():
+		camera_rig.hold = false
+		barge.can_move = true
+		_resume_free()
+		snap_camera()
+	)
+	hud.toast(NEW_GAME_TOAST, 7.0)
 
 # --- Ashore ---
 
