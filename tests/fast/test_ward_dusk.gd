@@ -46,3 +46,23 @@ func test_resting_through_the_wave_leaves_the_signs_set_for_the_new_hour() -> vo
 	for frame in 30:
 		await get_tree().process_frame
 	assert_float(_signs()[0].dim).is_equal_approx(DuskWave.DAY_DIM, 0.01)
+
+func test_overcast_day_and_night_light() -> void:
+	ward.apply_weather_look("downpour")
+	GameState.hour = 13.0
+	ward._apply_time_of_day(true)
+	var env := ward.environment
+	var sky := env.sky.sky_material as ShaderMaterial
+	assert_bool(env.ambient_light_color.is_equal_approx(Color(0.55, 0.6, 0.66))).is_true()
+	assert_float(env.ambient_light_energy).is_equal_approx(1.4, 0.001)
+	assert_bool(env.fog_light_color.is_equal_approx(Color(0.45, 0.5, 0.55))).is_true()
+	assert_float(env.tonemap_exposure).is_equal(1.0)
+	assert_bool(sky.get_shader_parameter("zenith_color").is_equal_approx(Color(0.34, 0.39, 0.46))).is_true()
+	assert_bool(sky.get_shader_parameter("horizon_color").is_equal_approx(Color(0.55, 0.57, 0.6))).is_true()
+	GameState.hour = 21.0
+	ward._apply_time_of_day(true)
+	assert_bool(env.ambient_light_color.is_equal_approx(Color(0.16, 0.14, 0.26))).is_true()
+	assert_bool(env.fog_light_color.is_equal_approx(Color(0.13, 0.1, 0.2))).is_true()
+	assert_float(env.tonemap_exposure).is_equal_approx(1.3, 0.001)
+	assert_bool(sky.get_shader_parameter("zenith_color").is_equal_approx(Color(0.006, 0.008, 0.02))).is_true()
+	assert_bool(sky.get_shader_parameter("horizon_color").is_equal_approx(Color(0.09, 0.04, 0.12))).is_true()
