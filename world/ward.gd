@@ -159,7 +159,6 @@ func _build_grade() -> void:
 	m.set_shader_parameter("levels", 12.0)
 	m.set_shader_parameter("contrast", 1.08)
 	m.set_shader_parameter("saturation", 1.05)
-	m.set_shader_parameter("shadow_tint", Color(0.0, 0.012, 0.03))
 	m.set_shader_parameter("highlight_tint", Color(1.0, 0.98, 0.97))
 	m.set_shader_parameter("vignette", 0.0)  # ScreenFx's film filter already vignettes
 	m.set_shader_parameter("grain", 0.0)
@@ -359,6 +358,8 @@ func _apply_time_of_day(instant := false) -> void:
 		_last_daylight = daylight
 		_apply_depth_fog()
 		barge.light_cabin(daylight)
+		var shadows := Color(0.006, 0.012, 0.025).lerp(Color(0.0, 0.012, 0.03), daylight)
+		(grade.material as ShaderMaterial).set_shader_parameter("shadow_tint", shadows)
 		# The sky itself: the day's sky (grey overcast or clear blue), a tinted dusk, the neon-lit clouds or stars at night
 		var sky := environment.sky.sky_material as ShaderMaterial
 		sky.set_shader_parameter("zenith_color", NightLook.ZENITH.lerp(_sky.zenith, daylight))
@@ -383,7 +384,7 @@ func _apply_time_of_day(instant := false) -> void:
 		(kit.concrete_far as ShaderMaterial).set_shader_parameter("window_energy", 1.4 * lit)
 		kit.glass.set_shader_parameter("energy", lit)
 		kit.shop.set_shader_parameter("energy", 0.9 * lerpf(1.0, 0.6, daylight))
-		kit.glow.set_shader_parameter("energy", 4.0 * lerpf(1.0, 0.5, daylight))
+		kit.glow.set_shader_parameter("energy", lerpf(2.5, 2.0, daylight))
 		builder.outer.skyline_material.set_shader_parameter("day", daylight)
 		builder.outer.far_light_material.set_shader_parameter("day", daylight)
 		builder.outer.silhouette_material.set_shader_parameter("day", daylight)

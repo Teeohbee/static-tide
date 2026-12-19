@@ -63,7 +63,7 @@ func test_overcast_day_and_night_light() -> void:
 	ward._apply_time_of_day(true)
 	assert_bool(env.ambient_light_color.is_equal_approx(Color(0.05, 0.08, 0.16))).is_true()
 	assert_bool(env.fog_light_color.is_equal_approx(Color(0.10, 0.14, 0.22))).is_true()
-	assert_float(env.tonemap_exposure).is_equal_approx(1.3, 0.001)
+	assert_float(env.tonemap_exposure).is_equal_approx(1.22, 0.001)
 	assert_bool(sky.get_shader_parameter("zenith_color").is_equal_approx(Color(0.006, 0.012, 0.028))).is_true()
 	assert_bool(sky.get_shader_parameter("horizon_color").is_equal_approx(Color(0.05, 0.07, 0.13))).is_true()
 

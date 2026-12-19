@@ -2,7 +2,7 @@ class_name NightLook
 # Deep-night endpoints. Ward blends these towards the weather’s daylight values.
 
 const AMBIENT_ENERGY := 0.7
-const EXPOSURE := 1.3
+const EXPOSURE := 1.22
 const AMBIENT := Color(0.05, 0.08, 0.16)
 const FOG := Color(0.10, 0.14, 0.22)
 const MIST_EMISSION := Color(0.008, 0.013, 0.024)

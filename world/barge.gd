@@ -27,6 +27,7 @@ var _pose := {"bank": 0.0, "pitch": 0.0, "squat": 0.0}
 const POSE_EASE := 4.0
 
 var hull: Node3D
+var _bulbs: ShaderMaterial
 var cabin_lamp: OmniLight3D  # The lamp on the roof by the cabin door, dimmed for sleep
 var fisher: Node3D  # Hidden while the fisher is ashore (the Walker carries them then)
 var rod_tip: Node3D
@@ -609,6 +610,7 @@ const BOW_TIP := 2.92 * BOAT_SCALE  # The platform's front rail, metres ahead of
 const LINE_HOME := BOW_TIP + 0.6
 
 func light_cabin(daylight: float) -> void:
+	_bulbs.set_shader_parameter("energy", lerpf(1.65, 4.0, daylight))
 	cabin_lamp.light_energy = lerpf(1.6, 0.9, daylight)
 	cabin_lamp.omni_range = lerpf(6.0, 3.5, daylight)
 	cabin_lamp.light_volumetric_fog_energy = lerpf(0.4, 0.8, daylight)
@@ -619,7 +621,8 @@ func _build_boat() -> void:
 	var G := kit.G
 	var paint := kit.paint
 	var metal := kit.metal
-	var glow := kit.glow
+	_bulbs = kit.glow
+	var glow := _bulbs
 	var boat := KenneyKit.spawn("watercraft", "boat-house-a", Color(0.6, 0.56, 0.54), false)
 	boat.scale = Vector3.ONE * BOAT_SCALE
 	boat.position = Vector3(0, -0.12, 0)
