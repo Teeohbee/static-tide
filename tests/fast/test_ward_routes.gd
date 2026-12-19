@@ -177,13 +177,13 @@ func test_starting_over_resets_and_keeps_the_old_save_aside() -> void:
 
 func test_going_to_the_title_from_ashore_brings_the_fisher_back_aboard() -> void:
 	await _start_new_game()
-	ward.go_ashore("jetty")
+	ward.shore.go("jetty")
 	await _press("pause")
 	assert_str(_menu_heading()).is_equal("PAUSED")
 	await _choose("title")
 	await _wait_for_cut_to_start_and_finish()
 	assert_int(ward.mode).is_equal(Ward.Mode.TITLE)
-	assert_str(ward.ashore).is_equal("")
+	assert_str(ward.shore.dock).is_equal("")
 	assert_bool(ward.walker.visible).is_false()
 
 # --- The pause menu ---
@@ -233,7 +233,7 @@ func test_back_and_pause_both_close_the_pause_menu() -> void:
 
 func test_menus_opened_ashore_go_back_to_walking() -> void:
 	await _start_new_game()
-	ward.go_ashore("home")
+	ward.shore.go("home")
 	await _press("pause")
 	await _choose("resume")
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
@@ -307,8 +307,8 @@ func test_a_day_ends_at_dusk_with_a_night_at_a_spot_free_to_roam_then_sleep() ->
 	await await_idle_frame()
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Use the terminal"])  # Data by night
 	# The night is for roaming too: ashore and back aboard, still free
-	ward.go_ashore("jetty")
-	ward.board()
+	ward.shore.go("jetty")
+	ward.shore.board()
 	assert_bool(ward.barge.can_move).is_true()
 	# Sleeping ends the night
 	await _press("rest")

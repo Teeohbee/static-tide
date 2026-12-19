@@ -197,7 +197,7 @@ func _foot_shots(ward: Ward) -> void:
 	ward._start_game(true)
 	GameState.credits = credits
 	GameState.hour = hour
-	ward.go_ashore("jetty")
+	ward.shore.go("jetty")
 	ward.hud.toast("", 0.0)
 	await _shot("foot_jetty")
 	_walk(ward, Vector2(-40.0, -9.3))
@@ -207,7 +207,7 @@ func _foot_shots(ward: Ward) -> void:
 	ward.snap_camera()
 	ward.walker.velocity = Vector3(0, 0, -3)
 	await _shot("foot_rui_door")
-	ward.enter_shop()
+	ward.shore.enter_shop()
 	_walk(ward, Vector2(RuiShop.ORIGIN.x - 0.6, RuiShop.ORIGIN.z + 0.6))
 	ward.snap_camera()
 	await _shot("foot_shop", 60)
@@ -219,14 +219,14 @@ func _foot_shots(ward: Ward) -> void:
 	ward.open_menu(RuiMenu.new(ward))
 	await _shot("foot_shop_menu", 30)
 	ward._close_menu()
-	ward.board()
-	ward.go_ashore("drain")
+	ward.shore.board()
+	ward.shore.go("drain")
 	_walk(ward, Vector2(29.5, -51.3))
 	ward.camera_rig.yaw = 0.3
 	ward.snap_camera()
 	await _shot("foot_hex")
-	ward.board()
-	ward.go_ashore("home")
+	ward.shore.board()
+	ward.shore.go("home")
 	_walk(ward, Vector2(6.0, 10.9))
 	ward.camera_rig.yaw = PI * 1.25
 	ward.snap_camera()

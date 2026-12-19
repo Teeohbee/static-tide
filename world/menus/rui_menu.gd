@@ -17,7 +17,7 @@ func open(keep_row := 0) -> void:
 	rows.append({"id": "chat", "text": "Chat", "meter": Locals.heart_meter(GameState.friendship.get("rui", 0)),
 		"desc": "Rui always has something to say."})
 	rows.append({"id": "leave", "text": "Back"})
-	show_rows("Bait & Noodles", rows, UiKit.AMBER, "AUNTIE RUI'S %s  //  YOU HAVE %d CR" % ["SHOP" if ward.inside else "STALL", GameState.credits], keep_row)
+	show_rows("Bait & Noodles", rows, UiKit.AMBER, "AUNTIE RUI'S %s  //  YOU HAVE %d CR" % ["SHOP" if ward.shore.inside else "STALL", GameState.credits], keep_row)
 
 func choose(id: String) -> void:
 	match id:

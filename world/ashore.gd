@@ -1,0 +1,114 @@
+class_name Ashore
+extends RefCounted
+# Tying up and going ashore: the mooring the barge is held at, the gangplank, the fisher on the quay, Rui's shop
+# door and where Rui stands. The ward holds one as `shore`; WalkMode drives it.
+
+const DOCK_RADIUS := 3.0  # How close the barge has to be to a mooring to tie up
+
+var ward: Ward
+var walker: Walker
+var gangplank: MeshInstance3D
+var dock := ""  # The mooring the barge is tied up at while the fisher walks, or ""
+var inside := false  # In Rui's shop
+var rui_stall: Vector3
+var rui_in_shop := false
+
+func _init(shore_ward: Ward) -> void:
+	ward = shore_ward
+	walker = Walker.new()
+	walker.name = "Walker"
+	walker.visible = false
+	ward.add_child(walker)
+	gangplank = MeshInstance3D.new()
+	gangplank.name = "Gangplank"
+	gangplank.mesh = BoxMesh.new()
+	gangplank.material_override = WardBuilder.flat_material(Color(0.24, 0.16, 0.1), 0.85)
+	gangplank.top_level = true
+	gangplank.visible = false
+	ward.add_child(gangplank)
+	rui_stall = ward.builder.locals.rui.global_position
+
+func is_ashore() -> bool:
+	return dock != ""
+
+func nearest_dock() -> String:
+	var barge := ward.barge
+	for id in WardBuilder.DOCKS:
+		var p: Vector3 = WardBuilder.DOCKS[id].barge
+		if Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z)) < DOCK_RADIUS:
+			return id
+	return ""
+
+# Ties the barge up at a mooring, runs the gangplank out and puts the fisher on the quay
+func go(to_dock: String) -> void:
+	var d: Dictionary = WardBuilder.DOCKS[to_dock]
+	var barge := ward.barge
+	dock = to_dock
+	barge.position = d.barge
+	barge.heading = d.heading
+	barge.velocity = Vector3.ZERO
+	barge.can_move = false
+	barge.fisher.visible = false
+	var out: Vector3 = d.step - d.barge
+	out.y = 0
+	out = out.normalized()
+	var start: Vector3 = d.barge + out * (2.3 if absf(out.dot(barge.forward())) > 0.7 else 1.1) + Vector3(0, 1.0, 0)
+	var end: Vector3 = d.step - out * 0.25 + Vector3(0, 0.03, 0)
+	(gangplank.mesh as BoxMesh).size = Vector3(0.75, 0.06, start.distance_to(end) + 0.3)
+	gangplank.global_transform = Transform3D(Basis.looking_at(end - start), (start + end) / 2.0)
+	gangplank.visible = true
+	walker.visible = true
+	walker.place(ward.builder.walk_map, d.step, atan2(-out.x, -out.z))
+	ward._set_mode(Ward.Mode.WALK)
+	ward.camera_rig.yaw = ward.camera_rig.clear_yaw(walker.heading)
+	ward.snap_camera()
+	ward.hud.show_place(to_dock, d.name)
+
+func board() -> void:
+	if inside:
+		leave_shop()
+	walker.visible = false
+	gangplank.visible = false
+	ward.barge.fisher.visible = true
+	ward.barge.can_move = true
+	dock = ""
+	ward._set_mode(Ward.Mode.ROAM)
+	ward.snap_camera()
+
+func reset() -> void:
+	if is_ashore():
+		board()
+
+func enter_shop() -> void:
+	Audio.play_cue("door")
+	inside = true
+	_set_weather_indoors(true)
+	walker.place(ward.builder.shop.map, RuiShop.at(RuiShop.DOOR), 0.0)
+	ward.camera_rig.yaw = 0.0
+	ward.snap_camera()
+	ward.hud.show_place("rui_shop", "Auntie Rui's")
+	if not rui_in_shop:
+		ward.hud.toast("Rui's out front at her stall till night.", 4.0)
+
+func leave_shop() -> void:
+	Audio.play_cue("door")
+	inside = false
+	_set_weather_indoors(false)
+	walker.place(ward.builder.walk_map, WardBuilder.RUI_DOOR + Vector3(0, 0, 1.2), PI)
+	ward.camera_rig.yaw = 0.0
+	ward.snap_camera()
+
+# One Rui: behind her counter at night, otherwise at her stall, facing the door or the canal
+func place_rui(force := false) -> void:
+	var in_shop := Locals.rui_in_shop(GameState.phase())
+	if in_shop == rui_in_shop and not force:
+		return
+	rui_in_shop = in_shop
+	ward.builder.locals.rui.global_position = RuiShop.at(RuiShop.RUI_SPOT) if in_shop else rui_stall
+	ward.local_idle("rui").face(PI, true)
+
+# Inside, the rain stops falling past the camera and goes quiet on the roof
+func _set_weather_indoors(on: bool) -> void:
+	ward.weather.get_node("Rain").visible = not on
+	Ambience.set_indoors(on)
+	SoundEmitters.mix(ward.get_tree(), on, ward._storm)

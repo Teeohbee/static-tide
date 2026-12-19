@@ -184,8 +184,8 @@ func _talk_through() -> void:
 func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	ward._start_game(true)
 	ward.barge.position = WardBuilder.DOCKS.jetty.barge + Vector3(1.5, 0, 0)
-	assert_str(ward.nearest_dock()).is_equal("jetty")
-	ward.go_ashore("jetty")
+	assert_str(ward.shore.nearest_dock()).is_equal("jetty")
+	ward.shore.go("jetty")
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
 	assert_bool(ward.walker.visible).is_true()
 	assert_bool(ward.barge.fisher.visible).is_false()
@@ -203,26 +203,26 @@ func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	for p in [Vector2(-43.6, -8.95), Vector2(-40.0, -9.3), Vector2(-42.4, -11.9), Vector2(-42.4, -14.1)]:
 		_walk_to(p)
 	assert_bool(ward.walking.at_door()).override_failure_message("stuck at %s" % ward.walker.position).is_true()
-	ward.enter_shop()
-	assert_bool(ward.inside).is_true()
+	ward.shore.enter_shop()
+	assert_bool(ward.shore.inside).is_true()
 	assert_bool(ward.weather.get_node("Rain").visible).is_false()
 	# Rui's still out at her stall, so the counter's empty
 	var counter := RuiShop.at(Vector3(0.9, 0, -1.0))
 	_walk_to(Vector2(counter.x, counter.z))
 	assert_str(ward.walking.nearest_talker()).is_not_equal("rui")
-	assert_float(ward.builder.locals.rui.global_position.distance_to(ward._rui_stall)).is_less(0.01)
+	assert_float(ward.builder.locals.rui.global_position.distance_to(ward.shore.rui_stall)).is_less(0.01)
 	# Out, back down the jetty and aboard
 	var door := RuiShop.at(RuiShop.DOOR)
 	_walk_to(Vector2(door.x, door.z))
 	assert_bool(ward.walking.at_door()).is_true()
-	ward.leave_shop()
-	assert_bool(ward.inside).is_false()
+	ward.shore.leave_shop()
+	assert_bool(ward.shore.inside).is_false()
 	assert_bool(ward.weather.get_node("Rain").visible).is_true()
 	var step: Vector3 = WardBuilder.DOCKS.jetty.step
 	for p in [Vector2(-42.4, -11.9), Vector2(-40.0, -9.3), Vector2(step.x, step.z)]:
 		_walk_to(p)
 	assert_bool(ward.walking.at_gangplank()).is_true()
-	ward.board()
+	ward.shore.board()
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 	assert_bool(ward.barge.can_move).is_true()
 	assert_bool(ward.barge.fisher.visible).is_true()
@@ -232,24 +232,24 @@ func test_tying_up_holds_the_barge_at_the_mooring_and_runs_the_gangplank_to_the_
 	var d: Dictionary = WardBuilder.DOCKS.drain
 	ward.barge.position = d.barge + Vector3(1.0, 0, 0.5)
 	ward.barge.velocity = Vector3(2, 0, 0)
-	ward.go_ashore("drain")
-	assert_str(ward.ashore).is_equal("drain")
+	ward.shore.go("drain")
+	assert_str(ward.shore.dock).is_equal("drain")
 	assert_vector(ward.barge.position).is_equal(d.barge)
 	assert_float(ward.barge.heading).is_equal(d.heading)
 	assert_vector(ward.barge.velocity).is_equal(Vector3.ZERO)
 	assert_bool(ward.barge.can_move).is_false()
-	assert_bool(ward.gangplank.visible).is_true()
-	var plank_end: Vector3 = ward.gangplank.global_position + ward.gangplank.global_basis.z * -((ward.gangplank.mesh as BoxMesh).size.z / 2.0)
+	assert_bool(ward.shore.gangplank.visible).is_true()
+	var plank_end: Vector3 = ward.shore.gangplank.global_position + ward.shore.gangplank.global_basis.z * -((ward.shore.gangplank.mesh as BoxMesh).size.z / 2.0)
 	assert_float(Vector2(plank_end.x, plank_end.z).distance_to(Vector2(d.step.x, d.step.z))).is_less(0.5)
 	assert_float(ward.walker.global_position.distance_to(d.step)).is_less(0.05)
 	assert_str(ward.hud.place_name).is_equal(d.name)
-	ward.board()
-	assert_bool(ward.gangplank.visible).is_false()
-	assert_str(ward.ashore).is_equal("")
+	ward.shore.board()
+	assert_bool(ward.shore.gangplank.visible).is_false()
+	assert_str(ward.shore.dock).is_equal("")
 
 func test_the_fisher_stays_on_the_quay() -> void:
 	ward._start_game(true)
-	ward.go_ashore("home")
+	ward.shore.go("home")
 	for dir in [Vector2(0, -1), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0)]:
 		for i in 400:
 			ward.walker.walk(dir, 1.0 / 60.0)
@@ -260,7 +260,7 @@ func test_the_fisher_stays_on_the_quay() -> void:
 
 func test_hex_and_the_locals_talk_on_foot() -> void:
 	ward._start_game(true)
-	ward.go_ashore("drain")
+	ward.shore.go("drain")
 	_walk_to(Vector2(30.0, -51.4))
 	assert_str(ward.walking.nearest_talker()).is_equal("hex")
 	ward.walking.talk_on_foot("hex")
@@ -270,8 +270,8 @@ func test_hex_and_the_locals_talk_on_foot() -> void:
 	ward._on_menu_chosen("leave")
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
 	assert_bool(GameState.talked_to.get("hex", false)).is_true()
-	ward.board()
-	ward.go_ashore("home")
+	ward.shore.board()
+	ward.shore.go("home")
 	_walk_to(Vector2(5.0, 10.8))
 	assert_str(ward.walking.nearest_talker()).is_equal("bo")
 	ward.walking.talk_on_foot("bo")
@@ -285,11 +285,11 @@ func test_hex_and_the_locals_talk_on_foot() -> void:
 
 func test_going_to_the_title_brings_the_fisher_aboard() -> void:
 	ward._start_game(true)
-	ward.go_ashore("jetty")
-	ward.enter_shop()
-	ward._reset_ashore()
-	assert_str(ward.ashore).is_equal("")
-	assert_bool(ward.inside).is_false()
+	ward.shore.go("jetty")
+	ward.shore.enter_shop()
+	ward.shore.reset()
+	assert_str(ward.shore.dock).is_equal("")
+	assert_bool(ward.shore.inside).is_false()
 	assert_bool(ward.walker.visible).is_false()
 func test_gifts_bait_and_orders_through_the_menus() -> void:
 	ward._start_game(true)
@@ -448,13 +448,13 @@ func test_rui_keeps_her_stall_by_day_and_dusk_and_her_shop_at_night() -> void:
 func test_rui_goes_into_her_shop_when_night_falls_and_out_again_by_morning() -> void:
 	ward._start_game(true)
 	ward._process(1.0 / 60.0)
-	assert_float(ward.builder.locals.rui.global_position.distance_to(ward._rui_stall)).is_less(0.01)
+	assert_float(ward.builder.locals.rui.global_position.distance_to(ward.shore.rui_stall)).is_less(0.01)
 	GameState.night_site = "neon_canal"
 	ward._process(1.0 / 60.0)
 	assert_float(ward.builder.locals.rui.global_position.distance_to(RuiShop.at(RuiShop.RUI_SPOT))).is_less(0.01)
 	GameState.night_site = ""
 	ward._process(1.0 / 60.0)
-	assert_float(ward.builder.locals.rui.global_position.distance_to(ward._rui_stall)).is_less(0.01)
+	assert_float(ward.builder.locals.rui.global_position.distance_to(ward.shore.rui_stall)).is_less(0.01)
 
 func test_at_night_rui_is_not_hailed_from_the_canal_but_talks_across_her_counter() -> void:
 	ward._start_game(true)
@@ -462,11 +462,11 @@ func test_at_night_rui_is_not_hailed_from_the_canal_but_talks_across_her_counter
 	ward._process(1.0 / 60.0)
 	ward.barge.position = WardBuilder.LOCALS.rui
 	assert_str(ward.nearest_local()).is_equal("")
-	ward.go_ashore("jetty")
-	ward.enter_shop()
+	ward.shore.go("jetty")
+	ward.shore.enter_shop()
 	var counter := RuiShop.at(Vector3(0.9, 0, -1.0))
 	_walk_to(Vector2(counter.x, counter.z))
 	assert_str(ward.walking.nearest_talker()).is_equal("rui")
-	ward.leave_shop()
+	ward.shore.leave_shop()
 
 
