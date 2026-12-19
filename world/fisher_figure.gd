@@ -10,10 +10,10 @@ extends Node3D
 
 const SPEC := {
 	"archetype": "broad_coat",
-	"skin": Color(0.62, 0.45, 0.34),
-	"coat": Color(0.85, 0.62, 0.12), "coat_len": 0.55, "hat": "hood", "hat_color": Color(0.85, 0.62, 0.12),
-	"trousers": Color(0.06, 0.12, 0.14), "shoes": Color(0.1, 0.08, 0.06), "hair": Color(0.08, 0.05, 0.04),
-	"scarf": Color(0.08, 0.3, 0.32), "lift": 0.06,
+	"skin": Color8(0xa8, 0x67, 0x3f), "ear": Color8(0x95, 0x58, 0x3a),
+	"coat": Color(0.85, 0.62, 0.12), "coat_len": 0.55, "hat": "knit", "hat_color": Color8(0x2a, 0x8a, 0x80), "hat_band": Color8(0x21, 0x70, 0x68),
+	"trousers": Color(0.06, 0.12, 0.14), "shoes": Color(0.1, 0.08, 0.06), "hair": Color8(0x1a, 0x14, 0x11),
+	"scarf": Color(0.08, 0.3, 0.32), "lift": 0.06, "planed_head": true,
 }
 const FIDGET := "sky"
 const LIFT := 0.1  # How high a swinging foot comes up

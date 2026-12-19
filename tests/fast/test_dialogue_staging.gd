@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 # Talking on foot: the shot sees both of them clear of props and never through the fisher; speakers gesture and
-# mouth their lines; a menu sits beside them rather than over them
+# nod on each word; a menu sits beside them rather than over them
 
 const FAR_QUAY := Vector3(500, 0, 500)
 const DT := 1.0 / 60.0
@@ -89,17 +89,18 @@ func test_a_gesture_plays_and_comes_back_to_rest() -> void:
 		idle._process(DT)
 	assert_float(arm.rotation.x).is_equal_approx(0.0, 0.01)
 
-func test_each_voice_blip_opens_the_mouth_and_it_falls_shut() -> void:
+func test_each_voice_blip_nods_the_head_and_it_settles() -> void:
 	var rui: Node3D = auto_free(FigureKit.make(WardBuilder.RUI_SPEC))
 	add_child(rui)
 	var idle := FigureIdle.attach(rui, "")
-	var mouth: Node3D = rui.find_child("Mouth", true, false)
+	var head: Node3D = rui.get_meta("segments").head
 	idle.speak()
-	idle._process(DT)
-	assert_float(mouth.scale.y).is_greater(2.0)
-	for frame in 20:
+	var dipped := 0.0
+	for frame in roundi(1.0 / DT):
 		idle._process(DT)
-	assert_float(mouth.scale.y).is_equal_approx(1.0, 0.001)
+		dipped = maxf(dipped, absf(head.rotation.x))
+	assert_float(dipped).is_greater(0.03)
+	assert_float(head.rotation.x).is_equal_approx(0.0, 0.001)
 
 func test_the_dialogue_box_says_when_each_line_starts_and_when_it_voices() -> void:
 	var box: DialogueBox = auto_free(DialogueBox.new())

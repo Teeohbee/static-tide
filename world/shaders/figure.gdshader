@@ -8,6 +8,7 @@ uniform float rim_strength = 0.8;
 uniform float ambient_lift = 0.12;   // A little self light so faces don't go to pure black
 instance uniform float lift = 0.0;   // Extra self light, so the fisher still reads from behind at night
 instance uniform float sway = 0.0;   // 1 on merged crowds: each person sways a little about their feet
+instance uniform float planed = 0.0; // 1 on planed figures (ADR 0006): plain Lambert under a brush grain, colours linear
 uniform float sway_floor = 0.7;      // The quays' height, where feet stay put
 uniform float sway_reach = 0.025;    // Metres the top of a head drifts
 
@@ -21,20 +22,42 @@ void vertex() {
 	}
 }
 
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+
 void fragment() {
 	ALBEDO = COLOR.rgb;
 	// One normal per triangle, whatever the mesh says: the facets are the look
 	NORMAL = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
-	ROUGHNESS = 0.92;
-	SPECULAR = 0.15;
-	EMISSION = COLOR.rgb * (ambient_lift * 0.1 + lift);
+	if (planed > 0.5) {
+		// Long vertical strokes over a finer mottle, in world space, so every plane looks painted
+		vec3 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float stroke = vn(vec2((w.x + w.z) * 140.0, w.y * 7.0)) * 0.6 + vn(vec2((w.x - w.z) * 45.0, w.y * 45.0)) * 0.4;
+		ALBEDO *= 0.86 + 0.26 * stroke;
+		NORMAL = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));  // Outward in Godot's view space; the line above's is inward
+		ROUGHNESS = 1.0;
+		SPECULAR = 0.0;
+		EMISSION = ALBEDO * lift;
+	} else {
+		ROUGHNESS = 0.92;
+		SPECULAR = 0.15;
+		EMISSION = COLOR.rgb * (ambient_lift * 0.1 + lift);
+	}
 }
 
 void light() {
 	float nl = dot(NORMAL, LIGHT);
-	float lit = smoothstep(0.0, band_soft, nl) * mid_band + smoothstep(0.55, 0.55 + band_soft, nl) * (1.0 - mid_band);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * lit / PI;
-	float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float rim = smoothstep(0.55, 0.75, edge) * smoothstep(-0.3, 0.2, nl);
-	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * rim * rim_strength * 0.25 / PI;
+	if (planed > 0.5) {
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(nl, 0.0) / PI;
+	} else {
+		float lit = smoothstep(0.0, band_soft, nl) * mid_band + smoothstep(0.55, 0.55 + band_soft, nl) * (1.0 - mid_band);
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * lit / PI;
+		float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		float rim = smoothstep(0.55, 0.75, edge) * smoothstep(-0.3, 0.2, nl);
+		SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * rim * rim_strength * 0.25 / PI;
+	}
 }
