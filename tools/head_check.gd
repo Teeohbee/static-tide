@@ -1,6 +1,6 @@
 extends Node
 # The fisher's head and neck under the mockup's cameras and lights, to diff against the mockup's head-only render.
-#   godot --path . res://tools/head_check.tscn -- --cam=close --light=hard --out=/path/head.png [--figure]
+#   godot --path . res://tools/head_check.tscn -- --cam=close --light=hard --out=/path/head.png [--figure] [--who=rui|hex]
 # The mockup faces +z, the figure -z, so its cameras and lights turn half round; three.js intensities are per pi.
 
 const CAMS := {
@@ -26,6 +26,7 @@ func _ready() -> void:
 	var light_name := "hard"
 	var out_path := "/tmp/head.png"
 	var whole := false
+	var who := "fisher"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--cam="):
 			cam_name = arg.trim_prefix("--cam=")
@@ -33,6 +34,8 @@ func _ready() -> void:
 			light_name = arg.trim_prefix("--light=")
 		elif arg.begins_with("--out="):
 			out_path = arg.trim_prefix("--out=")
+		elif arg.begins_with("--who="):
+			who = arg.trim_prefix("--who=")
 		elif arg == "--figure":
 			whole = true
 	var vp := SubViewport.new()
@@ -43,8 +46,15 @@ func _ready() -> void:
 	add_child(vp)
 	var L: Array = LIGHTS[light_name]
 	vp.add_child(_environment(L[2]))
-	var figure := FigureKit.make(FisherFigure.spec(FigureKit.Pose.STAND))
+	var spec: Dictionary = {"rui": WardBuilder.RUI_SPEC, "hex": WardBuilder.HEX_SPEC}.get(who, FisherFigure.spec(FigureKit.Pose.STAND)).duplicate()
+	spec["pose"] = FigureKit.Pose.STAND
+	var figure := FigureKit.make(spec)
 	vp.add_child(figure)
+	var fisher := FigureKit.make(FisherFigure.spec(FigureKit.Pose.STAND))
+	vp.add_child(fisher)
+	var rise: float = (figure.get_meta("segments").head as Node3D).global_position.y - (fisher.get_meta("segments").head as Node3D).global_position.y
+	vp.remove_child(fisher)
+	fisher.free()
 	for child in figure.find_children("Body*", "GeometryInstance3D", true, false):
 		(child as GeometryInstance3D).set_instance_shader_parameter("lift", 0.0)
 	if not whole:
@@ -57,7 +67,7 @@ func _ready() -> void:
 	cam.near = 0.05
 	cam.fov = CAMS[cam_name][2]
 	vp.add_child(cam)
-	cam.look_at_from_position(_flip(CAMS[cam_name][0]), _flip(CAMS[cam_name][1]), Vector3.UP)
+	cam.look_at_from_position(_flip(CAMS[cam_name][0]) + Vector3.UP * rise, _flip(CAMS[cam_name][1]) + Vector3.UP * rise, Vector3.UP)
 	cam.current = true
 	_capture.call_deferred(vp, out_path)
 

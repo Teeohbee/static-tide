@@ -19,21 +19,48 @@ func _tris(spec: Dictionary) -> int:
 			tris += merger._parts[key].i.size() / 3
 	return tris
 
-func test_the_head_is_one_closed_mesh_every_edge_shared_by_two_polygons() -> void:
-	var uses := {}
-	for poly: Dictionary in FigureKit.head_polygons():
-		var ids: PackedStringArray = poly.ids
-		for i in ids.size():
-			var pair := [ids[i], ids[(i + 1) % ids.size()]]
-			pair.sort()
-			var key := "%s|%s" % pair
-			uses[key] = uses.get(key, 0) + 1
-	assert_int(uses.size()).is_greater(100)
-	for key in uses:
-		assert_int(uses[key]).override_failure_message(key).is_equal(2)
+func test_every_head_is_one_closed_mesh_every_edge_shared_by_two_polygons() -> void:
+	for shape in FigureKit.HEAD_SHAPES:
+		var uses := {}
+		for poly: Dictionary in FigureKit.head_polygons(shape):
+			var ids: PackedStringArray = poly.ids
+			for i in ids.size():
+				var pair := [ids[i], ids[(i + 1) % ids.size()]]
+				pair.sort()
+				var key := "%s|%s" % pair
+				uses[key] = uses.get(key, 0) + 1
+		assert_int(uses.size()).is_greater(100)
+		for key in uses:
+			assert_int(uses[key]).override_failure_message("%s %s" % [shape, key]).is_equal(2)
 
-func test_every_plane_is_flat_within_4_mm() -> void:
-	for poly: Dictionary in FigureKit.head_polygons():
+func test_every_plane_of_every_head_is_flat_within_4_mm() -> void:
+	for shape in FigureKit.HEAD_SHAPES:
+		_assert_flat(shape)
+
+func test_each_person_has_their_own_head() -> void:
+	var seen := {}
+	for shape in FigureKit.HEAD_SHAPES:
+		var key := str(FigureKit.head_polygons(shape).map(func(p): return p.points))
+		assert_bool(seen.has(key)).override_failure_message("%s is %s" % [shape, seen.get(key)]).is_false()
+		seen[key] = shape
+	assert_str(FigureKit.head_shape(WardBuilder.RUI_SPEC)).is_equal("rui")
+	assert_str(FigureKit.head_shape(WardBuilder.HEX_SPEC)).is_equal("hex")
+	assert_str(FigureKit.head_shape(FisherFigure.SPEC)).is_equal("fisher")
+
+func test_the_crowd_wears_every_crowd_head_and_kids_wear_the_round_one() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var seen := {}
+	for i in 200:
+		var spec := FigureKit.random_spec(rng, FigureKit.Pose.STAND, FigureKit.COATS[0], false)
+		seen[FigureKit.head_shape(spec)] = true
+		if spec.archetype == "kid":
+			assert_str(FigureKit.head_shape(spec)).is_equal("round")
+	for shape in FigureKit.CROWD_HEADS:
+		assert_bool(seen.has(shape)).override_failure_message(shape).is_true()
+
+func _assert_flat(shape: String) -> void:
+	for poly: Dictionary in FigureKit.head_polygons(shape):
 		var pts: PackedVector3Array = poly.points
 		var normal := Vector3.ZERO
 		var centre := Vector3.ZERO
@@ -47,7 +74,7 @@ func test_every_plane_is_flat_within_4_mm() -> void:
 		var worst := 0.0
 		for p in pts:
 			worst = maxf(worst, absf((p - centre).dot(normal)))
-		assert_float(worst).override_failure_message(str(poly.ids)).is_less_equal(FLAT)
+		assert_float(worst).override_failure_message("%s %s" % [shape, poly.ids]).is_less_equal(FLAT)
 
 func test_every_plane_is_a_shade_of_skin() -> void:
 	for poly: Dictionary in FigureKit.head_polygons():
@@ -90,8 +117,6 @@ func test_the_fisher_wears_a_teal_knit_cap() -> void:
 					teal += 1
 	assert_int(teal).is_greater(0)
 
-func test_the_fisher_is_lit_as_the_mockup_is() -> void:
-	var f := FigureKit.make(FisherFigure.spec(FigureKit.Pose.STAND))
-	_figures.append(f)
-	for body: GeometryInstance3D in f.find_children("Body*", "GeometryInstance3D", true, false):
-		assert_float(body.get_instance_shader_parameter("planed")).is_equal(1.0)
+func test_people_are_lit_as_the_mockup_is_and_the_fish_keep_their_bands() -> void:
+	assert_bool(FigureKit.material().get_shader_parameter("planed") != false).is_true()
+	assert_bool(FigureKit.banded_material().get_shader_parameter("planed")).is_false()

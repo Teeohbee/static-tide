@@ -5,13 +5,13 @@ extends RefCounted
 #   FILM: bone face, ink hair, the speaker's colour on clothes and one accent. The dialogue box, in the world's
 #         film-title look.
 #   FEED: three tones of one terminal colour with scanlines, like a call coming in. The relay, in the terminal's look.
-# The same shapes serve both, so a regular looks like themselves on either side of the boundary. Commands are plain
+# The same shapes serve both, so a regular looks like themselves on either side of the boundary. Faces are cut into
+# flat planes like the figures' heads (ADR 0006), with nothing drawn on them; a speaking head nods. Commands are plain
 # dictionaries so tests can read them; draw() is the only part that touches a canvas.
 
 enum Look { FILM, FEED }
 
-const BLINK_EVERY := 3.4  # Seconds between blinks
-const BLINK_LENGTH := 0.12
+const NOD_DEPTH := 1.6  # Grid units the head dips on each beat of speech
 const HAIR := Color("#1b1b26")
 const SCANLINE_GAP := 3.0
 const SCANLINE := Color(0.027, 0.027, 0.047, 0.38)
@@ -19,7 +19,7 @@ const LINE_WIDTH := 1.6  # On the grid; scaled with the portrait
 
 # Each part is [role, shape]: a polygon is an array of points; {"circle": centre, "radius": r};
 # {"ring": centre, "radius": r} (an outline); {"line": [from, to]}. Roles pick the colour: cloth, skin, hair, accent,
-# feature. eyes and mouth are drawn on top and animate.
+# feature. eyes and mouth are never drawn: they place the face's planes (face_planes).
 const CAST := {
 	"rui": {
 		"parts": [
@@ -110,7 +110,6 @@ const CAST := {
 			["hair", [Vector2(33, 50), Vector2(33, 38), Vector2(37, 38), Vector2(38, 50)]],  # Grey at the temples
 			["hair", [Vector2(67, 50), Vector2(67, 38), Vector2(63, 38), Vector2(62, 50)]],
 			["accent", [Vector2(32, 36), Vector2(33, 24), Vector2(42, 16), Vector2(58, 16), Vector2(67, 24), Vector2(68, 36)]],  # Beanie
-			["hair", [Vector2(41, 55), Vector2(59, 55), Vector2(61, 60), Vector2(55, 58), Vector2(45, 58), Vector2(39, 60)]],  # Moustache
 		],
 		"eyes": [Vector2(43, 46), Vector2(57, 46)], "mouth": Vector2(50, 61), "mouth_width": 7.0, "slit_eyes": true,
 		"palette": {"cloth": Color(0.15, 0.1, 0.08), "accent": Color(0.35, 0.16, 0.08), "hair": Color(0.55, 0.55, 0.58)},
@@ -177,18 +176,50 @@ static func grid_points(who: String) -> Array[Vector2]:
 	points.append(portrait.mouth)
 	return points
 
-# How far open the mouth is, 0 to 1. Shut when not talking; a chattering open-and-shut while a line types.
-static func mouth_open(time: float, talking: bool) -> float:
+# How far the head dips, 0 to NOD_DEPTH: still when quiet, a small nod on each beat while a line types
+static func nod(time: float, talking: bool) -> float:
 	if not talking:
 		return 0.0
-	return maxf(0.0, sin(time * 14.0)) * absf(sin(time * 3.3 + 1.0))
+	return NOD_DEPTH * maxf(0.0, sin(time * 7.0)) * absf(sin(time * 1.7 + 1.0))
 
-static func is_blinking(time: float) -> bool:
-	return fmod(time, BLINK_EVERY) < BLINK_LENGTH
+# The face's planes on the grid, from its outline (the largest skin polygon) and where its eyes and mouth sit: the
+# side away from the light, the two eye sockets under the brow, the nose's lit and shadowed planes and the jaw's
+# underside, each clipped to the face. [role, polygon]
+static func face_planes(portrait: Dictionary) -> Array:
+	var face := PackedVector2Array()
+	for part: Array in portrait.parts:
+		if part[0] == "skin" and part[1] is Array and (part[1] as Array).size() > face.size():
+			face = PackedVector2Array(part[1])
+	if face.size() < 3:
+		return []
+	var box := Rect2(face[0], Vector2.ZERO)
+	for point in face:
+		box = box.expand(point)
+	var eyes: Array = portrait.eyes
+	var eye_y: float = (eyes[0].y + eyes[1].y) * 0.5
+	var mid: float = (eyes[0].x + eyes[1].x) * 0.5
+	var mouth: Vector2 = portrait.mouth
+	var planes := []
+	var clip := func(role: String, poly: PackedVector2Array) -> void:
+		for piece in Geometry2D.intersect_polygons(face, poly):
+			planes.append([role, Array(piece)])
+	clip.call("skin_shade", PackedVector2Array([Vector2(mid + 3.0, box.position.y), box.end + Vector2(0, -box.size.y), box.end, Vector2(mid + 1.0, box.end.y)]))
+	for eye: Vector2 in eyes:
+		clip.call("skin_dark", PackedVector2Array([eye + Vector2(-6.5, -3.0), eye + Vector2(6.5, -3.5), eye + Vector2(5.0, 2.5), eye + Vector2(-5.0, 2.0)]))
+	var nose_foot := mouth.y - 3.5
+	clip.call("skin_light", PackedVector2Array([Vector2(mid - 0.5, eye_y + 1.0), Vector2(mid + 0.5, eye_y + 1.0), Vector2(mid + 1.0, nose_foot), Vector2(mid - 3.5, nose_foot)]))
+	clip.call("skin_dark", PackedVector2Array([Vector2(mid + 0.5, eye_y + 1.0), Vector2(mid + 4.0, nose_foot), Vector2(mid + 1.0, nose_foot)]))
+	clip.call("skin_shade", PackedVector2Array([Vector2(box.position.x, mouth.y + 4.0), Vector2(box.end.x, mouth.y + 4.0), box.end, Vector2(box.position.x, box.end.y)]))
+	return planes
 
 static func role_colour(role: String, look: Look, colour: Color, palette := {}) -> Color:
 	if role == "shadow":
 		return colour.darkened(0.5) if look == Look.FILM else colour.darkened(0.55)
+	var shades := {"skin_light": -0.08, "skin_shade": 0.22, "skin_dark": 0.42}
+	if shades.has(role):
+		var skin := role_colour("skin", look, colour, palette)
+		var amount: float = shades[role]
+		return skin.lightened(-amount) if amount < 0.0 else skin.darkened(amount)
 	if look == Look.FILM:
 		if palette.has(role):
 			return palette[role]
@@ -206,38 +237,44 @@ static func role_colour(role: String, look: Look, colour: Color, palette := {}) 
 	return colour.darkened(0.85)
 
 # The draw commands for one frame of a portrait inside rect. Each is a dictionary with a kind (polygon, circle,
-# ring, line, eye, mouth, scanline) and what draw() needs for it.
+# ring, line, scanline), whether it is part of the head (it nods), and what draw() needs for it.
 static func commands(who: String, look: Look, colour: Color, rect: Rect2, time: float, talking: bool) -> Array:
 	var portrait: Dictionary = portrait(who)
 	var palette: Dictionary = portrait.get("palette", {})
 	var scale := rect.size / 100.0
 	var to_rect := func(point: Vector2) -> Vector2: return rect.position + point * scale
 	var width := LINE_WIDTH * scale.x
+	var neck_y: float = portrait.mouth.y + 9.0
+	var dip := Vector2(0, nod(time, talking))
+	var parts: Array = portrait.parts.duplicate()
+	if not portrait.get("shadowed", false):
+		var planes := face_planes(portrait)
+		var at := parts.size()
+		for i in parts.size():
+			if parts[i][0] == "skin" and parts[i][1] is Array and (parts[i][1] as Array).size() > 4:
+				at = i + 1
+		for plane in planes:
+			parts.insert(at, plane)
+			at += 1
 	var drawn: Array = []
-	for part: Array in portrait.parts:
+	for part: Array in parts:
 		var role: String = part[0]
 		var shape = part[1]
 		var part_colour := role_colour(role, look, colour, palette)
+		var head := _centre(shape).y < neck_y
+		var place := func(point: Vector2) -> Vector2: return to_rect.call(point + (dip if head else Vector2.ZERO))
 		if shape is Array:
 			var points := PackedVector2Array()
 			for point: Vector2 in shape:
-				points.append(to_rect.call(point))
-			drawn.append({"kind": "polygon", "points": points, "colour": part_colour})
+				points.append(place.call(point))
+			drawn.append({"kind": "polygon", "points": points, "colour": part_colour, "head": head})
 		elif shape.has("line"):
-			drawn.append({"kind": "line", "from": to_rect.call(shape.line[0]), "to": to_rect.call(shape.line[1]),
-				"colour": part_colour, "width": width})
+			drawn.append({"kind": "line", "from": place.call(shape.line[0]), "to": place.call(shape.line[1]),
+				"colour": part_colour, "width": width, "head": head})
 		else:
 			var kind := "circle" if shape.has("circle") else "ring"
-			drawn.append({"kind": kind, "centre": to_rect.call(shape.get(kind)), "radius": shape.radius * scale.x,
-				"colour": part_colour, "width": width})
-	var feature := role_colour("shadow" if portrait.get("shadowed", false) else "feature", look, colour)
-	var blinking := is_blinking(time)
-	for eye: Vector2 in portrait.eyes:
-		var size := Vector2(5.2, 1.4) if blinking or portrait.slit_eyes else Vector2(2.8, 3.2)
-		drawn.append({"kind": "eye", "rect": Rect2(to_rect.call(eye - size / 2.0), size * scale), "colour": feature})
-	var mouth_size := Vector2(portrait.mouth_width, 1.4 + mouth_open(time, talking) * 3.2)
-	var mouth_corner: Vector2 = portrait.mouth - Vector2(portrait.mouth_width / 2.0, 0.7)
-	drawn.append({"kind": "mouth", "rect": Rect2(to_rect.call(mouth_corner), mouth_size * scale), "colour": feature})
+			drawn.append({"kind": kind, "centre": place.call(shape.get(kind)), "radius": shape.radius * scale.x,
+				"colour": part_colour, "width": width, "head": head})
 	if look == Look.FEED:
 		var y := 0.0
 		while y < rect.size.y:
@@ -257,5 +294,15 @@ static func draw(canvas: CanvasItem, drawn: Array) -> void:
 				canvas.draw_arc(command.centre, command.radius, 0.0, TAU, 32, command.colour, command.width, true)
 			"line":
 				canvas.draw_line(command.from, command.to, command.colour, command.width, true)
-			"eye", "mouth", "scanline":
+			"scanline":
 				canvas.draw_rect(command.rect, command.colour)
+
+static func _centre(shape) -> Vector2:
+	if shape is Array:
+		var sum := Vector2.ZERO
+		for point: Vector2 in shape:
+			sum += point
+		return sum / maxf(1.0, (shape as Array).size())
+	if shape.has("line"):
+		return (shape.line[0] + shape.line[1]) * 0.5
+	return shape.get("circle", shape.get("ring"))
