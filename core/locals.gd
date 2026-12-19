@@ -71,6 +71,7 @@ const FRIEND_CHATS := {
 }
 
 static func hearts(points: int) -> int:
+	@warning_ignore("integer_division")
 	return clampi(points / HEART, 0, MAX_HEARTS)
 
 static func taste(local: String, fish_id: String) -> String:

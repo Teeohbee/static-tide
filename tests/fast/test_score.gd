@@ -73,6 +73,7 @@ func _sample(data: PackedByteArray, i: int) -> int:
 
 # The jump from the last sample back to the first must be no bigger than an ordinary step inside the loop
 func _assert_seamless(data: PackedByteArray) -> void:
+	@warning_ignore("integer_division")
 	var count := data.size() / 2
 	assert_int(count).is_equal(int(Score.PAD_LOOP * Score.MIX_RATE))
 	var biggest := 0
@@ -89,12 +90,14 @@ func test_pad_and_bass_loop_without_a_click() -> void:
 
 func test_lead_note_fades_to_nothing() -> void:
 	var data := Score.render_lead()
+	@warning_ignore("integer_division")
 	var count := data.size() / 2
 	assert_int(count).is_equal(int(Score.LEAD_SECONDS * Score.MIX_RATE))
 	assert_int(absi(_sample(data, count - 1))).is_less(800)
 
 func test_the_haul_pulse_starts_and_ends_at_silence() -> void:
 	var data := Score.render_pulse()
+	@warning_ignore("integer_division")
 	var count := data.size() / 2
 	assert_int(absi(_sample(data, 0))).is_less(200)
 	assert_int(absi(_sample(data, count - 1))).is_less(50)

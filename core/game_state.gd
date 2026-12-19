@@ -305,6 +305,7 @@ func rest() -> String:
 
 func clock_text() -> String:
 	var h := int(hour)
+	@warning_ignore("integer_division")
 	var m := int((hour - h) * 60.0) / 10 * 10
 	return "Day %d  %02d:%02d" % [day, h, m]
 

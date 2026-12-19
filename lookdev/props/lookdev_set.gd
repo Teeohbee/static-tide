@@ -136,6 +136,7 @@ func _sphere(r: float, seg := 8) -> SphereMesh:
 	s.radius = r
 	s.height = r * 2.0
 	s.radial_segments = seg
+	@warning_ignore("integer_division")
 	s.rings = seg / 2
 	return s
 
@@ -419,6 +420,7 @@ func _shopfront(side: float, cz: float, w: float, ry: float, lights: Node3D) -> 
 	if roll < 0.35:
 		for k in rng.randi_range(2, 4):
 			var crate: Color = Color(0.35, 0.22, 0.12) if rng.randf() < 0.5 else _pick([Color(0.1, 0.3, 0.5), Color(0.5, 0.15, 0.1), Color(0.15, 0.4, 0.2)])
+			@warning_ignore("integer_division")
 			M.add_box(Vector3(0.55, 0.4, 0.55), Vector3(cx, 0.2 + (k / 2) * 0.4, cz2 + (k % 2) * 0.6), paint, crate, 0.03, Vector3(0, rng.randf() * 0.4, 0))
 	elif roll < 0.6:
 		# vending machine
@@ -461,6 +463,7 @@ func _cables(lights: Node3D) -> void:
 				G.add(_cyl(0.13, 0.13, 0.3, 8), _at(p), glow, Color(col.r, col.g, col.b, 0.55))
 				G.add(_cyl(0.14, 0.14, 0.03, 8), _at(p + Vector3(0, 0.16, 0)), glow, Color(0.1, 0.02, 0.0, 1.0))
 			if lantern_lights < 4:
+				@warning_ignore("integer_division")
 				_omni(lights, pts[pts.size() / 2] + Vector3(0, -0.4, 0), col, 1.2, 6.0, 1.5).name = "LanternString"
 				lantern_lights += 1
 		z -= rng.randf_range(3.0, 7.0)

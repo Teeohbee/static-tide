@@ -182,6 +182,7 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	readout.draw_rect(Rect2(x - 14, y - 6, 4, 136), UiKit.RED)
 	readout.draw_string(mono, Vector2(x, y + 14), date, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.date, UiKit.AMBER if Calendar.is_festival(GameState.day) else SECONDARY)
 	var h := int(GameState.hour)
+	@warning_ignore("integer_division")
 	var m := int((GameState.hour - h) * 60.0) / 10 * 10
 	var colon := ":" if fmod(_time, 1.0) < 0.6 else " "
 	readout.draw_string(mono, Vector2(x - 2, y + 66), "%02d%s%02d" % [h, colon, m], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.time, UiKit.BONE)

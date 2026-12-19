@@ -571,6 +571,7 @@ func _build_storm_drain() -> void:
 	box(drain, Vector3(3.6, 3.2, 0.3), Vector3(31, QUAY_HEIGHT + 1.6, -55.9), flat_material(Color(0.05, 0.08, 0.1), 0.5))
 	for i in 6:
 		var screen_color: Color = [NEON.green, NEON.cyan, NEON.violet][i % 3]
+		@warning_ignore("integer_division")
 		box(drain, Vector3(0.9, 0.55, 0.1), Vector3(30.0 + (i % 3) * 1.0, QUAY_HEIGHT + 1.2 + (i / 3) * 0.75, -55.7),
 			glow_material(screen_color, EMISSION_ACCENT))
 	box(drain, Vector3(2.4, 0.9, 1.0), Vector3(31, QUAY_HEIGHT + 0.45, -53.5), flat_material(Color(0.2, 0.2, 0.22), 0.5, 0.6))  # Workbench

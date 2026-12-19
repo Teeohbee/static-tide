@@ -35,6 +35,7 @@ func _ready() -> void:
 	var all := FishDb.all()
 	for i in all.size():
 		var fish: Dictionary = all[i]
+		@warning_ignore("integer_division")
 		var at := Vector3((i % COLUMNS - (COLUMNS - 1) * 0.5) * CELL.x, 1.1 - (i / COLUMNS) * CELL.y, 0)
 		var model := FishKit.make(fish, 1.1)
 		model.position = at

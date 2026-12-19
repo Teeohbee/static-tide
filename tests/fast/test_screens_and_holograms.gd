@@ -40,6 +40,7 @@ func test_neighbouring_screens_do_not_show_the_same_advert_in_step() -> void:
 	var unique := {}
 	for s in seeds:
 		unique[s] = true
+	@warning_ignore("integer_division")
 	assert_int(unique.size()).is_greater(seeds.size() / 2)
 
 func test_a_hologram_is_culled_against_its_whole_turn() -> void:

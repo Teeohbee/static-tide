@@ -36,6 +36,7 @@ func one_percent_low_fps() -> float:
 	var slowest_first := frame_seconds.duplicate()
 	slowest_first.sort()
 	slowest_first.reverse()
+	@warning_ignore("integer_division")
 	var worst := slowest_first.slice(0, maxi(1, frame_count() / 100))
 	return worst.size() / _sum(worst)
 

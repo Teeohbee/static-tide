@@ -97,6 +97,7 @@ static func ball(r: float, seg := 8) -> SphereMesh:
 	s.radius = r
 	s.height = r * 2.0
 	s.radial_segments = seg
+	@warning_ignore("integer_division")
 	s.rings = seg / 2
 	return s
 
@@ -285,6 +286,7 @@ func _shopfront(parent: Node3D, f: Transform3D, w: float) -> void:
 	if roll < 0.35:
 		for k in rng.randi_range(2, 4):
 			var crate: Color = Color(0.35, 0.22, 0.12) if rng.randf() < 0.5 else pick([Color(0.1, 0.3, 0.5), Color(0.5, 0.15, 0.1), Color(0.15, 0.4, 0.2)])
+			@warning_ignore("integer_division")
 			fbox(f, Vector3(0.55, 0.4, 0.55), Vector3(sx + sw * 0.5 + 0.4 + (k % 2) * 0.6, 0.2 + (k / 2) * 0.4, 0.8), paint, crate, 0.03, Vector3(0, rng.randf() * 0.4, 0))
 	elif roll < 0.6:
 		var vx := sx - sw * 0.5 - 0.7
@@ -304,6 +306,7 @@ func cable(parent: Node3D, a: Vector3, b: Vector3, lit := true) -> void:
 			M.add(cyl(0.004, 0.004, 0.2, 3), at(pts[k] + Vector3(0, -0.1, 0)), metal, Color(0.02, 0.02, 0.02))
 			G.add(cyl(0.13, 0.13, 0.3, 8), at(p), glow, Color(col.r, col.g, col.b, 0.4))
 			G.add(cyl(0.14, 0.14, 0.03, 8), at(p + Vector3(0, 0.16, 0)), glow, Color(0.1, 0.02, 0.0, 1.0))
+		@warning_ignore("integer_division")
 		omni(parent, pts[pts.size() / 2] + Vector3(0, -0.4, 0), col, 1.2, 6.0, 1.5).name = "LanternString"
 
 # A quay lamp at base, its arm reaching out over the water toward out_dir

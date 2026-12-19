@@ -27,6 +27,7 @@ func _draw() -> void:
 	var per_row := 7
 	for i in faces.size():
 		var who: String = faces[i]
+		@warning_ignore("integer_division")
 		var row := i / per_row
 		var at := Vector2(16 + (i % per_row) * (CELL + 24), 16 + row * (CELL * 2 + 40))
 		for look in [PortraitKit.Look.FILM, PortraitKit.Look.FEED]:

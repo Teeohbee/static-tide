@@ -85,6 +85,7 @@ const LIST_ROWS := 11  # Rows on screen; the list scrolls to keep the selection 
 func _draw_list() -> void:
 	var rows := mini(entries.size(), LIST_ROWS)
 	var row_h := list_view.size.y / maxf(rows, 1)
+	@warning_ignore("integer_division")
 	var first := clampi(selected - rows / 2, 0, entries.size() - rows)
 	if first > 0:
 		list_view.draw_string(UiKit.MONO_FONT, Vector2(list_view.size.x - 40, -6), "^", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)

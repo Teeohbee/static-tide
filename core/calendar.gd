@@ -24,12 +24,14 @@ const RAIN := {"drizzle": 0.45, "downpour": 1.0, "fog": 0.25, "storm": 1.0, "cle
 const BITE_WAIT := {"drizzle": 1.0, "downpour": 0.85, "fog": 1.1, "storm": 0.75, "clear": 1.15, "sunset": 0.95}
 
 static func season(day: int) -> String:
+	@warning_ignore("integer_division")
 	return SEASONS[((day - 1) / SEASON_DAYS) % SEASONS.size()]
 
 static func day_of_season(day: int) -> int:
 	return (day - 1) % SEASON_DAYS + 1
 
 static func year(day: int) -> int:
+	@warning_ignore("integer_division")
 	return (day - 1) / (SEASON_DAYS * SEASONS.size()) + 1
 
 # Each weather's chance in a season, 0 to 1
