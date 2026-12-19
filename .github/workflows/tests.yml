@@ -20,6 +20,8 @@ jobs:
       - uses: ./.github/actions/setup-godot
         with:
           version: ${{ env.GODOT_VERSION }}
+      - name: GDScript lint
+        run: tests/lint.sh
       - name: Tests
         run: tests/run.sh fast
       - name: Upload report
