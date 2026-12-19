@@ -42,6 +42,6 @@ func test_every_coat_has_two_lapel_planes_on_its_front() -> void:
 		var part = m._parts[key]
 		for i in range(0, part.i.size(), 3):
 			var c: Color = part.c[part.i[i]]
-			if c.is_equal_approx(coat * 0.8) and part.v[part.i[i]].z < -0.08:
+			if c.is_equal_approx((coat * 0.8).srgb_to_linear()) and part.v[part.i[i]].z < -0.08:
 				lapel_tris += 1
 	assert_int(lapel_tris).is_equal(4)

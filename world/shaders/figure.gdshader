@@ -8,7 +8,7 @@ uniform float rim_strength = 0.8;
 uniform float ambient_lift = 0.12;   // A little self light so faces don't go to pure black
 instance uniform float lift = 0.0;   // Extra self light, so the fisher still reads from behind at night
 instance uniform float sway = 0.0;   // 1 on merged crowds: each person sways a little about their feet
-instance uniform float planed = 0.0; // 1 on planed figures (ADR 0006): plain Lambert under a brush grain, colours linear
+uniform bool planed = true;          // People (ADR 0006): plain Lambert under a brush grain, colours linear. Off for the fish
 uniform float sway_floor = 0.7;      // The quays' height, where feet stay put
 uniform float sway_reach = 0.025;    // Metres the top of a head drifts
 
@@ -33,7 +33,7 @@ void fragment() {
 	ALBEDO = COLOR.rgb;
 	// One normal per triangle, whatever the mesh says: the facets are the look
 	NORMAL = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
-	if (planed > 0.5) {
+	if (planed) {
 		// Long vertical strokes over a finer mottle, in world space, so every plane looks painted
 		vec3 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float stroke = vn(vec2((w.x + w.z) * 140.0, w.y * 7.0)) * 0.6 + vn(vec2((w.x - w.z) * 45.0, w.y * 45.0)) * 0.4;
@@ -51,7 +51,7 @@ void fragment() {
 
 void light() {
 	float nl = dot(NORMAL, LIGHT);
-	if (planed > 0.5) {
+	if (planed) {
 		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(nl, 0.0) / PI;
 	} else {
 		float lit = smoothstep(0.0, band_soft, nl) * mid_band + smoothstep(0.55, 0.55 + band_soft, nl) * (1.0 - mid_band);

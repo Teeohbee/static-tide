@@ -65,7 +65,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, xf: Transform3D, fish: 
 	var depth: float = s.get("depth", 0.3)
 	var skin := colour(fish)
 	var dark := skin.darkened(0.35)
-	var mat := FigureKit.material()
+	var mat := FigureKit.banded_material()
 	var glow_mat := FigureKit.glow_material()
 	var rings := []
 	for point in PROFILE:

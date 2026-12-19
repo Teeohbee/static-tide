@@ -638,7 +638,7 @@ const RUI_SPEC := {
 	"pose": FigureKit.Pose.ARMS_CROSSED, "archetype": "squat", "height": 1.0, "build": 1.0,
 	"skin": Color(0.72, 0.54, 0.42), "coat": Color(0.42, 0.1, 0.12), "coat_len": 0.55,
 	"trousers": Color(0.08, 0.06, 0.06), "hair": Color(0.7, 0.7, 0.72), "hair_style": "bun",
-	"apron": Color(0.82, 0.8, 0.72), "scarf": Color(0.5, 0.36, 0.08), "eyes": "glasses",
+	"apron": Color(0.82, 0.8, 0.72), "scarf": Color(0.5, 0.36, 0.08), "eyes": "glasses", "head": "rui",
 }
 
 # Hex: tall, short tech jacket with the collar up, a green fin of hair and a glowing visor
@@ -646,7 +646,7 @@ const HEX_SPEC := {
 	"pose": FigureKit.Pose.STAND, "archetype": "tall", "height": 1.0, "build": 0.92,
 	"skin": Color(0.5, 0.36, 0.28), "coat": Color(0.1, 0.12, 0.14), "coat_len": 0.0, "collar": true,
 	"trousers": Color(0.05, 0.06, 0.07), "hair": Color(0.25, 0.85, 0.5), "hair_style": "fin",
-	"eyes": "visor", "eye_color": Color(0.3, 1.0, 0.5), "bag": Color(0.15, 0.15, 0.16),
+	"eyes": "visor", "eye_color": Color(0.3, 1.0, 0.5), "bag": Color(0.15, 0.15, 0.16), "head": "hex",
 }
 
 const FIDGETS := {"rui": "wipe", "hex": "visor"}

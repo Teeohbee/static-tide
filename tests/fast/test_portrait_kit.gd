@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 # The regulars' portraits are shapes on a 100 x 100 grid, turned into draw commands for one of two looks: FILM for
 # the dialogue box (bone faces, the film-title look) and FEED for a call on the relay (tones of one terminal colour
-# with scanlines). Mouths move while a line types and eyes blink now and then.
+# with scanlines). Faces are flat planes with nothing drawn on them, and a speaking head nods.
 
 const RECT := Rect2(10, 20, 132, 132)
 
@@ -48,25 +48,33 @@ func test_only_the_feed_look_has_scanlines() -> void:
 	assert_array(commands_of_kind(film, "scanline")).is_empty()
 	assert_array(commands_of_kind(feed, "scanline")).is_not_empty()
 
-func test_the_mouth_stays_shut_until_they_talk() -> void:
+func test_nothing_is_drawn_on_a_face_no_eyes_and_no_mouth() -> void:
+	for who in _every_portrait():
+		for time in [0.0, 0.05, 1.3]:
+			for talking in [false, true]:
+				var drawn := PortraitKit.commands(who, PortraitKit.Look.FILM, UiKit.AMBER, RECT, time, talking)
+				assert_array(commands_of_kind(drawn, "eye") + commands_of_kind(drawn, "mouth")).override_failure_message(who).is_empty()
+
+func test_every_regulars_face_is_cut_into_planes_of_skin() -> void:
+	for who in PortraitKit.CAST:
+		var roles := PortraitKit.face_planes(PortraitKit.CAST[who]).map(func(plane): return plane[0])
+		for role in ["skin_shade", "skin_dark", "skin_light"]:
+			assert_array(roles).override_failure_message("%s: %s" % [who, role]).contains([role])
+
+func test_the_head_holds_still_until_they_talk_then_nods_and_the_body_stays_put() -> void:
 	for time in [0.0, 0.1, 0.37, 1.2, 2.9]:
-		assert_float(PortraitKit.mouth_open(time, false)).is_equal(0.0)
-	var opened := [0.0, 0.1, 0.37, 1.2, 2.9].map(func(time): return PortraitKit.mouth_open(time, true))
-	assert_float(opened.max()).is_greater(0.3)
-	for amount in opened:
-		assert_float(amount).is_between(0.0, 1.0)
-
-func test_eyes_blink_briefly_every_few_seconds() -> void:
-	assert_bool(PortraitKit.is_blinking(0.05)).is_true()
-	assert_bool(PortraitKit.is_blinking(1.0)).is_false()
-	assert_bool(PortraitKit.is_blinking(PortraitKit.BLINK_EVERY + 0.05)).is_true()
-
-func test_a_talking_mouth_is_taller_than_a_shut_one() -> void:
-	var talking_time := 0.1
-	assert_float(PortraitKit.mouth_open(talking_time, true)).is_greater(0.0)
-	var shut := commands_of_kind(PortraitKit.commands("rui", PortraitKit.Look.FILM, UiKit.AMBER, RECT, talking_time, false), "mouth")
-	var open := commands_of_kind(PortraitKit.commands("rui", PortraitKit.Look.FILM, UiKit.AMBER, RECT, talking_time, true), "mouth")
-	assert_float(open[0].rect.size.y).is_greater(shut[0].rect.size.y)
+		assert_float(PortraitKit.nod(time, false)).is_equal(0.0)
+	var talking_time := 0.2
+	assert_float(PortraitKit.nod(talking_time, true)).is_greater(0.3)
+	var quiet := PortraitKit.commands("rui", PortraitKit.Look.FILM, UiKit.AMBER, RECT, talking_time, false)
+	var speaking := PortraitKit.commands("rui", PortraitKit.Look.FILM, UiKit.AMBER, RECT, talking_time, true)
+	for i in quiet.size():
+		if quiet[i].kind != "polygon":
+			continue
+		if quiet[i].head:
+			assert_float(speaking[i].points[0].y).is_greater(quiet[i].points[0].y)
+		else:
+			assert_float(speaking[i].points[0].y).is_equal(quiet[i].points[0].y)
 
 func test_dialogue_speakers_name_their_portraits() -> void:
 	assert_str(UiKit.portrait_for("Auntie Rui")).is_equal("rui")
