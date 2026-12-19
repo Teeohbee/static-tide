@@ -227,6 +227,26 @@ func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	assert_bool(ward.barge.can_move).is_true()
 	assert_bool(ward.barge.fisher.visible).is_true()
 
+func test_tying_up_holds_the_barge_at_the_mooring_and_runs_the_gangplank_to_the_quay() -> void:
+	ward._start_game(true)
+	var d: Dictionary = WardBuilder.DOCKS.drain
+	ward.barge.position = d.barge + Vector3(1.0, 0, 0.5)
+	ward.barge.velocity = Vector3(2, 0, 0)
+	ward.go_ashore("drain")
+	assert_str(ward.ashore).is_equal("drain")
+	assert_vector(ward.barge.position).is_equal(d.barge)
+	assert_float(ward.barge.heading).is_equal(d.heading)
+	assert_vector(ward.barge.velocity).is_equal(Vector3.ZERO)
+	assert_bool(ward.barge.can_move).is_false()
+	assert_bool(ward.gangplank.visible).is_true()
+	var plank_end: Vector3 = ward.gangplank.global_position + ward.gangplank.global_basis.z * -((ward.gangplank.mesh as BoxMesh).size.z / 2.0)
+	assert_float(Vector2(plank_end.x, plank_end.z).distance_to(Vector2(d.step.x, d.step.z))).is_less(0.5)
+	assert_float(ward.walker.global_position.distance_to(d.step)).is_less(0.05)
+	assert_str(ward.hud.place_name).is_equal(d.name)
+	ward.board()
+	assert_bool(ward.gangplank.visible).is_false()
+	assert_str(ward.ashore).is_equal("")
+
 func test_the_fisher_stays_on_the_quay() -> void:
 	ward._start_game(true)
 	ward.go_ashore("home")
