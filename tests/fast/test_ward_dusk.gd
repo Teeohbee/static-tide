@@ -66,3 +66,12 @@ func test_overcast_day_and_night_light() -> void:
 	assert_float(env.tonemap_exposure).is_equal_approx(1.3, 0.001)
 	assert_bool(sky.get_shader_parameter("zenith_color").is_equal_approx(Color(0.006, 0.012, 0.028))).is_true()
 	assert_bool(sky.get_shader_parameter("horizon_color").is_equal_approx(Color(0.05, 0.07, 0.13))).is_true()
+
+func test_water_sheen_only_supplements_night_reflections() -> void:
+	var water := ward.builder.kit.water as ShaderMaterial
+	GameState.hour = 13.0
+	ward._apply_time_of_day(true)
+	assert_float(water.get_shader_parameter("sheen")).is_zero()
+	GameState.hour = 21.0
+	ward._apply_time_of_day(true)
+	assert_float(water.get_shader_parameter("sheen")).is_greater(0.0)

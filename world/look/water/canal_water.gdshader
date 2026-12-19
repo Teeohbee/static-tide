@@ -7,6 +7,8 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 
 #include "res://world/look/surfaces/weather_common.gdshaderinc"
 
+uniform vec3 sheen_color : source_color = vec3(0.0);
+uniform float sheen = 0.0;
 uniform vec3 deep_color : source_color = vec3(0.01, 0.02, 0.025);
 uniform vec3 shallow_tint : source_color = vec3(0.01, 0.035, 0.04);
 uniform float roughness : hint_range(0.0, 0.3) = 0.025;
@@ -103,6 +105,9 @@ void fragment() {
 		ROUGHNESS = mix(ROUGHNESS, 0.7, max(fleck, junk));
 		ALBEDO += shallow_tint * ring_glint * clamp(length(rings) * 4.0, 0.0, 1.0) * weather_rain;
 	}
+	// Sky reflected at grazing angles, including where SSR has no sample.
+	float grazing = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+	EMISSION = sheen_color * sheen * mix(0.02, 1.0, grazing);
 	SPECULAR = specular;
 	METALLIC = 0.0;
 }
