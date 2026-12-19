@@ -17,8 +17,8 @@ var fidget_at := -1.0
 var fish_beat := ""
 var wardrobe := false
 var face := false
-const WARDROBE := [{"led_trim": Color(0.15, 0.85, 1.0)}, {"tech_collar": true}, {"braids": Color(0.05, 0.04, 0.04), "hat": ""},
-	{"mask": Color(0.16, 0.17, 0.19)}, {"pattern": Color(0.85, 0.8, 0.6), "coat": Color(0.7, 0.12, 0.22)}, {"led_trim": Color(1.0, 0.18, 0.62), "coat": Color(0.75, 0.6, 0.08)}]
+const WARDROBE := [{"collar": true}, {"scarf": Color(0.5, 0.08, 0.1)}, {"hat": "", "hair_style": "long"},
+	{"bag": Color(0.3, 0.18, 0.1)}, {"coat": Color(0.7, 0.12, 0.22)}, {"coat": Color(0.75, 0.6, 0.08), "coat_len": 1.0}]
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
