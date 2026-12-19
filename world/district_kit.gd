@@ -36,6 +36,8 @@ var G := ProcMesh.Merger.new()
 var lights: Array[Light3D] = []  # Every light the kit adds, so the ward can dim them by day
 var shadowed_lamps := 0
 
+var _boxes := {}
+
 func _init(seed_value := 2077) -> void:
 	rng.seed = seed_value
 	concrete = load(LOOKDEV + "surfaces/wet_concrete.tres")
@@ -188,7 +190,16 @@ func building(parent: Node3D, f: Transform3D, w: float, h: float, dp: float, nea
 	_drainpipe(f, w * 0.5 - 0.35, h)
 	if rng.randf() < 0.5:
 		_drainpipe(f, -w * 0.5 + 0.35, h)
-	_roof(f, h + top_h, w, dp)
+	var m := macro_rng(f, 0.0)
+	var top := h + top_h
+	if h > 12.0 and m.randf() < 0.6:
+		var step_h := m.randf_range(2.5, 4.5)
+		var inset := 2.4 if top_h > 0.0 else 1.4
+		sharp_box(f, Vector3(w - inset * 2.0, step_h, dp - inset * 2.0), Vector3(m.randf_range(-0.8, 0.8), top + step_h * 0.5, -dp * 0.5 - inset), concrete, tint * 0.82)
+		top += step_h
+	_roof(f, top, w, dp)
+	if m.randf() < 0.55:
+		_overhang(f, 0.0, w * m.randf_range(0.6, 0.95), 3.55, m)
 	if with_shop:
 		_shopfront(parent, f, w)
 
@@ -228,21 +239,23 @@ func _drainpipe(f: Transform3D, x: float, h: float) -> void:
 		fbox(f, Vector3(0.18, 0.06, 0.18), Vector3(x, y, 0.1), metal, c * 0.7, 0.01)
 		y += 2.4
 
-func _roof(f: Transform3D, top: float, w: float, dp: float) -> void:
-	if rng.randf() < 0.5:
-		var p := Vector3(rng.randf_range(-w * 0.25, w * 0.25), top, -dp * 0.5 + rng.randf_range(-1.0, 1.5))
-		var tank := Color(0.28, 0.2, 0.15) if rng.randf() < 0.5 else Color(0.25, 0.3, 0.32)
+func _roof(f: Transform3D, top: float, w: float, dp: float, r: RandomNumberGenerator = null) -> void:
+	if r == null:
+		r = rng
+	if r.randf() < 0.5:
+		var p := Vector3(r.randf_range(-w * 0.25, w * 0.25), top, -dp * 0.5 + r.randf_range(-1.0, 1.5))
+		var tank := Color(0.28, 0.2, 0.15) if r.randf() < 0.5 else Color(0.25, 0.3, 0.32)
 		for lx in [-0.6, 0.6]:
 			for lz in [-0.6, 0.6]:
 				fadd(f, cyl(0.05, 0.05, 1.2, 5), at(p + Vector3(lx, 0.6, lz)), metal, Color(0.1, 0.1, 0.1))
 		fadd(f, cyl(0.95, 0.95, 1.7, 14), at(p + Vector3(0, 2.05, 0)), paint, tank)
 		fadd(f, cyl(0.08, 1.0, 0.55, 14), at(p + Vector3(0, 3.18, 0)), paint, tank * 0.8)
-	for k in rng.randi_range(1, 3):
-		var p := Vector3(rng.randf_range(-w * 0.35, w * 0.35), top + 0.45, -dp * 0.5 + rng.randf_range(-2.0, 2.0))
-		fbox(f, Vector3(1.0, 0.9, 1.2), p, metal, Color(0.3, 0.31, 0.33) * rng.randf_range(0.7, 1.1), 0.06)
-	if rng.randf() < 0.45:
-		var p := Vector3(rng.randf_range(-w * 0.3, w * 0.3), top, -dp * 0.5)
-		var ah := rng.randf_range(3.0, 6.0)
+	for k in r.randi_range(1, 3):
+		var p := Vector3(r.randf_range(-w * 0.35, w * 0.35), top + 0.45, -dp * 0.5 + r.randf_range(-2.0, 2.0))
+		sharp_box(f, Vector3(1.0, 0.9, 1.2), p, metal, Color(0.3, 0.31, 0.33) * r.randf_range(0.7, 1.1))
+	if r.randf() < 0.45:
+		var p := Vector3(r.randf_range(-w * 0.3, w * 0.3), top, -dp * 0.5)
+		var ah := r.randf_range(3.0, 6.0)
 		fadd(f, cyl(0.03, 0.06, ah, 5), at(p + Vector3(0, ah * 0.5, 0)), metal, Color(0.15, 0.15, 0.15))
 		fadd(f, ball(0.07, 6), at(p + Vector3(0, ah + 0.05, 0)), glow, Color(1.0, 0.1, 0.1, 1.5), G)
 
@@ -376,6 +389,54 @@ func kenney_building(parent: Node3D, f: Transform3D, model: String, x: float) ->
 	street_signs(parent, f, x, w, h)
 	if rng.randf() < 0.35:
 		steam(parent, f * Vector3(x + rng.randf_range(-w * 0.4, w * 0.4), 0.05, rng.randf_range(0.4, 0.9)), 1.0)
+	_kenney_macro(f, x, w, h, ab.size.z * K_SCALE)
+
+# The big shapes a flat Kenney block lacks, from the building's own dice: clutter on the roof, an overhang over the
+# shop storey, and on wide ones a bay standing out from the upper floors
+func _kenney_macro(f: Transform3D, x: float, w: float, h: float, dp: float) -> void:
+	var m := macro_rng(f, x)
+	var roof_f := f * Transform3D(Basis.IDENTITY, Vector3(x, 0, 0))
+	_roof(roof_f, h, w * 0.8, dp, m)
+	if m.randf() < 0.65:
+		_overhang(f, x, w * m.randf_range(0.7, 0.95), 3.3, m)
+	if w > 7.0 and h > 9.0 and m.randf() < 0.55:
+		var bw := m.randf_range(2.4, minf(4.0, w * 0.4))
+		var bx := x + m.randf_range(-w * 0.5 + bw * 0.5 + 0.4, w * 0.5 - bw * 0.5 - 0.4)
+		var y0 := m.randf_range(4.2, 5.5)
+		var bh := minf(h - y0 - 1.0, m.randf_range(4.0, 8.0))
+		var shell := Color(0.32, 0.33, 0.36) * m.randf_range(0.7, 1.1)
+		sharp_box(f, Vector3(bw, bh, 0.9), Vector3(bx, y0 + bh * 0.5, 0.45), paint, shell)
+		var floors := int(bh / 3.0)
+		for k in floors:
+			var room: Color = ROOM_LIGHTS[m.randi() % ROOM_LIGHTS.size()] * m.randf_range(0.4, 1.0) if m.randf() < 0.5 else Color(0, 0, 0)
+			room.a = m.randf()
+			var q := QuadMesh.new()
+			q.size = Vector2(bw - 0.6, 1.5)
+			fadd(f, q, at(Vector3(bx, y0 + 1.5 + k * 3.0, 0.91)), glass, room)
+
+# A slab standing out over a storey on two brackets, with a dark underside
+func _overhang(f: Transform3D, x: float, w: float, y: float, m: RandomNumberGenerator) -> void:
+	var depth := m.randf_range(0.8, 1.3)
+	var c := Color(0.2, 0.21, 0.23) * m.randf_range(0.7, 1.2)
+	sharp_box(f, Vector3(w, 0.18, depth), Vector3(x, y, depth * 0.5), paint, c)
+	for side in [-1.0, 1.0]:
+		sharp_box(f, Vector3(0.1, 0.5, depth * 0.8), Vector3(x + side * (w * 0.5 - 0.3), y - 0.32, depth * 0.4), metal, c * 0.6)
+
+# A plain box, twelve triangles, merged: for big shapes, where rounded_box's bevels cost hundreds and never show
+func sharp_box(f: Transform3D, size: Vector3, pos: Vector3, mat: Material, color: Color) -> void:
+	var key := str(size)
+	if not _boxes.has(key):
+		var b := BoxMesh.new()
+		b.size = size
+		_boxes[key] = b
+	fadd(f, _boxes[key], at(pos), mat, color)
+
+# A building's own random stream, from where it stands, so its detail never moves the district's shared dice
+func macro_rng(f: Transform3D, x: float) -> RandomNumberGenerator:
+	var m := RandomNumberGenerator.new()
+	var o := f * Vector3(x, 0, 0)
+	m.seed = hash(Vector3i(roundi(o.x * 10.0), roundi(o.y * 10.0), roundi(o.z * 10.0)))
+	return m
 
 # A tall Kenney tower set back behind the street front, for a second layer of skyline
 func kenney_tower(parent: Node3D, f: Transform3D, x: float, set_back: float) -> float:
