@@ -140,8 +140,8 @@ func _build_environment() -> void:
 	var sky: ShaderMaterial = environment.sky.sky_material.duplicate()
 	environment.sky = environment.sky.duplicate()
 	environment.sky.sky_material = sky
-	sky.set_shader_parameter("city_glow_color", Color(0.9, 0.15, 0.5))
-	sky.set_shader_parameter("city_glow_color_b", Color(0.1, 0.55, 0.75))
+	sky.set_shader_parameter("city_glow_color", NightLook.CITY_PINK)
+	sky.set_shader_parameter("city_glow_color_b", NightLook.CITY_CYAN)
 	environment.adjustment_saturation = 1.1
 	_build_grade()
 
@@ -336,12 +336,12 @@ func _apply_time_of_day(instant := false) -> void:
 	var daylight := clampf(smoothstep(5.0, 8.0, h) - smoothstep(17.5, 20.0, h), 0.0, 1.0)
 	var dusk_hours: float = _sky.dusk_hours
 	var dusk := clampf(1.0 - absf(h - 18.5) / dusk_hours, 0.0, 1.0) + clampf(1.0 - absf(h - 6.5) / dusk_hours, 0.0, 1.0)
-	environment.ambient_light_color = Color(0.16, 0.14, 0.26).lerp(_sky.ambient, daylight).lerp(Color(0.4, 0.2, 0.3), dusk * 0.3)
-	environment.ambient_light_energy = lerpf(0.7, 1.4, daylight)
+	environment.ambient_light_color = NightLook.AMBIENT.lerp(_sky.ambient, daylight).lerp(Color(0.4, 0.2, 0.3), dusk * 0.3)
+	environment.ambient_light_energy = lerpf(NightLook.AMBIENT_ENERGY, 1.4, daylight)
 	environment.ambient_light_sky_contribution = lerpf(0.4, 0.2, daylight)
-	environment.fog_light_color = Color(0.13, 0.1, 0.2).lerp(Color(0.45, 0.5, 0.55), daylight)
-	environment.volumetric_fog_emission = Color(0.012, 0.008, 0.02).lerp(Color(0.12, 0.13, 0.15), daylight)
-	environment.tonemap_exposure = lerpf(1.3, 1.0, daylight)  # A touch brighter than the look-dev at night, so the canal reads from the barge camera
+	environment.fog_light_color = NightLook.FOG.lerp(Color(0.45, 0.5, 0.55), daylight)
+	environment.volumetric_fog_emission = NightLook.MIST_EMISSION.lerp(Color(0.12, 0.13, 0.15), daylight)
+	environment.tonemap_exposure = lerpf(NightLook.EXPOSURE, 1.0, daylight)  # A touch brighter than the look-dev at night, so the canal reads from the barge camera
 	sun.light_energy = lerpf(0.22, _sky.sun_energy, daylight) + _flash_boost
 	var is_day := daylight > 0.5
 	if is_day != _emitters_by_day:
@@ -360,12 +360,12 @@ func _apply_time_of_day(instant := false) -> void:
 		_last_daylight = daylight
 		# The sky itself: the day's sky (grey overcast or clear blue), a tinted dusk, the neon-lit clouds or stars at night
 		var sky := environment.sky.sky_material as ShaderMaterial
-		sky.set_shader_parameter("zenith_color", Color(0.006, 0.008, 0.02).lerp(_sky.zenith, daylight))
-		sky.set_shader_parameter("horizon_color", Color(0.09, 0.04, 0.12).lerp(_sky.horizon, daylight).lerp(_sky.dusk, minf(dusk, 1.0) * float(_sky.dusk_amount)))
+		sky.set_shader_parameter("zenith_color", NightLook.ZENITH.lerp(_sky.zenith, daylight))
+		sky.set_shader_parameter("horizon_color", NightLook.HORIZON.lerp(_sky.horizon, daylight).lerp(_sky.dusk, minf(dusk, 1.0) * float(_sky.dusk_amount)))
 		sky.set_shader_parameter("city_glow_energy", lerpf(0.7, 0.12, daylight))
 		sky.set_shader_parameter("cloud_cover", _sky.clouds)
 		sky.set_shader_parameter("stars", float(_sky.stars) * (1.0 - daylight))
-		environment.volumetric_fog_albedo = Color(0.75, 0.78, 0.9).lerp(Color(0.85, 0.87, 0.9), daylight)
+		environment.volumetric_fog_albedo = NightLook.MIST_ALBEDO.lerp(Color(0.85, 0.87, 0.9), daylight)
 		# Signs, windows and glowing bits read as lit at night, and turn down in daylight
 		var lit := lerpf(1.0, 0.3, daylight)
 		if _dusk_time < 0.0:
