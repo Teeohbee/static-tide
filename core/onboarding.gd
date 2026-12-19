@@ -1,6 +1,6 @@
 class_name Onboarding
 extends RefCounted
-# First-time hints (plan R1): one line at each first time that matters, shown once. Job 1 is the tutorial itself
+# First-time hints (plan R1): one call at each first time that matters, shown once. Job 1 is the tutorial itself
 # (its letter is the first haul and always lands clean); these hints point at the next thing to do around it.
 # GameState.take_hint marks a hint seen and keeps it in the save; the ward shows it on a HintCard. Buttons are
 # tokens ({act}, {back}, {reel}, {log}) that resolve to the glyph for the device in hand.
@@ -9,10 +9,18 @@ const FIRST_NIGHT := "first_night"  # The first night begins
 const FIRST_MORNING := "first_morning"  # Woken on the first morning
 const FIRST_JOB := "first_job"  # Back from the terminal with a job open
 
+# Each hint is a call from someone in the ward, in their own words: Hex for the terminal and the nights, Rui for
+# fishing and selling. Hex's first-night call carries the premise, so it's heard without visiting her.
 const HINTS := {
-	FIRST_NIGHT: "Tonight's dive is here. Step aft to the terminal ({act} with the barge stopped) and open SIGNAL TRACE. Press {act} to start the winch, hold {act} to haul, let go on amber. The ward's yours till you sleep.",
-	FIRST_MORNING: "Morning. By day, stop at a fishing spot and press {act} to fish. Sell your cooler to Auntie Rui at the market; Hex at the Storm Drain fits upgrades.",
-	FIRST_JOB: "A job is open. The terminal's BOARD holds its blanks; the words you land fill them. Records name the places to dive next.",
+	FIRST_NIGHT: "When the sluices opened, the ward's memory went into the canal. Your terminal can pull it up: step aft ({act}, barge stopped), open SIGNAL TRACE, hold {act} to haul, let go on amber.",
+	FIRST_MORNING: "Morning! Stop at a ring on the water and press {act} to fish. Bring me the cooler and I'll pay fair. Hex fits upgrades, down at the Storm Drain.",
+	FIRST_JOB: "A job, then. The BOARD on your terminal holds the blanks, and the words you haul fill them. Read the records: they name where to dive next.",
+}
+
+const SPEAKERS := {
+	FIRST_NIGHT: Story.HEX,
+	FIRST_MORNING: Story.RUI,
+	FIRST_JOB: Story.HEX,
 }
 
 const TITLES := {
