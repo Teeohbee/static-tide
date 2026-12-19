@@ -80,7 +80,7 @@ static func crowd_mesh(mesh: MeshInstance3D) -> bool:
 
 # --- Helpers ---
 
-func pick(a: Array):
+func pick(a: Array) -> Variant:
 	return a[rng.randi() % a.size()]
 
 static func cyl(r_top: float, r_bot: float, h: float, sides := 10) -> CylinderMesh:
@@ -124,7 +124,7 @@ func fadd(f: Transform3D, mesh: Mesh, xf: Transform3D, mat: Material, color: Col
 
 func ftube(f: Transform3D, pts: Array, radius: float, sides: int, mat: Material, color: Color) -> void:
 	var world := PackedVector3Array()
-	for p in pts:
+	for p: Vector3 in pts:
 		world.append(f * p)
 	M.add(ProcMesh.tube(world, radius, sides), Transform3D.IDENTITY, mat, color)
 
@@ -172,7 +172,7 @@ func building(parent: Node3D, f: Transform3D, w: float, h: float, dp: float, nea
 			fadd(f, q, at(Vector3(wx, wy, 0.015)), glass, room)
 			fbox(f, Vector3(1.3, 0.1, 0.16), Vector3(wx, wy + 0.78, 0.06), paint, dark, 0.02)
 			fbox(f, Vector3(1.36, 0.07, 0.26), Vector3(wx, wy - 0.77, 0.11), paint, trim * 0.7, 0.02)
-			for dx in [-0.58, 0.58]:
+			for dx: float in [-0.58, 0.58]:
 				fbox(f, Vector3(0.1, 1.5, 0.12), Vector3(wx + dx, wy, 0.05), paint, dark, 0.02)
 			var roll := rng.randf()
 			if roll < 0.18:
@@ -184,7 +184,7 @@ func building(parent: Node3D, f: Transform3D, w: float, h: float, dp: float, nea
 		y += 3.0
 	# Cornice and parapet, drainpipes, a roof, a shop at street level
 	fbox(f, Vector3(w + 0.35, 0.42, 0.55), Vector3(0, h - 0.25, 0.22), paint, trim * 0.55, 0.08)
-	for e in [[Vector3(0.22, 0.7, dp), Vector3(w * 0.5 - 0.11, h + 0.35, -dp * 0.5)],
+	for e: Array in [[Vector3(0.22, 0.7, dp), Vector3(w * 0.5 - 0.11, h + 0.35, -dp * 0.5)],
 			[Vector3(0.22, 0.7, dp), Vector3(-w * 0.5 + 0.11, h + 0.35, -dp * 0.5)],
 			[Vector3(w, 0.7, 0.22), Vector3(0, h + 0.35, -0.11)]]:
 		fbox(f, e[0], e[1], paint, trim * 0.5, 0.05)
@@ -219,12 +219,12 @@ func _ac_unit(f: Transform3D, p: Vector3) -> void:
 	var body := Color(0.55, 0.57, 0.58) * rng.randf_range(0.6, 1.0)
 	fbox(f, Vector3(0.78, 0.5, 0.5), p, metal, body, 0.04)
 	fadd(f, cyl(0.19, 0.19, 0.04, 12), at(p + Vector3(0.12, 0, 0.26), Vector3(PI * 0.5, 0, 0)), metal, Color(0.05, 0.05, 0.05))
-	for dx in [-0.3, 0.3]:
+	for dx: float in [-0.3, 0.3]:
 		fbox(f, Vector3(0.05, 0.05, 0.45), p + Vector3(dx, -0.28, -0.05), metal, Color(0.1, 0.1, 0.1), 0.01)
 
 func _balcony(f: Transform3D, wx: float, y: float) -> void:
 	fbox(f, Vector3(1.7, 0.12, 0.95), Vector3(wx, y - 0.06, 0.47), paint, Color(0.35, 0.35, 0.37), 0.04)
-	for dx in [-0.8, -0.4, 0.0, 0.4, 0.8]:
+	for dx: float in [-0.8, -0.4, 0.0, 0.4, 0.8]:
 		fadd(f, cyl(0.015, 0.015, 0.9, 5), at(Vector3(wx + dx, y + 0.45, 0.9)), metal, Color(0.1, 0.1, 0.1))
 	ftube(f, [Vector3(wx - 0.82, y + 0.9, 0.0), Vector3(wx - 0.82, y + 0.9, 0.9), Vector3(wx + 0.82, y + 0.9, 0.9), Vector3(wx + 0.82, y + 0.9, 0.0)], 0.02, 5, metal, Color(0.1, 0.1, 0.1))
 	if rng.randf() < 0.6:
@@ -246,8 +246,8 @@ func _roof(f: Transform3D, top: float, w: float, dp: float, r: RandomNumberGener
 	if r.randf() < 0.5:
 		var p := Vector3(r.randf_range(-w * 0.25, w * 0.25), top, -dp * 0.5 + r.randf_range(-1.0, 1.5))
 		var tank := Color(0.28, 0.2, 0.15) if r.randf() < 0.5 else Color(0.25, 0.3, 0.32)
-		for lx in [-0.6, 0.6]:
-			for lz in [-0.6, 0.6]:
+		for lx: float in [-0.6, 0.6]:
+			for lz: float in [-0.6, 0.6]:
 				fadd(f, cyl(0.05, 0.05, 1.2, 5), at(p + Vector3(lx, 0.6, lz)), metal, Color(0.1, 0.1, 0.1))
 		fadd(f, cyl(0.95, 0.95, 1.7, 14), at(p + Vector3(0, 2.05, 0)), paint, tank)
 		fadd(f, cyl(0.08, 1.0, 0.55, 14), at(p + Vector3(0, 3.18, 0)), paint, tank * 0.8)
@@ -270,7 +270,7 @@ func _shopfront(parent: Node3D, f: Transform3D, w: float) -> void:
 	q.size = Vector2(sw, 2.3)
 	fadd(f, q, at(Vector3(sx, 1.3, 0.015)), shop, Color(rng.randf(), 1, 1))
 	fbox(f, Vector3(sw + 0.4, 0.18, 0.2), Vector3(sx, 2.52, 0.08), paint, dark, 0.03)
-	for dx in [-0.5, 0.5]:
+	for dx: float in [-0.5, 0.5]:
 		fbox(f, Vector3(0.2, 2.5, 0.22), Vector3(sx + dx * (sw + 0.2), 1.25, 0.08), paint, dark, 0.03)
 	var cloth: Color = pick([Color(0.5, 0.08, 0.08), Color(0.08, 0.3, 0.32), Color(0.55, 0.45, 0.3), Color(0.12, 0.12, 0.15), Color(0.35, 0.1, 0.3)])
 	var aw := sw + 1.2
@@ -342,7 +342,7 @@ func railing(a: Vector3, b: Vector3) -> void:
 	var n := maxi(1, int(a.distance_to(b) / 1.6))
 	for k in n + 1:
 		M.add(cyl(0.025, 0.03, 1.0, 6), at(a.lerp(b, float(k) / n) + Vector3(0, 0.5, 0)), metal, c)
-	for y in [1.0, 0.55]:
+	for y: float in [1.0, 0.55]:
 		M.add(ProcMesh.tube(PackedVector3Array([a + Vector3(0, y, 0), b + Vector3(0, y, 0)]), 0.025 if y > 0.9 else 0.015, 6), Transform3D.IDENTITY, metal, c)
 
 func kerb_line(a: Vector3, b: Vector3) -> void:
@@ -422,7 +422,7 @@ func _overhang(f: Transform3D, x: float, w: float, y: float, m: RandomNumberGene
 	var depth := m.randf_range(0.8, 1.3)
 	var c := Color(0.2, 0.21, 0.23) * m.randf_range(0.7, 1.2)
 	sharp_box(f, Vector3(w, 0.18, depth), Vector3(x, y, depth * 0.5), paint, c)
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		sharp_box(f, Vector3(0.1, 0.5, depth * 0.8), Vector3(x + side * (w * 0.5 - 0.3), y - 0.32, depth * 0.4), metal, c * 0.6)
 
 # A plain box, twelve triangles, merged: for big shapes, where rounded_box's bevels cost hundreds and never show
@@ -496,7 +496,7 @@ func street_signs(parent: Node3D, f: Transform3D, x0: float, w: float, h: float)
 			# Text faces along the street, so it reads from up and down the canal
 			s.transform = f * Transform3D(Basis(Vector3.UP, PI * 0.5 if rng.randf() < 0.5 else -PI * 0.5), Vector3(x, y, out))
 			parent.add_child(s)
-			for dy in [-0.5, 0.5]:
+			for dy: float in [-0.5, 0.5]:
 				fbox(f, Vector3(0.05, 0.05, out + 0.1), Vector3(x, y + dy * letters * s.font_size * 0.008, out * 0.5), metal, Color(0.1, 0.1, 0.1), 0.01)
 		elif roll < 0.75:
 			var s := NeonSign.new()
@@ -516,7 +516,7 @@ func street_signs(parent: Node3D, f: Transform3D, x0: float, w: float, h: float)
 				var c: Color = NEON[pick(SIGN_COLS)]
 				var bh := rng.randf_range(0.35, 0.6)
 				fbox(f, Vector3(0.16, bh + 0.06, 0.55), Vector3(x, y, 0.45), paint, Color(0.04, 0.04, 0.05), 0.03)
-				for side in [-1.0, 1.0]:
+				for side: float in [-1.0, 1.0]:
 					fbox(f, Vector3(0.01, bh - 0.06, 0.46), Vector3(x + side * 0.085, y, 0.45), glow, Color(c.r, c.g, c.b, 0.35), 0.005, Vector3.ZERO, G)
 				y += bh + 0.12
 

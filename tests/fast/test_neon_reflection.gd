@@ -42,7 +42,7 @@ func test_the_reflection_takes_the_signs_colour_and_fades_out_far_away() -> void
 	assert_int(reflection.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 
 func _reflections(sign: NeonSign) -> Array:
-	return sign.get_children().filter(func(c): return c is NeonReflection)
+	return sign.get_children().filter(func(c: Node) -> bool: return c is NeonReflection)
 
 func test_only_big_signs_low_on_a_facade_reflect() -> void:
 	var big := _sign(Vector3(0, 6, 12))

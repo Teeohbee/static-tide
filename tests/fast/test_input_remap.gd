@@ -7,7 +7,7 @@ func after_test() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_PATH))
 
 func test_every_action_in_the_project_is_on_the_controls_page() -> void:
-	for action in ["move_left", "move_right", "move_up", "move_down", "look_left", "look_right", "act", "back", "reel",
+	for action: String in ["move_left", "move_right", "move_up", "move_down", "look_left", "look_right", "act", "back", "reel",
 			"rest", "fish_log", "pause"]:
 		assert_bool(InputRemap.ACTIONS.has(action)).override_failure_message(action).is_true()
 
@@ -88,7 +88,7 @@ func test_binding_an_action_to_its_own_second_key_keeps_both() -> void:
 	InputRemap.bind_key("fish_log", KEY_L)
 	assert_int(InputRemap.key("fish_log")).is_equal(KEY_L)
 	assert_bool(_key_fires(KEY_TAB, "fish_log")).is_true()
-	var keys := InputMap.action_get_events("fish_log").filter(func(e): return e is InputEventKey)
+	var keys := InputMap.action_get_events("fish_log").filter(func(e: InputEvent) -> bool: return e is InputEventKey)
 	assert_int(keys.size()).is_equal(2)
 
 func test_a_prompt_for_an_action_moved_off_the_face_buttons_names_its_button() -> void:

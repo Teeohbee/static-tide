@@ -64,8 +64,8 @@ func test_the_pity_rule_lands_the_unfound_job_record_by_the_second_haul() -> voi
 			dive.begin_haul()
 			play_haul(dive, HaulSim.expert_play)
 			dive.finish_haul()
-		var job_landed := dive.landings.any(func(landing): return landing.kind == "job" and not landing.lost)
-		var job_snapped := dive.landings.any(func(landing): return landing.kind == "job" and landing.lost)
+		var job_landed := dive.landings.any(func(landing: Dictionary) -> bool: return landing.kind == "job" and not landing.lost)
+		var job_snapped := dive.landings.any(func(landing: Dictionary) -> bool: return landing.kind == "job" and landing.lost)
 		assert_bool(job_landed or job_snapped).override_failure_message("seed %d" % seed_value).is_true()
 
 func test_a_snapped_job_record_keeps_the_pity_rule_working() -> void:
@@ -94,7 +94,7 @@ func test_a_messy_haul_never_hides_words_already_revealed() -> void:
 		dive.haul.phase = HaulSim.DONE
 		var landing := dive.finish_haul()
 		# Only YUKI can still be hidden; this haul may happen to reveal it too
-		for word in landing.redacted:
+		for word: String in landing.redacted:
 			assert_str(word).override_failure_message("seed %d" % seed_value).is_equal("YUKI")
 		assert_array(landing.words).contains(["MIRA", "FLOODGATE OPS", "PIER 4"])
 		assert_int(landing.words.size() + landing.redacted.size()).is_equal(4)
@@ -109,7 +109,7 @@ func test_a_messy_haul_redacts_half_the_underlined_words_rounded_up() -> void:
 	var landing := DiveSession.landing_for(POOL[0], HaulSim.MESSY, HaulSim.ParkMiller.new(3))
 	assert_int(landing.redacted.size()).is_equal(2)
 	assert_int(landing.words.size()).is_equal(2)
-	for word in landing.redacted:
+	for word: String in landing.redacted:
 		assert_array(POOL[0].words).contains([word])
 		assert_array(landing.words).not_contains([word])
 
@@ -161,10 +161,10 @@ func test_landings_are_kept_for_the_night_and_what_is_still_redacted_per_record(
 	var dive := new_dive(11)
 	play_night(dive, HaulSim.prompt_play)
 	assert_int(dive.landings.size()).is_equal(3)
-	for record_id in dive.found:
+	for record_id: String in dive.found:
 		var still_redacted: Array = dive.found[record_id]
-		for word in still_redacted:
-			var record: Dictionary = POOL.filter(func(entry): return entry.id == record_id)[0]
+		for word: String in still_redacted:
+			var record: Dictionary = POOL.filter(func(entry: Dictionary) -> bool: return entry.id == record_id)[0]
 			assert_array(record.words).contains([word])
 
 func test_an_expert_night_lands_clean_more_often_than_a_hold_and_hope_night() -> void:
@@ -173,7 +173,7 @@ func test_an_expert_night_lands_clean_more_often_than_a_hold_and_hope_night() ->
 	for seed_value in range(1, 30):
 		for landing in play_night(new_dive(seed_value), HaulSim.expert_play):
 			expert_clean += 1 if landing.outcome == HaulSim.CLEAN else 0
-		for landing in play_night(new_dive(seed_value), func(_haul, _memory): return true):
+		for landing: Dictionary in play_night(new_dive(seed_value), func(_haul: HaulSim, _memory: Dictionary) -> bool: return true):
 			hold_clean += 1 if landing.outcome == HaulSim.CLEAN else 0
 	assert_int(expert_clean).is_greater(hold_clean)
 

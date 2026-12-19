@@ -115,7 +115,7 @@ func keycap(button_label: String) -> String:
 	if not ACTIONS_FOR_BUTTON_LABEL.has(button_label):
 		return ""
 	var key_names: Array[String] = []
-	for action_name in ACTIONS_FOR_BUTTON_LABEL[button_label]:
+	for action_name: String in ACTIONS_FOR_BUTTON_LABEL[button_label]:
 		key_names.append(shortest_key_name_for_action(action_name))
 	return "/".join(key_names)
 

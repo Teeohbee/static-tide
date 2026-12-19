@@ -51,8 +51,8 @@ func test_job_6_plays_from_the_arcade_and_the_estuary_to_bo() -> void:
 
 func test_solace_7_answers_on_sunken_servers_as_lore() -> void:
 	var lore := []
-	for site in ["arcade", "drain"]:
-		for record in DiveSession.site_pool(site):
+	for site: String in ["arcade", "drain"]:
+		for record: Dictionary in DiveSession.site_pool(site):
 			if record.kind == "lore" and "SOLACE-7" in record.words:
 				lore.append(record.id)
 	assert_int(lore.size()).is_equal(2)
@@ -68,8 +68,8 @@ func test_the_finale_waits_for_job_6_to_be_told() -> void:
 func test_the_finales_board_offers_mariana_and_solace_7_as_wrong_keepers() -> void:
 	var board_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/boards/job_7.json"))
 	var keeper_decoys := []
-	for line in board_data.lines:
-		for blank in line.blanks:
+	for line: Dictionary in board_data.lines:
+		for blank: Dictionary in line.blanks:
 			if blank.answer == "TIDEWARDEN":
 				keeper_decoys = blank.decoys
 	assert_array(keeper_decoys).contains(["MARIANA", "SOLACE-7"])

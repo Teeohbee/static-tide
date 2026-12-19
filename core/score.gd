@@ -127,7 +127,7 @@ static func chord_length(rng: RandomNumberGenerator, state := "night") -> float:
 # pitch_scale for each pad voice and the bass, against the rendered loops
 static func pad_scales(chord: String) -> Array[float]:
 	var out: Array[float] = []
-	for semi in CHORDS[chord].pad:
+	for semi: int in CHORDS[chord].pad:
 		out.append(hz(semi) / PAD_HZ)
 	return out
 
@@ -139,8 +139,8 @@ static func lead_notes(chord: String) -> Array[int]:
 	var out: Array[int] = []
 	var tones: Array = CHORDS[chord].pad.duplicate()
 	tones.append(CHORDS[chord].bass)
-	for semi in tones:
-		for lift in [12, 24, 36]:
+	for semi: int in tones:
+		for lift: int in [12, 24, 36]:
 			var n: int = semi + lift
 			if n >= LEAD_RANGE.x and n <= LEAD_RANGE.y and not out.has(n):
 				out.append(n)

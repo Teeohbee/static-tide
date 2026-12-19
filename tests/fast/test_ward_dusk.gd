@@ -22,7 +22,7 @@ func test_passing_six_lights_the_signs_in_a_wave_with_a_buzz() -> void:
 	await get_tree().process_frame
 	assert_bool(ward.dusk_wave_running()).is_true()
 	assert_array(Audio.cue_history).contains(["neon_buzz"])
-	var lit_early := _signs().filter(func(s): return s.dim > unlit + 0.2).size()
+	var lit_early := _signs().filter(func(s: NeonSign) -> bool: return s.dim > unlit + 0.2).size()
 	assert_int(lit_early).is_less(_signs().size())
 	for frame in int((DuskWave.SECONDS + 1.0) * 60):
 		await get_tree().process_frame

@@ -11,7 +11,7 @@ func before_test() -> void:
 
 
 func pool_ids(site: String) -> Array:
-	return JobBook.pool_in_play(DiveSession.site_pool(site), GameState.jobs).map(func(record): return record.id)
+	return JobBook.pool_in_play(DiveSession.site_pool(site), GameState.jobs).map(func(record: Dictionary) -> String: return record.id)
 
 
 # Every haul at a site, forced clean
@@ -33,7 +33,7 @@ func records_found(job_id: String) -> Array[String]:
 # Dives a site, night after night, until every one of these records is up (a few nights at most)
 func dive_until_found(job_id: String, site: String, record_ids: Array) -> void:
 	for night in 4:
-		if record_ids.all(func(record_id): return record_id in records_found(job_id)):
+		if record_ids.all(func(record_id: String) -> bool: return record_id in records_found(job_id)):
 			return
 		dive_a_night(site)
 	assert_array(records_found(job_id)).override_failure_message("%s never gave up %s" % [site, record_ids]).contains(record_ids)
@@ -72,13 +72,13 @@ func tell(job_id: String) -> int:
 
 # Marks jobs told without playing them, with their telling flags, as later jobs need
 func mark_told(job_ids: Array) -> void:
-	for job_id in job_ids:
+	for job_id: String in job_ids:
 		JobBook.close_job(GameState.jobs, job_id)
-		for flag_name in JobBook.load_job(job_id).get("telling_flags", []):
+		for flag_name: String in JobBook.load_job(job_id).get("telling_flags", []):
 			GameState.flags[flag_name] = true
 
 
 # Every job the finale (job 7) waits for told, except this one
 func mark_the_finales_other_jobs_told(except_job_id: String) -> void:
 	var waits_for: Array = JobBook.load_job("job_7").opens_after.jobs_told
-	mark_told(waits_for.filter(func(job_id): return job_id != except_job_id))
+	mark_told(waits_for.filter(func(job_id: String) -> bool: return job_id != except_job_id))

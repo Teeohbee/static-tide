@@ -9,7 +9,7 @@ func record_ids(records: Array) -> Array:
 # --- the engine reaches new sites ---
 
 func test_the_rusty_outboard_holds_a_night_in_the_canals_but_not_at_the_floodgate_or_out_at_the_estuary() -> void:
-	for site in ["canal", "market", "drain", "arcade"]:
+	for site: String in ["canal", "market", "drain", "arcade"]:
 		assert_bool(Upgrades.can_moor_at({}, site)).override_failure_message(site).is_true()
 	assert_bool(Upgrades.can_moor_at({}, "floodgate")).is_false()
 	assert_bool(Upgrades.can_moor_at({}, "estuary")).is_false()
@@ -21,7 +21,7 @@ func test_each_engine_tier_reaches_further() -> void:
 
 func test_the_best_engine_reaches_every_site() -> void:
 	var best := {"engine": Upgrades.max_level("engine")}
-	for site in FishDb.SPOTS:
+	for site: String in FishDb.SPOTS:
 		assert_bool(Upgrades.can_moor_at(best, site)).override_failure_message(site).is_true()
 
 func test_a_site_out_of_reach_names_the_engine_it_needs() -> void:
@@ -38,24 +38,24 @@ func test_the_hand_winch_only_reaches_shallow_records() -> void:
 	assert_array(record_ids(Upgrades.records_in_reach(pool, {"winch": 2}))).contains_exactly(["shallow", "deep", "deepest"])
 
 func test_every_site_has_something_only_a_better_winch_brings_up() -> void:
-	for site in ["canal", "floodgate", "estuary"]:
+	for site: String in ["canal", "floodgate", "estuary"]:
 		var pool := DiveSession.site_pool(site)
 		assert_int(Upgrades.records_in_reach(pool, {}).size()).override_failure_message(site).is_less(pool.size())
 
 func test_the_early_jobs_never_wait_on_the_winch() -> void:
 	# Jobs 1-4 need no winch; job 5 is the first to send you to Hex for one (the plot outline's pacing)
 	var early_records := []
-	for job_id in ["job_1", "job_2", "job_3", "job_4"]:
+	for job_id: String in ["job_1", "job_2", "job_3", "job_4"]:
 		early_records.append_array(JobBook.load_job(job_id).records)
-	for site in FishDb.SPOTS:
-		for record in DiveSession.site_pool(site):
+	for site: String in FishDb.SPOTS:
+		for record: Dictionary in DiveSession.site_pool(site):
 			if record.id in early_records:
 				assert_int(int(record.get("depth", 1))).override_failure_message(record.id).is_equal(1)
 
 func test_no_job_record_lies_deeper_than_the_geared_winch() -> void:
 	# The deep-line winch is for salvage; no job asks for the most expensive winch
-	for site in FishDb.SPOTS:
-		for record in DiveSession.site_pool(site):
+	for site: String in FishDb.SPOTS:
+		for record: Dictionary in DiveSession.site_pool(site):
 			if record.kind == "job":
 				assert_int(int(record.get("depth", 1))).override_failure_message(record.id).is_less_equal(2)
 
@@ -91,7 +91,7 @@ func drawn(levels: Dictionary) -> Array:
 	var lights := 0
 	for node in dressing.find_children("*", "", true, false):
 		if node is MeshInstance3D and node.mesh != null:
-			for corner in node.mesh.get_faces():
+			for corner: Vector3 in node.mesh.get_faces():
 				corners += node.transform * corner
 		elif node is Light3D:
 			lights += 1
@@ -99,7 +99,7 @@ func drawn(levels: Dictionary) -> Array:
 
 func test_every_barge_upgrade_and_decor_changes_how_the_barge_looks() -> void:
 	var plain := drawn({})
-	for entry in Upgrades.all():
+	for entry: Dictionary in Upgrades.all():
 		if entry.kind == "gear":
 			continue  # The rod and reel are drawn on the rod itself
 		var previous := plain
@@ -110,14 +110,14 @@ func test_every_barge_upgrade_and_decor_changes_how_the_barge_looks() -> void:
 
 func test_the_tank_has_no_tip_jar_any_more() -> void:
 	# The tip jar went with K1; the tank is for watching. Its description says so too.
-	for tier in Upgrades.get_entry("tank").tiers:
+	for tier: Dictionary in Upgrades.get_entry("tank").tiers:
 		assert_str(tier.desc.to_lower()).not_contains("tip")
 
 func test_after_the_ending_hex_says_the_seawall_needs_an_antenna_to_reach_you() -> void:
 	GameState.talked_to["hex"] = true
 	GameState.flags["ending_seen"] = true
-	var lines := Story.hex_visit().lines.map(func(line) -> String: return line.text)
+	var lines := Story.hex_visit().lines.map(func(line: Dictionary) -> String: return line.text)
 	assert_str(" ".join(lines)).contains("mast")
 	GameState.upgrades["antenna"] = 1
-	lines = Story.hex_visit().lines.map(func(line) -> String: return line.text)
+	lines = Story.hex_visit().lines.map(func(line: Dictionary) -> String: return line.text)
 	assert_str(" ".join(lines)).not_contains("mast")

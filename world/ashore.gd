@@ -35,7 +35,7 @@ func is_ashore() -> bool:
 
 func nearest_dock() -> String:
 	var barge := ward.barge
-	for id in WardBuilder.DOCKS:
+	for id: String in WardBuilder.DOCKS:
 		var p: Vector3 = WardBuilder.DOCKS[id].barge
 		if Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z)) < DOCK_RADIUS:
 			return id

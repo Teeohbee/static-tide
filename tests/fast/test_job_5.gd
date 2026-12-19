@@ -34,11 +34,11 @@ func test_marta_rings_with_her_own_job_once_jobs_3_and_4_are_told() -> void:
 func test_the_hand_winch_cant_reach_marta_s_claims() -> void:
 	GameState.offer_job("job_5")
 	GameState.start_night("drain")
-	var tonight: Array = GameState.night_dive.pool.map(func(record): return record.id)
+	var tonight: Array = GameState.night_dive.pool.map(func(record: Dictionary) -> String: return record.id)
 	assert_array(tonight).not_contains(DEEP_RECORDS)
 	GameState.upgrades["winch"] = 1
 	GameState.start_night("drain")
-	tonight = GameState.night_dive.pool.map(func(record): return record.id)
+	tonight = GameState.night_dive.pool.map(func(record: Dictionary) -> String: return record.id)
 	assert_array(tonight).contains(["job5_claims_batch"])
 
 

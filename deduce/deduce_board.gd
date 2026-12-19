@@ -55,7 +55,7 @@ static func load_board(path: String) -> DeduceBoard:
 
 func _init(board_data: Dictionary) -> void:
 	job = board_data.job
-	for line_index in board_data.lines.size():
+	for line_index: int in board_data.lines.size():
 		var line: Dictionary = board_data.lines[line_index]
 		line_texts.append(line.text)
 		for blank_data: Dictionary in line.blanks:

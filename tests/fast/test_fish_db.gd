@@ -5,13 +5,13 @@ const NIGHT := 22.0
 const DAY := 12.0
 
 func ids(list: Array) -> Array:
-	return list.map(func(f): return f.id)
+	return list.map(func(f: Dictionary) -> String: return f.id)
 
 func test_every_entry_is_complete() -> void:
-	for fish in FishDb.all():
-		for key in ["id", "name", "kind", "spots", "time", "weight", "strength", "value", "rarity", "color", "desc"]:
+	for fish: Dictionary in FishDb.all():
+		for key: String in ["id", "name", "kind", "spots", "time", "weight", "strength", "value", "rarity", "color", "desc"]:
 			assert_bool(fish.has(key)).override_failure_message("%s has no %s" % [fish.get("id"), key]).is_true()
-		for spot in fish.spots:
+		for spot: String in fish.spots:
 			assert_array(FishDb.SPOTS).contains([spot])
 
 func test_day_and_night_fish() -> void:
@@ -53,10 +53,10 @@ func test_weather_fish_wait_for_their_weather() -> void:
 	assert_array(ids(FishDb.candidates("canal", DAY, {}, {}, {"season": "smog", "weather": "fog"}))).not_contains(["smog_lantern"])
 
 func test_every_season_and_weather_named_in_the_data_exists() -> void:
-	for fish in FishDb.all():
-		for x in fish.get("seasons", []):
+	for fish: Dictionary in FishDb.all():
+		for x: String in fish.get("seasons", []):
 			assert_array(Calendar.SEASONS).contains([x])
-		for x in fish.get("weather", []):
+		for x: String in fish.get("weather", []):
 			assert_array(Calendar.WEATHERS).contains([x])
 
 func count_picks(id: String, bait: String, conditions := {"season": "bloom", "weather": "drizzle"}, spot := "canal", hour := DAY) -> int:
@@ -88,8 +88,8 @@ func test_shrimp_and_roe_push_the_weight_up() -> void:
 	assert_float(shrimp_total).is_greater(worm_total)
 
 func test_every_spot_has_something_to_catch_day_and_night() -> void:
-	for spot in FishDb.SPOTS:
-		for hour in [DAY, NIGHT]:
+	for spot: String in FishDb.SPOTS:
+		for hour: float in [DAY, NIGHT]:
 			assert_array(FishDb.candidates(spot, hour, {}, {})).is_not_empty()
 
 func test_the_new_spots_have_their_own_fish() -> void:
@@ -99,10 +99,10 @@ func test_the_new_spots_have_their_own_fish() -> void:
 	assert_array(ids(FishDb.candidates("estuary", NIGHT, {}, {}))).contains(["beacon_ray", "lantern_jelly"])
 
 func test_every_spot_has_a_place_in_the_ward() -> void:
-	for spot in FishDb.SPOTS:
+	for spot: String in FishDb.SPOTS:
 		assert_bool(WardBuilder.SPOTS.has(spot)).override_failure_message(spot).is_true()
 		assert_bool(FishDb.SPOT_NAMES.has(spot)).override_failure_message(spot).is_true()
 
 func test_everything_on_a_line_is_a_fish() -> void:
-	for fish in FishDb.all():
+	for fish: Dictionary in FishDb.all():
 		assert_str(fish.kind).override_failure_message(fish.id).is_equal("fish")

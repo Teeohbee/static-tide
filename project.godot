@@ -38,6 +38,7 @@ gdscript/warnings/shadowed_variable=2
 gdscript/warnings/shadowed_variable_base_class=2
 gdscript/warnings/integer_division=2
 gdscript/warnings/unreachable_code=2
+gdscript/warnings/untyped_declaration=2
 
 [display]
 

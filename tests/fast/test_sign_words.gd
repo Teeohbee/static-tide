@@ -22,12 +22,12 @@ func test_no_two_ward_glyphs_are_drawn_the_same() -> void:
 		seen[key] = letter
 
 func test_the_street_list_mixes_japanese_ward_script_and_shop_names() -> void:
-	var japanese := SignWords.STREET.filter(func(w): return SignWords.JAPANESE.has(w))
-	var ward := SignWords.STREET.filter(func(w): return w.begins_with(SignWords.WARD_MARK))
+	var japanese := SignWords.STREET.filter(func(w: String) -> bool: return SignWords.JAPANESE.has(w))
+	var ward := SignWords.STREET.filter(func(w: String) -> bool: return w.begins_with(SignWords.WARD_MARK))
 	assert_int(japanese.size()).is_greater_equal(5)
 	assert_int(ward.size()).is_greater_equal(4)
 	assert_int(SignWords.STREET.size() - japanese.size() - ward.size()).is_greater_equal(5)
-	for stock in ["BAR", "SOBA", "TAROT", "VHS"]:
+	for stock: String in ["BAR", "SOBA", "TAROT", "VHS"]:
 		assert_bool(SignWords.STREET.has(stock)).override_failure_message(stock).is_false()
 
 func test_the_sign_font_has_latin_and_japanese() -> void:

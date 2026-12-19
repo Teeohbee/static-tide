@@ -32,7 +32,7 @@ func test_coasting_dips_the_bow() -> void:
 	assert_float(_pose(5.0, 0.0, -BargeMotion.COAST_DRAG).pitch).is_less(0.0)
 
 func test_the_pose_never_passes_its_limits() -> void:
-	for input in [[TOP * 3, 50.0, 100.0], [-TOP * 3, -50.0, -100.0], [TOP, -50.0, 100.0]]:
+	for input: Array in [[TOP * 3, 50.0, 100.0], [-TOP * 3, -50.0, -100.0], [TOP, -50.0, 100.0]]:
 		var pose := _pose(input[0], input[1], input[2])
 		assert_float(absf(pose.bank)).is_less_equal(BargeMotion.BANK_MAX + 0.000001)
 		assert_float(absf(pose.pitch)).is_less_equal(BargeMotion.PITCH_MAX + 0.000001)

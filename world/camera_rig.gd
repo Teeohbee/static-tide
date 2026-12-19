@@ -249,9 +249,9 @@ func _talk_target() -> Transform3D:
 static func talk_eyes(middle: Vector3, head: Vector3, along: Vector3) -> Array[Vector3]:
 	var across := along.cross(Vector3.UP).normalized()
 	var eyes: Array[Vector3] = []
-	for side in [1.0, -1.0]:
+	for side: float in [1.0, -1.0]:
 		eyes.append(middle + across * side * 3.4 + Vector3(0, 0.6, 0) - along * 1.2)
-	for side in [1.0, -1.0]:
+	for side: float in [1.0, -1.0]:
 		eyes.append(head - along * 2.2 + across * side * 0.9 + Vector3(0, 0.45, 0))
 	return eyes
 
@@ -260,10 +260,10 @@ func sees_both(eye: Vector3, speaker: Vector3, fisher_head: Vector3) -> bool:
 	if _distance_to_segment(fisher_head, eye, speaker) < FISHER_CLEARANCE:
 		return false
 	var mine := [Vector2(speaker.x, speaker.z), Vector2(fisher_head.x, fisher_head.z)]
-	for circle in walk_map.circles:
+	for circle: Array in walk_map.circles:
 		if mine.any(func(p: Vector2) -> bool: return p.distance_to(circle[0]) <= circle[1] + 0.05):
 			continue
-		for head_position in [speaker, fisher_head]:
+		for head_position: Vector3 in [speaker, fisher_head]:
 			var a := Vector2(eye.x, eye.z)
 			var b := Vector2(head_position.x, head_position.z)
 			if Geometry2D.get_closest_point_to_segment(circle[0], a, b).distance_to(circle[0]) < circle[1]:
@@ -286,7 +286,7 @@ func _walk_target() -> Transform3D:
 # The nearest turn to wanted_yaw that gives the walk camera its full distance, so it doesn't start inside the barge
 func clear_yaw(wanted_yaw: float) -> float:
 	var from := walker.global_position + Vector3(0, 1.6, 0)
-	for turn in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
+	for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
 		var want := walker.global_position + Basis(Vector3.UP, wanted_yaw + turn) * WALK_OFFSET
 		if pull_in(from, want).distance_to(want) < 0.3:
 			return wanted_yaw + turn
@@ -323,7 +323,7 @@ func over_water(point: Vector3) -> bool:
 # Whether the camera can stand here ashore: not in a person, the moored barge or a wall
 func is_open(point: Vector3) -> bool:
 	var flat := Vector2(point.x, point.z)
-	for circle in walk_map.circles:
+	for circle: Array in walk_map.circles:
 		if flat.distance_to(circle[0]) < circle[1] + 0.35:
 			return false
 	if point.y < 3.6 and flat.distance_to(Vector2(walker.position.x, walker.position.z)) > 1.2:

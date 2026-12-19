@@ -80,7 +80,7 @@ func case_label(golden_case: Dictionary) -> String:
 func test_every_golden_run_matches_the_prototype_exactly() -> void:
 	assert_int(golden.cases.size()).is_equal(36)
 	assert_int(float_literals.size()).is_equal(36)
-	for case_index in golden.cases.size():
+	for case_index: int in golden.cases.size():
 		var golden_case: Dictionary = golden.cases[case_index]
 		var literals: Dictionary = float_literals[case_index]
 		var label := case_label(golden_case)
@@ -96,34 +96,34 @@ func test_every_golden_run_matches_the_prototype_exactly() -> void:
 		assert_str(as_js_text(haul.depth)).override_failure_message(label + " depth").is_equal(literals.depth)
 		var expected_events: Dictionary = golden_case.events
 		assert_int(result.events.size()).override_failure_message(label + " kinds of event").is_equal(expected_events.size())
-		for event_name in expected_events:
+		for event_name: String in expected_events:
 			assert_int(result.events.get(event_name, 0)) \
 				.override_failure_message("%s '%s' events" % [label, event_name]) \
 				.is_equal(int(expected_events[event_name]))
 
 
 func test_par_matches_the_prototype() -> void:
-	for key in golden.par:
+	for key: String in golden.par:
 		var parts: PackedStringArray = key.split("/")
 		var dials := HaulSim.profile(parts[0])
 		assert_float(HaulSim.par(dials, parts[1])).override_failure_message(key + " par").is_equal(float(golden.par[key]))
 
 
 func test_the_profiles_in_the_json_are_the_ones_the_golden_runs_used() -> void:
-	for golden_case in golden.cases:
+	for golden_case: Dictionary in golden.cases:
 		assert_dict(HaulSim.profile(golden_case.profile)).override_failure_message(case_label(golden_case)) \
 			.is_equal(dials_from_case(golden_case))
 
 
 func test_every_profile_sets_all_four_dials() -> void:
 	assert_array(HaulSim.profile_names()).contains_exactly(["steady", "skittish", "heavy", "snarled"])
-	for profile_name in HaulSim.profile_names():
+	for profile_name: String in HaulSim.profile_names():
 		var dials := HaulSim.profile(profile_name)
 		assert_array(dials.keys()).contains_exactly_in_any_order(["weight", "slip", "tempo", "erratic"])
 
 
 func test_holding_the_whole_way_never_lands_clean() -> void:
-	for golden_case in golden.cases:
+	for golden_case: Dictionary in golden.cases:
 		if golden_case.policy == "hold":
 			var haul: HaulSim = play_case(golden_case).haul
 			assert_str(haul.outcome).override_failure_message(case_label(golden_case)).is_not_equal(HaulSim.CLEAN)

@@ -130,14 +130,14 @@ func _draw_detail() -> void:
 	y += 40
 	# Habitat line: where and when
 	var where := []
-	for spot in fish.spots:
+	for spot: String in fish.spots:
 		where.append(FishDb.SPOT_NAMES[spot].to_upper())
 	var when: String = {"any": "ANY HOUR", "day": "DAY", "night": "NIGHT"}[fish.time]
 	var habitat := "%s  //  %s" % [" + ".join(where), when]
 	if fish.has("seasons"):
-		habitat += "  //  " + " + ".join(fish.seasons.map(func(x): return Calendar.SEASON_NAMES[x].to_upper()))
+		habitat += "  //  " + " + ".join(fish.seasons.map(func(x: String) -> String: return Calendar.SEASON_NAMES[x].to_upper()))
 	if fish.has("weather"):
-		habitat += "  //  " + " + ".join(fish.weather.map(func(x): return Calendar.WEATHER_NAMES[x].to_upper()))
+		habitat += "  //  " + " + ".join(fish.weather.map(func(x: String) -> String: return Calendar.WEATHER_NAMES[x].to_upper()))
 	var habitat_size := 20 if habitat.length() <= 50 else 16
 	detail_view.draw_string(UiKit.MONO_FONT, Vector2(x, y), habitat, HORIZONTAL_ALIGNMENT_LEFT, s.x - 40, habitat_size, UiKit.AMBER if known else UiKit.DIM)
 	y += 34
@@ -149,9 +149,9 @@ func _draw_detail() -> void:
 		elif fish.get("heavy", false):
 			text = "Not caught yet. Big, by the look of the snapped lines."
 		elif fish.has("seasons"):
-			text = "Not caught yet. Only around in %s." % " and ".join(fish.seasons.map(func(x): return Calendar.SEASON_NAMES[x]))
+			text = "Not caught yet. Only around in %s." % " and ".join(fish.seasons.map(func(x: String) -> String: return Calendar.SEASON_NAMES[x]))
 		elif fish.has("weather"):
-			text = "Not caught yet. Only bites in %s." % " or ".join(fish.weather.map(func(x): return Calendar.WEATHER_NAMES[x].to_lower()))
+			text = "Not caught yet. Only bites in %s." % " or ".join(fish.weather.map(func(x: String) -> String: return Calendar.WEATHER_NAMES[x].to_lower()))
 	else:
 		text = fish.desc
 	_draw_wrapped(Vector2(x, y), s.x - 52, text, 26, UiKit.BONE if known else UiKit.DIM)

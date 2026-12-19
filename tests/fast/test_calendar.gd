@@ -23,7 +23,7 @@ func test_every_weather_turns_up_over_a_few_years() -> void:
 	var seen := {}
 	for day in range(1, 120):
 		seen[Calendar.weather(day)] = true
-	for w in Calendar.WEATHERS:
+	for w: String in Calendar.WEATHERS:
 		assert_bool(seen.has(w)).override_failure_message(w).is_true()
 
 func test_the_last_day_of_a_season_is_lantern_night() -> void:
@@ -32,21 +32,21 @@ func test_the_last_day_of_a_season_is_lantern_night() -> void:
 	assert_bool(Calendar.is_festival(14)).is_true()
 
 func test_every_season_has_fish_at_every_spot_day_and_night() -> void:
-	for day in [1, 8, 15, 22]:
-		for spot in FishDb.SPOTS:
-			for hour in [12.0, 22.0]:
+	for day: int in [1, 8, 15, 22]:
+		for spot: String in FishDb.SPOTS:
+			for hour: float in [12.0, 22.0]:
 				assert_array(FishDb.candidates(spot, hour, {}, {}, Calendar.conditions(day))).is_not_empty()
 
 func test_each_seasons_odds_sum_to_one() -> void:
-	for season in Calendar.SEASONS:
+	for season: String in Calendar.SEASONS:
 		var total := 0.0
-		for w in Calendar.WEATHERS:
+		for w: String in Calendar.WEATHERS:
 			total += Calendar.odds(season)[w]
 		assert_float(total).override_failure_message(season).is_equal_approx(1.0, 0.0001)
 
 func test_clear_skies_are_the_commonest_weather_in_summer() -> void:
 	var summer := Calendar.odds("typhoon")
-	for w in Calendar.WEATHERS:
+	for w: String in Calendar.WEATHERS:
 		if w != "clear":
 			assert_float(summer.clear).override_failure_message(w).is_greater(summer[w])
 

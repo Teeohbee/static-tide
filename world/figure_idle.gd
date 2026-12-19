@@ -145,7 +145,7 @@ func _gesture_pose(delta: float) -> Dictionary:
 
 # Adds a layer's turns on top of the pose (both from rest)
 static func _layer(pose: Dictionary, layer: Dictionary) -> void:
-	for seg in layer:
+	for seg: String in layer:
 		pose[seg] = pose.get(seg, Vector3.ZERO) + (layer[seg] as Vector3)
 
 # A voice blip: the head nods once
@@ -202,7 +202,7 @@ func _process(delta: float) -> void:
 		_fade_t += delta
 		var weight := 1.0 - smoothstep(0.0, GESTURE_FADE, _fade_t)
 		var fading := {}
-		for seg in _fading:
+		for seg: String in _fading:
 			fading[seg] = (_fading[seg] as Vector3) * weight
 		_layer(pose, fading)
 		if weight <= 0.0:

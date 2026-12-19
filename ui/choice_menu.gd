@@ -138,7 +138,7 @@ static func reason(option: Dictionary) -> String:
 func _arrow(up: bool) -> Control:
 	var arrow := Control.new()
 	arrow.custom_minimum_size = Vector2(0, ARROW_HEIGHT)
-	arrow.draw.connect(func():
+	arrow.draw.connect(func() -> void:
 		if not (more_above() if up else more_below()):
 			return
 		var c := arrow.size.x * 0.5

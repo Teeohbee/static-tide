@@ -149,7 +149,7 @@ func test_a_pluck_rings_for_its_decay_and_rings_at_its_pitch() -> void:
 	var low := SoundKit.pluck(220.0, 0.5)
 	var high := SoundKit.pluck(880.0, 0.5)
 	assert_int(_frame_count(low)).is_equal(int(0.5 * SoundKit.MIX_RATE))
-	for case in [[low, 220.0], [high, 880.0]]:
+	for case: Array in [[low, 220.0], [high, 880.0]]:
 		assert_float(_repeats_every(case[0], case[1])).is_less(_repeats_every(case[0], case[1] * 2.0) / 2.0)
 
 func test_a_noise_burst_swells_for_its_attack() -> void:
@@ -178,7 +178,7 @@ func _channel(wav: AudioStreamWAV, frame: int, right: bool) -> int:
 	return wav.data.decode_s16(frame * 4 + (2 if right else 0))
 
 func test_each_rain_loop_is_wide_full_rate_and_loops_without_a_click() -> void:
-	for kind in SoundKit.RAIN_KINDS:
+	for kind: String in SoundKit.RAIN_KINDS:
 		var wav := SoundKit.rain_loop(kind)
 		assert_bool(wav.stereo).override_failure_message(kind).is_true()
 		assert_int(wav.mix_rate).is_equal(44100)
@@ -221,7 +221,7 @@ func test_the_neon_buzz_is_heard_and_ends_in_silence() -> void:
 	_assert_clean_one_shot(SoundKit.buzz_up(), "buzz up")
 
 func test_every_place_loop_loops_without_a_click() -> void:
-	for kind in SoundEmitters.SPECS:
+	for kind: String in SoundEmitters.SPECS:
 		var wav := SoundKit.place_loop(kind)
 		_assert_loops_without_a_click(wav)
 		assert_float(_frame_count(wav) / SoundKit.MIX_RATE).override_failure_message(kind).is_between(2.0, 6.0)

@@ -12,10 +12,10 @@ func _scripts_under(dir: String) -> Array:
 	return found
 
 func test_no_menu_or_hud_string_spells_stars_or_hearts_as_characters() -> void:
-	for dir in ["res://ui", "res://world", "res://core", "res://terminal"]:
-		for path in _scripts_under(dir):
+	for dir: String in ["res://ui", "res://world", "res://core", "res://terminal"]:
+		for path: String in _scripts_under(dir):
 			var text := FileAccess.get_file_as_string(path)
-			for symbol in SYMBOLS:
+			for symbol: String in SYMBOLS:
 				assert_bool(text.contains(symbol)).override_failure_message("%s has %s" % [path, symbol]).is_false()
 
 func test_hearts_and_stars_read_as_counts_in_plain_text() -> void:
@@ -63,12 +63,12 @@ func test_pumping_the_winch_round_amber_ticks_once_not_every_pump() -> void:
 	var armed := true
 	var ticks := 0
 	for pump in 6:
-		for load_now in [55.0, 62.0, 84.0, 59.0]:
+		for load_now: float in [55.0, 62.0, 84.0, 59.0]:
 			var tick := TraceView.amber_tick(armed, load_now)
 			ticks += 1 if tick[0] else 0
 			armed = tick[1]
 	assert_int(ticks).is_equal(1)
-	for load_now in [30.0, 65.0]:  # Let right off, then climb again: a fresh warning
+	for load_now: float in [30.0, 65.0]:  # Let right off, then climb again: a fresh warning
 		var tick := TraceView.amber_tick(armed, load_now)
 		ticks += 1 if tick[0] else 0
 		armed = tick[1]

@@ -163,7 +163,7 @@ static func grid_points(who: String) -> Array[Vector2]:
 	var points: Array[Vector2] = []
 	var design: Dictionary = portrait(who)
 	for part: Array in design.parts:
-		var shape = part[1]
+		var shape: Variant = part[1]
 		if shape is Array:
 			points.append_array(shape)
 		elif shape.has("line"):
@@ -253,13 +253,13 @@ static func commands(who: String, look: Look, colour: Color, rect: Rect2, time: 
 		for i in parts.size():
 			if parts[i][0] == "skin" and parts[i][1] is Array and (parts[i][1] as Array).size() > 4:
 				at = i + 1
-		for plane in planes:
+		for plane: Array in planes:
 			parts.insert(at, plane)
 			at += 1
 	var drawn: Array = []
 	for part: Array in parts:
 		var role: String = part[0]
-		var shape = part[1]
+		var shape: Variant = part[1]
 		var part_colour := role_colour(role, look, colour, palette)
 		var head := _centre(shape).y < neck_y
 		var place := func(point: Vector2) -> Vector2: return to_rect.call(point + (dip if head else Vector2.ZERO))
@@ -297,7 +297,7 @@ static func draw(canvas: CanvasItem, drawn: Array) -> void:
 			"scanline":
 				canvas.draw_rect(command.rect, command.colour)
 
-static func _centre(shape) -> Vector2:
+static func _centre(shape: Variant) -> Vector2:
 	if shape is Array:
 		var sum := Vector2.ZERO
 		for point: Vector2 in shape:

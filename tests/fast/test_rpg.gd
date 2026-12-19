@@ -58,7 +58,7 @@ func test_a_better_rod_gives_longer_to_hook() -> void:
 func test_a_calmer_line_lands_a_tough_fish_with_less_tension() -> void:
 	var fish := FishDb.get_fish("thunder_gar")
 	var peak := []
-	for scale in [1.0, Upgrades.tension_scale({"reel": 2})]:
+	for scale: float in [1.0, Upgrades.tension_scale({"reel": 2})]:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
 		var s := FishingSession.new(fish, 1, rng)

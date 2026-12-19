@@ -97,7 +97,7 @@ func _build_washline() -> void:
 	b.neon_text(cut, "ROOMS", WardBuilder.NEON.amber, Vector3(WardBuilder.CUT.y + 5.2, 6.0, 38), -PI / 2, 1.0, Color(0, 0, 0, 0), 2)
 	b.neon_text(cut, "WASHLINE", WardBuilder.NEON.pink, Vector3(WardBuilder.CUT.y + 5.2, 10.0, 20), -PI / 2, 1.4, WardBuilder.NEON.cyan)
 	# Warm windows in the houseboats, and their people
-	for m in WardBuilder.MOORED:
+	for m: Array in WardBuilder.MOORED:
 		if String(m[1]).begins_with("boat-house"):
 			var p: Vector3 = m[0]
 			kit.omni(cut, p + Vector3(0.6, 1.6, 0), Color(1.0, 0.62, 0.35), 1.4, 6.0, 0.8).name = "Houseboat"
@@ -186,7 +186,7 @@ func _build_arcade() -> void:
 		cabinet.transform = f * Transform3D(Basis.from_euler(tilt), Vector3(cx, 1.05, 1.67))
 		basin.add_child(cabinet)
 	# Two claw machines on the forecourt edge: glass boxes lit from inside, half full of water
-	for cx in [-aw * 0.5 - 2.0, aw * 0.5 + 2.0]:
+	for cx: float in [-aw * 0.5 - 2.0, aw * 0.5 + 2.0]:
 		var base := Vector3(cx, y, -1.8)
 		kit.fbox(f, Vector3(1.3, 1.0, 1.3), base + Vector3(0, 0.5, 0), kit.paint, Color(0.6, 0.1, 0.2), 0.05)
 		kit.fbox(f, Vector3(1.2, 1.3, 1.2), base + Vector3(0, 1.65, 0), kit.glow, Color(0.6, 0.9, 1.0, 0.25), 0.02, Vector3.ZERO, kit.G)
@@ -205,7 +205,7 @@ func _build_arcade() -> void:
 	kit.omni(basin, Vector3(ax, 3.0, front - 3.0), Color(0.75, 0.4, 1.0), 2.5, 12.0, 1.0).name = "ArcadeGlow"
 	kit.omni(basin, Vector3(ax, 12.0, front - 4.0), Color(1.0, 0.3, 0.65), 3.0, 16.0, 1.0).name = "ArcadeSign"
 	# Neon tubes up the corners and along the roofline
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		kit.G.add(ProcMesh.tube(PackedVector3Array([f * Vector3(side * (aw * 0.5 - 0.2), 4.4, 0.2), f * Vector3(side * (aw * 0.5 - 0.2), ah - 0.4, 0.2)]), 0.07, 5),
 			Transform3D.IDENTITY, kit.glow, Color(0.2, 0.85, 1.0, 1.6))
 	kit.G.add(ProcMesh.tube(PackedVector3Array([f * Vector3(-aw * 0.5 + 0.2, ah - 0.4, 0.2), f * Vector3(aw * 0.5 - 0.2, ah - 0.4, 0.2)]), 0.07, 5),
@@ -237,7 +237,7 @@ func _build_floodgate() -> void:
 	var xm := (x0 + x1) * 0.5
 	var c := WardBuilder.CANAL_HALF
 	# The seawall: a long, thick wall the ward sits behind, broken only by the gate
-	for span in [[PORT_Z - 14.0, -c - 7.0], [c + 7.0, BREAKWATER_Z + 8.0]]:
+	for span: Array in [[PORT_Z - 14.0, -c - 7.0], [c + 7.0, BREAKWATER_Z + 8.0]]:
 		var lo: float = span[0]
 		var hi: float = span[1]
 		var wall := MeshInstance3D.new()
@@ -254,7 +254,7 @@ func _build_floodgate() -> void:
 			kit.lamp(gate, Vector3(x1 - 0.6, SEAWALL_TOP, z), Vector3(1, 0, 0))
 			z += 26.0
 	# Two gate towers on the quay ends, striped for ships, red lights on top
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		var zc: float = side * (c + 3.5)
 		var tower := MeshInstance3D.new()
 		tower.mesh = ProcMesh.rounded_box(Vector3(9.0, 24.0, 7.0), 0.2)
@@ -270,7 +270,7 @@ func _build_floodgate() -> void:
 		kit.G.add(DistrictKit.ball(0.35, 8), DistrictKit.at(Vector3(xm, 22.4, zc)), kit.glow, Color(1.0, 0.1, 0.08, 2.5))
 		kit.omni(gate, Vector3(xm, 21.0, zc), Color(1.0, 0.15, 0.1), 2.0, 14.0, 1.2).name = "GateBeacon"
 		# Floodlights either side of the tower, on the canal and on the estuary
-		for fx in [x0 - 0.6, x1 + 0.6]:
+		for fx: float in [x0 - 0.6, x1 + 0.6]:
 			var lamp_at := Vector3(fx, 7.5, face_z - side * 0.4)
 			kit.G.add(ProcMesh.rounded_box(Vector3(0.6, 0.35, 0.6), 0.03), DistrictKit.at(lamp_at), kit.glow, Color(1.0, 0.7, 0.4, 1.8))
 			var flood := SpotLight3D.new()
@@ -284,14 +284,14 @@ func _build_floodgate() -> void:
 			flood.look_at(Vector3(fx + signf(fx - xm) * 6.0, 0.0, 0.0))
 			kit.lights.append(flood)
 		# Gantry rails up the tower faces, which the gate rode
-		for dx in [-2.6, 2.6]:
+		for dx: float in [-2.6, 2.6]:
 			kit.M.add(ProcMesh.rounded_box(Vector3(0.5, 19.0, 0.5), 0.04), DistrictKit.at(Vector3(xm + dx, 9.5, face_z + side * 0.2)), kit.metal, Color(0.22, 0.13, 0.08))
 	# The sluice gate itself, winched up and left hanging: a ribbed slab of rusted steel across the canal
 	var slab_y := 11.5  # Its bottom edge 8.5 m up: the barge and its camera pass under
 	kit.M.add(ProcMesh.rounded_box(Vector3(2.0, 6.0, c * 2.0 + 0.4), 0.1), DistrictKit.at(Vector3(xm, slab_y, 0)), kit.metal, Color(0.26, 0.14, 0.09))
 	for k in 5:
 		var ry := slab_y - 2.6 + k * 1.3
-		for sx in [-1.08, 1.08]:
+		for sx: float in [-1.08, 1.08]:
 			kit.M.add(ProcMesh.rounded_box(Vector3(0.18, 0.22, c * 2.0), 0.03), DistrictKit.at(Vector3(xm + sx, ry, 0)), kit.metal, Color(0.2, 0.1, 0.06))
 	for k in 7:
 		var zz := -c + 1.5 + k * (c * 2.0 - 3.0) / 6.0
@@ -338,9 +338,9 @@ func _build_estuary() -> void:
 	ferry.add_child(lit)
 	var tween := root.create_tween().set_loops()
 	tween.tween_property(ferry, "position:z", 110.0, 150.0).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(func(): ferry.rotation.y = PI)
+	tween.tween_callback(func() -> void: ferry.rotation.y = PI)
 	tween.tween_property(ferry, "position:z", -120.0, 150.0).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(func(): ferry.rotation.y = 0.0)
+	tween.tween_callback(func() -> void: ferry.rotation.y = 0.0)
 	b.neon_text(bay, "PIER 9", WardBuilder.NEON.amber, Vector3(108, 9.0, PORT_Z - 13.2), 0.0, 1.6)
 	b.neon_text(bay, "HALCYON FREIGHT", WardBuilder.NEON.cyan, Vector3(176, 13.0, PORT_Z - 13.2), 0.0, 1.8, Color(0, 0, 0, 0), 2)
 
@@ -357,7 +357,7 @@ func _build_port(bay: Node3D) -> void:
 		kit.kenney_place(bay, frame(Vector3(x + w * 0.5, y, back), Vector3(0, 0, 1)), "city-industrial", model, 0.0, s,
 			kit.pick(DistrictKit.K_TINTS) * 0.85)
 		x += w + rng.randf_range(0.5, 3.0)
-	for cx in [104.0, 210.0]:
+	for cx: float in [104.0, 210.0]:
 		kit.kenney_place(bay, frame(Vector3(cx, y, back - 10.0), Vector3(0, 0, 1)), "city-industrial", "chimney-large", 0.0, 9.0, Color(0.4, 0.4, 0.42), false)
 		kit.steam(bay, Vector3(cx, y + 15.5, back - 10.0), 3.0)
 	# Containers, stacked two to four high in rows along the pier
@@ -375,15 +375,15 @@ func _build_port(bay: Node3D) -> void:
 					kit.M.add(ProcMesh.rounded_box(Vector3(0.08, 2.4, 2.5), 0.01), DistrictKit.at(Vector3(cx - 5.0 + rib * 2.5, y + 1.3 + k * 2.6, zc)), kit.paint, Color(0.1, 0.1, 0.1))
 			cx += 12.6
 	# Sodium floodlights on tall poles along the pier
-	for px in [112.0, 160.0, 206.0]:
+	for px: float in [112.0, 160.0, 206.0]:
 		kit.M.add(DistrictKit.cyl(0.15, 0.2, 14.0, 6), DistrictKit.at(Vector3(px, y + 7.0, PORT_Z - 2.0)), kit.metal, Color(0.1, 0.1, 0.1))
 		kit.G.add(ProcMesh.rounded_box(Vector3(1.6, 0.4, 0.6), 0.03), DistrictKit.at(Vector3(px, y + 14.0, PORT_Z - 1.6)), kit.glow, Color(1.0, 0.6, 0.25, 2.0))
 		kit.omni(bay, Vector3(px, y + 12.0, PORT_Z + 4.0), Color(1.0, 0.58, 0.25), 5.0, 34.0, 1.2).name = "PierFlood"
 	# Gantry cranes: legs either side of the containers, a boom out over the water, a red light at the tip
-	for gx in [140.0, 186.0]:
+	for gx: float in [140.0, 186.0]:
 		var crane := Color(0.75, 0.55, 0.12)
-		for lx in [-5.0, 5.0]:
-			for lz in [PORT_Z - 12.0, PORT_Z - 1.0]:
+		for lx: float in [-5.0, 5.0]:
+			for lz: float in [PORT_Z - 12.0, PORT_Z - 1.0]:
 				kit.M.add(ProcMesh.rounded_box(Vector3(0.9, 24.0, 0.9), 0.05), DistrictKit.at(Vector3(gx + lx, y + 12.0, lz)), kit.paint, crane)
 		kit.M.add(ProcMesh.rounded_box(Vector3(12.0, 1.4, 1.4), 0.05), DistrictKit.at(Vector3(gx, y + 24.0, PORT_Z - 12.0)), kit.paint, crane)
 		kit.M.add(ProcMesh.rounded_box(Vector3(12.0, 1.4, 1.4), 0.05), DistrictKit.at(Vector3(gx, y + 24.0, PORT_Z - 1.0)), kit.paint, crane)
@@ -404,7 +404,7 @@ func _build_breakwater(bay: Node3D) -> void:
 			var rot := Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))
 			kit.M.add(ProcMesh.rounded_box(size, 0.2), DistrictKit.at(p, rot), kit.paint, Color(0.3, 0.3, 0.32) * rng.randf_range(0.7, 1.1))
 		x += rng.randf_range(2.0, 3.0)
-	for sx in [140.0, 154.0, 168.0]:
+	for sx: float in [140.0, 154.0, 168.0]:
 		var boat := kit.boat(bay, "boat-sail-a" if int(sx) % 28 == 0 else "boat-sail-b", Vector3(sx, -0.15, BREAKWATER_Z - 3.5), PI * 0.5, 2.0)
 		boat.name = "Sailboat"
 	# The lighthouse
@@ -468,7 +468,7 @@ func _sweeping_beam(parent: Node3D, pivot: Vector3, col: Color, alpha: float) ->
 	m.no_depth_test = false
 	m.albedo_color = Color(col.r, col.g, col.b, alpha)
 	m.disable_receive_shadows = true
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		var beam := MeshInstance3D.new()
 		beam.mesh = cone
 		beam.material_override = m
@@ -567,7 +567,7 @@ func _build_skyline() -> void:
 	skyline_material.shader = load("res://world/look/skyline/skyline.gdshader")
 	var towers := skyline_towers(rng)
 	# Three spires downtown
-	for spec in [[Vector3(340, 0, -24), Vector3(26, 240, 26)], [Vector3(365, 0, 34), Vector3(22, 195, 22)], [Vector3(352, 0, -84), Vector3(20, 175, 24)]]:
+	for spec: Array in [[Vector3(340, 0, -24), Vector3(26, 240, 26)], [Vector3(365, 0, 34), Vector3(22, 195, 22)], [Vector3(352, 0, -84), Vector3(20, 175, 24)]]:
 		towers.append(spec)
 		towers.append([spec[0] + Vector3(0, spec[1].y, 0), Vector3(spec[1].x * 0.45, 30, spec[1].z * 0.45)])
 	var mm := MultiMesh.new()
@@ -593,7 +593,7 @@ func _build_skyline() -> void:
 	# Big signs on the spires, facing the ward
 	var sign_spec := [["HALCYON", WardBuilder.NEON.pink, Vector3(326.0, 165, -24)], ["SUN LAMPS FOR ALL", WardBuilder.NEON.amber, Vector3(353.0, 125, 34)],
 		["H-CORP", WardBuilder.NEON.cyan, Vector3(341.0, 140, -84)]]
-	for spec in sign_spec:
+	for spec: Array in sign_spec:
 		# TextMesh tops out at font size 256, so the letters are scaled up instead, to read across the water
 		var s := b.neon_text(city, spec[0], spec[1], spec[2], -PI / 2, 4.0)
 		s.cast_light = false
@@ -638,7 +638,7 @@ func _build_skyline() -> void:
 	beam.position = Vector3(365, 226, 34)
 	root.add_child(beam)
 	# The billboards stand on pylons in front of the near row, where no tower hides them
-	for spec in [[Vector3(314, 52, -118), Vector2(36, 22), 300], [Vector3(314, 44, 76), Vector2(30, 18), 301]]:
+	for spec: Array in [[Vector3(314, 52, -118), Vector2(36, 22), 300], [Vector3(314, 44, 76), Vector2(30, 18), 301]]:
 		var board := AdvertScreen.make(spec[1], spec[2], WardBuilder.NEON.amber, WardBuilder.NEON.pink, 0.8, true)
 		board.position = spec[0]
 		board.rotation.y = -PI / 2
@@ -708,7 +708,7 @@ func _build_life() -> void:
 			p = Vector3(rng.randf_range(100, 220), y, rng.randf_range(PORT_Z - 2.5, PORT_Z - 1.2))
 		var pose: int = kit.pick([DistrictKit.Pose.STAND, DistrictKit.Pose.WALK, DistrictKit.Pose.STAND])
 		kit.person(p, rng.randf() * TAU, kit.pick(DistrictKit.COATS), rng.randf() < 0.5, pose)
-	for spec in [[Vector3(-28, y, 52.0), PI * 0.1], [Vector3(-33.0, y, 52.5), -PI * 0.05], [Vector3(-8.0, y, 52.5), 0.2]]:
+	for spec: Array in [[Vector3(-28, y, 52.0), PI * 0.1], [Vector3(-33.0, y, 52.5), -PI * 0.05], [Vector3(-8.0, y, 52.5), 0.2]]:
 		kit.person(spec[0], spec[1], kit.pick(DistrictKit.COATS), false, DistrictKit.Pose.SIT)
 	var bench := KenneyKit.spawn("retro-urban", "detail-bench", Color(0.55, 0.55, 0.58), false)
 	bench.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 3.0), Vector3(-30.5, y, 52.0))

@@ -13,8 +13,8 @@ func _water() -> ShaderMaterial:
 	return ward.builder.kit.water as ShaderMaterial
 
 func test_the_water_has_drifting_flecks_flotsam_grain_and_rain_rings() -> void:
-	var names := _water().shader.get_shader_uniform_list().map(func(u): return u.name)
-	for parameter in ["flow", "motion", "fleck_cell", "fleck_chance", "flotsam_cell", "flotsam_chance", "grain_strength", "ring_glint"]:
+	var names := _water().shader.get_shader_uniform_list().map(func(u: Dictionary) -> StringName: return u.name)
+	for parameter: String in ["flow", "motion", "fleck_cell", "fleck_chance", "flotsam_cell", "flotsam_chance", "grain_strength", "ring_glint"]:
 		assert_array(names).override_failure_message(parameter).contains([parameter])
 
 func test_the_flag_follows_the_quality_preset() -> void:

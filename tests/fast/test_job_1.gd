@@ -83,7 +83,7 @@ func test_the_first_haul_of_the_game_is_the_letter_and_it_opens_the_job() -> voi
 	GameState.record_landing(landing)
 	assert_array(landing.redacted).is_empty()
 	assert_str(JobBook.state(GameState.jobs, "job_1")).is_equal(JobBook.OPEN)
-	for word in ["SLUICE", "PIER 4", "TRAM", "HALCYON", "KOI"]:
+	for word: String in ["SLUICE", "PIER 4", "TRAM", "HALCYON", "KOI"]:
 		assert_bool(banked(word)).override_failure_message(word).is_true()
 
 

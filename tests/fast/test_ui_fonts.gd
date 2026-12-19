@@ -28,7 +28,7 @@ func _files(folder: String, extension: String) -> Array[String]:
 func _characters_the_game_writes() -> String:
 	var quoted := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
 	var lines: Array[String] = []
-	for folder in SOURCE_FOLDERS:
+	for folder: String in SOURCE_FOLDERS:
 		for path in _files(folder, "gd"):
 			for line in FileAccess.get_file_as_string(path).split("\n"):
 				lines.append(line.get_slice("#", 0))

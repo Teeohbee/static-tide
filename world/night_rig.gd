@@ -155,7 +155,7 @@ func _build() -> void:
 	b.cylinder(_grab, 0.21, 0.04, Vector3(0, -0.09, 0), WardBuilder.flat_material(Color(0.7, 0.12, 0.1), 0.5, 0.3))
 	b.cylinder(_grab, 0.03, 0.14, Vector3(0, 0.15, 0), WardBuilder.flat_material(Color(0.25, 0.25, 0.27), 0.4, 0.7))
 	_lamp_material = WardBuilder.glow_material(Color(1.0, 0.85, 0.55), 3.0)
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		b.sphere(_grab, 0.035, Vector3(side * 0.17, -0.02, 0.1), _lamp_material)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.85, 0.55)

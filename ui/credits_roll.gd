@@ -38,7 +38,7 @@ func _init() -> void:
 	column = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	add_child(column)
-	for entry in ENTRIES:
+	for entry: Array in ENTRIES:
 		column.add_child(_label(entry[0], entry[1]))
 	visible = false
 

@@ -9,7 +9,7 @@ func _emit(spec: Dictionary) -> Dictionary:
 	var points := PackedVector3Array()
 	var tris := 0
 	for merger: ProcMesh.Merger in [m, g]:
-		for key in merger._parts:
+		for key: Material in merger._parts:
 			points.append_array(merger._parts[key].v)
 			tris += merger._parts[key].i.size() / 3
 	return {"points": points, "tris": tris}
@@ -32,7 +32,7 @@ func _body(archetype: String) -> AABB:
 
 func test_every_archetype_builds_within_the_triangle_budget() -> void:
 	var rng := RandomNumberGenerator.new()
-	for archetype in FigureKit.ARCHETYPES:
+	for archetype: String in FigureKit.ARCHETYPES:
 		for i in 20:
 			rng.seed = i
 			var spec := FigureKit.random_spec(rng, i % 7, FigureKit.COATS[0], i % 3 == 0)
@@ -69,7 +69,7 @@ func test_the_crowd_draws_from_every_build() -> void:
 
 func test_a_seated_build_keeps_its_hips_on_the_seat() -> void:
 	var slim_hip := _hip_height({"archetype": "slim", "pose": FigureKit.Pose.SIT})
-	for archetype in ["kid", "tall", "squat"]:
+	for archetype: String in ["kid", "tall", "squat"]:
 		assert_float(_hip_height({"archetype": archetype, "pose": FigureKit.Pose.SIT})).override_failure_message(archetype).is_equal_approx(slim_hip, 0.03)
 
 func test_the_fisher_holds_the_rod_where_the_barge_mounts_it() -> void:
@@ -81,7 +81,7 @@ func test_the_fisher_holds_the_rod_where_the_barge_mounts_it() -> void:
 func _profile_depth(archetype: String) -> float:
 	var near := INF
 	var far := -INF
-	for p in _emit({"archetype": archetype, "hair_style": "bald"}).points:
+	for p: Vector3 in _emit({"archetype": archetype, "hair_style": "bald"}).points:
 		if absf(p.x) < 0.1 and p.y > 0.95 and p.y < 1.3:
 			near = minf(near, p.z)
 			far = maxf(far, p.z)

@@ -6,7 +6,7 @@ extends WardMenu
 func open(keep_row := 0) -> void:
 	var rows := []
 	var capturing := ward.remap_capture.action
-	for action in InputRemap.ACTIONS:
+	for action: String in InputRemap.ACTIONS:
 		var value := "%s  /  %s" % [InputRemap.pad_name(InputRemap.pad_button(action)), _key_name(InputRemap.key(action))]
 		if action == capturing:
 			value = "PRESS...  %d" % ward.remap_capture.seconds_left()

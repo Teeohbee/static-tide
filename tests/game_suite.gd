@@ -28,7 +28,7 @@ func after_test() -> void:
 
 # The save and the copies GameState keeps beside it
 func _remove_scratch_saves() -> void:
-	for path in [scratch_path, scratch_path + ".tmp", scratch_path + ".bak", scratch_path.get_basename() + "_previous.json"]:
+	for path: String in [scratch_path, scratch_path + ".tmp", scratch_path + ".bak", scratch_path.get_basename() + "_previous.json"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 # Ward suites play sounds; leave none for the audio server to report as leaked at exit (see AudioSettle)

@@ -35,7 +35,7 @@ static func hail() -> Array:
 # The lines up by t, the last one typed as far as it has got
 static func lines_at(t: float) -> Array:
 	var shown := []
-	for entry in LOG:
+	for entry: Array in LOG:
 		if t < entry[0]:
 			break
 		var text: String = entry[1]

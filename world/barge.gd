@@ -112,7 +112,7 @@ func _build() -> void:
 	rod_mount.add_child(rod)
 	var segs: Dictionary = fisher_figure.get_meta("segments")
 	_torso_rest = FigurePose.in_figure(fisher_figure, segs.torso)
-	for side in ["l", "r"]:
+	for side: String in ["l", "r"]:
 		var forearm: Node3D = segs["forearm_" + side]
 		_grips[side] = rod.transform.affine_inverse() * (FigurePose.in_figure(fisher_figure, forearm) * (forearm.get_meta("tip") as Vector3))
 	rod.position = ROD_HELD_AT
@@ -261,7 +261,7 @@ func _process(delta: float) -> void:
 	rotation.y = heading
 	var target := BargeMotion.pose(speed, _yaw_rate, _surge, max_speed, accel)
 	var ease := 1.0 - exp(-POSE_EASE * delta)
-	for part in _pose:
+	for part: String in _pose:
 		_pose[part] = lerpf(_pose[part], target[part], ease)
 	hull.position.y = sin(bob_time * 1.3) * 0.06 * bob_scale - _pose.squat
 	hull.rotation.z = sin(bob_time * 0.9) * 0.025 * bob_scale + _pose.bank
@@ -287,7 +287,7 @@ func _pose_the_fisher(delta: float) -> void:
 		rod.rotation.x = ROD_REST + poses.rod_lift()
 	var segs: Dictionary = fisher_figure.get_meta("segments")
 	rod_mount.transform = FigurePose.in_figure(fisher_figure, segs.torso) * _torso_rest.affine_inverse()
-	for side in ["l", "r"]:
+	for side: String in ["l", "r"]:
 		FigurePose.reach(fisher_figure, side, grip_point(side), ELBOW_HINTS[side])
 
 # Where a hand is meant to be on the rod, in the fisher's space: the right one on the reel's handle
@@ -629,9 +629,9 @@ func _build_boat() -> void:
 	hull.add_child(boat)
 	var r := ROOF_Y
 	M.add_box(Vector3(1.5, 0.04, 1.6), Vector3(0.1, r + 0.02, 0.8), paint, Color(0.12, 0.2, 0.22), 0.02, Vector3(0, 0.05, 0.02))
-	for c in [[Vector3(-0.55, 0, 1.3), Color(0.35, 0.22, 0.12)], [Vector3(-0.55, 0.4, 1.3), Color(0.4, 0.26, 0.14)], [Vector3(0.5, 0, 0.9), Color(0.12, 0.3, 0.45)]]:
+	for c: Array in [[Vector3(-0.55, 0, 1.3), Color(0.35, 0.22, 0.12)], [Vector3(-0.55, 0.4, 1.3), Color(0.4, 0.26, 0.14)], [Vector3(0.5, 0, 0.9), Color(0.12, 0.3, 0.45)]]:
 		M.add_box(Vector3(0.45, 0.38, 0.45), Vector3(c[0].x, r + 0.21 + c[0].y, c[0].z), paint, c[1], 0.03, Vector3(0, kit.rng.randf() * 0.5, 0))
-	for pp in [Vector3(0.62, 0, 1.6), Vector3(0.68, 0, 1.25)]:  # The front of the roof is kept for the tank
+	for pp: Vector3 in [Vector3(0.62, 0, 1.6), Vector3(0.68, 0, 1.25)]:  # The front of the roof is kept for the tank
 		var pot := Vector3(pp.x, r + 0.14, pp.z)
 		M.add(DistrictKit.cyl(0.15, 0.11, 0.26, 8), DistrictKit.at(pot), paint, Color(0.5, 0.22, 0.1))
 		M.add(DistrictKit.ball(0.24, 6), DistrictKit.at(pot + Vector3(0, 0.28, 0), Vector3.ZERO, Vector3(1, 0.8, 1)), paint, Color(0.1, 0.28, 0.12))
@@ -649,12 +649,12 @@ func _build_boat() -> void:
 	var deck_y := BOW_DECK.y - 0.03
 	for k in 5:
 		M.add_box(Vector3(1.3, 0.05, 0.19), Vector3(0, deck_y, -2.05 - k * 0.2), paint, Color(0.45, 0.32, 0.2) * kit.rng.randf_range(0.8, 1.1), 0.015)
-	for x in [-0.5, 0.5]:
+	for x: float in [-0.5, 0.5]:
 		M.add_box(Vector3(0.08, 0.1, 1.1), Vector3(x, deck_y - 0.08, -2.4), paint, Color(0.25, 0.17, 0.1), 0.01)
 	var rail := PackedVector3Array([Vector3(-0.62, deck_y + 0.55, -2.05), Vector3(-0.62, deck_y + 0.55, -2.92),
 		Vector3(0.62, deck_y + 0.55, -2.92), Vector3(0.62, deck_y + 0.55, -2.05)])
 	M.add(ProcMesh.tube(rail, 0.022, 5), Transform3D.IDENTITY, metal, Color(0.12, 0.13, 0.14))
-	for p in [Vector3(-0.62, 0, -2.92), Vector3(0.62, 0, -2.92), Vector3(-0.62, 0, -2.5), Vector3(0.62, 0, -2.5)]:
+	for p: Vector3 in [Vector3(-0.62, 0, -2.92), Vector3(0.62, 0, -2.92), Vector3(-0.62, 0, -2.5), Vector3(0.62, 0, -2.5)]:
 		M.add(DistrictKit.cyl(0.02, 0.02, 0.55, 5), DistrictKit.at(Vector3(p.x, deck_y + 0.28, p.z)), metal, Color(0.12, 0.13, 0.14))
 	M.add(DistrictKit.cyl(0.16, 0.13, 0.3, 10), DistrictKit.at(Vector3(-0.42, deck_y + 0.17, -2.15)), metal, Color(0.25, 0.45, 0.55))  # Bait bucket
 	# Bow lantern on a short mast at the platform's corner, and string lights back over the roof to a stern pole

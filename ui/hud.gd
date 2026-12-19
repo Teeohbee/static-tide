@@ -55,14 +55,14 @@ func _init() -> void:
 	readout = Control.new()
 	readout.set_anchors_preset(Control.PRESET_FULL_RECT)
 	readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	readout.draw.connect(func():
+	readout.draw.connect(func() -> void:
 		if readout_visible:
 			_draw_readout_and_log(UiKit.MONO_FONT, UiKit.BOLD_FONT))
 	add_child(readout)
 	_overlay = Control.new()
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_overlay.draw.connect(func(): _draw_toast_and_place(UiKit.MONO_FONT, UiKit.BOLD_FONT))
+	_overlay.draw.connect(func() -> void: _draw_toast_and_place(UiKit.MONO_FONT, UiKit.BOLD_FONT))
 	add_child(_overlay)
 	prompt_bar = PromptBar.new()
 	prompt_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -198,7 +198,7 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	readout.draw_string(bold, Vector2(x + 130, y + 104), cooler_line, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler, cooler_col)
 	# --- Fish log cells, top right ---
 	var fish_list := []
-	for f in FishDb.all():
+	for f: Dictionary in FishDb.all():
 		if f.kind == "fish":
 			fish_list.append(f)
 	var cell := 18.0 if fish_list.size() <= 10 else 13.0

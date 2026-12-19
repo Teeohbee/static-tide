@@ -210,7 +210,7 @@ func _build_home_screen() -> void:
 	header.text = HEADER
 	TerminalStyle.apply_label(header, TerminalStyle.GREEN, TerminalStyle.SIZE_VALUE)
 	column.add_child(header)
-	for app in APPS:
+	for app: Dictionary in APPS:
 		var row := Label.new()
 		row.text = _home_row_text(app, 0)
 		row.custom_minimum_size = Vector2(0, 44)

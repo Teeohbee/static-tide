@@ -63,7 +63,7 @@ static func _bind(action: String, event: InputEvent) -> bool:
 			events[first] = event
 			_set_events(action, events)
 		return true
-	for other in ACTIONS:
+	for other: String in ACTIONS:
 		if other == action:
 			continue
 		var theirs := InputMap.action_get_events(other)
@@ -95,7 +95,7 @@ static func _index_matching(events: Array, event: InputEvent) -> int:
 
 static func _set_events(action: String, events: Array) -> void:
 	InputMap.action_erase_events(action)
-	for event in events:
+	for event: InputEvent in events:
 		InputMap.action_add_event(action, event)
 
 static func reset() -> void:
@@ -105,7 +105,7 @@ static func reset() -> void:
 # | {"axis": a, "value": v}]
 static func changes() -> Dictionary:
 	var out := {}
-	for action in ACTIONS:
+	for action: String in ACTIONS:
 		var now := _encode(InputMap.action_get_events(action))
 		if now != _encode(_defaults(action)):
 			out[action] = now
@@ -113,13 +113,13 @@ static func changes() -> Dictionary:
 
 static func apply(saved: Dictionary) -> void:
 	reset()
-	for action in saved:
+	for action: Variant in saved:
 		if ACTIONS.has(action) and saved[action] is Array:
 			_set_events(action, _decode(saved[action]))
 
 static func _encode(events: Array) -> Array:
 	var out := []
-	for event in events:
+	for event: InputEvent in events:
 		if event is InputEventJoypadButton:
 			out.append({"pad": event.button_index})
 		elif event is InputEventKey:
@@ -130,7 +130,7 @@ static func _encode(events: Array) -> Array:
 
 static func _decode(entries: Array) -> Array:
 	var out := []
-	for entry in entries:
+	for entry: Variant in entries:
 		if not entry is Dictionary:
 			continue
 		if entry.has("pad"):
@@ -145,11 +145,11 @@ static func _decode(entries: Array) -> Array:
 	return out
 
 static func _defaults(action: String) -> Array:
-	var setting = ProjectSettings.get_setting("input/" + action, {})
+	var setting: Variant = ProjectSettings.get_setting("input/" + action, {})
 	return setting.get("events", []) if setting is Dictionary else []
 
 static func _first(events: Array, kind: String) -> InputEvent:
-	for event in events:
+	for event: InputEvent in events:
 		if event.get_class() == kind:
 			return event
 	return null

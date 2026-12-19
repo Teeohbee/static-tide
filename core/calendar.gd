@@ -38,10 +38,10 @@ static func year(day: int) -> int:
 static func odds(p_season: String) -> Dictionary:
 	var row: Dictionary = WEATHER_ODDS[p_season]
 	var total := 0.0
-	for w in WEATHERS:
+	for w: String in WEATHERS:
 		total += row[w]
 	var out := {}
-	for w in WEATHERS:
+	for w: String in WEATHERS:
 		out[w] = row[w] / total
 	return out
 
@@ -53,10 +53,10 @@ static func weather(day: int) -> String:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("saltlight-weather-%d" % day)
 	var total := 0
-	for w in WEATHERS:
+	for w: String in WEATHERS:
 		total += weather_odds[w]
 	var roll := rng.randi_range(1, total)
-	for w in WEATHERS:
+	for w: String in WEATHERS:
 		roll -= weather_odds[w]
 		if roll <= 0:
 			return w

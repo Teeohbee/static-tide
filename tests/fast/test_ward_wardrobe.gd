@@ -5,14 +5,14 @@ func _emit(spec: Dictionary) -> Dictionary:
 	var g := ProcMesh.Merger.new()
 	FigureKit.emit(m, g, FigureKit.glow_material(), Transform3D.IDENTITY, spec)
 	var tris := {"solid": 0, "glow": 0}
-	for key in m._parts:
+	for key: Material in m._parts:
 		tris.solid += m._parts[key].i.size() / 3
-	for key in g._parts:
+	for key: Material in g._parts:
 		tris.glow += g._parts[key].i.size() / 3
 	return tris
 
 func test_the_crowd_stays_within_the_triangle_budget_in_any_pose() -> void:
-	for pose in [FigureKit.Pose.STAND, FigureKit.Pose.WALK, FigureKit.Pose.SIT]:
+	for pose: FigureKit.Pose in [FigureKit.Pose.STAND, FigureKit.Pose.WALK, FigureKit.Pose.SIT]:
 		var built := _emit({"pose": pose, "archetype": "broad_coat", "coat_len": 1.0, "collar": true, "hat": "brim", "umbrella": 2,
 			"bag": Color(0.3, 0.2, 0.1), "scarf": Color(0.5, 0.1, 0.1)})
 		assert_int(built.solid + built.glow).override_failure_message("%s: %d" % [pose, built.solid + built.glow]).is_less_equal(FigureKit.TRIANGLE_BUDGET)

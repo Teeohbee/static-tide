@@ -12,7 +12,7 @@ func _run(hud: Hud, seconds: float) -> void:
 		hud._process(DT)
 
 func test_no_hud_text_is_under_20_px_at_800p() -> void:
-	for part in Hud.TEXT:
+	for part: String in Hud.TEXT:
 		assert_int(Hud.TEXT[part]).override_failure_message(part).is_greater_equal(20)
 
 func test_the_hud_steps_back_while_a_menu_dialogue_or_the_log_is_open() -> void:
@@ -27,7 +27,7 @@ func test_the_hud_steps_back_while_a_menu_dialogue_or_the_log_is_open() -> void:
 	assert_float(hud.readout.modulate.a).is_equal(1.0)
 
 func test_the_ward_dims_the_hud_for_menus_dialogue_and_the_log_only() -> void:
-	for mode in Ward.Mode.values():
+	for mode: Ward.Mode in Ward.Mode.values():
 		var dim: bool = mode in [Ward.Mode.MENU, Ward.Mode.DIALOGUE, Ward.Mode.LOG]
 		assert_bool(Ward.hud_dimmed_in(mode)).override_failure_message(Ward.Mode.keys()[mode]).is_equal(dim)
 

@@ -61,6 +61,6 @@ func summary_row(leg: String) -> String:
 
 func _sum(values: Array) -> float:
 	var total := 0.0
-	for value in values:
+	for value: float in values:
 		total += value
 	return total

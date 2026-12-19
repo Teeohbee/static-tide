@@ -227,7 +227,7 @@ static func creak_loop() -> AudioStreamWAV:
 		var groan := pow(sin(lap * PI), 4.0)
 		phase += (58.0 + 14.0 * groan) / MIX_RATE
 		var buzz := 0.0
-		for harmonic in [1.0, 2.0, 3.0, 5.0]:
+		for harmonic: float in [1.0, 2.0, 3.0, 5.0]:
 			buzz += sin(phase * TAU * harmonic) / harmonic
 		hiss += ((rng.randf() * 2.0 - 1.0) - hiss) * 0.3
 		samples.append((buzz * 0.45 * groan + hiss * 0.08 * (0.3 + groan)) * 0.8)
@@ -244,7 +244,7 @@ static func flop() -> AudioStreamWAV:
 		var seconds := frame / MIX_RATE
 		smack += ((rng.randf() * 2.0 - 1.0) - smack) * 0.3
 		var sound := 0.0
-		for beat in [[0.0, 1.0], [0.11, 0.7]]:
+		for beat: Array in [[0.0, 1.0], [0.11, 0.7]]:
 			var since: float = seconds - beat[0]
 			if since >= 0.0:
 				var thump_hz := lerpf(150.0, 70.0, minf(since / 0.05, 1.0))
@@ -667,7 +667,7 @@ static func place_loop(kind: String) -> AudioStreamWAV:
 				var crackle := white * (1.0 if rng.randf() < 0.02 else 0.15)
 				v = (band - low) * 0.35 + crackle * 0.4
 			"arcade":
-				for e in events:
+				for e: Array in events:
 					var since: float = t - e[0]
 					if since >= 0.0 and since < e[2] * 0.5:
 						var hz: float = 330.0 * pow(2.0, floor(e[1] * 12.0) / 6.0)
@@ -675,7 +675,7 @@ static func place_loop(kind: String) -> AudioStreamWAV:
 			"roar":
 				v = low * 2.4 + band * 0.12
 			"gulls":
-				for e in events.slice(0, 3):
+				for e: Array in events.slice(0, 3):
 					var since: float = t - e[0]
 					if since >= 0.0 and since < 0.45:
 						var hz: float = lerpf(1900.0, 1100.0, since / 0.45) * (0.9 + 0.2 * e[1])

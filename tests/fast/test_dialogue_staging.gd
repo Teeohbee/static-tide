@@ -51,7 +51,7 @@ func test_the_shot_never_looks_at_the_speaker_through_the_fisher() -> void:
 
 func test_hemmed_in_on_both_sides_it_looks_over_a_shoulder() -> void:
 	var middle := (walker.position + rig.talk_focus) / 2.0
-	for side in [1.0, -1.0]:
+	for side: float in [1.0, -1.0]:
 		walk_map.add_circle(Vector2(middle.x + side * 1.4, middle.z + 0.3), 0.3)
 	var eye := _eye()
 	assert_float(eye.z).is_greater(walker.position.z + 1.0)  # Behind the fisher, looking past them

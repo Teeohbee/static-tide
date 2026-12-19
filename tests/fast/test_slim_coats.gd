@@ -38,8 +38,8 @@ func test_every_coat_has_two_lapel_planes_on_its_front() -> void:
 	var m := ProcMesh.Merger.new()
 	FigureKit.emit(m, ProcMesh.Merger.new(), FigureKit.glow_material(), Transform3D.IDENTITY, {"coat": coat})
 	var lapel_tris := 0
-	for key in m._parts:
-		var part = m._parts[key]
+	for key: Material in m._parts:
+		var part: Dictionary = m._parts[key]
 		for i in range(0, part.i.size(), 3):
 			var c: Color = part.c[part.i[i]]
 			if c.is_equal_approx((coat * 0.8).srgb_to_linear()) and part.v[part.i[i]].z < -0.08:

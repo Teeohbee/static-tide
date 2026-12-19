@@ -43,7 +43,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _process(delta: float) -> void:
-	for cue_name in _held.keys():
+	for cue_name: String in _held.keys():
 		_held[cue_name] -= delta
 		if _held[cue_name] <= 0.0:
 			release(cue_name)
@@ -83,7 +83,7 @@ func release(cue_name: String) -> void:
 		stop.call()
 
 func release_all() -> void:
-	for cue_name in _held.keys():
+	for cue_name: String in _held.keys():
 		release(cue_name)
 
 func send_to_pad(weak: float, strong: float, seconds: float) -> void:

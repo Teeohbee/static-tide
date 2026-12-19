@@ -47,7 +47,7 @@ func test_the_motif_waits_for_the_score_and_plays_its_notes_in_order() -> void:
 	var previous_count := Ambience.motifs_played
 	Ambience.play_motif()
 	assert_int(Ambience.motifs_played).is_equal(previous_count + 1)
-	assert_array(Ambience._lead_queue.map(func(q): return q[1])).is_equal(Score.MOTIF.map(func(n): return n[0]))
+	assert_array(Ambience._lead_queue.map(func(q: Array) -> int: return q[1])).is_equal(Score.MOTIF.map(func(n: Array) -> int: return n[0]))
 
 func test_the_ending_plays_the_motif() -> void:
 	await _wait_for_the_score()

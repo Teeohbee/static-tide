@@ -37,7 +37,7 @@ func _assert_tied_up_at_the_jetty() -> void:
 func test_the_path_starts_at_the_barge_and_ends_at_the_mooring_without_jumps() -> void:
 	var from := Vector3(3, 0, 1)
 	var to := Vector3(0, 0, 0)
-	for heading in [0.0, PI / 2, PI, -2.5]:
+	for heading: float in [0.0, PI / 2, PI, -2.5]:
 		var start := DockingPath.pose(from, heading, to, 0.3, 0.0)
 		var end := DockingPath.pose(from, heading, to, 0.3, 1.0)
 		assert_vector(start.position).is_equal_approx(from, Vector3.ONE * 0.001)

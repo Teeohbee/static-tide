@@ -58,7 +58,7 @@ func test_the_log_types_in_line_by_line() -> void:
 	var first: String = ColdOpen.LOG[0][1]
 	assert_str(ColdOpen.lines_at(1.0 + 0.25)[0]).is_equal(first.left(10))
 	assert_int(ColdOpen.lines_at(ColdOpen.SECONDS).size()).is_equal(ColdOpen.LOG.size())
-	for entry in ColdOpen.LOG:
+	for entry: Array in ColdOpen.LOG:
 		assert_float(entry[0] + entry[1].length() / ColdOpen.CHARS_PER_SECOND).is_less(ColdOpen.SECONDS)
 
 func test_a_new_game_plays_the_open_and_hands_over_on_ruis_last_line() -> void:

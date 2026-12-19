@@ -145,7 +145,7 @@ func save() -> void:
 func _read_save_file(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		return null
-	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return data if typeof(data) == TYPE_DICTIONARY else null
 
 func load_from_disk() -> void:
@@ -153,7 +153,7 @@ func load_from_disk() -> void:
 	old_save_found = false
 	if not has_save():
 		return
-	var data = _read_save_file(save_file_path)
+	var data: Variant = _read_save_file(save_file_path)
 	if data == null:
 		data = _read_save_file(backup_path())
 		if data == null:
@@ -168,7 +168,7 @@ func load_from_disk() -> void:
 			return
 	credits = int(data.get("credits", 0))
 	var saved_upgrades: Dictionary = data.get("upgrades", {})
-	for id in saved_upgrades:
+	for id: String in saved_upgrades:
 		upgrades[id] = int(saved_upgrades[id])
 	tank = data.get("tank", [])
 	hour = float(data.get("hour", DAY_START_HOUR))
@@ -186,7 +186,7 @@ func load_from_disk() -> void:
 	var under_way: bool = int(data.get("day", 1)) > 1 or not data.get("jobs", {}).is_empty()
 	hints_seen = data.get("hints_seen", Onboarding.HINTS.keys() if under_way else [])
 	var saved_days: Dictionary = data.get("relay_played_days", {})
-	for script_id in saved_days:
+	for script_id: String in saved_days:
 		relay_played_days[script_id] = int(saved_days[script_id])
 	cooler = data.get("cooler", [])
 	caught = data.get("caught", {})
@@ -198,10 +198,10 @@ func load_from_disk() -> void:
 	gifted_day = data.get("gifted_day", {})
 	hearts_rewarded = data.get("hearts_rewarded", {})
 	# JSON reads every number back as a float: put the counts back to whole numbers
-	for id in caught:
+	for id: String in caught:
 		caught[id].count = int(caught[id].count)
-	for d in [bait, friendship, gifted_day, hearts_rewarded]:
-		for k in d:
+	for d: Dictionary in [bait, friendship, gifted_day, hearts_rewarded]:
+		for k: String in d:
 			d[k] = int(d[k])
 	if not has_bait(current_bait):
 		current_bait = Bait.DEFAULT
@@ -355,7 +355,7 @@ func sale_price(item: Dictionary) -> int:
 
 func cooler_value() -> int:
 	var total := 0
-	for item in cooler:
+	for item: Dictionary in cooler:
 		total += sale_price(item)
 	return total
 
@@ -389,7 +389,7 @@ func has_bait(id: String) -> bool:
 	return id == Bait.DEFAULT or bait.get(id, 0) > 0
 
 func owned_baits() -> Array:
-	return Bait.ORDER.filter(func(id): return has_bait(id))
+	return Bait.ORDER.filter(func(id: String) -> bool: return has_bait(id))
 
 # Cycles the bait on the hook through what you own; returns the new bait
 func cycle_bait(step: int) -> String:
@@ -530,14 +530,14 @@ func flag(id: String) -> bool:
 
 func species_total() -> int:
 	var n := 0
-	for fish in FishDb.all():
+	for fish: Dictionary in FishDb.all():
 		if fish.kind == "fish":
 			n += 1
 	return n
 
 func species_caught() -> int:
 	var n := 0
-	for id in caught:
+	for id: String in caught:
 		if FishDb.get_fish(id).get("kind") == "fish":
 			n += 1
 	return n

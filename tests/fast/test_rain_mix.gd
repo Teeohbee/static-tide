@@ -10,7 +10,7 @@ func _total(rain: float, place: RainMix.Place) -> float:
 	return total
 
 func test_the_rain_gets_louder_as_it_rains_harder_wherever_you_are() -> void:
-	for place in PLACES:
+	for place: RainMix.Place in PLACES:
 		var last := -1.0
 		for step in 11:
 			var total := _total(step / 10.0, place)
@@ -18,12 +18,12 @@ func test_the_rain_gets_louder_as_it_rains_harder_wherever_you_are() -> void:
 			last = total
 
 func test_no_layer_gets_quieter_as_the_rain_builds() -> void:
-	for place in PLACES:
-		for layer in RainMix.LAYERS:
+	for place: RainMix.Place in PLACES:
+		for layer: String in RainMix.LAYERS:
 			assert_float(RainMix.amplitudes(1.0, place)[layer]).is_greater_equal(RainMix.amplitudes(0.3, place)[layer])
 
 func test_a_dry_spell_is_silent() -> void:
-	for place in PLACES:
+	for place: RainMix.Place in PLACES:
 		for db: float in RainMix.layers_db(0.0, place).values():
 			assert_float(db).is_less_equal(RainMix.SILENT_DB)
 

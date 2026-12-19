@@ -72,7 +72,7 @@ func record_coming_up() -> Dictionary:
 	return _coming_up
 
 func unfound_job_record_waiting() -> bool:
-	for record in pool:
+	for record: Dictionary in pool:
 		if record.kind == "job" and not _landed_whole(record):
 			return true
 	return false
@@ -124,7 +124,7 @@ static func merge_landing(found_records: Dictionary, landing: Dictionary) -> voi
 			found_records[record_id] = []
 		HaulSim.MESSY:
 			if found_records.has(record_id):
-				var still_redacted: Array = found_records[record_id].filter(func(word): return word in landing.redacted)
+				var still_redacted: Array = found_records[record_id].filter(func(word: String) -> bool: return word in landing.redacted)
 				found_records[record_id] = still_redacted
 			else:
 				found_records[record_id] = landing.redacted.duplicate()
@@ -135,20 +135,20 @@ func _show_only_what_is_still_unknown(landing: Dictionary) -> void:
 		return
 	var still_redacted: Array = found[landing.record_id]
 	landing.redacted = still_redacted.duplicate()
-	landing.words = _coming_up.get("words", []).filter(func(word): return not word in still_redacted)
+	landing.words = _coming_up.get("words", []).filter(func(word: String) -> bool: return not word in still_redacted)
 
 func _landed_whole(record: Dictionary) -> bool:
 	return found.has(record.id) and found[record.id].is_empty()
 
 func _choose_record() -> Dictionary:
-	var waiting: Array = pool.filter(func(record): return not _landed_whole(record))
+	var waiting: Array = pool.filter(func(record: Dictionary) -> bool: return not _landed_whole(record))
 	if waiting.is_empty():
 		return STATIC
-	var first_haul_records: Array = waiting.filter(func(record): return record.get("first_haul", false))
+	var first_haul_records: Array = waiting.filter(func(record: Dictionary) -> bool: return record.get("first_haul", false))
 	if not first_haul_records.is_empty():
 		return first_haul_records[0]
 	if _hauls_done + 1 >= PITY_HAUL:
-		var job_records: Array = waiting.filter(func(record): return record.kind == "job")
+		var job_records: Array = waiting.filter(func(record: Dictionary) -> bool: return record.kind == "job")
 		if not job_records.is_empty():
 			waiting = job_records
 	return waiting[int(random.next() * waiting.size()) % waiting.size()]

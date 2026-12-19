@@ -94,7 +94,7 @@ func test_a_slanting_push_into_the_quay_slides_along_it_and_never_into_the_wall(
 	assert_bool(WardBuilder.in_water(barge.position)).is_true()
 
 func test_the_barge_never_leaves_the_water_whichever_way_it_is_pushed() -> void:
-	for stick in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, -0.7)]:
+	for stick: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, -0.7)]:
 		barge.position = OPEN_WATER
 		barge.velocity = Vector3.ZERO
 		for frame in 900:

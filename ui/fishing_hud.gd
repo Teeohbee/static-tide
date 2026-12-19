@@ -95,7 +95,7 @@ static func draw_bait_icon(ci: CanvasItem, centre: Vector2, bait_id: String, r: 
 			ci.draw_arc(centre, r, -PI * 0.2, PI * 1.3, 12, UiKit.PINK, 3.0, true)
 			ci.draw_circle(centre + Vector2(r, -r * 0.5), 2.5, UiKit.PINK)
 		"roe":
-			for offset in [Vector2(-0.45, 0.3), Vector2(0.45, 0.3), Vector2(0, -0.45)]:
+			for offset: Vector2 in [Vector2(-0.45, 0.3), Vector2(0.45, 0.3), Vector2(0, -0.45)]:
 				ci.draw_circle(centre + offset * r, r * 0.42, Color(0.9, 0.92, 1.0))
 		"spark":
 			var bolt := PackedVector2Array([centre + Vector2(0.2, -1.1) * r, centre + Vector2(-0.5, 0.1) * r,
@@ -114,7 +114,7 @@ func _draw_bracket(at: Vector2, colour: Color, alpha: float, grow := 1.0) -> voi
 	var half := 22.0 * grow
 	var arm := 9.0 * grow
 	var c := Color(colour, alpha)
-	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var p: Vector2 = at + corner * half
 		draw_line(p, p - Vector2(corner.x * arm, 0), c, 2.0)
 		draw_line(p, p - Vector2(0, corner.y * arm), c, 2.0)

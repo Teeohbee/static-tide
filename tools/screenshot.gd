@@ -48,7 +48,7 @@ func _shot(shot_name: String, frames := 40) -> void:
 	print("saved ", shot_name)
 
 func _run() -> void:
-	var game_state = GameState
+	var game_state: Node = GameState
 	game_state.save_file_path = "user://screenshot_save.json"
 	game_state.reset()
 	game_state.hour = hour
@@ -131,7 +131,7 @@ func _run() -> void:
 	if only == "hints":
 		ward._start_game(true)
 		ward.hud.toast("", 0.0)
-		for moment in Onboarding.HINTS:
+		for moment: String in Onboarding.HINTS:
 			GameState.hints_seen.erase(moment)
 			ward.show_hint(moment)
 			await _shot("hint_" + moment, 30)
@@ -177,7 +177,7 @@ func _run() -> void:
 	ward.barge.heading = 0
 	ward.snap_camera()
 	await _shot("drain")
-	for spec in [["washline", Vector3(-17, 0, 14), PI], ["arcade", Vector3(-19, 0, 62), PI], ["floodgate", Vector3(64, 0, 1), -PI / 2],
+	for spec: Array in [["washline", Vector3(-17, 0, 14), PI], ["arcade", Vector3(-19, 0, 62), PI], ["floodgate", Vector3(64, 0, 1), -PI / 2],
 			["estuary", Vector3(120, 0, 0), -PI / 2]]:
 		ward.barge.position = spec[1]
 		ward.barge.heading = spec[2]
@@ -303,16 +303,16 @@ func _foot_shots(ward: Ward) -> void:
 
 # The barge before and after every upgrade, from the stern quarter and the side, then the cabin and Hex's shop
 func _barge(ward: Ward) -> void:
-	var game_state = GameState
+	var game_state: Node = GameState
 	ward.barge.position = Vector3(30, 0, 1.5)
 	ward.barge.heading = PI / 2
 	_look_at_barge(ward, Vector3(3.2, 3.6, 5.5))
 	await _shot("barge_stock")
 	game_state.credits = 99999
-	for entry in Upgrades.all():
+	for entry: Dictionary in Upgrades.all():
 		while game_state.buy(entry.id):
 			pass
-	for id in ["chrome_carp", "static_eel", "pixel_guppy", "glowfin_minnow", "cablejaw_pike", "rustback_catfish", "smog_perch", "chrome_carp"]:
+	for id: String in ["chrome_carp", "static_eel", "pixel_guppy", "glowfin_minnow", "cablejaw_pike", "rustback_catfish", "smog_perch", "chrome_carp"]:
 		game_state.record_catch(id, FishDb.get_fish(id).weight[1])
 	while game_state.stock_tank(0):
 		pass
@@ -353,7 +353,7 @@ func _look_at_barge(ward: Ward, offset: Vector3) -> void:
 
 # The RPG layer: a record catch with stars, the bait chip, Rui's stall and bait shop, a gift, the pause menu and
 # settings (on its longest description), a foggy night and a storm, with and without its lightning
-func _rpg_shots(ward: Ward, game_state) -> void:
+func _rpg_shots(ward: Ward, game_state: Node) -> void:
 	game_state.hour = hour
 	game_state.day = 4
 	game_state.credits = 180
@@ -388,7 +388,7 @@ func _rpg_shots(ward: Ward, game_state) -> void:
 	var settings_menu := SettingsMenu.new(ward)
 	settings_menu.group = SettingsMenu.Group.ACCESSIBILITY
 	ward.open_menu(settings_menu)
-	ward.menu.select(ward.menu.options.find_custom(func(o): return o.id == "easy_reel"))
+	ward.menu.select(ward.menu.options.find_custom(func(o: Dictionary) -> bool: return o.id == "easy_reel"))
 	await _shot("rpg_settings", 30)
 	UiKit.text_scale = GameSettings.TEXT_SCALES[-1]
 	settings_menu.open(ward.menu.selected)
@@ -484,7 +484,7 @@ func _fish_shots(ward: Ward) -> void:
 	await _shot("fish_wait", 60)
 	# The float and line by tier: the Glasswhip's bite-light float on a carbon-weave line, then the Signal rod's
 	# camera float on the mag-drive's glowing line, its bite light burning on a bite
-	for tier in [1, 2]:
+	for tier: int in [1, 2]:
 		ward.barge.dress({"rod": tier, "reel": tier}, GameState.tank)
 		await _shot("fish_wait_tier%d" % (tier + 1), 20)
 	session.state = FishingSession.State.BITE
@@ -525,7 +525,7 @@ func _fish_shots(ward: Ward) -> void:
 	await _shot("fish_land", 20)
 	reel._landed_for = ReelApp.LIFT_SECONDS - 0.01
 	await _shot("catch_card_new", 45)
-	for landing in [["catch_card_record", float(carp.weight[1]) * 0.98, 45], ["catch_card_repeat", float(carp.weight[0]) * 1.1, 8]]:
+	for landing: Array in [["catch_card_record", float(carp.weight[1]) * 0.98, 45], ["catch_card_repeat", float(carp.weight[0]) * 1.1, 8]]:
 		reel._new_cast()
 		session = reel.session
 		if landing[0] == "catch_card_repeat":
@@ -540,10 +540,10 @@ func _fish_shots(ward: Ward) -> void:
 	ward.hud.toast("", 0.0)
 	if only == "fish":
 		# The log draws each kind from its shape: a sail-finned koi, a lure-lit lanternfish, a whip-tailed eel
-		for id in ["ghost_koi", "smog_lantern", "static_eel", "typhoon_snapper"]:
+		for id: String in ["ghost_koi", "smog_lantern", "static_eel", "typhoon_snapper"]:
 			GameState.record_catch(id, FishDb.get_fish(id).weight[1])
-		for selected in [0, 1]:
-			ward.fish_log.selected = FishDb.all().find_custom(func(f): return f.id == ["ghost_koi", "smog_lantern"][selected])
+		for selected: int in [0, 1]:
+			ward.fish_log.selected = FishDb.all().find_custom(func(f: Dictionary) -> bool: return f.id == ["ghost_koi", "smog_lantern"][selected])
 			ward.fish_log.open()
 			ward._set_mode(Ward.Mode.LOG)
 			await _shot("fish_log_%s" % ["koi", "lantern"][selected], 30)
@@ -564,7 +564,7 @@ func _skyline_shots(ward: Ward) -> void:
 	cam.fov = 60
 	cam.look_at(Vector3(350, 130, -20))
 	cam.make_current()
-	for h in [21.0, 13.0]:
+	for h: float in [21.0, 13.0]:
 		GameState.hour = h
 		ward._apply_time_of_day(true)
 		await _shot("skyline_%02d" % int(h), 40)
@@ -576,8 +576,8 @@ func _weather_shots(ward: Ward) -> void:
 	ward.barge.position = Vector3(13, 0, 0)
 	ward.barge.heading = -PI / 2
 	ward.snap_camera()
-	for w in ["drizzle", "clear", "sunset"]:
-		for h in [13.0, 18.5, 23.0]:
+	for w: String in ["drizzle", "clear", "sunset"]:
+		for h: float in [13.0, 18.5, 23.0]:
 			GameState.hour = h
 			ward._apply_time_of_day(true)
 			ward.apply_weather_look(w)

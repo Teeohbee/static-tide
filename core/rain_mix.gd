@@ -26,6 +26,6 @@ static func amplitudes(rain: float, place: Place) -> Dictionary:
 static func layers_db(rain: float, place: Place) -> Dictionary:
 	var db := {}
 	var amplitude := amplitudes(rain, place)
-	for layer in LAYERS:
+	for layer: String in LAYERS:
 		db[layer] = maxf(linear_to_db(amplitude[layer]), SILENT_DB) if amplitude[layer] > 0.0 else SILENT_DB
 	return db

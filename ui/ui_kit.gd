@@ -105,7 +105,7 @@ static func outline(l: Label, size := 8, color := Color(0, 0, 0, 0.85)) -> Label
 # Old-style text hint, kept for places that only want a string
 static func hint(buttons: Array) -> String:
 	var parts := []
-	for pair in buttons:
+	for pair: Array in buttons:
 		parts.append("(%s) %s" % [pair[0], pair[1]])
 	return "    ".join(parts)
 
@@ -220,7 +220,7 @@ static func draw_fish(ci: CanvasItem, center: Vector2, length: float, fish: Dict
 		ci.draw_string(font, center + Vector2(-length * 0.08, depth * 0.2), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(depth * 0.7), FAINT.lightened(0.2))
 
 # A five-pointed star, filled or as an outline
-static func draw_star(ci, center: Vector2, radius: float, color: Color, filled := true) -> void:
+static func draw_star(ci: Object, center: Vector2, radius: float, color: Color, filled := true) -> void:
 	var points := PackedVector2Array()
 	for i in 10:
 		var a := -PI * 0.5 + i * PI / 5.0
@@ -232,7 +232,7 @@ static func draw_star(ci, center: Vector2, radius: float, color: Color, filled :
 		ci.draw_polyline(points, color, 2.0, true)
 
 # A heart from two lobes and a point; hollow ones are an outline, so an empty one reads as empty, not failed
-static func draw_heart(ci, center: Vector2, radius: float, color: Color, filled := true) -> void:
+static func draw_heart(ci: Object, center: Vector2, radius: float, color: Color, filled := true) -> void:
 	var points := PackedVector2Array()
 	for i in 24:
 		var t := TAU * i / 24.0
@@ -246,7 +246,7 @@ static func draw_heart(ci, center: Vector2, radius: float, color: Color, filled 
 		ci.draw_polyline(points, color, 2.0, true)
 
 # A row of hearts or stars ending at right_x: filled of total. Returns its width.
-static func draw_meter(ci, right_x: float, center_y: float, kind: String, filled: int, total: int, radius: float, color: Color) -> float:
+static func draw_meter(ci: Object, right_x: float, center_y: float, kind: String, filled: int, total: int, radius: float, color: Color) -> float:
 	var step := radius * (2.7 if kind == "heart" else 2.4)
 	var width := step * total
 	for i in total:

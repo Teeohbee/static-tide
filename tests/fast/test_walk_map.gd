@@ -34,7 +34,7 @@ func test_walking_into_a_wall_slides_along_it() -> void:
 func test_every_mooring_and_door_is_somewhere_to_stand() -> void:
 	var builder := WardBuilder.new(auto_free(Node3D.new()))
 	builder.build()
-	for dock in WardBuilder.DOCKS:
+	for dock: String in WardBuilder.DOCKS:
 		var step: Vector3 = WardBuilder.DOCKS[dock].step
 		assert_bool(builder.walk_map.can_stand(Vector2(step.x, step.z))).override_failure_message(dock).is_true()
 		assert_bool(WardBuilder.in_water(WardBuilder.DOCKS[dock].barge)).override_failure_message(dock).is_true()

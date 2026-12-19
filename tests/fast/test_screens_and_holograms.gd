@@ -14,8 +14,8 @@ func _holograms() -> Array:
 	return ward.find_children("*", "Hologram", true, false)
 
 func test_each_district_has_its_hologram() -> void:
-	var names := _holograms().map(func(h): return h.name)
-	for want in ["KoiHologram", "NoodleHologram", "TidewardenHologram"]:
+	var names := _holograms().map(func(h: Hologram) -> StringName: return h.name)
+	for want: String in ["KoiHologram", "NoodleHologram", "TidewardenHologram"]:
 		assert_array(names).contains([want])
 
 func test_the_holograms_hang_over_their_districts() -> void:
@@ -36,9 +36,9 @@ func test_screens_and_holograms_cast_no_shadows_and_stay_in_budget() -> void:
 		assert_float(g.visibility_range_end).is_greater(0.0)
 
 func test_neighbouring_screens_do_not_show_the_same_advert_in_step() -> void:
-	var seeds := ward.find_children("*", "AdvertScreen", true, false).map(func(s): return s.advert_seed)
+	var seeds := ward.find_children("*", "AdvertScreen", true, false).map(func(s: AdvertScreen) -> int: return s.advert_seed)
 	var unique := {}
-	for s in seeds:
+	for s: int in seeds:
 		unique[s] = true
 	@warning_ignore("integer_division")
 	assert_int(unique.size()).is_greater(seeds.size() / 2)
@@ -51,5 +51,5 @@ func test_a_hologram_is_culled_against_its_whole_turn() -> void:
 		assert_bool(h.custom_aabb.encloses(turned)).override_failure_message(h.name).is_true()
 
 func test_some_arcade_cabinets_are_dying() -> void:
-	var levels := ward.find_children("*", "AdvertScreen", true, false).map(func(s): return s.get_instance_shader_parameter(&"level"))
-	assert_int(levels.filter(func(l): return l < 0.5).size()).is_greater_equal(3)
+	var levels := ward.find_children("*", "AdvertScreen", true, false).map(func(s: AdvertScreen) -> float: return s.get_instance_shader_parameter(&"level"))
+	assert_int(levels.filter(func(l: float) -> bool: return l < 0.5).size()).is_greater_equal(3)

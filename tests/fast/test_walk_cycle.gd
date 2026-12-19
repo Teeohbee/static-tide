@@ -55,7 +55,7 @@ func test_each_step_lands_its_foot_out_in_front() -> void:
 	var fisher: FisherFigure = _keep(FisherFigure.new())
 	var speed := Walker.SPEED
 	var length := Walker.step_length(speed)
-	for phase in [0.0, 2.0]:
+	for phase: float in [0.0, 2.0]:
 		fisher.animate(1.0, phase, speed)
 		assert_float(_ankle(fisher, "r").z - _ankle(fisher, "l").z).is_equal_approx(length, 0.02)
 	fisher.animate(1.0, 1.0, speed)
@@ -73,7 +73,7 @@ func test_longer_steps_at_a_faster_walk() -> void:
 func test_standing_still_the_legs_are_at_rest() -> void:
 	var fisher: FisherFigure = _keep(FisherFigure.new())
 	fisher.animate(0.0, 0.37, 0.0)
-	for seg in ["thigh_l", "shin_l", "thigh_r", "shin_r"]:
+	for seg: String in ["thigh_l", "shin_l", "thigh_r", "shin_r"]:
 		assert_float(_segment(fisher, seg).quaternion.get_angle()).override_failure_message(seg).is_less(0.01)
 
 func test_the_arms_swing_against_the_legs() -> void:
@@ -98,7 +98,7 @@ func test_standing_figures_breathe_and_shift_their_weight() -> void:
 	assert_float(sway).is_greater(0.01)
 
 func test_each_of_the_named_cast_has_a_fidget_that_comes_back_to_rest() -> void:
-	for fidget in ["sky", "visor", "wipe"]:
+	for fidget: String in ["sky", "visor", "wipe"]:
 		var figure: Node3D = _keep(FigureKit.make({}))
 		var idle := FigureIdle.attach(figure, fidget, 2)
 		var moved := 0.0

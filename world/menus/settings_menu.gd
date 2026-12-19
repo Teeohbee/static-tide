@@ -18,7 +18,7 @@ const REMAP_ROW := 2  # In the CONTROLS tab
 var group := Group.SOUND
 
 func open(keep_row := 0) -> void:
-	var tabs := "  ".join(GROUP_NAMES.map(func(name): return "[%s]" % name if GROUP_NAMES.find(name) == group else name))
+	var tabs := "  ".join(GROUP_NAMES.map(func(name: String) -> String: return "[%s]" % name if GROUP_NAMES.find(name) == group else name))
 	show_rows("Settings", group_rows(group, ward.settings, ward.on_a_deck_screen), UiKit.TEAL, "%s  ← →" % tabs, keep_row)
 
 func tab(step: int) -> void:
@@ -30,7 +30,7 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 	var rows := []
 	match which:
 		Group.SOUND:
-			for id in VOLUME_ROWS:
+			for id: String in VOLUME_ROWS:
 				rows.append({"id": id, "text": VOLUME_ROWS[id], "value": _volume_text(settings.get(id)),
 					"desc": "Rain, the engine and the water." if id == "ambience" else ""})
 		Group.DISPLAY:

@@ -45,11 +45,11 @@ func test_every_cue_has_a_rendered_sound() -> void:
 			assert_object(stream).is_not_null()
 
 func test_the_night_haul_has_its_own_sounds() -> void:
-	for cue_name in ["data_catch", "data_messy", "line_hit", "line_snap"]:
+	for cue_name: String in ["data_catch", "data_messy", "line_hit", "line_snap"]:
 		assert_bool(Audio.CUES.has(cue_name)).override_failure_message(cue_name).is_true()
 
 func test_fishing_has_water_sounds() -> void:
-	for cue_name in ["cast_plop", "bite_splash", "land_splash", "fish_flop"]:
+	for cue_name: String in ["cast_plop", "bite_splash", "land_splash", "fish_flop"]:
 		assert_bool(Audio.CUES.has(cue_name)).override_failure_message(cue_name).is_true()
 
 func test_every_cue_routes_to_an_existing_bus() -> void:
@@ -88,7 +88,7 @@ func test_a_repeat_after_the_guard_window_plays_again() -> void:
 func test_the_pool_has_eight_players_and_takes_them_in_turn() -> void:
 	assert_int(Audio.cue_players.size()).is_equal(8)
 	var players_used: Array[AudioStreamPlayer] = []
-	for cue_name in FORMER_AMBIENCE_CHIMES.slice(0, 8):
+	for cue_name: String in FORMER_AMBIENCE_CHIMES.slice(0, 8):
 		Audio.play_cue(cue_name)
 		players_used.append(Audio.last_cue_player)
 	# Eight cues in a row land on eight different players, so none cuts another off

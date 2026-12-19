@@ -8,7 +8,7 @@ func _trace() -> TraceView:
 	return view
 
 func test_the_smallest_terminal_type_is_16_px_at_800p() -> void:
-	for size in [TerminalStyle.SIZE_AMBIENT, TerminalStyle.SIZE_BODY, TerminalStyle.SIZE_VALUE]:
+	for size: int in [TerminalStyle.SIZE_AMBIENT, TerminalStyle.SIZE_BODY, TerminalStyle.SIZE_VALUE]:
 		assert_int(size).is_greater_equal(16)
 	assert_int(TerminalScreen.SCREEN_SIZE.y).is_equal(800)
 
@@ -21,7 +21,7 @@ func test_the_trace_names_its_buttons_as_glyphs_not_text() -> void:
 	var view := _trace()
 	_assert_prompts_are_glyphs(view.prompts())
 	for line in view.status_lines():
-		for typed in ["A:", "B:", "Press A", "Hold A", "press A"]:
+		for typed: String in ["A:", "B:", "Press A", "Hold A", "press A"]:
 			assert_str(line).not_contains(typed)
 	view.app.dive.begin_haul()
 	view.app.screen = TraceApp.Screen.HAULING
@@ -39,6 +39,6 @@ func test_the_board_and_relay_name_their_buttons_as_glyphs() -> void:
 	_assert_prompts_are_glyphs(relay.prompts())
 
 func test_each_view_draws_its_prompts_on_a_prompt_bar() -> void:
-	for view in [TraceView.new(), BoardView.new(), RelayView.new()]:
+	for view: Control in [TraceView.new(), BoardView.new(), RelayView.new()]:
 		auto_free(view)
 		assert_object(view.prompt_bar).is_instanceof(PromptBar)

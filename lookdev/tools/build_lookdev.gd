@@ -42,7 +42,7 @@ func _save(res: Resource, path: String) -> void:
 func _shader_mat(shader_path: String, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(shader_path)
-	for k in params:
+	for k: String in params:
 		m.set_shader_parameter(k, params[k])
 	return m
 

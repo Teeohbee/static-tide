@@ -49,10 +49,10 @@ func _menu_heading() -> String:
 	return ward.menu.title_label.text if ward.menu.is_open() else ""
 
 func _option_ids() -> Array:
-	return ward.menu.options.map(func(option): return option.id)
+	return ward.menu.options.map(func(option: Dictionary) -> String: return option.id)
 
 func _option(id: String) -> Dictionary:
-	for option in ward.menu.options:
+	for option: Dictionary in ward.menu.options:
 		if option.id == id:
 			return option
 	return {}
@@ -79,7 +79,7 @@ func test_the_title_starts_a_new_game_and_continues_a_saved_one() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.TITLE)
 	assert_bool(ward.title.visible).is_true()
 	assert_bool(ward.hud.visible).is_false()
-	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["new", "quit"])
+	assert_array(ward.title.options.map(func(option: Dictionary) -> String: return option.id)).is_equal(["new", "quit"])
 	await _start_new_game()
 	assert_bool(ward.title.visible).is_false()
 	assert_bool(ward.hud.visible).is_true()
@@ -93,7 +93,7 @@ func test_the_title_starts_a_new_game_and_continues_a_saved_one() -> void:
 	await _wait_for_cut_to_start_and_finish()
 	assert_int(ward.mode).is_equal(Ward.Mode.TITLE)
 	assert_vector(ward.barge.position).is_equal(WardBuilder.BARGE_START)
-	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["continue", "new", "quit"])
+	assert_array(ward.title.options.map(func(option: Dictionary) -> String: return option.id)).is_equal(["continue", "new", "quit"])
 	# Continue loads the save
 	GameState.credits = 0
 	await _press("act")
@@ -108,7 +108,7 @@ func test_an_old_save_offers_a_new_game_and_keeps_a_copy() -> void:
 	file.close()
 	GameState.load_from_disk()
 	ward.go_to_title()
-	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["new", "quit"])
+	assert_array(ward.title.options.map(func(option: Dictionary) -> String: return option.id)).is_equal(["new", "quit"])
 	assert_str(ward.title.note).is_equal(Ward.OLD_SAVE_NOTE)
 	await _start_new_game()
 	var backup := GameState.old_save_path()
@@ -117,13 +117,13 @@ func test_an_old_save_offers_a_new_game_and_keeps_a_copy() -> void:
 	assert_int(GameState.day).is_equal(1)
 	# Back at the title, the new save continues and the note has gone
 	ward.go_to_title()
-	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["continue", "new", "quit"])
+	assert_array(ward.title.options.map(func(option: Dictionary) -> String: return option.id)).is_equal(["continue", "new", "quit"])
 	assert_str(ward.title.note).is_empty()
 	DirAccess.remove_absolute(backup)
 
 # Title rows are picked by id, so a test reads the same whatever order the rows come in
 func _choose_on_title(id: String) -> void:
-	var ids: Array = ward.title.options.map(func(option): return option.id)
+	var ids: Array = ward.title.options.map(func(option: Dictionary) -> String: return option.id)
 	assert_int(ids.find(id)).override_failure_message("no title row '%s' in %s" % [id, ids]).is_not_equal(-1)
 	ward.title.selected = ids.find(id)
 	await _press("act")
@@ -142,10 +142,10 @@ func test_new_game_over_a_save_asks_first_and_never_mind_keeps_it() -> void:
 	await _choose_on_title("new")
 	assert_int(ward.mode).is_equal(Ward.Mode.TITLE)
 	assert_str(ward.title.note).is_equal(Ward.START_OVER_NOTE)
-	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["never_mind", "start_over"])
+	assert_array(ward.title.options.map(func(option: Dictionary) -> String: return option.id)).is_equal(["never_mind", "start_over"])
 	assert_int(ward.title.selected).is_equal(0)  # The safe row is the one under the thumb
 	await _press("act")  # Never mind
-	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["continue", "new", "quit"])
+	assert_array(ward.title.options.map(func(option: Dictionary) -> String: return option.id)).is_equal(["continue", "new", "quit"])
 	assert_str(ward.title.note).is_empty()
 	assert_str(_save_on_disk()).is_equal(previous_save)
 	assert_int(GameState.day).is_equal(6)
@@ -157,7 +157,7 @@ func test_back_on_the_start_over_question_is_never_mind() -> void:
 	await _press("act")
 	await _choose_on_title("new")
 	await _press("back")
-	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["continue", "new", "quit"])
+	assert_array(ward.title.options.map(func(option: Dictionary) -> String: return option.id)).is_equal(["continue", "new", "quit"])
 
 func test_starting_over_resets_and_keeps_the_old_save_aside() -> void:
 	GameState.credits = 250
@@ -172,7 +172,7 @@ func test_starting_over_resets_and_keeps_the_old_save_aside() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 	assert_int(GameState.day).is_equal(1)
 	assert_int(GameState.credits).is_equal(0)
-	var kept = JSON.parse_string(FileAccess.get_file_as_string(GameState.previous_save_path()))
+	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(GameState.previous_save_path()))
 	assert_int(int(kept.day)).is_equal(6)
 
 func test_going_to_the_title_from_ashore_brings_the_fisher_back_aboard() -> void:
@@ -831,7 +831,7 @@ func test_under_way_a_offers_nothing_rather_than_the_terminal() -> void:
 	ward.barge.velocity = Vector3(0, 0, -5.0)
 	runner.simulate_action_press("move_up")  # Keep the throttle open so the barge stays under way
 	await runner.simulate_frames(2)
-	assert_bool(ward.hud.prompt_bar.prompts.any(func(prompt): return prompt[1] == "Use the terminal")).is_false()
+	assert_bool(ward.hud.prompt_bar.prompts.any(func(prompt: Array) -> bool: return prompt[1] == "Use the terminal")).is_false()
 	runner.simulate_action_press("act")
 	await runner.simulate_frames(2)
 	runner.simulate_action_release("act")
@@ -937,11 +937,11 @@ func test_settings_come_in_four_tabs_that_hold_every_setting() -> void:
 	var seen := []
 	for group in SettingsMenu.Group.size():
 		assert_str(ward.menu.sub_label.text).contains("[%s]" % SettingsMenu.GROUP_NAMES[group])
-		for option in ward.menu.options:
+		for option: Dictionary in ward.menu.options:
 			seen.append(option.id)
 		await _press("move_right")
 	assert_str(ward.menu.sub_label.text).contains("[SOUND]")
-	for id in ["music", "voice", "quality", "frame_cap", "crt", "rumble", "reel_toggle", "text_size", "screen_effects",
+	for id: String in ["music", "voice", "quality", "frame_cap", "crt", "rumble", "reel_toggle", "text_size", "screen_effects",
 			"text_speed", "easy_reel", "simple_steering", "brisk_walk"]:
 		assert_array(seen).contains([id])
 
@@ -961,7 +961,7 @@ func test_every_menu_reads_cleanly_and_leaves_by_back() -> void:
 			BaitMenu.new(ward), PauseMenu.new(ward), ShopMenu.new(ward, "rui"), ShopMenu.new(ward, "hex"), ShopMenu.new(ward, "catalogue")]:
 		ward.open_menu(menu)
 		var heading := _menu_heading()
-		for option in ward.menu.options:
+		for option: Dictionary in ward.menu.options:
 			var text: String = option.text
 			var desc: String = option.get("desc", "")
 			assert_bool(text.contains("  ") or desc.contains("  ")) \

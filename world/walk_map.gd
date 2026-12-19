@@ -28,10 +28,10 @@ func on_floor(p: Vector2) -> bool:
 	return false
 
 func can_stand(p: Vector2, radius := 0.3) -> bool:
-	for q in [p, p + Vector2(radius, 0), p - Vector2(radius, 0), p + Vector2(0, radius), p - Vector2(0, radius)]:
+	for q: Vector2 in [p, p + Vector2(radius, 0), p - Vector2(radius, 0), p + Vector2(0, radius), p - Vector2(0, radius)]:
 		if not on_floor(q):
 			return false
-	for c in circles:
+	for c: Array in circles:
 		if p.distance_to(c[0]) < c[1] + radius:
 			return false
 	for b in blocks:

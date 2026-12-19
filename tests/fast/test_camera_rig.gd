@@ -72,7 +72,7 @@ func test_the_walk_camera_turns_away_from_a_wall_when_the_fisher_steps_ashore() 
 	assert_vector(rig.pull_in(walker.global_position + Vector3(0, 1.6, 0), want)).is_equal_approx(want, Vector3.ONE * 0.3)
 
 func test_fishing_watches_from_the_open_water_side() -> void:
-	for heading in [0.0, PI / 2, PI, -PI / 2]:
+	for heading: float in [0.0, PI / 2, PI, -PI / 2]:
 		barge.position = WardBuilder.SPOTS.canal
 		barge.heading = heading
 		barge.rotation.y = heading
@@ -87,14 +87,14 @@ func test_the_title_shot_drifts_over_time() -> void:
 # The fishing shots keep the float in the picture wherever a cast lands, whichever way the barge points
 func test_every_fishing_shot_keeps_the_float_in_frame() -> void:
 	barge.position = WardBuilder.SPOTS.canal
-	for heading in [0.0, PI / 2, PI, -PI / 2]:
+	for heading: float in [0.0, PI / 2, PI, -PI / 2]:
 		barge.heading = heading
 		barge.rotation.y = heading
-		for cast_distance in [10.0, 15.0, 20.0]:
-			for run in [-2.5, 0.0, 2.5]:
+		for cast_distance: float in [10.0, 15.0, 20.0]:
+			for run: float in [-2.5, 0.0, 2.5]:
 				var float_at: Vector3 = barge.cast_point(cast_distance) + barge.basis.x * run
 				barge.show_line(float_at)
-				for shot in [CameraRig.Shot.FISH_CAST, CameraRig.Shot.FISH_FLOAT, CameraRig.Shot.FISH_FIGHT]:
+				for shot: CameraRig.Shot in [CameraRig.Shot.FISH_CAST, CameraRig.Shot.FISH_FLOAT, CameraRig.Shot.FISH_FIGHT]:
 					camera.global_transform = rig.target(shot)
 					assert_bool(camera.is_position_in_frustum(float_at)) \
 						.override_failure_message("shot %s heading %s cast %s run %s" % [shot, heading, cast_distance, run]) \
@@ -138,7 +138,7 @@ func _sight_point(shot_transform: Transform3D) -> Vector3:
 
 func test_the_sail_camera_stays_over_open_water_turned_side_on_in_the_side_canal() -> void:
 	for z in range(-6, -46, -4):
-		for heading in [PI / 2, -PI / 2]:
+		for heading: float in [PI / 2, -PI / 2]:
 			barge.position = Vector3(27, 0, z)
 			barge.heading = heading
 			rig.yaw = heading
@@ -175,10 +175,10 @@ func _settle_from_far(start_yaw: float) -> Array:
 	barge.position = WardBuilder.BARGE_START
 	barge.heading = 0.6
 	var settled := []
-	for fps in [30, 60]:
+	for fps: int in [30, 60]:
 		camera.global_transform = Transform3D(Basis.IDENTITY, barge.position + Vector3(0, 30, 20))
 		rig.yaw = start_yaw
-		for frame in fps:
+		for frame: int in fps:
 			rig.update(1.0 / fps, CameraRig.Shot.SAIL)
 		settled.append(camera.global_position)
 	return settled
@@ -202,7 +202,7 @@ func test_backed_over_a_quay_the_sail_camera_rises_over_its_lamp_posts() -> void
 	assert_float(eye.y).is_greater(WardBuilder.QUAY_HEIGHT + 4.45)  # Over the top of the post, not through it
 
 func test_pulled_in_in_the_side_canal_the_sail_camera_keeps_clear_of_the_walls() -> void:
-	for heading in [PI / 2, -PI / 2]:
+	for heading: float in [PI / 2, -PI / 2]:
 		barge.position = Vector3(27, 0, -24)
 		barge.heading = heading
 		rig.yaw = heading

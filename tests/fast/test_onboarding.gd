@@ -11,7 +11,7 @@ func test_an_unknown_moment_has_no_hint() -> void:
 	assert_str(GameState.take_hint("no_such_moment")).is_empty()
 
 func test_every_hint_has_something_to_say() -> void:
-	for moment in Onboarding.HINTS:
+	for moment: String in Onboarding.HINTS:
 		var text: String = Onboarding.HINTS[moment]
 		assert_str(text).override_failure_message(moment).is_not_empty()
 
@@ -48,7 +48,7 @@ func _drop_hints_from_the_save() -> void:
 
 # The toast wraps instead of running off the edge; at the Deck's 1280 px a hint must still fit its three lines
 func test_every_hint_fits_the_toast_on_a_deck() -> void:
-	for moment in Onboarding.HINTS:
+	for moment: String in Onboarding.HINTS:
 		var lines := Hud.wrap_toast(Onboarding.HINTS[moment], Hud.toast_text_width(1280.0))
 		assert_int(lines.size()).override_failure_message("%s wraps to %d lines" % [moment, lines.size()]).is_less_equal(Hud.TOAST_MAX_LINES)
 

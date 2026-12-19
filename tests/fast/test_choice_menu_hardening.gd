@@ -90,7 +90,7 @@ func test_opening_during_the_exit_cancels_it() -> void:
 	assert_bool(menu.visible and menu.is_open()).is_true()
 
 func test_the_selection_is_one_colour_whatever_the_menu() -> void:
-	for edge in [UiKit.AMBER, UiKit.TEAL, UiKit.PINK, UiKit.RED]:
+	for edge: Color in [UiKit.AMBER, UiKit.TEAL, UiKit.PINK, UiKit.RED]:
 		var menu := _menu()
 		menu.open("Menu", _rows(3), edge)
 		assert_that(menu.selection_colour()).is_equal(ChoiceMenu.SELECTION)
@@ -99,9 +99,9 @@ func test_disabled_bait_and_gear_rows_say_why() -> void:
 	GameState.reset()
 	GameState.credits = 0
 	var rows := BaitMenu.bait_rows() + Upgrades.offers(GameState.upgrades, "rui", 0)
-	var disabled := rows.filter(func(row): return not row.get("enabled", true))
+	var disabled := rows.filter(func(row: Dictionary) -> bool: return not row.get("enabled", true))
 	assert_array(disabled).is_not_empty()
-	for row in disabled:
+	for row: Dictionary in disabled:
 		assert_str(ChoiceMenu.reason(row)).override_failure_message(row.id).is_not_empty()
 		assert_bool(ChoiceMenu.reason(row).contains("short") or ChoiceMenu.reason(row).contains("have")).override_failure_message(ChoiceMenu.reason(row)).is_true()
 	GameState.reset()
@@ -112,9 +112,9 @@ func test_the_tank_has_an_add_tab_and_a_let_go_tab() -> void:
 	GameState.tank = [{"id": "chrome_carp", "weight": 2.0}]
 	var add := TankMenu.tab_rows(TankMenu.Tab.ADD)
 	var free := TankMenu.tab_rows(TankMenu.Tab.LET_GO)
-	assert_array(add.map(func(row): return row.id)).contains_exactly(["stock:0", "stock:1", "back"])
-	assert_array(free.map(func(row): return row.id)).contains_exactly(["free:0", "back"])
-	for row in free:
+	assert_array(add.map(func(row: Dictionary) -> String: return row.id)).contains_exactly(["stock:0", "stock:1", "back"])
+	assert_array(free.map(func(row: Dictionary) -> String: return row.id)).contains_exactly(["free:0", "back"])
+	for row: Dictionary in free:
 		assert_str(row.text).not_contains("Let go")
 	GameState.reset()
 

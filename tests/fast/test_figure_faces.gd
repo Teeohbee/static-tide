@@ -19,7 +19,7 @@ func _tris(spec: Dictionary) -> int:
 	FigureKit.emit(m, g, FigureKit.glow_material(), Transform3D.IDENTITY, spec)
 	var tris := 0
 	for merger: ProcMesh.Merger in [m, g]:
-		for key in merger._parts:
+		for key: Material in merger._parts:
 			tris += merger._parts[key].i.size() / 3
 	return tris
 

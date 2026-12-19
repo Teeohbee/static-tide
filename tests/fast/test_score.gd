@@ -5,9 +5,9 @@ func test_every_state_has_a_chord_set_whose_chords_lead_somewhere_else() -> void
 	for state in Score.STATE_NAMES:
 		var next: Dictionary = Score.STATES[state].next
 		assert_bool(next.has(Score.STATES[state].first)).override_failure_message(state).is_true()
-		for chord in next:
+		for chord: String in next:
 			assert_bool(Score.CHORDS.has(chord)).override_failure_message("%s: %s is unknown" % [state, chord]).is_true()
-			for to in next[chord]:
+			for to: String in next[chord]:
 				assert_bool(next.has(to)).override_failure_message("%s: %s -> %s leads nowhere" % [state, chord, to]).is_true()
 				assert_str(to).is_not_equal(chord)
 
@@ -46,15 +46,15 @@ func test_crossfading_between_states_takes_two_to_four_seconds() -> void:
 	assert_float(Score.STATE_FADE).is_between(2.0, 4.0)
 
 func test_voices_stay_in_a_warm_range() -> void:
-	for chord in Score.CHORDS:
+	for chord: String in Score.CHORDS:
 		for scale in Score.pad_scales(chord):
 			assert_float(scale).is_between(0.4, 1.7)
 		assert_float(Score.bass_scale(chord)).is_between(0.7, 1.6)
 
 func test_lead_notes_are_chord_tones_in_range() -> void:
 	var rng := RandomNumberGenerator.new()
-	for chord in Score.CHORDS:
-		var tones: Array = Score.CHORDS[chord].pad.map(func(s): return posmod(s, 12))
+	for chord: String in Score.CHORDS:
+		var tones: Array = Score.CHORDS[chord].pad.map(func(s: int) -> int: return posmod(s, 12))
 		tones.append(posmod(Score.CHORDS[chord].bass, 12))
 		var notes := Score.lead_notes(chord)
 		assert_int(notes.size()).is_greater_equal(3)
