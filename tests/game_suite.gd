@@ -10,6 +10,7 @@ const SCRATCH_SETTINGS_PATH := "user://test_settings_ward.cfg"
 func before_test() -> void:
 	real_path = GameState.save_file_path
 	Ward.settings_path = SCRATCH_SETTINGS_PATH  # So a test that changes a setting never touches the player's
+	Ward.cold_open = false  # test_cold_open turns it back on
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_SETTINGS_PATH))
 	GameState.save_file_path = scratch_path
 	_remove_scratch_saves()
@@ -18,6 +19,7 @@ func before_test() -> void:
 func after_test() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH_SETTINGS_PATH))
 	Ward.settings_path = GameSettings.DEFAULT_PATH
+	Ward.cold_open = true
 	UiKit.text_scale = 1.0
 	InputRemap.reset()
 	_remove_scratch_saves()
