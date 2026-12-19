@@ -553,7 +553,6 @@ func _build_storm_drain() -> void:
 	var drain := Node3D.new()
 	drain.name = "StormDrain"
 	root.add_child(drain)
-	var concrete := flat_material(Color(0.18, 0.18, 0.2), 0.95)
 	var rust := flat_material(Color(0.35, 0.18, 0.1), 0.8, 0.4)
 	# The outflow: a big pipe mouth in the quay wall, pouring into the canal
 	var pipe := cylinder(drain, 1.5, 1.6, Vector3(23.5, 0.9, -50.2), rust, 16)

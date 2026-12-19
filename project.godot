@@ -28,6 +28,13 @@ InputGlyphs="*res://ui/input_glyphs.gd"
 Audio="*res://core/audio.gd"
 Haptics="*res://core/haptics.gd"
 
+[debug]
+
+gdscript/warnings/unused_variable=2
+gdscript/warnings/unused_local_constant=2
+gdscript/warnings/unused_parameter=2
+gdscript/warnings/unused_private_class_variable=2
+
 [display]
 
 window/size/viewport_width=1280

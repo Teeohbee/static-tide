@@ -219,9 +219,8 @@ func _fx(side: float, d: float) -> float:
 	return side * (9.0 - d)
 
 
-func _bank(side: float, blocks: Node3D, lights: Node3D) -> void:
+func _bank(side: float, _blocks: Node3D, lights: Node3D) -> void:
 	var z := 20.0
-	var i := 0
 	while z > -100.0:
 		var w := rng.randf_range(5.0, 10.0)
 		var near := z > -60.0
@@ -230,7 +229,6 @@ func _bank(side: float, blocks: Node3D, lights: Node3D) -> void:
 		var cz := z - w * 0.5
 		_building(side, cz, w, h, dp, near, lights)
 		z -= w + (rng.randf_range(1.2, 3.0) if rng.randf() < 0.3 else 0.0)
-		i += 1
 
 
 func _building(side: float, cz: float, w: float, h: float, dp: float, near: bool, lights: Node3D) -> void:
@@ -332,7 +330,7 @@ func _ac_unit(side: float, p: Vector3) -> void:
 	M.add_box(Vector3(0.45, 0.05, 0.05), p + Vector3(side * 0.05, -0.28, -0.3), metal, Color(0.1, 0.1, 0.1), 0.01)
 
 
-func _balcony(side: float, wz: float, y: float, ry: float) -> void:
+func _balcony(side: float, wz: float, y: float, _ry: float) -> void:
 	var slab_c := Color(0.35, 0.35, 0.37)
 	M.add_box(Vector3(0.95, 0.12, 1.7), Vector3(_fx(side, 0.47), y - 0.06, wz), paint, slab_c, 0.04)
 	var front := _fx(side, 0.9)
@@ -678,7 +676,7 @@ func _kenney_front(kit: String, model: String, side: float, cz: float, scale: fl
 	return n
 
 
-func _kenney_bank(side: float, blocks: Node3D, lights: Node3D) -> void:
+func _kenney_bank(side: float, _blocks: Node3D, lights: Node3D) -> void:
 	var z := 20.0
 	while z > -100.0:
 		var near := z > -60.0
@@ -723,14 +721,14 @@ func _kenney_street_props(side: float, cz: float, w: float) -> void:
 	add_child(n)
 
 
-func _kenney_skyline(blocks: Node3D) -> void:
+func _kenney_skyline(_blocks: Node3D) -> void:
 	# a back row of towers above the canal-front buildings
 	for side: float in [-1.0, 1.0]:
 		var z := 10.0
 		while z > -110.0:
 			var model: String = _pick(K_TALL)
 			var s := rng.randf_range(8.0, 11.0)
-			var n := _kenney_front("city-commercial", model, side, z, s, rng.randf_range(20.0, 28.0), _pick(K_TINTS) * 0.8)
+			_kenney_front("city-commercial", model, side, z, s, rng.randf_range(20.0, 28.0), _pick(K_TINTS) * 0.8)
 			z -= KenneyKit.bounds("city-commercial", model).size.x * s + rng.randf_range(2.0, 8.0)
 	for t in [[Vector3(-4, 0, -125), 14.0], [Vector3(14, 0, -118), 12.0], [Vector3(-18, 0, -112), 11.0]]:
 		var n := KenneyKit.spawn("city-commercial", _pick(K_TALL), Color(0.35, 0.35, 0.42))
