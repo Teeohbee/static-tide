@@ -196,33 +196,26 @@ func _wait_for_blink() -> void:
 	assert_bool(ward.fx.is_blinking()).override_failure_message("no blink").is_true()
 	await _wait_for_cut()
 
-func test_going_ashore_the_shop_door_and_boarding_blink_with_a_swell() -> void:
+func _at_ruis_door() -> void:
+	ward.shore.go("jetty")
+	ward.walker.place(ward.builder.walk_map, WardBuilder.RUI_DOOR + Vector3(0, 0, 0.7), 0.0)
+
+func test_the_shop_door_blinks_with_a_swell_both_ways() -> void:
 	await _start_new_game()
-	ward.barge.position = WardBuilder.DOCKS.jetty.barge
+	_at_ruis_door()
 	Audio.clear_cue_history()
 	await _press("act")
 	assert_array(Audio.cue_history).contains(["swell"])
-	await _wait_for_blink()
-	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
-	ward.walker.place(ward.builder.walk_map, WardBuilder.RUI_DOOR + Vector3(0, 0, 0.7), 0.0)
-	await _press("act")
 	await _wait_for_blink()
 	assert_bool(ward.shore.inside).is_true()
 	ward.walker.place(ward.builder.shop.map, RuiShop.at(RuiShop.DOOR), 0.0)
 	await _press("act")
 	await _wait_for_blink()
 	assert_bool(ward.shore.inside).is_false()
-	var step: Vector3 = WardBuilder.DOCKS.jetty.step
-	ward.walker.place(ward.builder.walk_map, step, 0.0)
-	Audio.clear_cue_history()
-	await _press("act")
-	assert_array(Audio.cue_history).contains(["swell"])
-	await _wait_for_blink()
-	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
 
 func test_a_blink_is_over_in_a_quarter_second() -> void:
 	await _start_new_game()
-	ward.barge.position = WardBuilder.DOCKS.jetty.barge
+	_at_ruis_door()
 	await _press("act")
 	var frames := 0
 	while ward.fx.is_busy() and frames < 120:
@@ -232,7 +225,7 @@ func test_a_blink_is_over_in_a_quarter_second() -> void:
 
 func test_a_press_during_a_transition_arrives_after_it() -> void:
 	await _start_new_game()
-	ward.barge.position = WardBuilder.DOCKS.jetty.barge
+	_at_ruis_door()
 	await _press("act")
 	for frame in 30:
 		if ward.fx.past_cover():

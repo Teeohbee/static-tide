@@ -12,6 +12,8 @@ var dock := ""  # The mooring the barge is tied up at while the fisher walks, or
 var inside := false  # In Rui's shop
 var rui_stall: Vector3
 var rui_in_shop := false
+var plank_top := Vector3.ZERO  # Where the gangplank meets the barge's deck
+var plank_foot := Vector3.ZERO  # And the quay
 
 func _init(shore_ward: Ward) -> void:
 	ward = shore_ward
@@ -39,8 +41,16 @@ func nearest_dock() -> String:
 			return id
 	return ""
 
-# Ties the barge up at a mooring, runs the gangplank out and puts the fisher on the quay
+# Ties the barge up at a mooring, runs the gangplank out, puts the fisher on the quay and hands them the controls
 func go(to_dock: String) -> void:
+	tie_up(to_dock)
+	ward._set_mode(Ward.Mode.WALK)
+	ward.camera_rig.yaw = ward.camera_rig.clear_yaw(walker.heading)
+	ward.snap_camera()
+	ward.hud.show_place(to_dock, WardBuilder.DOCKS[to_dock].name)
+
+# The barge held at the mooring, the gangplank out and the fisher standing at its foot
+func tie_up(to_dock: String) -> void:
 	var d: Dictionary = WardBuilder.DOCKS[to_dock]
 	var barge := ward.barge
 	dock = to_dock
@@ -59,10 +69,8 @@ func go(to_dock: String) -> void:
 	gangplank.visible = true
 	walker.visible = true
 	walker.place(ward.builder.walk_map, d.step, atan2(-out.x, -out.z))
-	ward._set_mode(Ward.Mode.WALK)
-	ward.camera_rig.yaw = ward.camera_rig.clear_yaw(walker.heading)
-	ward.snap_camera()
-	ward.hud.show_place(to_dock, d.name)
+	plank_top = start
+	plank_foot = walker.position
 
 func board() -> void:
 	if inside:

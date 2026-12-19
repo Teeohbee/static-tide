@@ -4,7 +4,7 @@ extends Node3D
 # runs the modes: the title, roaming on the barge, fishing from the bow, walking ashore, the terminal, talking, the
 # shop, the fish log and the pause menu.
 
-enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT }
+enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK }
 
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
@@ -15,6 +15,7 @@ var terminal_app_to_open := ""  # The app the next open_terminal() asked for, re
 var mode := Mode.TITLE
 var mode_controllers: Dictionary = {}  # Ward.Mode -> WardMode (see world/modes/)
 var walking: WalkMode  # The walking mode, which knows who and what is in reach ashore
+var docking: DockMode  # Easing into a mooring and down the gangplank, or back up it
 var builder: WardBuilder
 var barge: Barge
 var camera: Camera3D
@@ -536,6 +537,7 @@ static func hud_dimmed_in(m: Mode) -> bool:
 
 func _build_mode_controllers() -> void:
 	walking = WalkMode.new(self)
+	docking = DockMode.new(self)
 	mode_controllers = {
 		Mode.TITLE: TitleMode.new(self),
 		Mode.ROAM: RoamMode.new(self),
@@ -546,12 +548,13 @@ func _build_mode_controllers() -> void:
 		Mode.TERMINAL: TerminalMode.new(self),
 		Mode.HINT: HintMode.new(self),
 		Mode.FISH: FishMode.new(self),
+		Mode.DOCK: docking,
 	}
 
 func _set_mode(new_mode: Mode) -> void:
 	mode_controllers[mode].exit()
 	mode = new_mode
-	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.DIALOGUE, Mode.MENU, Mode.FISH, Mode.HINT]
+	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.DIALOGUE, Mode.MENU, Mode.FISH, Mode.HINT, Mode.DOCK]
 	title.visible = mode == Mode.TITLE
 	dim.visible = mode in [Mode.MENU, Mode.LOG]
 	hud.credits_at_once = mode == Mode.MENU

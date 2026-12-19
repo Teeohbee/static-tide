@@ -22,7 +22,7 @@ func process(delta: float, input: WardInput) -> void:
 			ward.blink_to(ward.shore.leave_shop if ward.shore.inside else ward.shore.enter_shop)
 		elif at_gangplank():
 			Audio.play_cue("ui_select")
-			ward.blink_to(ward.shore.board)
+			ward.docking.depart()
 	elif input.just_pressed("fish_log"):
 		Audio.play_cue("ui_select")
 		ward.fish_log.open()
