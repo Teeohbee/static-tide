@@ -70,3 +70,17 @@ func test_a_clear_day_lights_the_ward_brighter_than_an_overcast_one() -> void:
 	var overcast: float = ward.sun.light_energy
 	ward.apply_weather_look("clear")
 	assert_float(ward.sun.light_energy).is_greater(overcast)
+
+func test_low_mist_thickens_in_sea_fog_and_clears_by_day() -> void:
+	GameState.hour = 21.0
+	ward._apply_time_of_day(true)
+	ward.apply_weather_look("downpour")
+	var rain := ward.environment.fog_density
+	ward.apply_weather_look("fog")
+	assert_float(ward.environment.fog_density).is_greater(rain)
+	assert_float(ward.environment.fog_height).is_between(0.0, 3.0)
+	assert_float(ward.environment.fog_height_density).is_greater(0.0)
+	GameState.hour = 13.0
+	ward._apply_time_of_day(true)
+	assert_float(ward.environment.fog_height_density).is_zero()
+	assert_float(ward.environment.fog_density).is_equal_approx(0.01, 0.00001)

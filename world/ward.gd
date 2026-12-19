@@ -85,6 +85,7 @@ var _daylight := 0.0
 var _sky: Dictionary = WeatherLook.OVERCAST
 var _probe_queue: Array[ReflectionProbe] = []
 var _weather_day := -1  # The day whose weather is showing
+var _night_density := 0.006
 var _base_fog := -1.0
 var _dressed := ""  # The upgrades and tank the barge was last dressed for
 
@@ -356,6 +357,7 @@ func _apply_time_of_day(instant := false) -> void:
 		_retake_probes()
 	if instant or absf(daylight - _last_daylight) > 0.01:
 		_last_daylight = daylight
+		_apply_depth_fog()
 		# The sky itself: the day's sky (grey overcast or clear blue), a tinted dusk, the neon-lit clouds or stars at night
 		var sky := environment.sky.sky_material as ShaderMaterial
 		sky.set_shader_parameter("zenith_color", NightLook.ZENITH.lerp(_sky.zenith, daylight))
@@ -425,6 +427,13 @@ func _retake_next_probe() -> void:
 	if not _probe_queue.is_empty():
 		_probe_queue.pop_front().update_mode = ReflectionProbe.UPDATE_ONCE
 
+# Water is at y = 0. Fade the low bank of mist out by day.
+func _apply_depth_fog() -> void:
+	environment.fog_density = lerpf(_night_density, 0.01, _daylight)
+	environment.fog_height = 2.0 * (1.0 - _daylight)
+	environment.fog_height_density = 0.15 * (1.0 - _daylight)
+	environment.fog_aerial_perspective = lerpf(0.55, 0.25, _daylight)
+
 # Today's weather: how hard it rains, and how thick the fog sits on the canal
 func _apply_weather() -> void:
 	_weather_day = GameState.day
@@ -439,6 +448,8 @@ func apply_weather_look(w: String) -> void:
 	if _base_fog < 0.0:
 		_base_fog = environment.volumetric_fog_density
 	environment.volumetric_fog_density = _base_fog * look.fog
+	_night_density = 0.006 * float(look.fog)
+	_apply_depth_fog()
 	var fall := WeatherLook.fall_velocity(look.wind)
 	_rain_drop.set_shader_parameter("fall_velocity", fall)
 	_rain_drop.set_shader_parameter("streak_length", look.streak_length)
