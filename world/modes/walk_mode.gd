@@ -19,10 +19,10 @@ func process(delta: float, input: WardInput) -> void:
 			talk_on_foot(talker)
 		elif at_door():
 			Audio.play_cue("ui_select")
-			ward.fx.cut(ward.leave_shop if ward.inside else ward.enter_shop)
+			ward.fx.cut(ward.shore.leave_shop if ward.shore.inside else ward.shore.enter_shop)
 		elif at_gangplank():
 			Audio.play_cue("ui_select")
-			ward.fx.cut(ward.board)
+			ward.fx.cut(ward.shore.board)
 	elif input.just_pressed("fish_log"):
 		Audio.play_cue("ui_select")
 		ward.fish_log.open()
@@ -35,7 +35,7 @@ func _walk_and_look(delta: float, input: WardInput) -> void:
 	var camera_rig := ward.camera_rig
 	var walker := ward.walker
 	walker.walk(input.stick().rotated(-camera_rig.yaw), delta)
-	if ward.inside:
+	if ward.shore.inside:
 		return
 	var look := Input.get_axis("look_left", "look_right")
 	if absf(look) > 0.05:
@@ -49,7 +49,7 @@ func _show_prompts(talker: String) -> void:
 	if talker != "":
 		prompts.append(["A", "Talk to " + talker_name(talker)])
 	elif at_door():
-		prompts.append(["A", "Go outside" if ward.inside else "Go into Auntie Rui's"])
+		prompts.append(["A", "Go outside" if ward.shore.inside else "Go into Auntie Rui's"])
 	elif at_gangplank():
 		prompts.append(["A", "Board the barge"])
 	prompts.append(["Y", "Fish log"])
@@ -100,13 +100,13 @@ func talk_on_foot(id: String) -> void:
 
 func at_door() -> bool:
 	var here := Vector2(ward.walker.position.x, ward.walker.position.z)
-	if ward.inside:
+	if ward.shore.inside:
 		var door := RuiShop.at(RuiShop.DOOR)
 		return here.distance_to(Vector2(door.x, door.z)) < DOOR_RADIUS
 	return here.distance_to(Vector2(WardBuilder.RUI_DOOR.x, WardBuilder.RUI_DOOR.z + 0.7)) < DOOR_RADIUS
 
 func at_gangplank() -> bool:
-	if ward.inside or ward.ashore == "":
+	if ward.shore.inside or not ward.shore.is_ashore():
 		return false
-	var step: Vector3 = WardBuilder.DOCKS[ward.ashore].step
+	var step: Vector3 = WardBuilder.DOCKS[ward.shore.dock].step
 	return Vector2(step.x, step.z).distance_to(Vector2(ward.walker.position.x, ward.walker.position.z)) < BOARD_RADIUS

@@ -173,17 +173,17 @@ func _haul() -> void:
 	ward._set_mode(Ward.Mode.ROAM)
 
 func _walk() -> void:
-	ward.go_ashore("jetty")
+	ward.shore.go("jetty")
 	ward.hud.toast("", 0.0)
 	ward.snap_camera()
 	var to_door := Vector2(WardBuilder.RUI_DOOR.x, WardBuilder.RUI_DOOR.z + 1.0)
 	await _record("walk", func(_delta: float) -> void:
-		if ward.inside:
+		if ward.shore.inside:
 			_push_stick_toward(Vector2(0, -1))
 			return
 		var here := Vector2(ward.walker.position.x, ward.walker.position.z)
 		if here.distance_to(to_door) < 0.6:
-			ward.enter_shop()
+			ward.shore.enter_shop()
 			return
 		_push_stick_toward(to_door - here))
 

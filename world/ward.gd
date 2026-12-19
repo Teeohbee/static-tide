@@ -8,7 +8,6 @@ enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT }
 
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
-const DOCK_RADIUS := 3.0  # How close the barge has to be to a mooring to tie up
 const DART_REACH := 2.5  # Metres a running fish drags the float off to its side
 const WATER_MOTION_ON_DECK := true  # K4's flecks, flotsam and grain on the canal; the probe found them free
 
@@ -74,13 +73,8 @@ var _weather_day := -1  # The day whose weather is showing
 var _base_fog := -1.0
 var _dressed := ""  # The upgrades and tank the barge was last dressed for
 
-# Ashore
+var shore: Ashore  # Tied up at a mooring, the fisher on the quay or in Rui's shop
 var walker: Walker
-var gangplank: MeshInstance3D
-var ashore := ""  # The mooring the barge is tied up at while the fisher walks, or ""
-var inside := false  # In Rui's shop
-var _rui_stall: Vector3
-var _rui_in_shop := false
 
 func _ready() -> void:
 	rng.randomize()
@@ -95,7 +89,8 @@ func _ready() -> void:
 	barge.bumped.connect(_on_barge_bumped)
 	Ambience.lightning.connect(flash)
 	add_child(barge)
-	_build_ashore()
+	shore = Ashore.new(self)
+	walker = shore.walker
 	camera = Camera3D.new()
 	camera.fov = 55
 	camera.far = 700  # Upper Halcyon stands across the estuary, 300 to 400 m east of the ward
@@ -377,7 +372,7 @@ func _apply_time_of_day(instant := false) -> void:
 # 18:00: the signs come on down the canal from Rui's, with a buzz as the first ones catch
 func _start_dusk_wave() -> void:
 	_dusk_time = 0.0
-	_dusk_delays = DuskWave.delays(_neon_signs.map(func(s: NeonSign) -> Vector3: return s.global_position), _rui_stall)
+	_dusk_delays = DuskWave.delays(_neon_signs.map(func(s: NeonSign) -> Vector3: return s.global_position), shore.rui_stall)
 	Audio.play_cue("neon_buzz")
 
 func dusk_wave_running() -> bool:
@@ -456,8 +451,8 @@ func _fade_flash() -> void:
 func camera_shot() -> CameraRig.Shot:
 	if mode == Mode.TITLE:
 		return CameraRig.Shot.TITLE
-	if ashore != "":
-		if inside:
+	if shore.is_ashore():
+		if shore.inside:
 			return CameraRig.Shot.SHOP
 		if camera_rig.talk_focus != Vector3.INF and mode in [Mode.DIALOGUE, Mode.MENU]:
 			return CameraRig.Shot.TALK
@@ -480,11 +475,11 @@ func _process(delta: float) -> void:
 		if mode != Mode.ROAM:
 			barge.drive(Vector2.ZERO, delta)
 	_apply_time_of_day()
-	_place_rui()
+	shore.place_rui()
 	_retake_next_probe()
 	_run_dusk_wave(delta)
 	_fade_flash()
-	Ambience.on_water = ashore == ""
+	Ambience.on_water = not shore.is_ashore()
 	Ambience.set_music_state(Score.state_for(barge.rig.hauling, Ambience.indoors, Ambience.storming, _daylight, story_music))
 	camera_rig.menu_beside = mode == Mode.MENU and menu.docked_right
 	hud.dimmed = hud_dimmed_in(mode)
@@ -550,7 +545,7 @@ func rest() -> void:
 	var hinted := false
 	await fx.cut(func():
 		when = GameState.rest()
-		barge.can_move = ashore == ""
+		barge.can_move = not shore.is_ashore()
 		GameState.save()
 		_apply_time_of_day(true)
 		hinted = when == "morning" and show_hint(Onboarding.FIRST_MORNING)
@@ -600,7 +595,7 @@ func nearest_spot() -> String:
 
 func nearest_local() -> String:
 	for local in WardBuilder.LOCALS:
-		if local == "rui" and _rui_in_shop:
+		if local == "rui" and shore.rui_in_shop:
 			continue
 		var p: Vector3 = WardBuilder.LOCALS[local]
 		if Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z)) < LOCAL_RADIUS:
@@ -797,7 +792,7 @@ func open_menu(ward_menu: WardMenu, keep_row := 0) -> void:
 	if current_menu == null:
 		Audio.play_cue("menu_open")
 	current_menu = ward_menu
-	menu.dock_right(ashore != "" and camera_rig.talk_focus != Vector3.INF)
+	menu.dock_right(shore.is_ashore() and camera_rig.talk_focus != Vector3.INF)
 	ward_menu.open(keep_row)
 
 func close_menu_and_resume() -> void:
@@ -834,7 +829,7 @@ func stop_fishing() -> void:
 	_set_mode(Mode.ROAM)
 
 func go_to_title() -> void:
-	_reset_ashore()
+	shore.reset()
 	barge.position = WardBuilder.BARGE_START
 	barge.velocity = Vector3.ZERO
 	_open_title()
@@ -849,114 +844,20 @@ func _start_game(fresh: bool) -> void:
 	menu.close()
 	title.visible = false
 	current_menu = null
-	_reset_ashore()
+	shore.reset()
 	barge.position = WardBuilder.BARGE_START
 	barge.heading = 0.0
 	barge.can_move = true
 	_set_mode(Mode.ROAM)
 	_apply_time_of_day(true)
-	_place_rui(true)
+	shore.place_rui(true)
 	_retake_probes()  # They were taken in the title's light
 	if fresh:
 		hud.toast("The Saltlight Ward, at dusk. Rain again. Sail to a fishing spot to spend the night, or call on Auntie Rui at the west end.", 7.0)
 
 # --- Ashore ---
 
-func _build_ashore() -> void:
-	walker = Walker.new()
-	walker.name = "Walker"
-	walker.visible = false
-	add_child(walker)
-	gangplank = MeshInstance3D.new()
-	gangplank.name = "Gangplank"
-	gangplank.mesh = BoxMesh.new()
-	gangplank.material_override = WardBuilder.flat_material(Color(0.24, 0.16, 0.1), 0.85)
-	gangplank.top_level = true
-	gangplank.visible = false
-	add_child(gangplank)
-	_rui_stall = builder.locals.rui.global_position
-
 # Back to whatever you were doing before a menu, a conversation or the fish log: walking if ashore, else sailing
 func _resume_free() -> void:
 	camera_rig.talk_focus = Vector3.INF
-	_set_mode(Mode.WALK if ashore != "" else Mode.ROAM)
-
-func nearest_dock() -> String:
-	for dock in WardBuilder.DOCKS:
-		var p: Vector3 = WardBuilder.DOCKS[dock].barge
-		if Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z)) < DOCK_RADIUS:
-			return dock
-	return ""
-
-# Ties the barge up at a mooring, runs the gangplank out and puts the fisher on the quay
-func go_ashore(dock: String) -> void:
-	var d: Dictionary = WardBuilder.DOCKS[dock]
-	ashore = dock
-	barge.position = d.barge
-	barge.heading = d.heading
-	barge.velocity = Vector3.ZERO
-	barge.can_move = false
-	barge.fisher.visible = false
-	var out: Vector3 = d.step - d.barge
-	out.y = 0
-	out = out.normalized()
-	var start: Vector3 = d.barge + out * (2.3 if absf(out.dot(barge.forward())) > 0.7 else 1.1) + Vector3(0, 1.0, 0)
-	var end: Vector3 = d.step - out * 0.25 + Vector3(0, 0.03, 0)
-	(gangplank.mesh as BoxMesh).size = Vector3(0.75, 0.06, start.distance_to(end) + 0.3)
-	gangplank.global_transform = Transform3D(Basis.looking_at(end - start), (start + end) / 2.0)
-	gangplank.visible = true
-	walker.visible = true
-	walker.place(builder.walk_map, d.step, atan2(-out.x, -out.z))
-	_set_mode(Mode.WALK)
-	camera_rig.yaw = camera_rig.clear_yaw(walker.heading)
-	snap_camera()
-	hud.show_place(dock, d.name)
-
-func board() -> void:
-	if inside:
-		leave_shop()
-	walker.visible = false
-	gangplank.visible = false
-	barge.fisher.visible = true
-	barge.can_move = true
-	ashore = ""
-	_set_mode(Mode.ROAM)
-	snap_camera()
-
-func _reset_ashore() -> void:
-	if ashore != "":
-		board()
-
-func enter_shop() -> void:
-	Audio.play_cue("door")
-	inside = true
-	_set_weather_indoors(true)
-	walker.place(builder.shop.map, RuiShop.at(RuiShop.DOOR), 0.0)
-	camera_rig.yaw = 0.0
-	snap_camera()
-	hud.show_place("rui_shop", "Auntie Rui's")
-	if not _rui_in_shop:
-		hud.toast("Rui's out front at her stall till night.", 4.0)
-
-func leave_shop() -> void:
-	Audio.play_cue("door")
-	inside = false
-	_set_weather_indoors(false)
-	walker.place(builder.walk_map, WardBuilder.RUI_DOOR + Vector3(0, 0, 1.2), PI)
-	camera_rig.yaw = 0.0
-	snap_camera()
-
-# One Rui: behind her counter at night, otherwise at her stall, facing the door or the canal
-func _place_rui(force := false) -> void:
-	var in_shop := Locals.rui_in_shop(GameState.phase())
-	if in_shop == _rui_in_shop and not force:
-		return
-	_rui_in_shop = in_shop
-	builder.locals.rui.global_position = RuiShop.at(RuiShop.RUI_SPOT) if in_shop else _rui_stall
-	local_idle("rui").face(PI, true)
-
-# Inside, the rain stops falling past the camera and goes quiet on the roof
-func _set_weather_indoors(on: bool) -> void:
-	weather.get_node("Rain").visible = not on
-	Ambience.set_indoors(on)
-	SoundEmitters.mix(get_tree(), on, _storm)
+	_set_mode(Mode.WALK if shore.is_ashore() else Mode.ROAM)

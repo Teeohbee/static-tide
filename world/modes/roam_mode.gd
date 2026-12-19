@@ -16,7 +16,7 @@ func process(delta: float, input: WardInput) -> void:
 	ward.barge.drive(input.stick().rotated(-ward.camera_rig.yaw), delta)
 	var spot := ward.nearest_spot()
 	var local := ward.nearest_local()
-	var dock := ward.nearest_dock()
+	var dock := ward.shore.nearest_dock()
 	var phase := GameState.phase()
 	_announce_dusk(phase)
 	_show_prompts(dock, local, spot, phase)
@@ -24,7 +24,7 @@ func process(delta: float, input: WardInput) -> void:
 	if input.act_pressed:
 		if dock != "":
 			Audio.play_cue("ui_select")
-			ward.fx.cut(ward.go_ashore.bind(dock))
+			ward.fx.cut(ward.shore.go.bind(dock))
 		elif local != "":
 			ward.talk_to(local)
 		elif spot != "" and phase == Clock.Phase.DUSK and not Upgrades.can_moor_at(GameState.upgrades, spot):

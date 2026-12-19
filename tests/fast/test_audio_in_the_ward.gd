@@ -74,10 +74,10 @@ func test_nudging_along_a_quay_does_not_keep_bumping() -> void:
 
 func test_the_shop_door_sounds_going_in_and_out() -> void:
 	ward._start_game(true)
-	ward.enter_shop()
+	ward.shore.enter_shop()
 	assert_array(Audio.cue_history).contains(["door"])
 	Audio.clear_cue_history()
-	ward.leave_shop()
+	ward.shore.leave_shop()
 	assert_array(Audio.cue_history).contains(["door"])
 
 func test_selling_rings_the_register_and_buying_pays_a_coin() -> void:
@@ -104,9 +104,9 @@ func test_the_rain_follows_the_days_weather_and_where_the_fisher_is() -> void:
 	assert_float(Ambience.rain).is_equal(Calendar.RAIN[GameState.weather()])
 	assert_bool(Ambience.storming).is_equal(GameState.weather() == "storm")
 	assert_int(Ambience.place()).is_equal(RainMix.Place.WATER)
-	ward.enter_shop()
+	ward.shore.enter_shop()
 	assert_int(Ambience.place()).is_equal(RainMix.Place.INDOORS)
-	ward.leave_shop()
+	ward.shore.leave_shop()
 
 func test_a_storm_thunders_with_a_rumble_and_a_rumble_in_the_hands() -> void:
 	Ambience.thunder = ThunderClock.new(4)
