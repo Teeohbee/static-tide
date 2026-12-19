@@ -8,6 +8,7 @@ const STICK_CURVE := 1.6
 
 var act_down := false  # Held this frame
 var act_pressed := false  # Went down this frame
+var buffered: Array[String] = []  # A press made while a transition hid the screen, arriving now
 
 static func for_frame(act_down_now: bool, act_down_last_frame: bool) -> WardInput:
 	var input := WardInput.new()
@@ -16,7 +17,13 @@ static func for_frame(act_down_now: bool, act_down_last_frame: bool) -> WardInpu
 	return input
 
 func just_pressed(action: String) -> bool:
-	return Input.is_action_just_pressed(action)
+	return Input.is_action_just_pressed(action) or action in buffered
+
+func with_buffered(presses: Array[String]) -> WardInput:
+	buffered = presses
+	if "act" in presses:
+		act_pressed = true
+	return self
 
 func stick() -> Vector2:
 	return shaped(Input.get_vector("move_left", "move_right", "move_up", "move_down", STICK_DEADZONE))

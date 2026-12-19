@@ -186,6 +186,67 @@ func test_going_to_the_title_from_ashore_brings_the_fisher_back_aboard() -> void
 	assert_str(ward.shore.dock).is_equal("")
 	assert_bool(ward.walker.visible).is_false()
 
+# --- Transitions ---
+
+func _wait_for_blink() -> void:
+	for frame in 30:
+		if ward.fx.is_blinking():
+			break
+		await runner.simulate_frames(1)
+	assert_bool(ward.fx.is_blinking()).override_failure_message("no blink").is_true()
+	await _wait_for_cut()
+
+func test_going_ashore_the_shop_door_and_boarding_blink_with_a_swell() -> void:
+	await _start_new_game()
+	ward.barge.position = WardBuilder.DOCKS.jetty.barge
+	Audio.clear_cue_history()
+	await _press("act")
+	assert_array(Audio.cue_history).contains(["swell"])
+	await _wait_for_blink()
+	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
+	ward.walker.place(ward.builder.walk_map, WardBuilder.RUI_DOOR + Vector3(0, 0, 0.7), 0.0)
+	await _press("act")
+	await _wait_for_blink()
+	assert_bool(ward.shore.inside).is_true()
+	ward.walker.place(ward.builder.shop.map, RuiShop.at(RuiShop.DOOR), 0.0)
+	await _press("act")
+	await _wait_for_blink()
+	assert_bool(ward.shore.inside).is_false()
+	var step: Vector3 = WardBuilder.DOCKS.jetty.step
+	ward.walker.place(ward.builder.walk_map, step, 0.0)
+	Audio.clear_cue_history()
+	await _press("act")
+	assert_array(Audio.cue_history).contains(["swell"])
+	await _wait_for_blink()
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+
+func test_a_blink_is_over_in_a_quarter_second() -> void:
+	await _start_new_game()
+	ward.barge.position = WardBuilder.DOCKS.jetty.barge
+	await _press("act")
+	var frames := 0
+	while ward.fx.is_busy() and frames < 120:
+		await runner.simulate_frames(1)
+		frames += 1
+	assert_int(frames).is_less_equal(int(ScreenFx.BLINK_SECONDS * 60) + 4)
+
+func test_a_press_during_a_transition_arrives_after_it() -> void:
+	await _start_new_game()
+	ward.barge.position = WardBuilder.DOCKS.jetty.barge
+	await _press("act")
+	for frame in 30:
+		if ward.fx.past_cover():
+			break
+		await runner.simulate_frames(1)
+	assert_bool(ward.fx.past_cover()).is_true()
+	runner.simulate_action_press("fish_log")
+	await runner.simulate_frames(1)
+	runner.simulate_action_release("fish_log")
+	assert_bool(ward.fx.is_busy()).is_true()
+	await _wait_for_cut()
+	await runner.simulate_frames(2)
+	assert_int(ward.mode).is_equal(Ward.Mode.LOG)
+
 # --- The pause menu ---
 
 func test_the_pause_menu_rows_and_where_each_one_goes() -> void:
