@@ -24,7 +24,7 @@ func process(delta: float, input: WardInput) -> void:
 	if input.act_pressed:
 		if dock != "":
 			Audio.play_cue("ui_select")
-			ward.blink_to(ward.shore.go.bind(dock))
+			ward.docking.arrive(dock)
 		elif local != "":
 			ward.talk_to(local)
 		elif spot != "" and phase == Clock.Phase.DUSK and not Upgrades.can_moor_at(GameState.upgrades, spot):
