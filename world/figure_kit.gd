@@ -41,7 +41,15 @@ const HEAD_PLANES := [
 	["r1 r20 r3 r2", 0.8], ["c0 c12 r20 r1", 0.8], ["r20 c12 c11 r17 r3", 0.8],
 ]
 const HEAD_SQUASH := Vector3(1.1, 1.0, 1.02)
-const HEAD_CENTRE := Vector3(0, 0.12, 0.005)  # Inside the skull, for facing each plane outward
+# The mockup's small hulls on the head, in its head space (before the mirror), and its knit cap's rings
+const EARS := [Vector3(0.076, 0.098, -0.004), Vector3(0.088, 0.102, -0.012), Vector3(0.086, 0.14, -0.02), Vector3(0.078, 0.145, -0.006), Vector3(0.09, 0.122, -0.036), Vector3(0.076, 0.118, -0.03)]
+const SIDEBURNS := [Vector3(0.079, 0.157, 0.016), Vector3(0.083, 0.157, 0.0), Vector3(0.08, 0.132, 0.01), Vector3(0.083, 0.132, 0.0)]
+const BACK_HAIR := [Vector3(0.078, 0.17, -0.04), Vector3(0.07, 0.1, -0.062), Vector3(0, 0.09, -0.09), Vector3(0, 0.18, -0.112), Vector3(0.058, 0.185, -0.096), Vector3(0.05, 0.095, -0.08)]
+const CAP_RINGS := [["ellipse", 0.17, 0.092, 0.1, 0.116, 8, -0.004, 0.2], ["ellipse", 0.245, 0.084, 0.088, 0.108, 7, -0.014, 0.4], ["points", [Vector3(0.0, 0.284, -0.05), Vector3(0.03, 0.28, -0.02)]]]
+const BAND_RINGS := [["ellipse", 0.158, 0.1, 0.108, 0.122, 10, -0.006, 0.0], ["ellipse", 0.226, 0.102, 0.11, 0.124, 10, -0.008, 0.0]]
+# The mockup's neck, above the hip, facing -z
+const NECK_PTS := [Vector3(0.0569, 0.514, 0.0385), Vector3(-0.0477, 0.5146, 0.0441), Vector3(0.0203, 0.5046, -0.0516), Vector3(-0.0669, 0.509, -0.01), Vector3(-0.0604, 0.6241, -0.021), Vector3(0.0582, 0.6231, -0.0299), Vector3(0.0047, 0.6315, 0.0502), Vector3(-0.0378, 0.6286, 0.0229), Vector3(0.005, 0.5168, 0.065), Vector3(-0.0299, 0.5046, -0.0514), Vector3(0.0505, 0.6286, 0.0222), Vector3(0.0572, 0.5082, -0.0176), Vector3(-0.0267, 0.6202, -0.058), Vector3(0.0193, 0.6199, -0.0611)]
+const HEAD_CENTRE := Vector3(0, 0.12, -0.005)  # Inside the skull, for facing each plane outward
 const HEAD_CHIN_ABOVE_HIP := 0.592
 const HEAD_FORWARD := -0.012
 
@@ -66,7 +74,7 @@ const DEFAULTS := {
 	"shoes": Color(0.03, 0.03, 0.03),
 	"hair": Color(0.06, 0.05, 0.05),
 	"hair_style": "crop",               # crop, bun, long, afro, fin, bald
-	"hat": "",                          # cap, brim, beanie, hood
+	"hat": "",                          # cap, brim, beanie, hood, knit (planed heads only)
 	"hat_color": Color(0.06, 0.06, 0.07),
 	"eyes": "",                         # shades, visor, glasses
 	"eye_color": Color(0.3, 1.0, 0.45),
@@ -140,9 +148,11 @@ static func emit_segmented(spec: Dictionary) -> Node3D:
 			n.set_meta("tip", segs[seg].tip - segs[seg].pivot)
 	nodes.erase("")
 	node.set_meta("segments", nodes)
-	if lift > 0.0:
-		for child in node.find_children("Body*", "GeometryInstance3D", true, false):
+	for child in node.find_children("Body*", "GeometryInstance3D", true, false):
+		if lift > 0.0:
 			(child as GeometryInstance3D).set_instance_shader_parameter("lift", lift)
+		if spec.get("planed_head", false):
+			(child as GeometryInstance3D).set_instance_shader_parameter("planed", 1.0)
 	return node
 
 # A random passer-by
@@ -214,11 +224,15 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	var place := xf * Transform3D(Basis().scaled(Vector3.ONE * float(s.height) * float(a.height)), Vector3(0, seat_lift, 0))
 	var split := not segs.is_empty()
 	var cur := {"seg": "pelvis", "xf": place}
-	var add := func(mesh: Mesh, c: Color) -> void:
+	var planed: bool = s.planed_head
+	# A planed figure is lit as the mockup is (three.js): colours are given in sRGB and shaded in linear
+	var add_lin := func(mesh: Mesh, c: Color) -> void:
 		if split:
 			segs[cur.seg].m.add(mesh, Transform3D(Basis(), -segs[cur.seg].pivot) * cur.xf, mat, c)
 		else:
 			m.add(mesh, cur.xf, mat, c)
+	var add := func(mesh: Mesh, c: Color) -> void:
+		add_lin.call(mesh, c.srgb_to_linear() if planed else c)
 	var add_glow := func(mesh: Mesh, c: Color, energy: float) -> void:
 		if split:
 			segs[cur.seg].g.add(mesh, Transform3D(Basis(), -segs[cur.seg].pivot) * cur.xf, glow, Color(c.r, c.g, c.b, energy))
@@ -372,7 +386,14 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	var hb := hip_y + 0.64
 	var skin: Color = s.skin
 	joint.call("head", up.call(Vector3(0, hip_y + 0.54, 0.0)))
-	add.call(loft([[up.call(Vector3(0, hip_y + 0.54, 0.0)), 0.055 * sqrt(limb), 0.055 * sqrt(limb)], [up.call(Vector3(0, hb + 0.06, -0.01)), 0.058 * sqrt(limb), 0.058 * sqrt(limb)]], 5), skin)
+	if planed:
+		var neck := []
+		for p: Vector3 in NECK_PTS:
+			neck.append(up.call(p + Vector3(0, hip_y, 0)))
+		for tri: Array in hull_tris(neck, skin, 0.022, 0):
+			add_lin.call(_fan(tri[0], tri[1]), tri[2])
+	else:
+		add.call(loft([[up.call(Vector3(0, hip_y + 0.54, 0.0)), 0.055 * sqrt(limb), 0.055 * sqrt(limb)], [up.call(Vector3(0, hb + 0.06, -0.01)), 0.058 * sqrt(limb), 0.058 * sqrt(limb)]], 5), skin)
 	# Everything from here to the hats is the head, grown about the top of the neck
 	var hs := HEAD_SCALE * float(a.head)
 	var neck_top: Vector3 = up.call(Vector3(0, hb, 0))
@@ -381,8 +402,11 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	if s.planed_head:
 		cur.xf = place * Transform3D(tilt * planed_head_basis(), up.call(Vector3(0, hip_y + HEAD_CHIN_ABOVE_HIP, HEAD_FORWARD)))
 		var planes := head_polygons()
+		var skin_lin := skin.srgb_to_linear()
 		for i in planes.size():
-			add.call(_polygon(planes[i].points), skin * (planes[i].tone * (1.0 + 0.02 * sin(float(i) * 12.9898))))
+			add_lin.call(_polygon(planes[i].points), skin_lin * (planes[i].tone * (1.0 + 0.02 * _drift(i, 7))))
+		for part: Array in planed_extras(s.hat, s.hat_color, skin, s.hair, s.get("ear", Color(0, 0, 0, 0)), s.get("hat_band", Color(0, 0, 0, 0))):
+			add_lin.call(_fan(part[0], part[1]), part[2])
 		cur.xf = head_place
 	else:
 		add.call(loft([
@@ -427,7 +451,7 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, glow: Material, xf: Tra
 	# Hair, unless a hood or a beanie covers it all
 	var hair: Color = s.hair
 	var hat: String = s.hat
-	if hat != "hood" and hat != "beanie":
+	if not s.planed_head and hat != "hood" and hat != "beanie":
 		match s.hair_style:
 			"afro":
 				add.call(loft([
@@ -509,9 +533,138 @@ static func _elbow(sh: Vector3, hand: Vector3, hint: Vector3, l: float) -> Vecto
 	var bend := (hint - axis * hint.dot(axis)).normalized()
 	return mid + bend * sqrt(l * l - d * d * 0.25)
 
-# The mockup's head turn, mirrored into the figure's -z: its x turn flips sign and so does its y turn
+# The mockup's head: its turn and squash, then a half turn about y to face the figure's -z. A half turn keeps the
+# head's handedness (a mirror would not), and the head is symmetric about x, so its points need no flip
 static func planed_head_basis() -> Basis:
-	return Basis(Vector3.RIGHT, 0.04) * Basis(Vector3.UP, 0.2) * Basis.from_scale(HEAD_SQUASH)
+	return Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.04) * Basis(Vector3.UP, -0.2) * Basis.from_scale(HEAD_SQUASH)
+
+# The mockup's knit cap, band and the small hulls round the head, as [triangle, outward normal, linear colour]
+static func planed_extras(hat: String, hat_color: Color, skin: Color, hair: Color, ear: Color, hat_band: Color) -> Array:
+	var out := []
+	var sd := 1
+	for side in [1.0, -1.0]:
+		var ears := []
+		var burn := []
+		for p: Vector3 in EARS:
+			ears.append(Vector3(p.x * side, p.y, p.z))
+		for p: Vector3 in SIDEBURNS:
+			burn.append(Vector3(p.x * side, p.y, p.z))
+		out.append_array(hull_tris(ears, ear if ear.a > 0.0 else skin * 0.9, 0.03, sd))
+		out.append_array(hull_tris(burn, hair, 0.03, sd + 1))
+		sd += 2
+	out.append_array(hull_tris(_sym(BACK_HAIR), hair, 0.03, 5))
+	if hat == "knit":
+		out.append_array(hull_tris(_knit_points(CAP_RINGS), hat_color, 0.06, 6))
+		for tri: Array in hull_tris(_knit_points(BAND_RINGS), hat_band if hat_band.a > 0.0 else hat_color * 0.8, 0.03, 7):
+			var c: Vector3 = (tri[0][0] + tri[0][1] + tri[0][2]) / 3.0
+			var rib := 0.8 if int(floorf((atan2(c.x, c.z) + PI) / TAU * 10.0)) % 2 == 1 else 1.0
+			tri[2] = tri[2] * rib
+			out.append(tri)
+	return out
+
+# The hull of points as triangles, each painted the colour with a little drift, like a hand-painted plane (the
+# mockup's hull()): [triangle, outward normal, linear colour]
+static func hull_tris(pts: Array, srgb: Color, drift: float, seed: int) -> Array:
+	var out := []
+	var base := srgb.srgb_to_linear()
+	var t := 0
+	for face: Array in hull_faces(pts):
+		var poly: PackedVector3Array = face[0]
+		for i in range(1, poly.size() - 1):
+			var c := base * (1.0 + _drift(t, seed) * drift)
+			var h := Color.from_hsv(fposmod(c.h + _drift(t, seed + 31) * drift * 0.12, 1.0), c.s, c.v)
+			out.append([PackedVector3Array([poly[0], poly[i], poly[i + 1]]), face[1], h])
+			t += 1
+	return out
+
+# A fixed number in -1..1 for the nth triangle of a part
+static func _drift(n: int, seed: int) -> float:
+	return fposmod(sin(float(n) * 12.9898 + float(seed) * 78.233) * 43758.5453, 1.0) * 2.0 - 1.0
+
+static func _sym(pts: Array) -> Array:
+	var out := []
+	for p: Vector3 in pts:
+		out.append(p)
+		if p.x != 0.0:
+			out.append(Vector3(-p.x, p.y, p.z))
+	return out
+
+# The mockup's rings for the cap and the band: ellipses at height, tipped back off the brow
+static func _knit_points(rings: Array) -> Array:
+	var pts := []
+	for ring: Array in rings:
+		if ring[0] == "ellipse":
+			pts.append_array(_ellipse(ring[1], ring[2], ring[3], ring[4], ring[5], ring[6], ring[7]))
+		else:
+			pts.append_array(ring[1])
+	var tipped := []
+	for p: Vector3 in pts:
+		tipped.append(Vector3(p.x, p.y + 0.012 + maxf(0.0, p.z) * 0.28, p.z))
+	return tipped
+
+static func _ellipse(y: float, w: float, f: float, b: float, n: int, z0: float, phase: float) -> Array:
+	var pts := []
+	for i in n:
+		var a := phase + i * TAU / n
+		var c := cos(a)
+		pts.append(Vector3(sin(a) * w, y, z0 + (c * f if c >= 0.0 else c * b)))
+	return pts
+
+# The convex hull of points, as [polygon, outward normal] per face: every triple that leaves the rest on one side
+# is a supporting plane; coplanar points are ordered round their middle into one polygon
+static func hull_faces(pts: Variant) -> Array:
+	var faces := []
+	var seen := {}
+	var n: int = pts.size()
+	for i in n:
+		for j in range(i + 1, n):
+			for k in range(j + 1, n):
+				var a: Vector3 = pts[i]
+				var normal: Vector3 = (pts[j] - a).cross(pts[k] - a)
+				if normal.length_squared() < 1e-12:
+					continue
+				normal = normal.normalized()
+				var above := 0
+				var below := 0
+				for p: Vector3 in pts:
+					var d := (p - a).dot(normal)
+					if d > 1e-6:
+						above += 1
+					elif d < -1e-6:
+						below += 1
+				if (above > 0 and below > 0) or (above == 0 and below == 0):
+					continue
+				if above > 0:
+					normal = -normal
+				var on := []
+				for m in n:
+					if absf((pts[m] - a).dot(normal)) < 1e-6:
+						on.append(m)
+				var key := str(on)
+				if seen.has(key):
+					continue
+				seen[key] = true
+				var poly := PackedVector3Array()
+				for m: int in on:
+					poly.append(pts[m])
+				faces.append([_round(poly, normal), normal])
+	return faces
+
+static func _round(poly: PackedVector3Array, normal: Vector3) -> PackedVector3Array:
+	var c := Vector3.ZERO
+	for p in poly:
+		c += p
+	c /= poly.size()
+	var u := (poly[0] - c).normalized()
+	var v := normal.cross(u)
+	var keyed := []
+	for p in poly:
+		keyed.append([atan2((p - c).dot(v), (p - c).dot(u)), p])
+	keyed.sort_custom(func(x, y): return x[0] < y[0])
+	var out := PackedVector3Array()
+	for e in keyed:
+		out.append(e[1])
+	return out
 
 static var _head: Array = []
 
@@ -529,7 +682,7 @@ static func head_polygons() -> Array:
 					if mirrored:
 						p.x = -p.x
 					ids.append(("l" + name.substr(1)) if mirrored else name)
-					pts.append(Vector3(p.x, p.y, -p.z))
+					pts.append(p)
 				_head.append({"ids": ids, "points": pts, "tone": float(plane[1])})
 	return _head
 
@@ -539,10 +692,14 @@ static func _polygon(pts: PackedVector3Array) -> ArrayMesh:
 	for p in pts:
 		mid += p
 	mid /= pts.size()
+	return _fan(pts, mid - HEAD_CENTRE)
+
+# A convex polygon as a fan of triangles, facing out along out
+static func _fan(pts: PackedVector3Array, out: Vector3) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var nm := PackedVector3Array()
 	for i in range(1, pts.size() - 1):
-		_tri(v, nm, pts[0], pts[i], pts[i + 1], mid - HEAD_CENTRE)
+		_tri(v, nm, pts[0], pts[i], pts[i + 1], out)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v

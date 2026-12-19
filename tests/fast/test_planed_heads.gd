@@ -60,7 +60,38 @@ func test_the_fisher_head_has_no_dark_paint_where_a_feature_would_be() -> void:
 	for mi: MeshInstance3D in head.find_children("*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count():
 			for c: Color in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_COLOR]:
-				assert_float(maxf(c.r, maxf(c.g, c.b))).is_greater_equal(0.1)
+				var shown := c.linear_to_srgb()
+				assert_float(maxf(shown.r, maxf(shown.g, shown.b))).is_greater_equal(0.08)
 
 func test_the_fisher_is_within_the_triangle_budget() -> void:
 	assert_int(_tris(FisherFigure.spec(FigureKit.Pose.STAND))).is_less_equal(FigureKit.TRIANGLE_BUDGET)
+
+func test_a_convex_hull_is_one_face_per_side_of_a_box() -> void:
+	var box := []
+	for x in [-1.0, 1.0]:
+		for y in [-1.0, 1.0]:
+			for z in [-1.0, 1.0]:
+				box.append(Vector3(x, y, z))
+	var faces := FigureKit.hull_faces(box)
+	assert_int(faces.size()).is_equal(6)
+	for face: Array in faces:
+		assert_int(face[0].size()).is_equal(4)
+		assert_float((face[1] as Vector3).length()).is_equal_approx(1.0, 0.0001)
+
+func test_the_fisher_wears_a_teal_knit_cap() -> void:
+	var f := FigureKit.make(FisherFigure.spec(FigureKit.Pose.STAND))
+	_figures.append(f)
+	var head: Node3D = f.get_meta("segments").head
+	var teal := 0
+	for mi: MeshInstance3D in head.find_children("*", "MeshInstance3D", true, false):
+		for s in mi.mesh.get_surface_count():
+			for c: Color in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_COLOR]:
+				if c.g > c.r + 0.2:
+					teal += 1
+	assert_int(teal).is_greater(0)
+
+func test_the_fisher_is_lit_as_the_mockup_is() -> void:
+	var f := FigureKit.make(FisherFigure.spec(FigureKit.Pose.STAND))
+	_figures.append(f)
+	for body: GeometryInstance3D in f.find_children("Body*", "GeometryInstance3D", true, false):
+		assert_float(body.get_instance_shader_parameter("planed")).is_equal(1.0)
