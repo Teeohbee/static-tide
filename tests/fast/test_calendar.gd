@@ -36,3 +36,20 @@ func test_every_season_has_fish_at_every_spot_day_and_night() -> void:
 		for spot in FishDb.SPOTS:
 			for hour in [12.0, 22.0]:
 				assert_array(FishDb.candidates(spot, hour, {}, {}, Calendar.conditions(day))).is_not_empty()
+
+func test_each_seasons_odds_sum_to_one() -> void:
+	for season in Calendar.SEASONS:
+		var total := 0.0
+		for w in Calendar.WEATHERS:
+			total += Calendar.odds(season)[w]
+		assert_float(total).override_failure_message(season).is_equal_approx(1.0, 0.0001)
+
+func test_clear_skies_are_the_commonest_weather_in_summer() -> void:
+	var summer := Calendar.odds("typhoon")
+	for w in Calendar.WEATHERS:
+		if w != "clear":
+			assert_float(summer.clear).override_failure_message(w).is_greater(summer[w])
+
+func test_clear_skies_and_sunsets_are_dry() -> void:
+	assert_float(Calendar.RAIN.clear).is_equal(0.0)
+	assert_float(Calendar.RAIN.sunset).is_equal(0.0)

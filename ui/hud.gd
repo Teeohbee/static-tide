@@ -170,7 +170,9 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	if Calendar.is_festival(GameState.day):
 		date = "LANTERN NIGHT  //  DAY %02d" % GameState.day
 	var w := GameState.weather()
-	var weather_text := "%s  %d%%" % [Calendar.WEATHER_NAMES[w].to_upper(), roundi(Calendar.RAIN[w] * 100)]
+	var weather_text: String = Calendar.WEATHER_NAMES[w].to_upper()
+	if Calendar.RAIN[w] > 0.0:
+		weather_text += "  %d%%" % roundi(Calendar.RAIN[w] * 100)
 	var cooler := GameState.cooler.size()
 	var cooler_text := cooler_text()
 	var readout_right := maxf(maxf(x + mono.get_string_size(date, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.date).x,

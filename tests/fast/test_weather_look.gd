@@ -37,3 +37,26 @@ func test_the_streaks_lean_with_the_wind() -> void:
 	assert_float(still.x).is_equal(0.0)
 	assert_float(blown.x).is_greater(still.x)
 	assert_float(blown.y).is_equal(still.y)
+
+func test_every_weather_has_a_sky() -> void:
+	for weather in Calendar.WEATHERS:
+		assert_bool(WeatherLook.SKIES.has(weather)).override_failure_message(weather).is_true()
+
+func test_rain_comes_under_cloud_and_a_clear_night_shows_stars() -> void:
+	for weather in ["drizzle", "downpour", "fog", "storm"]:
+		assert_float(WeatherLook.SKIES[weather].clouds).is_equal(1.0)
+		assert_float(WeatherLook.SKIES[weather].stars).is_equal(0.0)
+	assert_float(WeatherLook.SKIES.clear.clouds).is_less(0.5)
+	assert_float(WeatherLook.SKIES.clear.stars).is_equal(1.0)
+	assert_float(WeatherLook.LOOKS.clear.streaks).is_equal(0.0)
+
+func test_a_clear_day_has_a_brighter_sun_and_a_bluer_sky_than_overcast() -> void:
+	var clear: Dictionary = WeatherLook.SKIES.clear
+	assert_float(clear.sun_energy).is_greater(WeatherLook.OVERCAST.sun_energy)
+	assert_float((clear.zenith as Color).b - (clear.zenith as Color).r).is_greater(0.3)
+
+func test_an_amber_sky_has_a_longer_warmer_dusk() -> void:
+	var sunset: Dictionary = WeatherLook.SKIES.sunset
+	assert_float(sunset.dusk_hours).is_greater(WeatherLook.SKIES.clear.dusk_hours)
+	assert_float(sunset.dusk_amount).is_greater(WeatherLook.SKIES.clear.dusk_amount)
+	assert_float((sunset.dusk_sun as Color).r - (sunset.dusk_sun as Color).b).is_greater(0.5)

@@ -252,3 +252,14 @@ func test_the_day_a_relay_call_was_heard_survives_a_save() -> void:
 	GameState.save()
 	GameState.load_from_disk()
 	assert_int(GameState.relay_played_days.get("marta_hello", 0)).is_equal(6)
+
+func test_a_save_on_a_clear_day_loads_into_the_same_clear_day() -> void:
+	var day := 2
+	while Calendar.weather(day) != "clear":
+		day += 1
+	GameState.day = day
+	GameState.save()
+	GameState.reset()
+	GameState.load_from_disk()
+	assert_int(GameState.day).is_equal(day)
+	assert_str(GameState.weather()).is_equal("clear")
