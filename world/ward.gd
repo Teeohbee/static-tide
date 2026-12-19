@@ -10,6 +10,7 @@ const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
 const DOCK_RADIUS := 3.0  # How close the barge has to be to a mooring to tie up
 const DART_REACH := 2.5  # Metres a running fish drags the float off to its side
+const WATER_MOTION_ON_DECK := true  # K4's flecks, flotsam and grain on the canal; the probe found them free
 
 var terminal_app_to_open := ""  # The app the next open_terminal() asked for, read by TerminalMode
 var mode := Mode.TITLE
@@ -306,6 +307,7 @@ func _tune_lights() -> void:
 # The Deck preset drops the sign lights' shadows; high puts back the ones that had them
 func _apply_light_quality() -> void:
 	var deck := weather.quality == NightRainEnvironment.Quality.STEAM_DECK
+	(builder.kit.water as ShaderMaterial).set_shader_parameter("motion", WATER_MOTION_ON_DECK or not deck)
 	for l in builder.sign_lights:
 		l.shadow_enabled = l.get_meta("casts_shadow_at_high", false) and not deck
 
