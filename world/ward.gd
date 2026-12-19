@@ -72,6 +72,10 @@ var _flash_frames := 0
 var _emitters_by_day: Variant = null
 var _storm := false
 var story_music := ""  # "finale" or "ending" while the story plays its own music
+var story_shot := ""  # The staged conversation's shot (StoryStaging), or ""
+var _staging: Array = []
+var _story_shot_time := 0.0
+var _story_speaker := ""
 var _dusk_time := -1.0  # Seconds into the dusk wave, or below zero when none is running
 var _dusk_delays: Array = []
 var _daylight := 0.0
@@ -490,6 +494,7 @@ func _process(delta: float) -> void:
 		if mode != Mode.ROAM:
 			barge.drive(Vector2.ZERO, delta)
 	_hold_rest_shot(delta)
+	_run_story_shot(delta)
 	_apply_time_of_day()
 	shore.place_rui()
 	_retake_next_probe()
@@ -533,6 +538,54 @@ func _stage_line(line: Dictionary) -> void:
 	var speaker := speaking_local(String(line.who))
 	if speaker:
 		speaker.gesture(FigureIdle.gesture_for(line))
+	if _staging.is_empty():
+		return
+	var staged: Dictionary = _staging[mini(dialogue.index, _staging.size() - 1)]
+	_stage_music(staged.music)
+	_stage_shot(staged.shot, String(line.who))
+
+func _stage_music(music: String) -> void:
+	story_music = "finale" if music in ["finale", "hush"] else ""
+	Ambience.hush(music == "hush", StoryStaging.HUSH_SECONDS)
+
+func _stage_shot(shot: String, who: String) -> void:
+	if shot == "":
+		return
+	if shot != story_shot:
+		_story_shot_time = 0.0
+		if shot == "seawall":
+			camera.global_transform = StoryStaging.seawall_shot()  # A cut, held
+	story_shot = shot
+	if shot == "speaker" and speaking_local(who) != null:
+		_story_speaker = who
+	camera_rig.hold = true
+
+# A push-in eases on toward the speaker; the fisher, if they're on the radio
+func _run_story_shot(delta: float) -> void:
+	if story_shot != "speaker":
+		return
+	_story_shot_time += delta
+	var face: Vector3
+	var facing: float
+	var local := speaking_local(_story_speaker) if _story_speaker != "" else null
+	if local != null:
+		face = builder.locals[UiKit.portrait_for(_story_speaker)].global_position + Vector3(0, 1.55, 0)
+		facing = local.face_yaw
+	else:
+		var fisher := walker if shore.is_ashore() else barge.fisher
+		face = fisher.global_position + Vector3(0, 1.55, 0)
+		facing = walker.heading if shore.is_ashore() else barge.heading
+	var target := StoryStaging.push_shot(face, facing, _story_shot_time / StoryStaging.PUSH_SECONDS)
+	camera.global_transform = camera.global_transform.interpolate_with(target, 1.0 - exp(-2.0 * delta))
+
+func _end_staging() -> void:
+	if _staging.is_empty():
+		return
+	_staging = []
+	story_shot = ""
+	_story_speaker = ""
+	camera_rig.hold = false
+	_stage_music("")
 
 func _mouth_the_words(who: String) -> void:
 	var speaker := speaking_local(who)
@@ -752,6 +805,9 @@ func play_dialogue(lines: Array, then: Callable) -> void:
 		GameState.set_flag("motif_heard_mei")
 		Ambience.play_motif()
 	_after_dialogue = then
+	_staging = StoryStaging.resolve(lines) if StoryStaging.is_staged(lines) else []
+	if not _staging.is_empty():
+		_story_shot_time = 0.0
 	menu.close(false)  # Rui's stall menu reopens after she's done talking; it shouldn't sit under the dialogue box
 	_set_mode(Mode.DIALOGUE)
 	dialogue.play(lines)
@@ -761,6 +817,7 @@ func _on_barge_bumped(impact: float, _at: Vector3) -> void:
 	camera_rig.shake(impact)
 
 func _on_dialogue_finished() -> void:
+	_end_staging()
 	if _after_dialogue.is_valid():
 		var then := _after_dialogue
 		_after_dialogue = Callable()

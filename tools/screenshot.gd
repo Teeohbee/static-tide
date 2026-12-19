@@ -11,6 +11,7 @@ extends Node
 # then into the north quay. --set=weather takes the main canal from the barge under a drizzle, a clear sky and an
 # amber sky, each at midday, dusk and night. --set=rest takes going to sleep at night and waking in the morning.
 # --set=open takes a new game's cold open and Rui's hail. --set=hints takes each first-time hint card.
+# --set=beats takes the finale held on the seawall and the push-in on Rui as she hears it.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
@@ -85,6 +86,24 @@ func _run() -> void:
 		return
 	if only == "skyline":
 		await _skyline_shots(ward)
+		get_tree().quit()
+		return
+	if only == "beats":
+		ward._start_game(true)
+		GameState.hour = hour
+		ward._apply_time_of_day(true)
+		ward.hud.toast("", 0.0)
+		ward.play_dialogue(JobBook.load_job("job_7").telling, ward._resume_free)
+		await _shot("beat_finale_seawall", 40)
+		ward.dialogue.visible = false
+		ward._on_dialogue_finished()
+		GameState.talked_to["rui"] = true
+		GameState.set_flag(Story.JOB_7_TOLD)
+		ward.shore.go("jetty")
+		ward.walker.place(ward.builder.walk_map, Vector3(-44.2, 0, -9.0), PI / 2)
+		ward.walking.talk_on_foot("rui")
+		await _shot("beat_rui_push_in_early", 20)
+		await _shot("beat_rui_push_in_late", 200)
 		get_tree().quit()
 		return
 	if only == "hints":

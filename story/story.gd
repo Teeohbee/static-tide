@@ -22,7 +22,10 @@ const JOB_7_TOLD := "job_7_told"  # The finale is told; Rui is waiting to hear i
 static func _lines(pairs: Array) -> Array:
 	var result := []
 	for pair in pairs:
-		result.append({"who": pair[0], "text": pair[1]})
+		var line := {"who": pair[0], "text": pair[1]}
+		if pair.size() > 2:
+			line.merge(pair[2])  # Its staging (StoryStaging)
+		result.append(line)
 	return result
 
 # Said before Rui's stall menu opens. Empty when there's nothing special to say.
@@ -36,12 +39,12 @@ static func rui_greeting() -> StoryBeat:
 		]), [StoryEffect.meet("rui")])
 	if GameState.flag(JOB_7_TOLD) and not GameState.flag("koi_released"):
 		return StoryBeat.new(_lines([
-			[RUI, "You've got a look on you. Hex's look. Sit down."],
+			[RUI, "You've got a look on you. Hex's look. Sit down.", {"shot": "speaker", "music": "finale"}],
 			[RUI, "...Mei rang the bell. I always thought the bell was the alarm. It was her."],
 			[RUI, "Everyone said she should have run. She didn't run, because she was turning the wheel slow, so nobody drowned."],
 			[RUI, "She fed the shrine koi every morning before her shift. Every morning, rain or not."],
 			[RUI, "If that machine kept them... they'd come out at night. By the canal, where the shrine was."],
-			[RUI, "Go and look. I'll keep the broth warm."],
+			[RUI, "Go and look. I'll keep the broth warm.", {"music": "score"}],
 		]), [StoryEffect.set_flag("koi_released")])
 	if GameState.caught.has("ghost_koi") and not GameState.flag("ending_seen"):
 		return StoryBeat.new(_lines([

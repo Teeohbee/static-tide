@@ -337,6 +337,22 @@ func set_music_state(state: String) -> void:
 	if state == "ending":
 		play_motif()
 
+# The score drops away under a story beat and comes back after; the music setting's level is kept
+var hushed := false
+var _unhushed_db := MUSIC_DB
+var _hush_tween: Tween
+
+func hush(on: bool, seconds := 1.5) -> void:
+	if on == hushed:
+		return
+	hushed = on
+	if on:
+		_unhushed_db = music_volume_db
+	if _hush_tween:
+		_hush_tween.kill()
+	_hush_tween = create_tween()
+	_hush_tween.tween_property(self, "music_volume_db", SILENT_DB if on else _unhushed_db, seconds)
+
 func motif_playing() -> bool:
 	return _motif_pending or _motif_left > 0.0
 

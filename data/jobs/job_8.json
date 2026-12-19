@@ -19,11 +19,15 @@
 	"telling": [
 		{
 			"who": "TIDEWARDEN",
-			"text": "Record complete. Thank you, fisher."
+			"text": "Record complete. Thank you, fisher.",
+			"shot": "seawall",
+			"music": "hush"
 		},
 		{
 			"who": "Hex",
-			"text": "It asked for an operator. I think it means you. Congratulations. The pay is terrible."
+			"text": "It asked for an operator. I think it means you. Congratulations. The pay is terrible.",
+			"shot": "speaker",
+			"music": "score"
 		}
 	],
 	"telling_flags": [
