@@ -10,7 +10,7 @@ on:
 
 env:
   # Must match the editor version exactly, or the export templates won't load
-  GODOT_VERSION: 4.7.2
+  GODOT_VERSION: "4.8"
 
 jobs:
   # Nothing is built, or released, unless the tests pass

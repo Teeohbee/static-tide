@@ -1,6 +1,6 @@
 # Static Tide
 
-A cosy cyberpunk fishing RPG for SteamOS in Godot 4.7.2 (GDScript, Forward+). Read `README.md` first.
+A cosy cyberpunk fishing RPG for SteamOS in Godot 4.8 (GDScript, Forward+). Read `README.md` first.
 
 ## Working rules
 
