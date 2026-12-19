@@ -45,7 +45,7 @@ func test_the_builds_read_apart_in_silhouette() -> void:
 	assert_float(_body("kid").size.y).is_less(slim.size.y * 0.75)
 	assert_float(_body("tall").size.y).is_greater(slim.size.y * 1.05)
 	assert_float(_body("squat").size.y).is_less(slim.size.y * 0.95)
-	assert_float(_body("squat").size.z).is_greater(slim.size.z * 1.2)
+	assert_float(_profile_depth("squat")).is_greater(_profile_depth("slim") * 1.2)
 	assert_float(_body("broad_coat").size.x).is_greater(slim.size.x * 1.2)
 	assert_float(_body("hunched_elder").size.y).is_less(slim.size.y * 0.97)
 
@@ -76,6 +76,16 @@ func test_the_fisher_holds_the_rod_where_the_barge_mounts_it() -> void:
 	var slim: PackedVector3Array = _emit({"pose": FigureKit.Pose.FISH, "hair_style": "bald"}).points
 	var fisher: PackedVector3Array = _emit(FisherFigure.spec(FigureKit.Pose.FISH)).points
 	assert_float(_furthest_right(fisher)).is_less(_furthest_right(slim) + 0.06)
+
+# Front to back through the chest and belly, between the arms
+func _profile_depth(archetype: String) -> float:
+	var near := INF
+	var far := -INF
+	for p in _emit({"archetype": archetype, "hair_style": "bald"}).points:
+		if absf(p.x) < 0.1 and p.y > 0.95 and p.y < 1.3:
+			near = minf(near, p.z)
+			far = maxf(far, p.z)
+	return far - near
 
 # Where a seated figure meets its seat: the underside of a thigh, halfway to the knee
 func _hip_height(spec: Dictionary) -> float:

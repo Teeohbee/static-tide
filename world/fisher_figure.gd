@@ -9,7 +9,7 @@ extends Node3D
 # through the next, the legs solved to reach it, so it doesn't slide. Standing, the fisher idles (FigureIdle).
 
 const SPEC := {
-	"archetype": "broad_coat",
+	"archetype": "broad_coat", "build": 0.8,
 	"skin": Color8(0xa8, 0x67, 0x3f), "ear": Color8(0x95, 0x58, 0x3a),
 	"coat": Color(0.85, 0.62, 0.12), "coat_len": 0.55, "hat": "knit", "hat_color": Color8(0x2a, 0x8a, 0x80), "hat_band": Color8(0x21, 0x70, 0x68),
 	"trousers": Color(0.06, 0.12, 0.14), "shoes": Color(0.1, 0.08, 0.06), "hair": Color8(0x1a, 0x14, 0x11),
