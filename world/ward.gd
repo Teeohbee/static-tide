@@ -51,6 +51,9 @@ var on_a_deck_screen := false
 var current_menu: WardMenu  # The menu that's open (see world/menus/), or null
 var _after_dialogue: Callable
 var _act_was_down := false
+var _rest_shot := 0.0  # Seconds of sailing the rest shot has left: INF while falling asleep
+const REST_FADE_SECONDS := 1.6
+const REST_WAKE_SECONDS := 1.5
 var _buffered: Array[String] = []
 const BUFFERED_ACTIONS: Array[String] = ["back", "pause", "fish_log", "rest"]
 var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
@@ -454,6 +457,8 @@ func _fade_flash() -> void:
 func camera_shot() -> CameraRig.Shot:
 	if mode == Mode.TITLE:
 		return CameraRig.Shot.TITLE
+	if is_resting():
+		return CameraRig.Shot.REST
 	if shore.is_ashore():
 		if shore.inside:
 			return CameraRig.Shot.SHOP
@@ -480,6 +485,7 @@ func _process(delta: float) -> void:
 		_buffered = []
 		if mode != Mode.ROAM:
 			barge.drive(Vector2.ZERO, delta)
+	_hold_rest_shot(delta)
 	_apply_time_of_day()
 	shore.place_rui()
 	_retake_next_probe()
@@ -562,20 +568,41 @@ func _set_mode(new_mode: Mode) -> void:
 		hud.set_prompt("")
 	mode_controllers[mode].enter()
 
-# Sleep in the cabin: the screen shutters closed, the day turns over, and a card names the new hour
+# Sleep in the cabin: the camera finds the cabin, its lamp dims and the rain on the roof rises as the screen fades;
+# the day turns over behind a card naming the new hour, and the same shot wakes on the new light before the
+# camera goes back behind the barge
 func rest() -> void:
 	var to: Dictionary = GameState.rest_target()
 	var when := ""
 	var hinted := false
-	await fx.cut(func():
+	_rest_shot = INF
+	Ambience.set_indoors(true)
+	var lamp_energy := barge.cabin_lamp.light_energy
+	create_tween().tween_property(barge.cabin_lamp, "light_energy", 0.0, REST_FADE_SECONDS)
+	await fx.slow_fade(func():
 		when = GameState.rest()
 		barge.can_move = not shore.is_ashore()
 		GameState.save()
+		barge.cabin_lamp.light_energy = lamp_energy
+		Ambience.set_indoors(shore.inside)
 		_apply_time_of_day(true)
+		camera_rig.snap(CameraRig.Shot.REST)
+		_rest_shot = REST_WAKE_SECONDS
 		hinted = when == "morning" and show_hint(Onboarding.FIRST_MORNING)
-	, "DAY %02d" % to.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(to.day).to_upper(), to.hour, Calendar.WEATHER_NAMES[Calendar.weather(to.day)].to_upper()], 1.0)
+	, "DAY %02d" % to.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(to.day).to_upper(), to.hour, Calendar.WEATHER_NAMES[Calendar.weather(to.day)].to_upper()], 1.0, REST_FADE_SECONDS)
 	if not hinted:
 		hud.toast(_wake_line(when))
+
+func is_resting() -> bool:
+	return _rest_shot > 0.0
+
+# The waking shot holds a moment of sailing time, until it's over or the stick moves
+func _hold_rest_shot(delta: float) -> void:
+	if _rest_shot <= 0.0 or mode != Mode.ROAM or fx.is_busy():  # A hint card holds it, as it holds the clock
+		return
+	_rest_shot -= delta
+	if WardInput.shaped(Input.get_vector("move_left", "move_right", "move_up", "move_down")).length() > 0.1:
+		_rest_shot = 0.0
 
 func _wake_line(when: String) -> String:
 	if when == "dusk":

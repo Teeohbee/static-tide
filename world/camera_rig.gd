@@ -15,6 +15,7 @@ enum Shot {
 	FISH_FLOAT,  # Watching the float from about six metres, with it on the left third so the overlay sits right
 	FISH_FIGHT,  # Pulled back, following the float as the fish runs left and right
 	FISH_LAND,   # Close on the bow as the fish comes out of the water
+	REST,        # Low off the port bow, looking back at the cabin and its lamp: going to sleep and waking
 }
 
 const SAIL_OFFSET := Vector3(0, 3.2, 8.5)  # Behind and above the barge, turned with it: low, to look along the canal
@@ -27,6 +28,8 @@ const SAIL_FOCUS := Vector3(0, 2.4, -10.0)  # Far up the canal and at head heigh
 const WALL_CLEARANCE := 0.5  # How close the sail camera comes to a building's face over the water
 const LOOK_AHEAD := 3.0  # Metres the sail shot looks ahead of the barge at top speed
 const TITLE_DRIFT_SPEED := 0.06
+const REST_EYE := Vector3(-4.6, 2.0, -6.4)  # In the barge's frame
+const REST_LOOK := Vector3(-0.2, 1.1, 0.4)  # The cabin door and the lamp above it
 const FISH_EASE := 4.0  # The fishing shots ease as 1 - exp(-k * dt), so they settle the same at any frame rate
 const FLOAT_THIRD := 0.25  # How far right of the float the float shot looks, per metre away: the float sits left
 # Open water the barge can't reach, at the head of the side canal
@@ -61,7 +64,7 @@ func _init(rig_camera: Camera3D, rig_barge: Barge, rig_walker: Walker, rig_walk_
 	walk_map = rig_walk_map
 
 static func is_afloat(shot: Shot) -> bool:
-	return shot in [Shot.TITLE, Shot.SAIL, Shot.FISHING] or is_fishing(shot)
+	return shot in [Shot.TITLE, Shot.SAIL, Shot.FISHING, Shot.REST] or is_fishing(shot)
 
 static func is_fishing(shot: Shot) -> bool:
 	return shot in [Shot.FISH_CAST, Shot.FISH_FLOAT, Shot.FISH_FIGHT, Shot.FISH_LAND]
@@ -123,7 +126,14 @@ func target(shot: Shot) -> Transform3D:
 			return _fish_fight_target()
 		Shot.FISH_LAND:
 			return _fish_land_target()
+		Shot.REST:
+			return _rest_target()
 	return _sail_target()
+
+func _rest_target() -> Transform3D:
+	var turn := Basis(Vector3.UP, barge.heading)
+	var eye := barge.position + turn * REST_EYE
+	return Transform3D(Basis.looking_at(barge.position + turn * REST_LOOK - eye), eye)
 
 func _title_target() -> Transform3D:
 	# Looking west toward the market lights

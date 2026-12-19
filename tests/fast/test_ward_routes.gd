@@ -337,6 +337,37 @@ func test_resting_in_the_cabin_turns_the_day_over_and_saves() -> void:
 	await _press("rest")
 	assert_str(_option("rest").text).is_equal("Rest until dusk")
 
+func test_falling_asleep_dims_the_cabin_lamp_and_wakes_on_the_cabin() -> void:
+	await _start_new_game()
+	var lamp: float = ward.barge.cabin_lamp.light_energy
+	await _press("rest")
+	await _choose("rest")
+	await runner.simulate_frames(50)
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.REST)
+	assert_float(ward.barge.cabin_lamp.light_energy).is_less(lamp * 0.7)
+	assert_bool(Ambience.indoors).is_true()  # The rain on the roof
+	await _wait_for_cut()
+	assert_int(GameState.day).is_equal(2)
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.REST)
+	assert_float(ward.barge.cabin_lamp.light_energy).is_equal(lamp)
+	assert_bool(Ambience.indoors).is_false()
+	await runner.simulate_frames(int(Ward.REST_WAKE_SECONDS * 60) + 2)
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.REST)  # The first morning's hint card holds it
+	ward.mode_controllers[Ward.Mode.HINT].put_away()
+	await runner.simulate_frames(int(Ward.REST_WAKE_SECONDS * 60) + 2)
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.SAIL)
+
+func test_steering_ends_the_waking_shot() -> void:
+	await _start_new_game()
+	await _press("rest")
+	await _choose("rest")
+	await _wait_for_cut_to_start_and_finish()
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.REST)
+	runner.simulate_action_press("move_up")
+	await runner.simulate_frames(2)
+	runner.simulate_action_release("move_up")
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.SAIL)
+
 func test_a_day_ends_at_dusk_with_a_night_at_a_spot_free_to_roam_then_sleep() -> void:
 	await _start_new_game()
 	await _press("rest")

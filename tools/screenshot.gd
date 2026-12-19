@@ -9,7 +9,7 @@ extends Node
 # reflections before and after the hour changes, for checking the reflection probes follow the day. --set=sail
 # drives the barge down the main canal on the stick: opening the throttle, at top speed, turning hard, coasting,
 # then into the north quay. --set=weather takes the main canal from the barge under a drizzle, a clear sky and an
-# amber sky, each at midday, dusk and night.
+# amber sky, each at midday, dusk and night. --set=rest takes going to sleep at night and waking in the morning.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
@@ -83,6 +83,10 @@ func _run() -> void:
 		return
 	if only == "skyline":
 		await _skyline_shots(ward)
+		get_tree().quit()
+		return
+	if only == "rest":
+		await _rest_shots(ward)
 		get_tree().quit()
 		return
 	if only == "haul":
@@ -534,6 +538,26 @@ func _probe_shots(ward: Ward) -> void:
 	GameState.hour = 13.0 if hour >= 18.0 or hour < 6.0 else 21.0
 	ward._apply_time_of_day(true)
 	await _shot("probes_after_%02d" % int(hour), 60)
+
+# Going to sleep at night and waking: the cabin as the lamp dims, then the same shot in the morning light
+func _rest_shots(ward: Ward) -> void:
+	ward._start_game(true)
+	GameState.hour = hour
+	ward._apply_time_of_day(true)
+	ward.hud.toast("", 0.0)
+	ward.barge.position = Vector3(-30, 0, 0)
+	ward.barge.heading = -PI / 2
+	ward.snap_camera()
+	await _shot("rest_before", 30)
+	ward.rest()
+	await _shot("rest_dimming", 40)
+	while not ward.fx.past_cover():
+		await get_tree().process_frame
+	while ward.fx.is_busy():
+		await get_tree().process_frame
+	if ward.mode == Ward.Mode.HINT:
+		ward.mode_controllers[Ward.Mode.HINT].put_away()
+	await _shot("rest_waking", 10)
 
 func _sail_shots(ward: Ward) -> void:
 	ward._start_game(true)
