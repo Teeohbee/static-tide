@@ -41,6 +41,7 @@ var fx: ScreenFx
 var cold_open_log: ColdOpenLog
 var credits: CreditsRoll
 var remap_capture: RemapCapture
+var focus_pause: FocusPause
 var dim: ColorRect
 var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
 var retro_filter := false
@@ -268,6 +269,9 @@ func _build_ui() -> void:
 	ui.add_child(cold_open_log)
 	credits = CreditsRoll.new()
 	ui.add_child(credits)
+	focus_pause = FocusPause.new()
+	focus_pause.allowed = func() -> bool: return mode != Mode.TITLE
+	ui.add_child(focus_pause)
 	fx = ScreenFx.new()
 	remap_capture = RemapCapture.new()
 	remap_capture.finished.connect(func():
