@@ -41,15 +41,19 @@
 	"telling": [
 		{
 			"who": "Hex",
-			"text": "Axiom gave the order. Mei Rui said no. And the wall wrote it all down."
+			"text": "Axiom gave the order. Mei Rui said no. And the wall wrote it all down.",
+			"shot": "seawall",
+			"music": "finale"
 		},
 		{
 			"who": "Hex",
-			"text": "Zero. She got everyone out."
+			"text": "Zero. She got everyone out.",
+			"music": "hush"
 		},
 		{
 			"who": "Hex",
-			"text": "Go and tell Rui. She's waited long enough to hear it."
+			"text": "Go and tell Rui. She's waited long enough to hear it.",
+			"music": "finale"
 		}
 	],
 	"telling_flags": [
