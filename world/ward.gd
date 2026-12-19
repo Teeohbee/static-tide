@@ -140,8 +140,6 @@ func _build_environment() -> void:
 	var sky: ShaderMaterial = environment.sky.sky_material.duplicate()
 	environment.sky = environment.sky.duplicate()
 	environment.sky.sky_material = sky
-	sky.set_shader_parameter("city_glow_color", NightLook.CITY_PINK)
-	sky.set_shader_parameter("city_glow_color_b", NightLook.CITY_CYAN)
 	environment.adjustment_saturation = 1.1
 	_build_grade()
 
@@ -362,6 +360,8 @@ func _apply_time_of_day(instant := false) -> void:
 		var sky := environment.sky.sky_material as ShaderMaterial
 		sky.set_shader_parameter("zenith_color", NightLook.ZENITH.lerp(_sky.zenith, daylight))
 		sky.set_shader_parameter("horizon_color", NightLook.HORIZON.lerp(_sky.horizon, daylight).lerp(_sky.dusk, minf(dusk, 1.0) * float(_sky.dusk_amount)))
+		sky.set_shader_parameter("city_glow_color", NightLook.CITY_PINK.lerp(Color(0.9, 0.15, 0.5), daylight))
+		sky.set_shader_parameter("city_glow_color_b", NightLook.CITY_CYAN.lerp(Color(0.1, 0.55, 0.75), daylight))
 		sky.set_shader_parameter("city_glow_energy", lerpf(0.7, 0.12, daylight))
 		sky.set_shader_parameter("cloud_cover", _sky.clouds)
 		sky.set_shader_parameter("stars", float(_sky.stars) * (1.0 - daylight))

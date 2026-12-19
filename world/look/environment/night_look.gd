@@ -3,11 +3,11 @@ class_name NightLook
 
 const AMBIENT_ENERGY := 0.7
 const EXPOSURE := 1.3
-const AMBIENT := Color(0.16, 0.14, 0.26)
-const FOG := Color(0.13, 0.1, 0.2)
-const MIST_EMISSION := Color(0.012, 0.008, 0.02)
-const MIST_ALBEDO := Color(0.75, 0.78, 0.9)
-const ZENITH := Color(0.006, 0.008, 0.02)
-const HORIZON := Color(0.09, 0.04, 0.12)
-const CITY_PINK := Color(0.9, 0.15, 0.5)
-const CITY_CYAN := Color(0.1, 0.55, 0.75)
+const AMBIENT := Color(0.05, 0.08, 0.16)
+const FOG := Color(0.10, 0.14, 0.22)
+const MIST_EMISSION := Color(0.008, 0.013, 0.024)
+const MIST_ALBEDO := Color(0.68, 0.8, 0.92)
+const ZENITH := Color(0.006, 0.012, 0.028)
+const HORIZON := Color(0.05, 0.07, 0.13)
+const CITY_PINK := Color(0.46, 0.12, 0.32)
+const CITY_CYAN := Color(0.08, 0.56, 0.76)
