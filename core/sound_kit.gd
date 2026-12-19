@@ -61,10 +61,10 @@ static func footstep(variation_seed: int, wet := true) -> AudioStreamWAV:
 		var thud := sin(thud_phase * TAU) * exp(-seconds * 40.0) * 0.7
 		var scuff := (fast_noise - slow_noise) * exp(-seconds * 25.0) * scuff_amount
 		var splash_seconds := maxf(seconds - 0.012, 0.0)
-		var splash := (white - fast_noise) * exp(-splash_seconds * 30.0) * splash_amount
+		var splash_sample := (white - fast_noise) * exp(-splash_seconds * 30.0) * splash_amount
 		# Fade the very end to nothing so the step never stops on a click
 		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
-		samples.append((thud + scuff + splash) * fade_to_end)
+		samples.append((thud + scuff + splash_sample) * fade_to_end)
 	return _to_wav(samples, false)
 
 const CLANK_SECONDS := 0.45
@@ -101,9 +101,9 @@ static func snap() -> AudioStreamWAV:
 		var click := (rng.randf() * 2.0 - 1.0) * exp(-seconds * 260.0) * 0.9
 		var pluck_hz := lerpf(1100.0, 160.0, minf(seconds / 0.3, 1.0))
 		pluck_phase += pluck_hz / MIX_RATE
-		var pluck := (sin(pluck_phase * TAU) * 0.8 + sin(pluck_phase * TAU * 2.0) * 0.2) * exp(-seconds * 8.0) * 0.45
+		var pluck_sample := (sin(pluck_phase * TAU) * 0.8 + sin(pluck_phase * TAU * 2.0) * 0.2) * exp(-seconds * 8.0) * 0.45
 		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
-		samples.append(clampf((click + pluck) * fade_to_end, -1.0, 1.0))
+		samples.append(clampf((click + pluck_sample) * fade_to_end, -1.0, 1.0))
 	return _to_wav(samples, false)
 
 const SWISH_SECONDS := 0.32
@@ -244,11 +244,11 @@ static func flop() -> AudioStreamWAV:
 		var seconds := frame / MIX_RATE
 		smack += ((rng.randf() * 2.0 - 1.0) - smack) * 0.3
 		var sound := 0.0
-		for thump in [[0.0, 1.0], [0.11, 0.7]]:
-			var since: float = seconds - thump[0]
+		for beat in [[0.0, 1.0], [0.11, 0.7]]:
+			var since: float = seconds - beat[0]
 			if since >= 0.0:
 				var thump_hz := lerpf(150.0, 70.0, minf(since / 0.05, 1.0))
-				sound += (sin(TAU * thump_hz * since) * 0.7 + smack * 0.3) * exp(-since * 40.0) * thump[1]
+				sound += (sin(TAU * thump_hz * since) * 0.7 + smack * 0.3) * exp(-since * 40.0) * beat[1]
 		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
 		samples.append(clampf(sound * fade_to_end, -1.0, 1.0))
 	return _to_wav(samples, false)

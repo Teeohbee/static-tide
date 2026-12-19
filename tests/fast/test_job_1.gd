@@ -131,9 +131,9 @@ func test_a_messy_haul_on_an_answer_sends_you_back_for_a_third_night() -> void:
 
 
 func test_yuki_is_curt_until_the_job_is_told() -> void:
-	var before := Story.yuki_visit()
-	assert_str(before.lines[0].text).contains("If you're selling something")
-	assert_array(before.effects).is_empty()
+	var previous_visit := Story.yuki_visit()
+	assert_str(previous_visit.lines[0].text).contains("If you're selling something")
+	assert_array(previous_visit.effects).is_empty()
 
 
 func test_after_the_letter_yuki_has_a_new_line_and_hex_has_said_his_piece_once() -> void:

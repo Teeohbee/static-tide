@@ -45,10 +45,10 @@ func test_a_better_reel_calms_the_line() -> void:
 
 func test_a_colder_cooler_makes_rui_pay_more() -> void:
 	GameState.record_catch("chrome_carp", 1.5)
-	var before := GameState.cooler_value()
+	var previous_value := GameState.cooler_value()
 	GameState.upgrades["cooler"] = 1
 	var chest := GameState.cooler_value()
-	assert_int(chest).is_greater(before)
+	assert_int(chest).is_greater(previous_value)
 	GameState.upgrades["cooler"] = 2
 	assert_int(GameState.cooler_value()).is_greater(chest)
 

@@ -112,8 +112,8 @@ func test_every_person_who_speaks_has_a_face_and_only_the_machine_keeps_a_mark()
 		else:
 			assert_bool(PortraitKit.has_portrait(face)).override_failure_message(who).is_true()
 	for id in Story.PASSERBY_NAMES:
-		var name: String = Story.PASSERBY_NAMES[id]
-		assert_bool(PortraitKit.has_portrait(UiKit.portrait_for(name))).override_failure_message(name).is_true()
+		var speaker_name: String = Story.PASSERBY_NAMES[id]
+		assert_bool(PortraitKit.has_portrait(UiKit.portrait_for(speaker_name))).override_failure_message(speaker_name).is_true()
 
 func test_rui_and_hex_are_painted_in_their_models_colours() -> void:
 	var rui: Dictionary = PortraitKit.CAST.rui.palette
@@ -145,9 +145,9 @@ func test_hats_and_hair_stand_apart_from_the_face_they_sit_on() -> void:
 	for who in PortraitKit.CAST:
 		var palette: Dictionary = PortraitKit.CAST[who].get("palette", {})
 		var speaker_colour := UiKit.BONE
-		for name in UiKit.SPEAKERS:
-			if UiKit.SPEAKERS[name].get("portrait", "") == who:
-				speaker_colour = UiKit.SPEAKERS[name].color
+		for speaker_name in UiKit.SPEAKERS:
+			if UiKit.SPEAKERS[speaker_name].get("portrait", "") == who:
+				speaker_colour = UiKit.SPEAKERS[speaker_name].color
 		for role in ["accent", "hair"]:
 			var colour := PortraitKit.role_colour(role, PortraitKit.Look.FILM, speaker_colour, palette)
 			assert_bool(colour.is_equal_approx(UiKit.BONE)).override_failure_message("%s %s" % [who, role]).is_false()

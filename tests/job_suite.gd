@@ -41,16 +41,16 @@ func dive_until_found(job_id: String, site: String, record_ids: Array) -> void:
 
 # Plays the call due on arriving at the hub to the end, opening any job it offers. {} if none was due.
 func answer_the_call(director: RelayDirector) -> Dictionary:
-	var call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
-	if call.is_empty():
-		return call
-	var runner := RelayRunner.new(call)
+	var incoming_call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
+	if incoming_call.is_empty():
+		return incoming_call
+	var runner := RelayRunner.new(incoming_call)
 	runner.run_to_end_without_replies()
 	for event in runner.action_events:
 		if event.get("action", "") == RelayScripts.ACTION_OPEN_JOB:
 			GameState.offer_job(event.job)
-	GameState.mark_relay_played(call.id)
-	return call
+	GameState.mark_relay_played(incoming_call.id)
+	return incoming_call
 
 
 func solve(job_id: String, answers: Array) -> void:

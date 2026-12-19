@@ -40,12 +40,12 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_run.call_deferred()
 
-func _shot(name: String, frames := 40) -> void:
+func _shot(shot_name: String, frames := 40) -> void:
 	for i in frames:
 		await get_tree().process_frame
 	var image := get_viewport().get_texture().get_image()
-	image.save_png("%s/%s.png" % [out_dir, name])
-	print("saved ", name)
+	image.save_png("%s/%s.png" % [out_dir, shot_name])
+	print("saved ", shot_name)
 
 func _run() -> void:
 	var game_state = GameState

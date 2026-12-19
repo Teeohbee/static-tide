@@ -30,9 +30,9 @@ func _init(relay_state: RelayState, relay_scripts: Array[Dictionary], relay_flag
 	flags = relay_flags
 	var director := RelayDirector.new(relay_state, relay_scripts)
 	for moment in [RelayScripts.TRIGGER_HUB_ARRIVAL, RelayScripts.TRIGGER_TAB_OPENED]:
-		var call := director.due_call(moment, TAB_ID)
-		if not call.is_empty() and not call in queue:
-			queue.append(call)
+		var incoming_call := director.due_call(moment, TAB_ID)
+		if not incoming_call.is_empty() and not incoming_call in queue:
+			queue.append(incoming_call)
 	for moment in [RelayScripts.TRIGGER_HUB_ARRIVAL, RelayScripts.TRIGGER_TAB_OPENED]:
 		for text in director.due_texts(moment, TAB_ID):
 			if not text in queue:

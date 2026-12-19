@@ -33,10 +33,10 @@ var landings: Array[Dictionary] = []  # Tonight's, in order
 var _coming_up: Dictionary = {}
 var _hauls_done := 0
 
-func _init(site_id: String, site_pool: Array, found_before: Dictionary, haul_count: int, difficulty_name: String,
+func _init(site_id: String, records: Array, found_before: Dictionary, haul_count: int, difficulty_name: String,
 		seeded_random: HaulSim.ParkMiller) -> void:
 	site = site_id
-	pool = site_pool
+	pool = records
 	found = found_before.duplicate(true)
 	hauls_tonight = haul_count
 	difficulty = difficulty_name

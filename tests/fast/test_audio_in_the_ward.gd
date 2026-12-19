@@ -134,9 +134,9 @@ func test_settled_rain_leaves_its_players_alone_most_frames() -> void:
 		Ambience._process_rain(1.0 / 60.0)
 	var touched := 0
 	for frame in 300:
-		var before: Array = Ambience.rain_players.values().map(func(p): return p.volume_db)
+		var before_gains: Array = Ambience.rain_players.values().map(func(p): return p.volume_db)
 		Ambience._process_rain(1.0 / 60.0)
-		var after: Array = Ambience.rain_players.values().map(func(p): return p.volume_db)
-		if before != after:
+		var after_gains: Array = Ambience.rain_players.values().map(func(p): return p.volume_db)
+		if before_gains != after_gains:
 			touched += 1
 	assert_int(touched).is_less(30)

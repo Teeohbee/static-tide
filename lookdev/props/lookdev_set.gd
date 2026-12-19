@@ -140,8 +140,8 @@ func _sphere(r: float, seg := 8) -> SphereMesh:
 	return s
 
 
-func _at(p: Vector3, rot := Vector3.ZERO, scale := Vector3.ONE) -> Transform3D:
-	return Transform3D(Basis.from_euler(rot).scaled(scale), p)
+func _at(p: Vector3, rot := Vector3.ZERO, stretch := Vector3.ONE) -> Transform3D:
+	return Transform3D(Basis.from_euler(rot).scaled(stretch), p)
 
 
 func _pick(a: Array):
@@ -665,13 +665,13 @@ const K_TINTS := [Color(0.62, 0.62, 0.72), Color(0.75, 0.6, 0.55), Color(0.52, 0
 
 
 ## Place a Kenney model with its front (+Z) facing the canal and its face on |x| = facade.
-func _kenney_front(kit: String, model: String, side: float, cz: float, scale: float, facade := 9.0, tint := Color(0.45, 0.45, 0.5)) -> Node3D:
+func _kenney_front(kit: String, model: String, side: float, cz: float, model_scale: float, facade := 9.0, tint := Color(0.45, 0.45, 0.5)) -> Node3D:
 	var ab := KenneyKit.bounds(kit, model)
 	var n := KenneyKit.spawn(kit, model, tint)
-	n.scale = Vector3.ONE * scale
+	n.scale = Vector3.ONE * model_scale
 	n.rotation.y = PI * 0.5 if side < 0.0 else -PI * 0.5
 	var cx := ab.get_center().x
-	n.position = Vector3(side * (facade + ab.end.z * scale), 0.0, cz + (cx * scale if side < 0.0 else -cx * scale))
+	n.position = Vector3(side * (facade + ab.end.z * model_scale), 0.0, cz + (cx * model_scale if side < 0.0 else -cx * model_scale))
 	add_child(n)
 	return n
 

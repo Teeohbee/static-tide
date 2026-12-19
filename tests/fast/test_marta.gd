@@ -96,9 +96,9 @@ func test_marta_rings_once_job_1_is_told_and_not_before() -> void:
 	var director := RelayDirector.new(GameRelayState.new(), RelayScripts.all_scripts())
 	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
 	GameState.flags["job_1_told"] = true
-	var call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
-	assert_str(call.get("id", "")).is_equal("marta_hello")
-	GameState.mark_relay_played(call.id)
+	var incoming_call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
+	assert_str(incoming_call.get("id", "")).is_equal("marta_hello")
+	GameState.mark_relay_played(incoming_call.id)
 	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()  # Nothing more today
 	GameState.day += 1
 	assert_str(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL).get("id", "")).is_equal("marta_job_2")  # Then work

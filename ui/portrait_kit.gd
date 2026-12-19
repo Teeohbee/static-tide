@@ -161,8 +161,8 @@ static func silhouette(archetype: String) -> Dictionary:
 # Every point a portrait's shapes use, on its grid
 static func grid_points(who: String) -> Array[Vector2]:
 	var points: Array[Vector2] = []
-	var portrait: Dictionary = portrait(who)
-	for part: Array in portrait.parts:
+	var design: Dictionary = portrait(who)
+	for part: Array in design.parts:
 		var shape = part[1]
 		if shape is Array:
 			points.append_array(shape)
@@ -172,8 +172,8 @@ static func grid_points(who: String) -> Array[Vector2]:
 			var centre: Vector2 = shape.get("circle", shape.get("ring"))
 			points.append(centre - Vector2(shape.radius, shape.radius))
 			points.append(centre + Vector2(shape.radius, shape.radius))
-	points.append_array(portrait.eyes)
-	points.append(portrait.mouth)
+	points.append_array(design.eyes)
+	points.append(design.mouth)
 	return points
 
 # How far the head dips, 0 to NOD_DEPTH: still when quiet, a small nod on each beat while a line types
@@ -185,9 +185,9 @@ static func nod(time: float, talking: bool) -> float:
 # The face's planes on the grid, from its outline (the largest skin polygon) and where its eyes and mouth sit: the
 # side away from the light, the two eye sockets under the brow, the nose's lit and shadowed planes and the jaw's
 # underside, each clipped to the face. [role, polygon]
-static func face_planes(portrait: Dictionary) -> Array:
+static func face_planes(design: Dictionary) -> Array:
 	var face := PackedVector2Array()
-	for part: Array in portrait.parts:
+	for part: Array in design.parts:
 		if part[0] == "skin" and part[1] is Array and (part[1] as Array).size() > face.size():
 			face = PackedVector2Array(part[1])
 	if face.size() < 3:
@@ -195,10 +195,10 @@ static func face_planes(portrait: Dictionary) -> Array:
 	var box := Rect2(face[0], Vector2.ZERO)
 	for point in face:
 		box = box.expand(point)
-	var eyes: Array = portrait.eyes
+	var eyes: Array = design.eyes
 	var eye_y: float = (eyes[0].y + eyes[1].y) * 0.5
 	var mid: float = (eyes[0].x + eyes[1].x) * 0.5
-	var mouth: Vector2 = portrait.mouth
+	var mouth: Vector2 = design.mouth
 	var planes := []
 	var clip := func(role: String, poly: PackedVector2Array) -> void:
 		for piece in Geometry2D.intersect_polygons(face, poly):
@@ -239,16 +239,16 @@ static func role_colour(role: String, look: Look, colour: Color, palette := {}) 
 # The draw commands for one frame of a portrait inside rect. Each is a dictionary with a kind (polygon, circle,
 # ring, line, scanline), whether it is part of the head (it nods), and what draw() needs for it.
 static func commands(who: String, look: Look, colour: Color, rect: Rect2, time: float, talking: bool) -> Array:
-	var portrait: Dictionary = portrait(who)
-	var palette: Dictionary = portrait.get("palette", {})
+	var design: Dictionary = portrait(who)
+	var palette: Dictionary = design.get("palette", {})
 	var scale := rect.size / 100.0
 	var to_rect := func(point: Vector2) -> Vector2: return rect.position + point * scale
 	var width := LINE_WIDTH * scale.x
-	var neck_y: float = portrait.mouth.y + 9.0
+	var neck_y: float = design.mouth.y + 9.0
 	var dip := Vector2(0, nod(time, talking))
-	var parts: Array = portrait.parts.duplicate()
-	if not portrait.get("shadowed", false):
-		var planes := face_planes(portrait)
+	var parts: Array = design.parts.duplicate()
+	if not design.get("shadowed", false):
+		var planes := face_planes(design)
 		var at := parts.size()
 		for i in parts.size():
 			if parts[i][0] == "skin" and parts[i][1] is Array and (parts[i][1] as Array).size() > 4:

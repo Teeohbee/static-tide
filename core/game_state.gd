@@ -520,12 +520,12 @@ func apply_story_effects(effects: Array) -> void:
 			_:
 				push_error("Unknown story effect: %s" % effect)
 
-func set_flag(flag: String, value := true) -> void:
-	flags[flag] = value
+func set_flag(id: String, value := true) -> void:
+	flags[id] = value
 	changed.emit()
 
-func flag(name: String) -> bool:
-	return flags.get(name, false)
+func flag(id: String) -> bool:
+	return flags.get(id, false)
 
 func species_total() -> int:
 	var n := 0

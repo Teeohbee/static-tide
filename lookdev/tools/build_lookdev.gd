@@ -140,18 +140,18 @@ func _own(n: Node, owner: Node) -> void:
 		_own(c, owner)
 
 
-func _pack(root: Node, path: String) -> void:
+func _pack(scene_root: Node, path: String) -> void:
 	var ps := PackedScene.new()
-	var err := ps.pack(root)
+	var err := ps.pack(scene_root)
 	assert(err == OK)
 	_save(ps, path)
-	root.free()
+	scene_root.free()
 
 
 func _save_rain() -> void:
-	var root := Node3D.new()
-	root.name = "Rain"
-	root.set_script(load(K + "rain/rain_controller.gd"))
+	var scene_root := Node3D.new()
+	scene_root.name = "Rain"
+	scene_root.set_script(load(K + "rain/rain_controller.gd"))
 
 	var streaks := GPUParticles3D.new()
 	streaks.name = "Streaks"
@@ -179,7 +179,7 @@ func _save_rain() -> void:
 	quad.size = Vector2(1, 1)
 	quad.material = _shader_mat(K + "rain/rain_streak.gdshader", {"fall_velocity": fall})
 	streaks.draw_pass_1 = quad
-	root.add_child(streaks)
+	scene_root.add_child(streaks)
 
 	var splashes := GPUParticles3D.new()
 	splashes.name = "Splashes"
@@ -200,7 +200,7 @@ func _save_rain() -> void:
 	squad.size = Vector2(1, 1)
 	squad.material = _shader_mat(K + "rain/rain_splash.gdshader")
 	splashes.draw_pass_1 = squad
-	root.add_child(splashes)
+	scene_root.add_child(splashes)
 	streaks.sub_emitter = NodePath("../Splashes")
 
 	var hf := GPUParticlesCollisionHeightField3D.new()
@@ -208,22 +208,22 @@ func _save_rain() -> void:
 	hf.size = Vector3(44, 60, 44)
 	hf.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256
 	hf.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
-	root.add_child(hf)
+	scene_root.add_child(hf)
 
-	for c in root.get_children():
-		c.owner = root
-	_pack(root, K + "rain/rain.tscn")
+	for c in scene_root.get_children():
+		c.owner = scene_root
+	_pack(scene_root, K + "rain/rain.tscn")
 
 
 func _save_env_scene() -> void:
-	var root := Node3D.new()
-	root.name = "NightRainEnvironment"
-	root.set_script(load(K + "environment/night_rain_environment.gd"))
+	var scene_root := Node3D.new()
+	scene_root.name = "NightRainEnvironment"
+	scene_root.set_script(load(K + "environment/night_rain_environment.gd"))
 
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
 	we.environment = load(K + "environment/night_rain.tres")
-	root.add_child(we)
+	scene_root.add_child(we)
 
 	var moon := DirectionalLight3D.new()
 	moon.name = "Moon"
@@ -232,15 +232,15 @@ func _save_env_scene() -> void:
 	moon.light_energy = 0.22
 	moon.shadow_enabled = true
 	moon.light_volumetric_fog_energy = 0.4
-	root.add_child(moon)
+	scene_root.add_child(moon)
 
 	var rain: Node = load(K + "rain/rain.tscn").instantiate()
-	root.add_child(rain)
+	scene_root.add_child(rain)
 
-	we.owner = root
-	moon.owner = root
-	rain.owner = root
-	_pack(root, K + "environment/night_rain_environment.tscn")
+	we.owner = scene_root
+	moon.owner = scene_root
+	rain.owner = scene_root
+	_pack(scene_root, K + "environment/night_rain_environment.tscn")
 
 
 # --- test set ---------------------------------------------------------------
@@ -310,20 +310,20 @@ func _sign(parent: Node, text: String, col: String, frame: String, pos: Vector3,
 
 
 func _save_main_scene() -> void:
-	var root := Node3D.new()
-	root.name = "LookdevRainNeon"
-	root.set_script(load(D + "tools/lookdev_director.gd"))
-	_root = root
+	var scene_root := Node3D.new()
+	scene_root.name = "LookdevRainNeon"
+	scene_root.set_script(load(D + "tools/lookdev_director.gd"))
+	_root = scene_root
 
 	var env: Node = load(K + "environment/night_rain_environment.tscn").instantiate()
-	root.add_child(env)
+	scene_root.add_child(env)
 
 	var cam := Camera3D.new()
 	cam.name = "Camera"
 	cam.position = Vector3(0, 3.2, 9.5)
 	cam.current = true
 	cam.far = 400.0
-	root.add_child(cam)
+	scene_root.add_child(cam)
 
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
@@ -333,7 +333,7 @@ func _save_main_scene() -> void:
 	label.add_theme_color_override("font_color", Color(0.8, 0.9, 1.0, 0.8))
 	label.add_theme_font_size_override("font_size", 14)
 	hud.add_child(label)
-	root.add_child(hud)
+	scene_root.add_child(hud)
 
 	# Full-screen grade used by the art-direction mock-ups (hidden by default)
 	var grade := CanvasLayer.new()
@@ -348,17 +348,17 @@ func _save_main_scene() -> void:
 	gmat.shader = load(K + "environment/grade_post.gdshader")
 	rect.material = gmat
 	grade.add_child(rect)
-	root.add_child(grade)
+	scene_root.add_child(grade)
 
 	# The set is generated in code when the scene loads (props/lookdev_set.gd).
 	var set_root := Node3D.new()
 	set_root.name = "Set"
 	set_root.set_script(load(D + "props/lookdev_set.gd"))
-	root.add_child(set_root)
+	scene_root.add_child(set_root)
 
-	env.owner = root
-	cam.owner = root
-	_own(hud, root)
-	_own(grade, root)
-	set_root.owner = root
-	_pack(root, D + "lookdev_rain_neon.tscn")
+	env.owner = scene_root
+	cam.owner = scene_root
+	_own(hud, scene_root)
+	_own(grade, scene_root)
+	set_root.owner = scene_root
+	_pack(scene_root, D + "lookdev_rain_neon.tscn")

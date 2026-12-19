@@ -174,10 +174,10 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	if Calendar.RAIN[w] > 0.0:
 		weather_text += "  %d%%" % roundi(Calendar.RAIN[w] * 100)
 	var cooler := GameState.cooler.size()
-	var cooler_text := cooler_text()
+	var cooler_line := cooler_text()
 	var readout_right := maxf(maxf(x + mono.get_string_size(date, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.date).x,
 			x + 160 + mono.get_string_size(weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.weather).x),
-			x + 130 + bold.get_string_size(cooler_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler).x)
+			x + 130 + bold.get_string_size(cooler_line, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler).x)
 	_plate.draw(readout.get_canvas_item(), Rect2(x - 24, y - 14, readout_right - x + 46, 152))
 	readout.draw_rect(Rect2(x - 14, y - 6, 4, 136), UiKit.RED)
 	readout.draw_string(mono, Vector2(x, y + 14), date, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.date, UiKit.AMBER if Calendar.is_festival(GameState.day) else SECONDARY)
@@ -194,7 +194,7 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	readout.draw_string(mono, Vector2(x + 160, y + 76), weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.weather, UiKit.TEAL if w == "storm" else SECONDARY)
 	readout.draw_string(bold, Vector2(x, y + 104), "%d CR" % roundi(_shown_credits), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.credits, UiKit.AMBER)
 	var cooler_col := Color(UiKit.RED, full_pulse(_time)) if GameState.cooler_full() else (UiKit.BONE if cooler > 0 else SECONDARY)
-	readout.draw_string(bold, Vector2(x + 130, y + 104), cooler_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler, cooler_col)
+	readout.draw_string(bold, Vector2(x + 130, y + 104), cooler_line, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler, cooler_col)
 	# --- Fish log cells, top right ---
 	var fish_list := []
 	for f in FishDb.all():

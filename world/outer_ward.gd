@@ -544,17 +544,17 @@ static func skyline_layer(x: float) -> int:
 	return 0 if x < 380.0 else (1 if x < 455.0 else 2)
 
 # The skyline's ordinary towers: [centre on the ground, size], spread over the three layers
-static func skyline_towers(rng: RandomNumberGenerator) -> Array:
+static func skyline_towers(random: RandomNumberGenerator) -> Array:
 	var towers := []  # [centre on the ground, size]
 	for i in 150:
-		var z := rng.randf_range(-300, 280)
+		var z := random.randf_range(-300, 280)
 		var band: Vector2 = SKYLINE_LAYERS[i % SKYLINE_LAYERS.size()]
-		var x := rng.randf_range(band.x, band.y)
+		var x := random.randf_range(band.x, band.y)
 		var core := exp(-pow((z + 10.0) / 120.0, 2.0))  # Downtown, straight across from the Floodgate
-		if rng.randf() > 0.35 + core:
+		if random.randf() > 0.35 + core:
 			continue  # Thinner toward the edges, so the skyline has gaps and doesn't wall off the bay
-		var h := rng.randf_range(14, 45) + core * rng.randf_range(30, 160) * (1.0 - (x - 320) / 300.0)
-		var size := Vector3(rng.randf_range(10, 26), h, rng.randf_range(10, 26))
+		var h := random.randf_range(14, 45) + core * random.randf_range(30, 160) * (1.0 - (x - 320) / 300.0)
+		var size := Vector3(random.randf_range(10, 26), h, random.randf_range(10, 26))
 		if blocks_sun_lamp(Vector3(x, 0, z), size):
 			continue
 		towers.append([Vector3(x, 0, z), size])

@@ -64,8 +64,8 @@ func test_the_credits_roll_after_her_last_line_and_name_everyone() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.CREDITS)
 	assert_bool(ward.credits.visible).is_true()
 	assert_bool(Ambience.hushed).is_false()
-	for name in ["Toby Clarke", "SIL Open Font License", "Kenney", "CC0", "Godot"]:
-		assert_str(ward.credits.text()).contains(name)
+	for credit in ["Toby Clarke", "SIL Open Font License", "Kenney", "CC0", "Godot"]:
+		assert_str(ward.credits.text()).contains(credit)
 	await runner.simulate_frames(int(CreditsRoll.SECONDS * 60) + 2)
 	await _wait_for_blink()
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)

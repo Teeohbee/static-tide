@@ -80,5 +80,5 @@ static func _sphere(radius: float, height_half: float) -> SphereMesh:
 	s.rings = 8
 	return s
 
-static func _part(st: SurfaceTool, mesh: Mesh, xf: Transform3D) -> void:
-	st.append_from(mesh, 0, xf)
+static func _part(st: SurfaceTool, part_mesh: Mesh, xf: Transform3D) -> void:
+	st.append_from(part_mesh, 0, xf)

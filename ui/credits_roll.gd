@@ -42,21 +42,21 @@ func _init() -> void:
 		column.add_child(_label(entry[0], entry[1]))
 	visible = false
 
-func _label(kind: String, text: String) -> Control:
+func _label(kind: String, caption: String) -> Control:
 	var label: Label
 	match kind:
 		"title":
-			label = UiKit.display(text, 72, UiKit.BONE)
+			label = UiKit.display(caption, 72, UiKit.BONE)
 		"sub":
-			label = UiKit.mono(text, 24, UiKit.AMBER)
+			label = UiKit.mono(caption, 24, UiKit.AMBER)
 		"head":
-			label = UiKit.mono(text, 20, UiKit.TEAL)
+			label = UiKit.mono(caption, 20, UiKit.TEAL)
 		"small":
-			label = UiKit.mono(text, 18, UiKit.DIM)
+			label = UiKit.mono(caption, 18, UiKit.DIM)
 		"gap":
 			label = UiKit.label("", 40, UiKit.BONE)
 		_:
-			label = UiKit.label(text, 28, UiKit.BONE, UiKit.BODY_FONT)
+			label = UiKit.label(caption, 28, UiKit.BONE, UiKit.BODY_FONT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return UiKit.outline(label, 4)

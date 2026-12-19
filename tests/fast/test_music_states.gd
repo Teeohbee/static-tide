@@ -44,43 +44,43 @@ func test_a_quick_change_there_and_back_leaves_no_chord_cut_short() -> void:
 
 func test_the_motif_waits_for_the_score_and_plays_its_notes_in_order() -> void:
 	await _wait_for_the_score()
-	var before := Ambience.motifs_played
+	var previous_count := Ambience.motifs_played
 	Ambience.play_motif()
-	assert_int(Ambience.motifs_played).is_equal(before + 1)
+	assert_int(Ambience.motifs_played).is_equal(previous_count + 1)
 	assert_array(Ambience._lead_queue.map(func(q): return q[1])).is_equal(Score.MOTIF.map(func(n): return n[0]))
 
 func test_the_ending_plays_the_motif() -> void:
 	await _wait_for_the_score()
-	var before := Ambience.motifs_played
+	var previous_count := Ambience.motifs_played
 	Ambience.set_music_state("ending")
-	assert_int(Ambience.motifs_played).is_equal(before + 1)
+	assert_int(Ambience.motifs_played).is_equal(previous_count + 1)
 
 func test_rui_first_mentioning_mei_plays_the_motif_once() -> void:
 	await _wait_for_the_score()
 	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
 	add_child(ward)
 	ward._start_game(true)
-	var before := Ambience.motifs_played
+	var previous_count := Ambience.motifs_played
 	ward.play_dialogue([{"who": "Auntie Rui", "text": "The weather's turning."}], Callable())
-	assert_int(Ambience.motifs_played).is_equal(before)
+	assert_int(Ambience.motifs_played).is_equal(previous_count)
 	ward.play_dialogue([{"who": "Auntie Rui", "text": "Mei used to bring me these."}], Callable())
-	assert_int(Ambience.motifs_played).is_equal(before + 1)
+	assert_int(Ambience.motifs_played).is_equal(previous_count + 1)
 	await get_tree().create_timer(7.0).timeout
 	ward.play_dialogue([{"who": "Auntie Rui", "text": "Mei's roe jar."}], Callable())
-	assert_int(Ambience.motifs_played).is_equal(before + 1)
+	assert_int(Ambience.motifs_played).is_equal(previous_count + 1)
 
 func test_the_title_plays_the_motif_once_the_ending_is_seen() -> void:
 	await _wait_for_the_score()
 	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
 	add_child(ward)
-	var before := Ambience.motifs_played
+	var previous_count := Ambience.motifs_played
 	ward._open_title()
-	assert_int(Ambience.motifs_played).is_equal(before)
+	assert_int(Ambience.motifs_played).is_equal(previous_count)
 	GameState.set_flag("ending_seen")
 	ward._open_title()
-	assert_int(Ambience.motifs_played).is_equal(before + 1)
+	assert_int(Ambience.motifs_played).is_equal(previous_count + 1)
 	ward.title_back()
-	assert_int(Ambience.motifs_played).is_equal(before + 1)
+	assert_int(Ambience.motifs_played).is_equal(previous_count + 1)
 
 func test_a_change_of_state_lets_the_motif_finish() -> void:
 	await _wait_for_the_score()

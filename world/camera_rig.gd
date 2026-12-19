@@ -263,9 +263,9 @@ func sees_both(eye: Vector3, speaker: Vector3, fisher_head: Vector3) -> bool:
 	for circle in walk_map.circles:
 		if mine.any(func(p: Vector2) -> bool: return p.distance_to(circle[0]) <= circle[1] + 0.05):
 			continue
-		for target in [speaker, fisher_head]:
+		for head_position in [speaker, fisher_head]:
 			var a := Vector2(eye.x, eye.z)
-			var b := Vector2(target.x, target.z)
+			var b := Vector2(head_position.x, head_position.z)
 			if Geometry2D.get_closest_point_to_segment(circle[0], a, b).distance_to(circle[0]) < circle[1]:
 				return false
 	return true

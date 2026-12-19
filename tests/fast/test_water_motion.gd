@@ -14,8 +14,8 @@ func _water() -> ShaderMaterial:
 
 func test_the_water_has_drifting_flecks_flotsam_grain_and_rain_rings() -> void:
 	var names := _water().shader.get_shader_uniform_list().map(func(u): return u.name)
-	for name in ["flow", "motion", "fleck_cell", "fleck_chance", "flotsam_cell", "flotsam_chance", "grain_strength", "ring_glint"]:
-		assert_array(names).override_failure_message(name).contains([name])
+	for parameter in ["flow", "motion", "fleck_cell", "fleck_chance", "flotsam_cell", "flotsam_chance", "grain_strength", "ring_glint"]:
+		assert_array(names).override_failure_message(parameter).contains([parameter])
 
 func test_the_flag_follows_the_quality_preset() -> void:
 	ward.weather.quality = NightRainEnvironment.Quality.HIGH

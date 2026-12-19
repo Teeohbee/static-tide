@@ -137,7 +137,7 @@ func test_new_game_over_a_save_asks_first_and_never_mind_keeps_it() -> void:
 	GameState.save()
 	GameState.load_from_disk()
 	ward.go_to_title()
-	var before := _save_on_disk()
+	var previous_save := _save_on_disk()
 	await _press("act")  # Press start
 	await _choose_on_title("new")
 	assert_int(ward.mode).is_equal(Ward.Mode.TITLE)
@@ -147,7 +147,7 @@ func test_new_game_over_a_save_asks_first_and_never_mind_keeps_it() -> void:
 	await _press("act")  # Never mind
 	assert_array(ward.title.options.map(func(option): return option.id)).is_equal(["continue", "new", "quit"])
 	assert_str(ward.title.note).is_empty()
-	assert_str(_save_on_disk()).is_equal(before)
+	assert_str(_save_on_disk()).is_equal(previous_save)
 	assert_int(GameState.day).is_equal(6)
 
 func test_back_on_the_start_over_question_is_never_mind() -> void:

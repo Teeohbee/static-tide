@@ -98,9 +98,9 @@ func test_the_seawall_rings_after_the_ending_and_offers_job_8() -> void:
 	tell_the_earlier_jobs()
 	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
 	GameState.flags["ending_seen"] = true
-	var call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
-	assert_str(call.get("contact", "")).is_equal("tidewarden")
-	var runner := RelayRunner.new(call)
+	var incoming_call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
+	assert_str(incoming_call.get("contact", "")).is_equal("tidewarden")
+	var runner := RelayRunner.new(incoming_call)
 	runner.run_to_end_without_replies()
 	assert_array(runner.action_events.map(func(event): return event.get("job", ""))).contains_exactly(["job_8"])
 

@@ -221,10 +221,10 @@ func _tension_after_reeling_into_a_run(steer_against: bool) -> float:
 	session._run()
 	session.fish_dir = 1
 	session._flip_at = -1.0
-	var before := session.tension
+	var previous_tension := session.tension
 	for frame in 20:
 		session.update(DT, false, false, 1.0, -1.0 if steer_against else 0.0)
-	return session.tension - before
+	return session.tension - previous_tension
 
 func test_reeling_into_a_run_you_dont_steer_against_costs_far_more() -> void:
 	var uncountered := _tension_after_reeling_into_a_run(false)

@@ -53,14 +53,14 @@ func test_the_hands_stay_on_the_rod_through_every_beat() -> void:
 		"fight right": func() -> void: barge.strain(1.0, 1.0, DT, 1.0),
 		"fight left": func() -> void: barge.strain(0.8, -1.0, DT, 0.6),
 	}
-	for name: String in beats:
-		match name:
+	for beat: String in beats:
+		match beat:
 			"whip":
 				barge.whip()
 			"hook":
 				barge.set_hook()
-		var slip := _worst_slip(1.0, beats[name])
-		assert_float(slip).override_failure_message("%s slipped %.3f m" % [name, slip]).is_less(0.01)
+		var slip := _worst_slip(1.0, beats[beat])
+		assert_float(slip).override_failure_message("%s slipped %.3f m" % [beat, slip]).is_less(0.01)
 	barge.hide_line()
 	barge.lift_catch({"id": "x"}, 1.0)
 	var landing := _worst_slip(1.6)

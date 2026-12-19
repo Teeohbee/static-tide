@@ -37,15 +37,15 @@ func test_every_regular_has_a_word_at_every_point_in_the_story() -> void:
 
 func test_each_regular_changes_once_their_own_job_is_told() -> void:
 	for id in REGULARS:
-		var before := said(id)
+		var previous_line := said(id)
 		tell(Story.REGULAR_JOBS[id])
-		assert_str(said(id)).override_failure_message(id).is_not_equal(before)
+		assert_str(said(id)).override_failure_message(id).is_not_equal(previous_line)
 
 func test_each_regular_has_something_to_say_about_the_finale() -> void:
 	for id in REGULARS:
-		var before := said(id)
+		var previous_line := said(id)
 		GameState.set_flag(Story.JOB_7_TOLD)
-		assert_str(said(id)).override_failure_message(id).is_not_equal(before)
+		assert_str(said(id)).override_failure_message(id).is_not_equal(previous_line)
 		GameState.flags.erase(Story.JOB_7_TOLD)
 
 func test_yuki_goes_up_the_hill_after_the_finale() -> void:

@@ -47,15 +47,15 @@ static func weather(day: int) -> String:
 	# Day one is always a drizzle, so a new game opens gently
 	if day <= 1:
 		return "drizzle"
-	var odds: Dictionary = WEATHER_ODDS[season(day)]
+	var weather_odds: Dictionary = WEATHER_ODDS[season(day)]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("saltlight-weather-%d" % day)
 	var total := 0
 	for w in WEATHERS:
-		total += odds[w]
+		total += weather_odds[w]
 	var roll := rng.randi_range(1, total)
 	for w in WEATHERS:
-		roll -= odds[w]
+		roll -= weather_odds[w]
 		if roll <= 0:
 			return w
 	return "drizzle"
