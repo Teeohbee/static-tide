@@ -349,7 +349,7 @@ func test_falling_asleep_dims_the_cabin_lamp_and_wakes_on_the_cabin() -> void:
 	await _wait_for_cut()
 	assert_int(GameState.day).is_equal(2)
 	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.REST)
-	assert_float(ward.barge.cabin_lamp.light_energy).is_equal(lamp)
+	assert_float(ward.barge.cabin_lamp.light_energy).is_equal_approx(lerpf(1.6, 0.9, ward._daylight), 0.001)
 	assert_bool(Ambience.indoors).is_false()
 	await runner.simulate_frames(int(Ward.REST_WAKE_SECONDS * 60) + 2)
 	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.REST)  # The first morning's hint card holds it

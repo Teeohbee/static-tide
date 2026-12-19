@@ -608,6 +608,11 @@ const BOW_DECK := Vector3(0, 1.0 * BOAT_SCALE - 0.12 + 0.06, -2.45)  # Top of th
 const BOW_TIP := 2.92 * BOAT_SCALE  # The platform's front rail, metres ahead of the barge's centre
 const LINE_HOME := BOW_TIP + 0.6
 
+func light_cabin(daylight: float) -> void:
+	cabin_lamp.light_energy = lerpf(1.6, 0.9, daylight)
+	cabin_lamp.omni_range = lerpf(6.0, 3.5, daylight)
+	cabin_lamp.light_volumetric_fog_energy = lerpf(0.4, 0.8, daylight)
+
 func _build_boat() -> void:
 	var kit := DistrictKit.new(41)
 	var M := kit.M
@@ -636,7 +641,7 @@ func _build_boat() -> void:
 	var lamp_p := Vector3(-0.65, r, 0.9)
 	M.add(DistrictKit.cyl(0.015, 0.02, 0.6, 5), DistrictKit.at(lamp_p + Vector3(0, 0.3, 0)), metal, Color(0.1, 0.1, 0.1))
 	G.add(DistrictKit.cyl(0.07, 0.09, 0.16, 8), DistrictKit.at(lamp_p + Vector3(0, 0.66, 0)), glow, Color(1.0, 0.7, 0.4, 1.0))
-	cabin_lamp = kit.omni(hull, lamp_p + Vector3(0, 0.7, 0), Color(1.0, 0.68, 0.4), 0.9, 3.5, 0.8)
+	cabin_lamp = kit.omni(hull, lamp_p + Vector3(0, 0.7, 0), Color(1.0, 0.68, 0.4), 1.6, 6.0, 0.4)
 	# The fishing platform: planks on two bearers, out past the bow, with a low rail round the front
 	var deck_y := BOW_DECK.y - 0.03
 	for k in 5:

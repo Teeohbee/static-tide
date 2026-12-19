@@ -358,6 +358,7 @@ func _apply_time_of_day(instant := false) -> void:
 	if instant or absf(daylight - _last_daylight) > 0.01:
 		_last_daylight = daylight
 		_apply_depth_fog()
+		barge.light_cabin(daylight)
 		# The sky itself: the day's sky (grey overcast or clear blue), a tinted dusk, the neon-lit clouds or stars at night
 		var sky := environment.sky.sky_material as ShaderMaterial
 		sky.set_shader_parameter("zenith_color", NightLook.ZENITH.lerp(_sky.zenith, daylight))
@@ -677,13 +678,11 @@ func rest() -> void:
 	var hinted := false
 	_rest_shot = INF
 	Ambience.set_indoors(true)
-	var lamp_energy := barge.cabin_lamp.light_energy
 	create_tween().tween_property(barge.cabin_lamp, "light_energy", 0.0, REST_FADE_SECONDS)
 	await fx.slow_fade(func():
 		when = GameState.rest()
 		barge.can_move = not shore.is_ashore()
 		GameState.save()
-		barge.cabin_lamp.light_energy = lamp_energy
 		Ambience.set_indoors(shore.inside)
 		_apply_time_of_day(true)
 		camera_rig.snap(CameraRig.Shot.REST)
