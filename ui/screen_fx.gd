@@ -14,6 +14,7 @@ var card_sub: Label
 var _bars := 0.0  # 0 open, 1 closed
 var _glitch := 0.0
 var _thin := false  # A blink's bars
+var _plain := false  # This cut is a slow fade, whatever the effects setting
 var _past_cover := false  # The screen has gone dark and the change behind it is made
 var effects := GameSettings.EFFECTS_FULL
 
@@ -73,7 +74,7 @@ func glitch(amount := 1.0) -> void:
 func _draw_shutter() -> void:
 	if _bars <= 0.001:
 		return
-	if fades_plainly():
+	if fades_plainly() or _plain:
 		shutter.draw_rect(Rect2(Vector2.ZERO, shutter.size), Color(UiKit.INK, _bars))
 		return
 	var size := shutter.size
@@ -94,11 +95,20 @@ func _set_bars(v: float) -> void:
 
 # Closes the shutter, calls the middle step, then opens again. With a title, holds a card in the dark.
 func cut(middle: Callable, title := "", sub := "", hold := 0.0) -> void:
-	glitch(0.6)
+	await _cut(middle, title, sub, hold, 0.45, false)
+
+# A slow fade to black and back, for falling asleep
+func slow_fade(middle: Callable, title := "", sub := "", hold := 0.0, seconds := 1.6) -> void:
+	await _cut(middle, title, sub, hold, seconds, true)
+
+func _cut(middle: Callable, title: String, sub: String, hold: float, close_seconds: float, plain: bool) -> void:
+	if not plain:
+		glitch(0.6)
 	_thin = false
+	_plain = plain
 	_past_cover = false
 	var tw := create_tween()
-	tw.tween_method(_set_bars, 0.0, 1.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_method(_set_bars, 0.0, 1.0, close_seconds).set_trans(Tween.TRANS_SINE if plain else Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	await tw.finished
 	middle.call()
 	_past_cover = true
@@ -118,12 +128,15 @@ func cut(middle: Callable, title := "", sub := "", hold := 0.0) -> void:
 	var tw2 := create_tween()
 	tw2.tween_method(_set_bars, 1.0, 0.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw2.finished
-	glitch(0.3)
+	_plain = false
+	if not plain:
+		glitch(0.3)
 
 # A quick shutter of thin bars round the middle step, with no card
 func blink(middle: Callable, seconds := BLINK_SECONDS) -> void:
 	glitch(0.2)
 	_thin = true
+	_plain = false
 	_past_cover = false
 	var tw := create_tween()
 	tw.tween_method(_set_bars, 0.0, 1.0, seconds * 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)

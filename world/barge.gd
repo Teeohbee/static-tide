@@ -27,6 +27,7 @@ var _pose := {"bank": 0.0, "pitch": 0.0, "squat": 0.0}
 const POSE_EASE := 4.0
 
 var hull: Node3D
+var cabin_lamp: OmniLight3D  # The lamp on the roof by the cabin door, dimmed for sleep
 var fisher: Node3D  # Hidden while the fisher is ashore (the Walker carries them then)
 var rod_tip: Node3D
 var bobber: MeshInstance3D
@@ -635,7 +636,7 @@ func _build_boat() -> void:
 	var lamp_p := Vector3(-0.65, r, 0.9)
 	M.add(DistrictKit.cyl(0.015, 0.02, 0.6, 5), DistrictKit.at(lamp_p + Vector3(0, 0.3, 0)), metal, Color(0.1, 0.1, 0.1))
 	G.add(DistrictKit.cyl(0.07, 0.09, 0.16, 8), DistrictKit.at(lamp_p + Vector3(0, 0.66, 0)), glow, Color(1.0, 0.7, 0.4, 1.0))
-	kit.omni(hull, lamp_p + Vector3(0, 0.7, 0), Color(1.0, 0.68, 0.4), 0.9, 3.5, 0.8)
+	cabin_lamp = kit.omni(hull, lamp_p + Vector3(0, 0.7, 0), Color(1.0, 0.68, 0.4), 0.9, 3.5, 0.8)
 	# The fishing platform: planks on two bearers, out past the bow, with a low rail round the front
 	var deck_y := BOW_DECK.y - 0.03
 	for k in 5:
