@@ -371,8 +371,8 @@ func _apply_time_of_day(instant := false) -> void:
 		sky.set_shader_parameter("stars", float(_sky.stars) * (1.0 - daylight))
 		environment.volumetric_fog_albedo = NightLook.MIST_ALBEDO.lerp(Color(0.85, 0.87, 0.9), daylight)
 		var water := builder.kit.water as ShaderMaterial
-		water.set_shader_parameter("sheen_color", NightLook.FOG.lerp(_sky.horizon, daylight))
-		water.set_shader_parameter("sheen", 0.65 * (1.0 - daylight))
+		water.set_shader_parameter("sheen_color", NightLook.WATER_SKY.lerp(_sky.horizon, daylight))
+		water.set_shader_parameter("sheen", 1.15 * (1.0 - daylight))
 		# Signs, windows and glowing bits read as lit at night, and turn down in daylight
 		var lit := lerpf(1.0, 0.3, daylight)
 		if _dusk_time < 0.0:

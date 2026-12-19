@@ -107,7 +107,7 @@ void fragment() {
 	}
 	// Sky reflected at grazing angles, including where SSR has no sample.
 	float grazing = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
-	EMISSION = sheen_color * sheen * mix(0.02, 1.0, grazing);
+	EMISSION = sheen_color * sheen * mix(0.24, 1.0, grazing);
 	SPECULAR = specular;
 	METALLIC = 0.0;
 }
