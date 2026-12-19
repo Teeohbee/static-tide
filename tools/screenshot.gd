@@ -11,7 +11,7 @@ extends Node
 # then into the north quay. --set=weather takes the main canal from the barge under a drizzle, a clear sky and an
 # amber sky, each at midday, dusk and night. --set=rest takes going to sleep at night and waking in the morning.
 # --set=open takes a new game's cold open and Rui's hail. --set=hints takes each first-time hint card.
-# --set=beats takes the finale held on the seawall and the push-in on Rui as she hears it.
+# --set=ending takes Rui's last words, the shrine koi and the credits. --set=beats takes the finale held on the seawall and the push-in on Rui as she hears it.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
@@ -86,6 +86,28 @@ func _run() -> void:
 		return
 	if only == "skyline":
 		await _skyline_shots(ward)
+		get_tree().quit()
+		return
+	if only == "ending":
+		ward._start_game(true)
+		GameState.hour = hour
+		ward._apply_time_of_day(true)
+		ward.hud.toast("", 0.0)
+		GameState.talked_to["rui"] = true
+		GameState.set_flag(Story.JOB_7_TOLD)
+		GameState.set_flag("koi_released")
+		GameState.record_catch("ghost_koi", 2.0)
+		ward.barge.position = WardBuilder.LOCALS.rui + Vector3(0, 0, 5)
+		ward.talk_to("rui")
+		await _shot("ending_rui", 60)
+		ward.dialogue.text_label.visible_characters = -1
+		ward.dialogue.advance()
+		await _shot("ending_shrine_koi", 90)
+		while ward.mode == Ward.Mode.DIALOGUE:
+			ward.dialogue.text_label.visible_characters = -1
+			ward.dialogue.advance()
+			await get_tree().process_frame
+		await _shot("ending_credits", 600)
 		get_tree().quit()
 		return
 	if only == "beats":

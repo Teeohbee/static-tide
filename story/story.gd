@@ -48,10 +48,10 @@ static func rui_greeting() -> StoryBeat:
 		]), [StoryEffect.set_flag("koi_released")])
 	if GameState.caught.has("ghost_koi") and not GameState.flag("ending_seen"):
 		return StoryBeat.new(_lines([
-			[RUI, "You saw one. I can tell."],
-			[RUI, "Don't bring it here. Let it swim. It's hers, and the canal's."],
+			[RUI, "You saw one. I can tell.", {"shot": "speaker", "music": "ending"}],
+			[RUI, "Don't bring it here. Let it swim. It's hers, and the canal's.", {"shot": "shrine"}],
 			[RUI, "Thirty years I've been angry at the water. Maybe I'll be something else now."],
-			[RUI, "Eat. Then go fishing. The ward's still full of stories, you just have to pull them up."],
+			[RUI, "Eat. Then go fishing. The ward's still full of stories, you just have to pull them up.", {"music": "hush"}],
 		]), [StoryEffect.set_flag("ending_seen")])
 	return StoryBeat.new()
 

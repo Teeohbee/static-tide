@@ -4,7 +4,7 @@ extends Node3D
 # runs the modes: the title, roaming on the barge, fishing from the bow, walking ashore, the terminal, talking, the
 # shop, the fish log and the pause menu.
 
-enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN }
+enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN, CREDITS }
 
 const SPOT_RADIUS := 4.0
 const LOCAL_RADIUS := 7.5
@@ -39,6 +39,7 @@ var feed: SubViewport  # CAM 02, the night rig's camera, rendering only while th
 var feed_camera: Camera3D
 var fx: ScreenFx
 var cold_open_log: ColdOpenLog
+var credits: CreditsRoll
 var remap_capture: RemapCapture
 var dim: ColorRect
 var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
@@ -76,6 +77,7 @@ var story_shot := ""  # The staged conversation's shot (StoryStaging), or ""
 var _staging: Array = []
 var _story_shot_time := 0.0
 var _story_speaker := ""
+var _koi_on_show := false  # The ending is showing the koi, whatever the hour
 var _dusk_time := -1.0  # Seconds into the dusk wave, or below zero when none is running
 var _dusk_delays: Array = []
 var _daylight := 0.0
@@ -264,6 +266,8 @@ func _build_ui() -> void:
 	ui.add_child(title)
 	cold_open_log = ColdOpenLog.new()
 	ui.add_child(cold_open_log)
+	credits = CreditsRoll.new()
+	ui.add_child(credits)
 	fx = ScreenFx.new()
 	remap_capture = RemapCapture.new()
 	remap_capture.finished.connect(func():
@@ -379,7 +383,7 @@ func _apply_time_of_day(instant := false) -> void:
 			if not l.has_meta("night_energy"):
 				l.set_meta("night_energy", l.light_energy)
 			l.light_energy = l.get_meta("night_energy") * lerpf(1.0, 0.25, daylight)
-	builder.koi_lights.visible = GameState.flag("koi_released") and GameState.is_night()
+	builder.koi_lights.visible = _koi_on_show or (GameState.flag("koi_released") and GameState.is_night())
 	if instant or _weather_day != GameState.day:
 		_apply_weather()
 
@@ -545,7 +549,14 @@ func _stage_line(line: Dictionary) -> void:
 	_stage_shot(staged.shot, String(line.who))
 
 func _stage_music(music: String) -> void:
-	story_music = "finale" if music in ["finale", "hush"] else ""
+	match music:
+		"finale", "ending":
+			story_music = music
+		"hush":
+			if story_music == "":
+				story_music = "finale"
+		_:
+			story_music = ""
 	Ambience.hush(music == "hush", StoryStaging.HUSH_SECONDS)
 
 func _stage_shot(shot: String, who: String) -> void:
@@ -555,6 +566,9 @@ func _stage_shot(shot: String, who: String) -> void:
 		_story_shot_time = 0.0
 		if shot == "seawall":
 			camera.global_transform = StoryStaging.seawall_shot()  # A cut, held
+		elif shot == "shrine":
+			camera.global_transform = StoryStaging.shrine_shot()
+			_release_the_koi()
 	story_shot = shot
 	if shot == "speaker" and speaking_local(who) != null:
 		_story_speaker = who
@@ -578,10 +592,19 @@ func _run_story_shot(delta: float) -> void:
 	var target := StoryStaging.push_shot(face, facing, _story_shot_time / StoryStaging.PUSH_SECONDS)
 	camera.global_transform = camera.global_transform.interpolate_with(target, 1.0 - exp(-2.0 * delta))
 
+# The ending's shot: the shrine koi circle in the canal, glowing, and the signs come up in a wave
+func _release_the_koi() -> void:
+	builder.show_koi_fish(FishDb.get_fish("ghost_koi"))
+	builder.koi_lights.visible = true
+	_koi_on_show = true
+	_start_dusk_wave()
+
 func _end_staging() -> void:
 	if _staging.is_empty():
 		return
 	_staging = []
+	_koi_on_show = false
+	builder.koi_lights.visible = GameState.flag("koi_released") and GameState.is_night()
 	story_shot = ""
 	_story_speaker = ""
 	camera_rig.hold = false
@@ -613,6 +636,7 @@ func _build_mode_controllers() -> void:
 		Mode.FISH: FishMode.new(self),
 		Mode.DOCK: docking,
 		Mode.OPEN: ColdOpenMode.new(self),
+		Mode.CREDITS: CreditsMode.new(self),
 	}
 
 func _set_mode(new_mode: Mode) -> void:
@@ -723,7 +747,7 @@ func _animate_world(delta: float) -> void:
 	var reel := active_reel()
 	for spot in builder.spot_markers:
 		var marker: Node3D = builder.spot_markers[spot]
-		marker.visible = (reel == null or spot != reel.spot) and mode != Mode.OPEN  # The ring makes way for the float; none in the past
+		marker.visible = (reel == null or spot != reel.spot) and mode != Mode.OPEN and not _koi_on_show  # The ring makes way for the float and the koi; none in the past
 		marker.scale = Vector3.ONE * (1.0 + sin(t * 2.0) * 0.06)
 	if builder.koi_lights.visible:
 		builder.koi_lights.rotation.y += delta * 0.4
@@ -758,12 +782,15 @@ func _animate_world(delta: float) -> void:
 
 func talk_to(local: String) -> void:
 	if local == "rui":
+		var ending_was_seen := GameState.flag("ending_seen")
 		var greeting := Story.rui_greeting()
 		GameState.apply_story_effects(greeting.effects)
 		var lines := greeting.lines
 		GameState.save()
 		if lines.is_empty():
 			open_menu(RuiMenu.new(self))
+		elif GameState.flag("ending_seen") and not ending_was_seen:
+			play_dialogue(lines, _set_mode.bind(Mode.CREDITS))  # The ending: the credits roll after her last line
 		else:
 			play_dialogue(lines, open_menu.bind(RuiMenu.new(self)))
 	elif local == "yuki":
