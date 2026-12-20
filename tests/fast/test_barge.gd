@@ -126,7 +126,7 @@ func test_night_lamp_reaches_both_sides_at_the_waterline() -> void:
 	add_child(barge)
 	barge.light_cabin(0.0)
 	var lamp := barge.cabin_lamp
-	for x in [-1.1, 1.1]:
+	for x: float in [-1.1, 1.1]:
 		assert_float(lamp.omni_range).is_greater(lamp.position.distance_to(Vector3(x, 0, 0)))
 	assert_bool(lamp.shadow_enabled).is_false()
 	barge.light_cabin(1.0)
