@@ -1,7 +1,7 @@
 extends Node
 # A scripted tour for frame time, on the Deck preset at 800p unless told otherwise:
 #   godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=deck|high]
-#     [--seconds=15] [--settle=30] [--weather=downpour]
+#     [--seconds=15] [--settle=30] [--weather=downpour] [--arcade=current|trial] [--full-tour]
 # Start it windowed: the game starts fullscreen, and leaving fullscreen on macOS doesn't always stick. A frame drawn
 # at any size but 800p is left out and the window put back; if a leg loses more than a tenth of its frames that
 # way, or the run ends at the wrong size, summary.csv says INVALID and it exits with 1.
@@ -18,6 +18,7 @@ var seconds_per_leg := 15.0
 var settle_frames := 30
 var weather_name := "downpour"
 var arcade := ""
+var full_tour := false
 
 var ward: Ward
 var _leg := ""
@@ -45,6 +46,8 @@ func _ready() -> void:
 				push_error("Set --arcade=current or --arcade=trial.")
 				get_tree().quit(1)
 				return
+		elif arg == "--full-tour":
+			full_tour = true
 		elif arg.begins_with("--settle="):
 			settle_frames = int(arg.trim_prefix("--settle="))
 	DirAccess.make_dir_recursive_absolute(out_dir)
@@ -93,7 +96,7 @@ func _run() -> void:
 	_frames_csv.store_line("leg,frame_ms,draw_calls,vram_bytes")
 	await _sail()
 	await _fish()
-	if arcade == "":
+	if arcade == "" or full_tour:
 		await _haul()
 		await _walk()
 	_frames_csv.close()
