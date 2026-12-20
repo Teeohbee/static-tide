@@ -78,6 +78,7 @@ func _run() -> void:
 	GameState.reset()
 	ward = load("res://world/ward.tscn").instantiate()
 	add_child(ward)
+	ward.focus_pause.allowed = func() -> bool: return false
 	ward.settings.quality = quality
 	ward.settings.arcade_trial = arcade == "trial"
 	ward.settings.retro_filter = false
