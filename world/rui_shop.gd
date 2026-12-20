@@ -164,6 +164,6 @@ func _build_lights(b: WardBuilder) -> void:
 		b.cylinder(root, 0.008, 0.4, Vector3(x, HEIGHT - 0.2, -0.6), WardBuilder.flat_material(Color(0.05, 0.05, 0.05)), 4)
 		var lantern := b.sphere(root, 0.26, Vector3(x, HEIGHT - 0.6, -0.6), WardBuilder.glow_material(Color(0.9, 0.18, 0.15), WardBuilder.EMISSION_FILL))
 		lantern.scale = Vector3(1, 1.25, 1)
-		b.light(root, Color(1.0, 0.55, 0.35), Vector3(x, HEIGHT - 0.95, -0.4), 0.7, 5.0)
+		b.light(root, Color(1.0, 0.55, 0.35), Vector3(x, HEIGHT - 0.95, -0.4), 1.1, 5.0)
 	b.light(root, Color(1.0, 0.7, 0.45), Vector3(0.5, 2.0, -2.6), 0.6, 3.5)  # Over the pot, behind the counter
-	b.light(root, Color(1.0, 0.65, 0.4), Vector3(0, 2.4, 1.8), 0.5, 4.5)  # Toward the door, so the fisher reads on the way in
+	b.light(root, Color(1.0, 0.65, 0.4), Vector3(0, 2.4, 1.8), 1.2, 5.0)  # Toward the door, so the fisher reads on the way in
