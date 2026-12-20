@@ -54,7 +54,7 @@ static func rounded_box(size: Vector3, r := 0.05, steps := 2) -> ArrayMesh:
 					var b: Array = grid[j][i + 1]
 					var c: Array = grid[j + 1][i + 1]
 					var d2: Array = grid[j + 1][i]
-					var tris := [a, b, c, a, c, d2] if sgn > 0 else [a, c, b, a, d2, c]
+					var tris := [a, c, b, a, d2, c] if sgn > 0 else [a, b, c, a, c, d2]
 					for v: Array in tris:
 						st.set_normal(v[1])
 						st.set_uv(v[2])
@@ -69,33 +69,45 @@ static func tube(points: PackedVector3Array, radius: float, sides := 6) -> Array
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rings := []
-	for i in points.size():
-		var t: Vector3
-		if i == 0:
-			t = points[1] - points[0]
-		elif i == points.size() - 1:
-			t = points[i] - points[i - 1]
-		else:
-			t = points[i + 1] - points[i - 1]
-		t = t.normalized()
+	var loop := points.size() >= 4 and points[0].is_equal_approx(points[-1])
+	var count := points.size() - 1 if loop else points.size()
+	for i in count:
+		var before := posmod(i - 1, count) if loop else maxi(i - 1, 0)
+		var after := posmod(i + 1, count) if loop else mini(i + 1, count - 1)
+		var t := (points[after] - points[before]).normalized()
 		var up := Vector3.UP if absf(t.y) < 0.95 else Vector3.RIGHT
 		var s := t.cross(up).normalized()
 		var u := s.cross(t).normalized()
 		var ring := []
-		for k in sides + 1:
+		for k in sides:
 			var a := TAU * k / sides
 			var n := s * cos(a) + u * sin(a)
 			ring.append([points[i] + n * radius, n])
 		rings.append(ring)
-	for i in points.size() - 1:
+	for i in (count if loop else count - 1):
+		var next := (i + 1) % count
 		for k in sides:
+			var following := (k + 1) % sides
 			var a: Array = rings[i][k]
-			var b: Array = rings[i][k + 1]
-			var c: Array = rings[i + 1][k + 1]
-			var d: Array = rings[i + 1][k]
-			for v: Array in [a, c, b, a, d, c]:
+			var b: Array = rings[i][following]
+			var c: Array = rings[next][following]
+			var d: Array = rings[next][k]
+			for v: Array in [a, b, c, a, c, d]:
 				st.set_normal(v[1])
 				st.add_vertex(v[0])
+	if not loop:
+		var start_normal := (points[0] - points[1]).normalized()
+		var end_normal := (points[-1] - points[-2]).normalized()
+		for k in sides:
+			var following := (k + 1) % sides
+			st.set_normal(start_normal)
+			st.add_vertex(points[0])
+			st.add_vertex(rings[0][following][0])
+			st.add_vertex(rings[0][k][0])
+			st.set_normal(end_normal)
+			st.add_vertex(points[-1])
+			st.add_vertex(rings[-1][k][0])
+			st.add_vertex(rings[-1][following][0])
 	return st.commit()
 
 
@@ -136,14 +148,17 @@ static func hull(length: float, beam: float, depth: float, sections := 14, aroun
 			var b: Vector3 = rings[i][k + 1]
 			var c: Vector3 = rings[i + 1][k + 1]
 			var d: Vector3 = rings[i + 1][k]
-			for v: Vector3 in [a, c, b, a, d, c]:
+			for v: Vector3 in [a, b, c, a, c, d]:
 				st.add_vertex(v)
-	# transom
 	var stern: PackedVector3Array = rings[0]
-	for k in around:
-		st.add_vertex(Vector3(0, stern[k].y * 0.0 + stern[0].y, stern[0].z))
-		st.add_vertex(stern[k])
+	var bow: PackedVector3Array = rings[-1]
+	for k in range(1, around):
+		st.add_vertex(stern[0])
 		st.add_vertex(stern[k + 1])
+		st.add_vertex(stern[k])
+		st.add_vertex(bow[0])
+		st.add_vertex(bow[k])
+		st.add_vertex(bow[k + 1])
 	st.generate_normals()
 	return st.commit()
 
