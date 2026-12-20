@@ -136,3 +136,12 @@ func test_text_speed_runs_from_slow_to_instant_with_today_as_normal() -> void:
 	assert_float(GameSettings.TEXT_SPEEDS[0]).is_less(52.0)
 	assert_float(GameSettings.TEXT_SPEEDS[2]).is_greater(52.0)
 	assert_float(GameSettings.TEXT_SPEEDS[GameSettings.TEXT_SPEED_INSTANT]).is_equal(INF)
+
+func test_arcade_trial_selection_survives_restart() -> void:
+	var settings := GameSettings.load_from(SCRATCH_PATH)
+	settings.arcade_trial = true
+	settings.save()
+	assert_bool(GameSettings.load_from(SCRATCH_PATH).arcade_trial).is_true()
+	settings.arcade_trial = false
+	settings.save()
+	assert_bool(GameSettings.load_from(SCRATCH_PATH).arcade_trial).is_false()
