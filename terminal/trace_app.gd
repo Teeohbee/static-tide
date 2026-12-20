@@ -74,7 +74,7 @@ static func landing_words_text(landing: Dictionary, record: Dictionary) -> Strin
 	if landing.get("lost", false):
 		return ""
 	var shown: Array[String] = []
-	for word in record.get("words", []):
+	for word: String in record.get("words", []):
 		shown.append(REDACTED if word in landing.redacted else String(word))
 	return "  ".join(shown)
 
@@ -100,7 +100,7 @@ static func landing_text_lines(landing: Dictionary, record: Dictionary) -> Array
 
 # The record the last landing was, from tonight's pool
 func last_record() -> Dictionary:
-	for record in dive.pool:
+	for record: Dictionary in dive.pool:
 		if record.id == last_landing.get("record_id", ""):
 			return record
 	return DiveSession.STATIC

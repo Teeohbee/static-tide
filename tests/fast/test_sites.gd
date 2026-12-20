@@ -3,15 +3,15 @@ extends GdUnitTestSuite
 # place it went down with, and the Signal trace sets the scene before the night's first haul.
 
 func test_every_record_at_every_site_has_text_to_read() -> void:
-	for site in FishDb.SPOTS:
-		for record in DiveSession.site_pool(site):
+	for site: String in FishDb.SPOTS:
+		for record: Dictionary in DiveSession.site_pool(site):
 			var text: Array = record.get("text", [])
 			assert_bool(text.any(func(line: String) -> bool: return line.strip_edges() != "")).override_failure_message(
 				"%s at %s has nothing to read" % [record.id, site]).is_true()
 
 func test_every_underlined_word_is_in_its_records_text() -> void:
-	for site in FishDb.SPOTS:
-		for record in DiveSession.site_pool(site):
+	for site: String in FishDb.SPOTS:
+		for record: Dictionary in DiveSession.site_pool(site):
 			var all_text := "\n".join(record.get("text", []))
 			for word: String in record.words:
 				assert_bool(all_text.contains(word)).override_failure_message(
@@ -19,8 +19,8 @@ func test_every_underlined_word_is_in_its_records_text() -> void:
 
 func test_no_two_records_read_the_same() -> void:
 	var seen := {}
-	for site in FishDb.SPOTS:
-		for record in DiveSession.site_pool(site):
+	for site: String in FishDb.SPOTS:
+		for record: Dictionary in DiveSession.site_pool(site):
 			var all_text := "\n".join(record.get("text", []))
 			assert_bool(seen.has(all_text)).override_failure_message(
 				"%s reads the same as %s" % [record.id, seen.get(all_text, "")]).is_false()
@@ -28,7 +28,7 @@ func test_no_two_records_read_the_same() -> void:
 
 func test_every_site_has_a_mood_of_its_own() -> void:
 	var moods := {}
-	for site in FishDb.SPOTS:
+	for site: String in FishDb.SPOTS:
 		var mood := DiveSession.site_mood(site)
 		assert_str(mood).override_failure_message(site).is_not_empty()
 		assert_bool(moods.has(mood)).override_failure_message(site).is_false()

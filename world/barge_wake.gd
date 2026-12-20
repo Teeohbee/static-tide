@@ -35,7 +35,7 @@ func _ready() -> void:
 	ribbon.material_override = foam
 	add_child(ribbon)
 	_bow_material = _foam_material()
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		var arm := MeshInstance3D.new()
 		var quad := QuadMesh.new()
 		quad.size = Vector2(0.35, BOW_WAVE_LENGTH)

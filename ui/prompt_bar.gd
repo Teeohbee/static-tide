@@ -71,7 +71,7 @@ func draw_button_glyph(glyph: Dictionary, center: Vector2) -> void:
 
 func total_width() -> float:
 	var width := 0.0
-	for pair in prompts:
+	for pair: Array in prompts:
 		width += glyph_width(glyph_for_button(pair[0])) + 10 + UiKit.BOLD_FONT.get_string_size(String(pair[1]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 34
 	return width - 34
 
@@ -85,7 +85,7 @@ func _draw() -> void:
 		HORIZONTAL_ALIGNMENT_RIGHT:
 			x = size.x - total_width()
 	var cy := size.y / 2.0
-	for pair in prompts:
+	for pair: Array in prompts:
 		var glyph := glyph_for_button(pair[0])
 		var gw := glyph_width(glyph)
 		# A soft dark backing so prompts read over bright neon

@@ -70,9 +70,9 @@ func test_steering_against_the_run_helps() -> void:
 
 func test_heavy_fish_need_the_upgraded_reel() -> void:
 	# A sensible player with a person's reactions (ReelPlayer); the frame-perfect one above lands more
-	var heavy := FishDb.all().filter(func(fish): return fish.get("heavy", false))
+	var heavy := FishDb.all().filter(func(fish: Dictionary) -> bool: return fish.get("heavy", false))
 	var starter := 0.0
-	for fish in heavy:
+	for fish: Dictionary in heavy:
 		starter += ReelPlayer.land_rate(fish, 1, ReelPlayer.Profile.SENSIBLE, 40).x
 	assert_float(starter / heavy.size()).is_less_equal(0.25)
 	assert_float(land_rate("rustback_catfish", 2)).is_greater_equal(0.8)
@@ -128,7 +128,7 @@ func _without_fight(id: String) -> Dictionary:
 	return fish
 
 func test_a_fish_without_a_fight_block_fights_as_it_always_did() -> void:
-	for key in LEGACY_GOLDEN:
+	for key: String in LEGACY_GOLDEN:
 		var id: String = key.left(key.length() - 3)
 		var tier := int(key.right(1))
 		var fish := _without_fight(id)
@@ -162,7 +162,7 @@ func test_a_fish_without_a_fight_block_fights_as_it_always_did() -> void:
 		assert_float(snappedf(tension_sum, 0.001)).override_failure_message(key).is_equal_approx(float(golden[2]), 0.002)
 
 func test_every_fish_has_a_valid_fight() -> void:
-	for fish in FishDb.all():
+	for fish: Dictionary in FishDb.all():
 		assert_array(FishDb.fight_errors(fish)).override_failure_message(fish.id).is_empty()
 		assert_str(FishDb.fight(fish).get("pattern", "")).override_failure_message(fish.id).is_not_empty()
 
@@ -221,10 +221,10 @@ func _tension_after_reeling_into_a_run(steer_against: bool) -> float:
 	session._run()
 	session.fish_dir = 1
 	session._flip_at = -1.0
-	var before := session.tension
+	var previous_tension := session.tension
 	for frame in 20:
 		session.update(DT, false, false, 1.0, -1.0 if steer_against else 0.0)
-	return session.tension - before
+	return session.tension - previous_tension
 
 func test_reeling_into_a_run_you_dont_steer_against_costs_far_more() -> void:
 	var uncountered := _tension_after_reeling_into_a_run(false)
@@ -335,7 +335,7 @@ func _nibbles_before_the_bite(id: String, seed_value: int) -> int:
 	return nibbles
 
 func test_each_kind_nibbles_its_own_number_of_times_before_the_bite() -> void:
-	for id in ["smog_perch", "glowfin_minnow", "chrome_carp"]:
+	for id: String in ["smog_perch", "glowfin_minnow", "chrome_carp"]:
 		var span: Array = FishDb.fight(FishDb.get_fish(id)).nibbles
 		for seed_value in 12:
 			assert_int(_nibbles_before_the_bite(id, seed_value)).override_failure_message(id) \
@@ -380,7 +380,7 @@ func _biting(id := "chrome_carp") -> FishingSession:
 func test_hooking_says_how_quick_it_was() -> void:
 	var session := _biting()
 	var grades: Array = []
-	session.hooked.connect(func(grade): grades.append(grade))
+	session.hooked.connect(func(grade: String) -> void: grades.append(grade))
 	session.update(DT, true, true, 0.0, 0.0)
 	assert_array(grades).is_equal([FishingSession.HOOK_QUICK])
 	assert_array(session.events).contains(["hooked"])
@@ -392,7 +392,7 @@ func test_a_quick_hook_starts_the_line_slack_and_a_late_one_doesnt() -> void:
 	var late := _biting()
 	late.update(late.bite_window * 0.6, false, false, 0.0, 0.0)
 	var grades: Array = []
-	late.hooked.connect(func(grade): grades.append(grade))
+	late.hooked.connect(func(grade: String) -> void: grades.append(grade))
 	late.update(DT, true, true, 0.0, 0.0)
 	assert_array(grades).is_equal([FishingSession.HOOK_LATE])
 	assert_float(late.tension).is_equal(0.15)

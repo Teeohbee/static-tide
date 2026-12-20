@@ -6,7 +6,7 @@ reel up drives and packets that Hex, a retired netrunner, decodes into the story
 
 The ward: the Saltlight canals, the Washline Cut and its flooded arcade, the Floodgate and the estuary beyond,
 with twenty-one fish, jobs to solve from the records you haul by night, three regulars and more on the quays, gear and barge upgrades, and a story with an ending and an epilogue. Nearly everything you see and hear is made in code. Built with
-Godot 4.7 for SteamOS (controller first).
+Godot 4.8 for SteamOS (controller first).
 
 ## Controls
 
@@ -83,6 +83,8 @@ Where the game is heading: [docs/spec.md](docs/spec.md). Its words: [docs/GLOSSA
 Decisions and why: [docs/adr/](docs/adr/).
 
     godot --headless -s plug.gd install     # installs gdUnit4 (gd-plug exits 255 even when it works)
+    godot --headless --import              # builds the script class and asset caches
+    tests/lint.sh                           # compile all tracked project scripts with GDScript lint rules
     tests/run.sh                            # all tests, headless
     godot --headless --path . -s res://tools/reel_balance.gd    # how hard each fish is to land
 

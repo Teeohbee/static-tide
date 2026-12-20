@@ -94,7 +94,7 @@ func test_a_slanting_push_into_the_quay_slides_along_it_and_never_into_the_wall(
 	assert_bool(WardBuilder.in_water(barge.position)).is_true()
 
 func test_the_barge_never_leaves_the_water_whichever_way_it_is_pushed() -> void:
-	for stick in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, -0.7)]:
+	for stick: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, -0.7)]:
 		barge.position = OPEN_WATER
 		barge.velocity = Vector3.ZERO
 		for frame in 900:
@@ -126,7 +126,7 @@ func test_night_lamp_reaches_both_sides_at_the_waterline() -> void:
 	add_child(barge)
 	barge.light_cabin(0.0)
 	var lamp := barge.cabin_lamp
-	for x in [-1.1, 1.1]:
+	for x: float in [-1.1, 1.1]:
 		assert_float(lamp.omni_range).is_greater(lamp.position.distance_to(Vector3(x, 0, 0)))
 	assert_bool(lamp.shadow_enabled).is_false()
 	barge.light_cabin(1.0)

@@ -15,13 +15,13 @@ func open(keep_row := 0) -> void:
 	var cooler_indexes := []
 	for i in GameState.cooler.size():
 		cooler_indexes.append(i)
-	cooler_indexes.sort_custom(func(a, b):
+	cooler_indexes.sort_custom(func(a: int, b: int) -> bool:
 		var taste_a: int = rank[Locals.taste(local, GameState.cooler[a].id)]
 		var taste_b: int = rank[Locals.taste(local, GameState.cooler[b].id)]
 		return taste_a < taste_b or (taste_a == taste_b and GameState.cooler[a].weight > GameState.cooler[b].weight))
 	var rows := []
 	var seen := {}
-	for i in cooler_indexes:
+	for i: int in cooler_indexes:
 		var item: Dictionary = GameState.cooler[i]
 		var key := "%s_%d" % [item.id, FishDb.stars(FishDb.get_fish(item.id), item.weight)]
 		if seen.has(key) or rows.size() >= 6:
@@ -53,7 +53,7 @@ func _give(cooler_index: int) -> void:
 	Audio.play_cue("gift")
 	var who: String = Locals.NAMES[local]
 	var lines := [{"who": who, "text": Locals.GIFT_LINES[local][result.taste]}]
-	for reward in result.rewards:
+	for reward: Dictionary in result.rewards:
 		lines.append({"who": who, "text": reward.text})
 	ward.play_dialogue(lines, ward.open_menu.bind(for_local(local, ward)))
 	ward.hud.toast("%s  %s hearts" % [who, Locals.heart_text(GameState.friendship.get(local, 0))], 3.0)

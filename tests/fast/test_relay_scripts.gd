@@ -33,7 +33,7 @@ func test_every_script_names_a_known_contact_channel_and_trigger() -> void:
 func test_every_contact_says_how_it_shows_on_the_relay() -> void:
 	for contact_id in RelayScripts.contact_ids():
 		var display := RelayScripts.contact_display(contact_id)
-		for key in ["caller_id", "speaker", "route", "color"]:
+		for key: String in ["caller_id", "speaker", "route", "color"]:
 			assert_bool(display.has(key)).override_failure_message("%s has no %s" % [contact_id, key]).is_true()
 	assert_dict(RelayScripts.contact_display("nobody")).is_empty()
 
@@ -136,7 +136,7 @@ func walk_every_path(relay_script: Dictionary, flags: Dictionary, choices_so_far
 			choice_index += 1
 			continue
 		var paths := 0
-		for option_index in event.options.size():
+		for option_index: int in event.options.size():
 			paths += walk_every_path(relay_script, flags, choices_so_far + [option_index])
 		return paths
 	fail("%s path %s never ended" % [relay_script.id, choices_so_far])

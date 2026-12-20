@@ -72,7 +72,7 @@ static func load_from(settings_path: String) -> GameSettings:
 	settings.screen_effects = clampi(int(file.get_value("display", "screen_effects", EFFECTS_FULL)), 0, EFFECT_NAMES.size() - 1)
 	settings.text_speed = clampi(int(file.get_value("display", "text_speed", TEXT_SPEED_NORMAL)), 0, TEXT_SPEEDS.size() - 1)
 	settings.frame_cap = clampi(int(file.get_value("display", "frame_cap", FRAME_CAP_AUTO)), FRAME_CAP_AUTO, FRAME_CAPS.size() - 1)
-	var saved_bindings = file.get_value("controls", "bindings", {})
+	var saved_bindings: Variant = file.get_value("controls", "bindings", {})
 	settings.bindings = saved_bindings if saved_bindings is Dictionary else {}
 	return settings
 

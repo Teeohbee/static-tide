@@ -10,12 +10,13 @@ func _triangles(node: Node) -> int:
 		var mesh: Mesh = (child as MeshInstance3D).mesh
 		for surface in mesh.get_surface_count():
 			var arrays := mesh.surface_get_arrays(surface)
-			var indices = arrays[Mesh.ARRAY_INDEX]
+			var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+			@warning_ignore("integer_division")
 			count += (indices.size() if indices != null and indices.size() > 0 else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
 	return count
 
 func test_every_fish_has_a_valid_shape() -> void:
-	for fish in FishDb.all():
+	for fish: Dictionary in FishDb.all():
 		assert_array(FishKit.shape_errors(fish)).override_failure_message(fish.id).is_empty()
 
 func test_a_broken_shape_is_caught() -> void:
@@ -23,7 +24,7 @@ func test_a_broken_shape_is_caught() -> void:
 	assert_array(FishKit.shape_errors({"id": "x"})).is_not_empty()
 
 func test_every_fish_builds_under_the_triangle_budget() -> void:
-	for fish in FishDb.all():
+	for fish: Dictionary in FishDb.all():
 		var model: Node3D = auto_free(FishKit.make(fish))
 		var triangles := _triangles(model)
 		assert_int(triangles).override_failure_message("%s: %d" % [fish.id, triangles]).is_greater(20)

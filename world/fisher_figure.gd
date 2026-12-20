@@ -37,7 +37,7 @@ func _init() -> void:
 	add_child(stand)
 	_segs = stand.get_meta("segments")
 	_pelvis_rest = _segs.pelvis.position
-	for side in ["l", "r"]:
+	for side: String in ["l", "r"]:
 		var thigh: Node3D = _segs["thigh_" + side]
 		var shin: Node3D = _segs["shin_" + side]
 		var hip := _pelvis_rest + thigh.position
@@ -56,7 +56,7 @@ func animate(stride: float, phase: float, speed := -1.0, delta := 0.0) -> void:
 	var plant := smoothstep(0.0, SETTLE_SPEED, speed)  # Feet travel with the body, settling only as it stops
 	var feet := {}
 	var drop := 0.0
-	for side in ["l", "r"]:
+	for side: String in ["l", "r"]:
 		var leg: Dictionary = _legs[side]
 		var c := fposmod(phase - (0.0 if side == "l" else 1.0), 2.0)
 		var offset: Vector3
@@ -79,14 +79,14 @@ func animate(stride: float, phase: float, speed := -1.0, delta := 0.0) -> void:
 		"forearm_l": Vector3(0.25 * w, 0, 0),
 		"forearm_r": Vector3(0.25 * w, 0, 0),
 	}
-	for side in ["l", "r"]:
+	for side: String in ["l", "r"]:
 		var leg: Dictionary = _legs[side]
 		var hip: Vector3 = leg.hip - Vector3(0, drop, 0)
 		var angles := _solve_leg(leg.knee, leg.ankle, feet[side] - hip)
 		gait["thigh_" + side] = Vector3(angles.x, 0, 0)
 		gait["shin_" + side] = Vector3(angles.y, 0, 0)
 	var pose := idle.step(delta)
-	for seg in pose:
+	for seg: String in pose:
 		gait[seg] = gait.get(seg, Vector3.ZERO) + (pose[seg] as Vector3) * (1.0 - w)
 	FigurePose.apply(stand, gait)
 	_segs.pelvis.position = _pelvis_rest - Vector3(0, drop, 0)

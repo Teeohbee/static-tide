@@ -272,7 +272,7 @@ func _build_ui() -> void:
 	ui.add_child(focus_pause)
 	fx = ScreenFx.new()
 	remap_capture = RemapCapture.new()
-	remap_capture.finished.connect(func():
+	remap_capture.finished.connect(func() -> void:
 		if current_menu is RemapMenu:
 			current_menu.on_captured())
 	add_child(remap_capture)
@@ -550,7 +550,7 @@ func blink_to(middle: Callable) -> void:
 
 func _named_locals_watch_the_fisher() -> void:
 	var watch := walker.global_position + Vector3(0, FigureIdle.HEAD_HEIGHT, 0) if walker.visible else Vector3.INF
-	for id in ["rui", "hex"]:
+	for id: String in ["rui", "hex"]:
 		local_idle(id).look_target = watch
 
 # The named local speaking a line, or null for anyone else
@@ -680,7 +680,7 @@ func rest() -> void:
 	_rest_shot = INF
 	Ambience.set_indoors(true)
 	create_tween().tween_property(barge.cabin_lamp, "light_energy", 0.0, REST_FADE_SECONDS)
-	await fx.slow_fade(func():
+	await fx.slow_fade(func() -> void:
 		when = GameState.rest()
 		barge.can_move = not shore.is_ashore()
 		GameState.save()
@@ -719,7 +719,7 @@ func _wake_line(when: String) -> String:
 func start_night(site: String) -> void:
 	Audio.play_cue("ui_select")
 	var hinted := false
-	await fx.cut(func():
+	await fx.cut(func() -> void:
 		GameState.start_night(site)
 		barge.velocity = Vector3.ZERO
 		GameState.save()
@@ -738,14 +738,14 @@ func show_hint(moment: String) -> bool:
 	return true
 
 func nearest_spot() -> String:
-	for spot in WardBuilder.SPOTS:
+	for spot: String in WardBuilder.SPOTS:
 		var p: Vector3 = WardBuilder.SPOTS[spot]
 		if Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z)) < SPOT_RADIUS:
 			return spot
 	return ""
 
 func nearest_local() -> String:
-	for local in WardBuilder.LOCALS:
+	for local: String in WardBuilder.LOCALS:
 		if local == "rui" and shore.rui_in_shop:
 			continue
 		var p: Vector3 = WardBuilder.LOCALS[local]
@@ -763,7 +763,7 @@ func _animate_world(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	_update_feed()
 	var reel := active_reel()
-	for spot in builder.spot_markers:
+	for spot: String in builder.spot_markers:
 		var marker: Node3D = builder.spot_markers[spot]
 		marker.visible = (reel == null or spot != reel.spot) and mode != Mode.OPEN and not _koi_on_show  # The ring makes way for the float and the koi; none in the past
 		marker.scale = Vector3.ONE * (1.0 + sin(t * 2.0) * 0.06)
@@ -835,7 +835,7 @@ func tell_or_resume() -> void:
 
 # The first time you step back with a job open, a hint says where its blanks are
 func _point_to_the_board() -> void:
-	var any_job_open := GameState.jobs.keys().any(func(job_id): return JobBook.state(GameState.jobs, job_id) == JobBook.OPEN)
+	var any_job_open := GameState.jobs.keys().any(func(job_id: String) -> bool: return JobBook.state(GameState.jobs, job_id) == JobBook.OPEN)
 	if not any_job_open:
 		return
 	show_hint(Onboarding.FIRST_JOB)
@@ -874,7 +874,7 @@ func _on_dialogue_finished() -> void:
 func sonar_report(spot: String) -> String:
 	var known := []
 	var unknown := 0
-	for fish in FishDb.candidates(spot, GameState.hour, GameState.caught, GameState.flags):
+	for fish: Dictionary in FishDb.candidates(spot, GameState.hour, GameState.caught, GameState.flags):
 		if fish.kind != "fish":
 			continue
 		if GameState.caught.has(fish.id):
@@ -1022,7 +1022,7 @@ const NEW_GAME_TOAST := "The Saltlight Ward, at dusk. Rain again. Sail to a fish
 
 # Rui's last line of the hail hands the barge over
 func after_cold_open() -> void:
-	blink_to(func():
+	blink_to(func() -> void:
 		camera_rig.hold = false
 		barge.can_move = true
 		_resume_free()

@@ -26,7 +26,7 @@ static func koi() -> Mesh:
 	var tail := PrismMesh.new()
 	tail.size = Vector3(1.4, 1.2, 0.1)
 	_part(st, tail, Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(-2.4, 0, 0)))
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		var fin := PrismMesh.new()
 		fin.size = Vector3(0.6, 0.7, 0.05)
 		_part(st, fin, Transform3D(Basis(Vector3.RIGHT, side * 1.2), Vector3(0.3, -0.4, side * 0.4)))
@@ -80,5 +80,5 @@ static func _sphere(radius: float, height_half: float) -> SphereMesh:
 	s.rings = 8
 	return s
 
-static func _part(st: SurfaceTool, mesh: Mesh, xf: Transform3D) -> void:
-	st.append_from(mesh, 0, xf)
+static func _part(st: SurfaceTool, part_mesh: Mesh, xf: Transform3D) -> void:
+	st.append_from(part_mesh, 0, xf)

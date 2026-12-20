@@ -56,7 +56,7 @@ func _build_shell(b: WardBuilder) -> void:
 	var deep := CAMERA.z + 1.5 - HALF.y
 	b.box(root, Vector3(w + 0.4, 0.2, deep), Vector3(0, HEIGHT + 0.1, HALF.y + deep / 2), black)
 	b.box(root, Vector3(w + 0.4, 0.2, deep), Vector3(0, -0.1, HALF.y + deep / 2), black)
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		b.box(root, Vector3(0.2, HEIGHT, deep), Vector3(side * (HALF.x + 0.1), HEIGHT / 2, HALF.y + deep / 2), black)
 	b.box(root, Vector3(w + 0.4, HEIGHT + 0.4, 0.2), Vector3(0, HEIGHT / 2, CAMERA.z + 1.5), black)
 	# Floor tiles: a checker of darker squares
@@ -74,7 +74,7 @@ func _build_shell(b: WardBuilder) -> void:
 	b.box(root, Vector3(1.3, 0.005, 1.2), Vector3(0, 0.025, HALF.y + 0.3), WardBuilder.glow_material(Color(0.12, 0.3, 0.45), WardBuilder.EMISSION_FILL))
 	b.light(root, Color(0.4, 0.6, 0.9), Vector3(0, 1.4, HALF.y + 0.8), 0.6, 3.0)
 	# Wood panelling round the lower walls, with a rail on top
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		b.box(root, Vector3(0.04, 1.0, d), Vector3(side * (HALF.x - 0.02), 0.5, 0), panel_mat)
 		b.box(root, Vector3(0.08, 0.06, d), Vector3(side * (HALF.x - 0.04), 1.02, 0), panel_mat)
 	b.box(root, Vector3(w, 1.0, 0.04), Vector3(0, 0.5, -HALF.y + 0.02), panel_mat)
@@ -90,7 +90,7 @@ func _build_counter(b: WardBuilder) -> void:
 	# The pot on the go, bowls and chopsticks, a till
 	b.cylinder(root, 0.36, 0.48, Vector3(2.2, 1.3, cz - 0.05), steel, 14)
 	b.kit.steam(root, Vector3(2.2, 1.6, cz - 0.05), 0.5)
-	for x in [-2.1, -0.6, 0.4]:
+	for x: float in [-2.1, -0.6, 0.4]:
 		b.cylinder(root, 0.17, 0.11, Vector3(x, 1.12, cz + 0.15), WardBuilder.flat_material(Color(0.9, 0.88, 0.82), 0.3), 12)
 		b.box(root, Vector3(0.02, 0.02, 0.3), Vector3(x + 0.12, 1.19, cz + 0.12), wood)
 	b.box(root, Vector3(0.45, 0.3, 0.35), Vector3(-3.2, 1.22, cz - 0.05), WardBuilder.flat_material(Color(0.12, 0.12, 0.13), 0.4, 0.5))
@@ -104,13 +104,13 @@ func _build_counter(b: WardBuilder) -> void:
 	var body := b.sphere(cat, 0.2, Vector3(0, 0.12, 0), fur)
 	body.scale = Vector3(1.35, 0.7, 1.0)
 	b.sphere(cat, 0.12, Vector3(0.22, 0.1, 0.1), fur)
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		var ear := b.box(cat, Vector3(0.05, 0.08, 0.04), Vector3(0.24 + side * 0.06, 0.21, 0.1), fur)
 		ear.rotation.z = side * 0.3
 	var tail := b.cylinder(cat, 0.035, 0.42, Vector3(0.02, 0.05, 0.2), fur, 6)
 	tail.rotation = Vector3(0, 0, PI / 2)
 	# Stools along the counter
-	for x in [-2.1, -0.6, 0.4, 1.5]:
+	for x: float in [-2.1, -0.6, 0.4, 1.5]:
 		b.cylinder(root, 0.04, 0.42, Vector3(x, 0.21, cz + 0.85), steel, 6)
 		b.cylinder(root, 0.2, 0.06, Vector3(x, 0.44, cz + 0.85), WardBuilder.flat_material(Color(0.5, 0.08, 0.1), 0.6), 12)
 		if x != REGULAR.x:
@@ -160,7 +160,7 @@ func _build_walls(b: WardBuilder) -> void:
 
 func _build_lights(b: WardBuilder) -> void:
 	# Three red paper lanterns down the room, each a warm light
-	for x in [-2.6, 0.0, 2.6]:
+	for x: float in [-2.6, 0.0, 2.6]:
 		b.cylinder(root, 0.008, 0.4, Vector3(x, HEIGHT - 0.2, -0.6), WardBuilder.flat_material(Color(0.05, 0.05, 0.05)), 4)
 		var lantern := b.sphere(root, 0.26, Vector3(x, HEIGHT - 0.6, -0.6), WardBuilder.glow_material(Color(0.9, 0.18, 0.15), WardBuilder.EMISSION_FILL))
 		lantern.scale = Vector3(1, 1.25, 1)

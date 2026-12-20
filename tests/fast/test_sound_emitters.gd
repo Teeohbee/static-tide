@@ -18,7 +18,7 @@ func test_every_kind_of_place_has_its_sound() -> void:
 	for e: AudioStreamPlayer3D in _emitters():
 		kinds[e.get_meta("kind")] = true
 	assert_array(kinds.keys()).contains_exactly_in_any_order(SoundEmitters.SPECS.keys())
-	assert_int(_emitters().filter(func(e): return e.get_meta("kind") == "neon").size()).is_between(6, 8)
+	assert_int(_emitters().filter(func(e: AudioStreamPlayer3D) -> bool: return e.get_meta("kind") == "neon").size()).is_between(6, 8)
 
 func test_every_emitter_is_on_the_ambient_bus_and_fades_out() -> void:
 	for e: AudioStreamPlayer3D in _emitters():
@@ -29,7 +29,7 @@ func test_every_emitter_is_on_the_ambient_bus_and_fades_out() -> void:
 func test_no_more_than_six_are_heard_anywhere_you_stop() -> void:
 	var spots: Array = WardBuilder.SPOTS.values() + WardBuilder.LOCALS.values()
 	for spot: Vector3 in spots:
-		var heard := _emitters().filter(func(e): return e.global_position.distance_to(spot) < e.max_distance)
+		var heard := _emitters().filter(func(e: AudioStreamPlayer3D) -> bool: return e.global_position.distance_to(spot) < e.max_distance)
 		assert_int(heard.size()).override_failure_message(str(spot)).is_less_equal(MOST_AT_ONCE)
 
 func test_gulls_by_day_and_the_city_by_night() -> void:
@@ -51,4 +51,4 @@ func test_indoors_ducks_them_and_a_storm_makes_the_signs_buzz_louder() -> void:
 	assert_float(sign.volume_db).is_equal_approx(calm, 0.01)
 
 func _kind(kind: String) -> AudioStreamPlayer3D:
-	return _emitters().filter(func(e): return e.get_meta("kind") == kind)[0]
+	return _emitters().filter(func(e: AudioStreamPlayer3D) -> bool: return e.get_meta("kind") == kind)[0]

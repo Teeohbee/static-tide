@@ -127,7 +127,7 @@ func prompts() -> Array:
 	return []
 
 # The cast's sounds and rumble, the float on the water, and what the catch was or why it got away
-func _play(input: WardInput, reel_strength: float) -> void:
+func _play(_input: WardInput, reel_strength: float) -> void:
 	var events := reel.last_events
 	var barge := ward.barge
 	if "cast" in events:

@@ -45,7 +45,7 @@ func test_an_open_job_step_names_its_job() -> void:
 func test_the_relay_app_hands_out_the_job_a_call_offers() -> void:
 	var app := RelayApp.new(FakeRelayState.new(), scripts([JOB_CALL]))
 	var offered: Array[String] = []
-	app.job_offered.connect(func(job_id: String): offered.append(job_id))
+	app.job_offered.connect(func(job_id: String) -> void: offered.append(job_id))
 	app.start()
 	assert_array(offered).is_empty()  # Still on the first line
 	app.press_act()
@@ -66,7 +66,7 @@ func test_an_unknown_job_is_never_opened() -> void:
 func test_the_console_shows_a_waiting_call_as_soon_as_the_game_changes() -> void:
 	var screen: TerminalScreen = auto_free(TerminalScreen.new())
 	add_child(screen)
-	var relay_row: Label = screen.app_rows[TerminalScreen.APPS.find_custom(func(app): return app.id == "relay")]
+	var relay_row: Label = screen.app_rows[TerminalScreen.APPS.find_custom(func(app: Dictionary) -> bool: return app.id == "relay")]
 	assert_str(relay_row.text).ends_with("READY")
 	GameState.flags["job_1_told"] = true
 	GameState.changed.emit()
@@ -96,9 +96,9 @@ func test_marta_rings_once_job_1_is_told_and_not_before() -> void:
 	var director := RelayDirector.new(GameRelayState.new(), RelayScripts.all_scripts())
 	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
 	GameState.flags["job_1_told"] = true
-	var call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
-	assert_str(call.get("id", "")).is_equal("marta_hello")
-	GameState.mark_relay_played(call.id)
+	var incoming_call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
+	assert_str(incoming_call.get("id", "")).is_equal("marta_hello")
+	GameState.mark_relay_played(incoming_call.id)
 	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()  # Nothing more today
 	GameState.day += 1
 	assert_str(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL).get("id", "")).is_equal("marta_job_2")  # Then work

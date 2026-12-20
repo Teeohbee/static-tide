@@ -6,7 +6,7 @@ extends RefCounted
 
 static func blend(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var out := {}
-	for seg in a.keys() + b.keys():
+	for seg: String in a.keys() + b.keys():
 		if out.has(seg):
 			continue
 		var qa := Quaternion.from_euler(a.get(seg, Vector3.ZERO))

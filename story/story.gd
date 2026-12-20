@@ -21,7 +21,7 @@ const JOB_7_TOLD := "job_7_told"  # The finale is told; Rui is waiting to hear i
 
 static func _lines(pairs: Array) -> Array:
 	var result := []
-	for pair in pairs:
+	for pair: Array in pairs:
 		var line := {"who": pair[0], "text": pair[1]}
 		if pair.size() > 2:
 			line.merge(pair[2])  # Its staging (StoryStaging)
@@ -145,7 +145,7 @@ static func hex_visit() -> StoryBeat:
 		]))
 	if GameState.flag(JOB_7_TOLD) and not GameState.flag("ending_seen"):
 		return StoryBeat.new(_lines([[HEX, "Don't look at me. Go and see Rui."]]))
-	var any_job_open := GameState.jobs.values().any(func(progress): return progress.get("state", "") == JobBook.OPEN)
+	var any_job_open := GameState.jobs.values().any(func(progress: Dictionary) -> bool: return progress.get("state", "") == JobBook.OPEN)
 	var nudge := "Your board's still got holes. The records name the places." if any_job_open \
 		else "Bring me anything with a port on it."
 	var saying: String = HEX_SAYINGS[GameState.day % HEX_SAYINGS.size()]

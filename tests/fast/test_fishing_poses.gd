@@ -25,7 +25,7 @@ func _worst_slip(seconds: float, each := Callable()) -> float:
 		if each.is_valid():
 			each.call()
 		barge._process(DT)
-		for side in ["l", "r"]:
+		for side: String in ["l", "r"]:
 			worst = maxf(worst, _tip(side).distance_to(barge.grip_point(side)))
 	return worst
 
@@ -39,7 +39,7 @@ func test_at_rest_the_hands_keep_the_grip_the_fishing_figure_was_built_with() ->
 	var rest := FigureKit.make(FisherFigure.spec(FigureKit.Pose.FISH))
 	var segs: Dictionary = rest.get_meta("segments")
 	_frames(0.5)
-	for side in ["l", "r"]:
+	for side: String in ["l", "r"]:
 		var forearm: Node3D = segs["forearm_" + side]
 		var built := FigurePose.in_figure(rest, forearm) * (forearm.get_meta("tip") as Vector3)
 		assert_vector(_tip(side) - Barge.ROD_HELD_AT).is_equal_approx(built - Barge.ROD_BUILT_AT, Vector3.ONE * 0.01)
@@ -53,14 +53,14 @@ func test_the_hands_stay_on_the_rod_through_every_beat() -> void:
 		"fight right": func() -> void: barge.strain(1.0, 1.0, DT, 1.0),
 		"fight left": func() -> void: barge.strain(0.8, -1.0, DT, 0.6),
 	}
-	for name: String in beats:
-		match name:
+	for beat: String in beats:
+		match beat:
 			"whip":
 				barge.whip()
 			"hook":
 				barge.set_hook()
-		var slip := _worst_slip(1.0, beats[name])
-		assert_float(slip).override_failure_message("%s slipped %.3f m" % [name, slip]).is_less(0.01)
+		var slip := _worst_slip(1.0, beats[beat])
+		assert_float(slip).override_failure_message("%s slipped %.3f m" % [beat, slip]).is_less(0.01)
 	barge.hide_line()
 	barge.lift_catch({"id": "x"}, 1.0)
 	var landing := _worst_slip(1.6)

@@ -5,9 +5,9 @@ func test_every_state_has_a_chord_set_whose_chords_lead_somewhere_else() -> void
 	for state in Score.STATE_NAMES:
 		var next: Dictionary = Score.STATES[state].next
 		assert_bool(next.has(Score.STATES[state].first)).override_failure_message(state).is_true()
-		for chord in next:
+		for chord: String in next:
 			assert_bool(Score.CHORDS.has(chord)).override_failure_message("%s: %s is unknown" % [state, chord]).is_true()
-			for to in next[chord]:
+			for to: String in next[chord]:
 				assert_bool(next.has(to)).override_failure_message("%s: %s -> %s leads nowhere" % [state, chord, to]).is_true()
 				assert_str(to).is_not_equal(chord)
 
@@ -46,15 +46,15 @@ func test_crossfading_between_states_takes_two_to_four_seconds() -> void:
 	assert_float(Score.STATE_FADE).is_between(2.0, 4.0)
 
 func test_voices_stay_in_a_warm_range() -> void:
-	for chord in Score.CHORDS:
+	for chord: String in Score.CHORDS:
 		for scale in Score.pad_scales(chord):
 			assert_float(scale).is_between(0.4, 1.7)
 		assert_float(Score.bass_scale(chord)).is_between(0.7, 1.6)
 
 func test_lead_notes_are_chord_tones_in_range() -> void:
 	var rng := RandomNumberGenerator.new()
-	for chord in Score.CHORDS:
-		var tones: Array = Score.CHORDS[chord].pad.map(func(s): return posmod(s, 12))
+	for chord: String in Score.CHORDS:
+		var tones: Array = Score.CHORDS[chord].pad.map(func(s: int) -> int: return posmod(s, 12))
 		tones.append(posmod(Score.CHORDS[chord].bass, 12))
 		var notes := Score.lead_notes(chord)
 		assert_int(notes.size()).is_greater_equal(3)
@@ -73,6 +73,7 @@ func _sample(data: PackedByteArray, i: int) -> int:
 
 # The jump from the last sample back to the first must be no bigger than an ordinary step inside the loop
 func _assert_seamless(data: PackedByteArray) -> void:
+	@warning_ignore("integer_division")
 	var count := data.size() / 2
 	assert_int(count).is_equal(int(Score.PAD_LOOP * Score.MIX_RATE))
 	var biggest := 0
@@ -89,12 +90,14 @@ func test_pad_and_bass_loop_without_a_click() -> void:
 
 func test_lead_note_fades_to_nothing() -> void:
 	var data := Score.render_lead()
+	@warning_ignore("integer_division")
 	var count := data.size() / 2
 	assert_int(count).is_equal(int(Score.LEAD_SECONDS * Score.MIX_RATE))
 	assert_int(absi(_sample(data, count - 1))).is_less(800)
 
 func test_the_haul_pulse_starts_and_ends_at_silence() -> void:
 	var data := Score.render_pulse()
+	@warning_ignore("integer_division")
 	var count := data.size() / 2
 	assert_int(absi(_sample(data, 0))).is_less(200)
 	assert_int(absi(_sample(data, count - 1))).is_less(50)

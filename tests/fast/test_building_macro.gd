@@ -11,7 +11,7 @@ func after_test() -> void:
 
 func _highest(kit: DistrictKit) -> float:
 	var top := -INF
-	for mat in kit.M._parts:
+	for mat: Material in kit.M._parts:
 		for v: Vector3 in kit.M._parts[mat].v:
 			top = maxf(top, v.y)
 	return top

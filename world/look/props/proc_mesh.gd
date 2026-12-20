@@ -28,7 +28,7 @@ static func rounded_box(size: Vector3, r := 0.05, steps := 2) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# six faces: axis, sign
 	for axis in 3:
-		for sgn in [-1.0, 1.0]:
+		for sgn: float in [-1.0, 1.0]:
 			var ua := (axis + 1) % 3
 			var va := (axis + 2) % 3
 			var cu: PackedFloat32Array = [cx, cy, cz][ua]
@@ -55,7 +55,7 @@ static func rounded_box(size: Vector3, r := 0.05, steps := 2) -> ArrayMesh:
 					var c: Array = grid[j + 1][i + 1]
 					var d2: Array = grid[j + 1][i]
 					var tris := [a, b, c, a, c, d2] if sgn > 0 else [a, c, b, a, d2, c]
-					for v in tris:
+					for v: Array in tris:
 						st.set_normal(v[1])
 						st.set_uv(v[2])
 						st.add_vertex(v[0])
@@ -93,7 +93,7 @@ static func tube(points: PackedVector3Array, radius: float, sides := 6) -> Array
 			var b: Array = rings[i][k + 1]
 			var c: Array = rings[i + 1][k + 1]
 			var d: Array = rings[i + 1][k]
-			for v in [a, c, b, a, d, c]:
+			for v: Array in [a, c, b, a, d, c]:
 				st.set_normal(v[1])
 				st.add_vertex(v[0])
 	return st.commit()
@@ -136,7 +136,7 @@ static func hull(length: float, beam: float, depth: float, sections := 14, aroun
 			var b: Vector3 = rings[i][k + 1]
 			var c: Vector3 = rings[i + 1][k + 1]
 			var d: Vector3 = rings[i + 1][k]
-			for v in [a, c, b, a, d, c]:
+			for v: Vector3 in [a, c, b, a, d, c]:
 				st.add_vertex(v)
 	# transom
 	var stern: PackedVector3Array = rings[0]
@@ -161,8 +161,8 @@ class Merger:
 			var arr := mesh.surface_get_arrays(s)
 			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-			var uvs = arr[Mesh.ARRAY_TEX_UV]
-			var idx = arr[Mesh.ARRAY_INDEX]
+			var uvs: Variant = arr[Mesh.ARRAY_TEX_UV]
+			var idx: Variant = arr[Mesh.ARRAY_INDEX]
 			var base: int = acc.v.size()
 			for k in verts.size():
 				acc.v.append(xf * verts[k])
@@ -170,7 +170,7 @@ class Merger:
 				acc.uv.append(uvs[k] if uvs != null and uvs.size() > k else Vector2.ZERO)
 				acc.c.append(color)
 			if idx != null and idx.size() > 0:
-				for k in idx:
+				for k: int in idx:
 					acc.i.append(base + k)
 			else:
 				for k in verts.size():
@@ -181,7 +181,7 @@ class Merger:
 
 	func commit(parent: Node3D, name: String, shadows := true) -> void:
 		var i := 0
-		for mat in _parts:
+		for mat: Material in _parts:
 			var acc: Dictionary = _parts[mat]
 			if acc.v.is_empty():
 				continue

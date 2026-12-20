@@ -77,7 +77,7 @@ func next_event() -> Dictionary:
 		if step.has("do"):
 			actions_taken.append(step.do)
 			var action_event := step.duplicate()
-			for test_field in ["do", "only_if", "is"]:
+			for test_field: String in ["do", "only_if", "is"]:
 				action_event.erase(test_field)
 			action_event.kind = EVENT_DO
 			action_event.action = step.do

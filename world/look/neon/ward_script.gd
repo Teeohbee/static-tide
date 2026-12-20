@@ -45,7 +45,7 @@ static func mesh(text: String, height: float) -> ArrayMesh:
 		var x0 := -width * 0.5 + (widest - line.length()) * ADVANCE * 0.5
 		var y0 := tall * 0.5 - 1.4 - row * LINE
 		for i in line.length():
-			for stroke in GLYPHS.get(line[i], []):
+			for stroke: Array in GLYPHS.get(line[i], []):
 				var a: Vector2 = (stroke[0] + Vector2(x0 + i * ADVANCE, y0)) * unit
 				var b: Vector2 = (stroke[1] + Vector2(x0 + i * ADVANCE, y0)) * unit
 				_tube(st, a, b, STROKE * unit)

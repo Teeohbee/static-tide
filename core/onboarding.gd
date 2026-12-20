@@ -33,7 +33,7 @@ const TOKENS := {"act": "A", "back": "B", "reel": "RT", "log": "Y"}
 
 # The hint with each {token} as the button for the device: [A] on a pad, the keycap on a keyboard
 static func resolve(text: String, device_mode: int) -> String:
-	for token in TOKENS:
+	for token: String in TOKENS:
 		var label: String = TOKENS[token]
 		var glyph := label if device_mode == InputGlyphs.Mode.PAD else InputGlyphs.keycap(label)
 		text = text.replace("{%s}" % token, "[%s]" % (glyph if glyph != "" else label))

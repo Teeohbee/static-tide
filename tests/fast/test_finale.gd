@@ -13,15 +13,15 @@ func before_test() -> void:
 
 # Jobs 1-6 told, as the finale needs
 func tell_the_earlier_jobs() -> void:
-	for job_id in ["job_1", "job_2", "job_3", "job_4", "job_5", "job_6"]:
+	for job_id: String in ["job_1", "job_2", "job_3", "job_4", "job_5", "job_6"]:
 		JobBook.close_job(GameState.jobs, job_id)
 		GameState.flags[job_id + "_told"] = true
 
 func effects_of_kind(beat: StoryBeat, kind: String) -> Array:
-	return beat.effects.filter(func(effect): return effect.effect == kind)
+	return beat.effects.filter(func(effect: Dictionary) -> bool: return effect.effect == kind)
 
 func pool_ids(site: String) -> Array:
-	return JobBook.pool_in_play(DiveSession.site_pool(site), GameState.jobs).map(func(record): return record.id)
+	return JobBook.pool_in_play(DiveSession.site_pool(site), GameState.jobs).map(func(record: Dictionary) -> String: return record.id)
 
 # Every haul at a site, forced clean
 func dive_a_night(site: String) -> void:
@@ -70,7 +70,7 @@ func test_a_job_waiting_to_be_offered_keeps_its_records_off_the_canal_floor() ->
 
 func test_a_night_dive_only_hauls_records_in_play() -> void:
 	GameState.start_night("canal")
-	var ids: Array = GameState.night_dive.pool.map(func(record): return record.id)
+	var ids: Array = GameState.night_dive.pool.map(func(record: Dictionary) -> String: return record.id)
 	assert_array(ids).not_contains(["job7_log_0412"])
 
 func test_hex_offers_job_7_once_the_earlier_jobs_are_told() -> void:
@@ -98,11 +98,11 @@ func test_the_seawall_rings_after_the_ending_and_offers_job_8() -> void:
 	tell_the_earlier_jobs()
 	assert_dict(director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)).is_empty()
 	GameState.flags["ending_seen"] = true
-	var call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
-	assert_str(call.get("contact", "")).is_equal("tidewarden")
-	var runner := RelayRunner.new(call)
+	var incoming_call := director.due_call(RelayScripts.TRIGGER_HUB_ARRIVAL)
+	assert_str(incoming_call.get("contact", "")).is_equal("tidewarden")
+	var runner := RelayRunner.new(incoming_call)
 	runner.run_to_end_without_replies()
-	assert_array(runner.action_events.map(func(event): return event.get("job", ""))).contains_exactly(["job_8"])
+	assert_array(runner.action_events.map(func(event: Dictionary) -> String: return event.get("job", ""))).contains_exactly(["job_8"])
 
 # --- the finale, played ---
 
@@ -111,9 +111,9 @@ func test_job_7_plays_from_the_offer_to_the_koi() -> void:
 	GameState.talked_to["hex"] = true
 	GameState.flags[Story.HEX_ON_THE_LETTER] = true
 	GameState.apply_story_effects(Story.hex_visit().effects)
-	for site in ["canal", "drain", "floodgate"]:
+	for site: String in ["canal", "drain", "floodgate"]:
 		dive_a_night(site)
-	for word in JOB_7_ANSWERS:
+	for word: String in JOB_7_ANSWERS:
 		assert_bool(WordBank.has_word(GameState.word_bank, word)).override_failure_message(word).is_true()
 	solve("job_7", JOB_7_ANSWERS)
 	GameState.talked_to["rui"] = true
@@ -130,7 +130,7 @@ func test_job_8_makes_you_the_operator() -> void:
 	JobBook.close_job(GameState.jobs, "job_7")
 	GameState.flags["ending_seen"] = true
 	assert_bool(GameState.offer_job("job_8")).is_true()
-	for site in ["arcade", "floodgate", "estuary"]:
+	for site: String in ["arcade", "floodgate", "estuary"]:
 		dive_a_night(site)
 	solve("job_8", JOB_8_ANSWERS)
 	tell("job_8")
@@ -139,5 +139,5 @@ func test_job_8_makes_you_the_operator() -> void:
 # --- the shards are gone from the water ---
 
 func test_no_fish_is_a_data_shard_any_more() -> void:
-	for fish in FishDb.all():
+	for fish: Dictionary in FishDb.all():
 		assert_str(fish.get("kind", "fish")).override_failure_message(fish.id).is_not_equal("data")

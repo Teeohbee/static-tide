@@ -75,7 +75,7 @@ func _track(m: Material) -> void:
 	var sm := m as ShaderMaterial
 	if sm == null or sm.shader == null or sm in _materials:
 		return
-	for u in sm.shader.get_shader_uniform_list():
+	for u: Dictionary in sm.shader.get_shader_uniform_list():
 		if u.name == "weather_wetness":
 			_materials.append(sm)
 			return

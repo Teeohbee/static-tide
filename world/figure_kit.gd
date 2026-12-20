@@ -176,7 +176,7 @@ static func emit_segmented(spec: Dictionary) -> Node3D:
 	var node := Node3D.new()
 	node.name = "Figure"
 	var segs := {}
-	for seg in SEGMENTS:
+	for seg: String in SEGMENTS:
 		segs[seg] = {"m": ProcMesh.Merger.new(), "g": ProcMesh.Merger.new(), "pivot": Vector3.ZERO}
 	emit(null, null, glow_material(), Transform3D.IDENTITY, spec, segs)
 	var lift: float = spec.get("lift", 0.0)
@@ -494,7 +494,7 @@ static func head_extras(s: Dictionary) -> Array:
 	var ear: Color = s.get("ear", Color(0, 0, 0, 0))
 	var covered := hat in ["hood", "beanie", "knit"]
 	var sd := 1
-	for side in [1.0, -1.0]:
+	for side: float in [1.0, -1.0]:
 		var ears := []
 		var burn := []
 		for p: Vector3 in EARS:
@@ -674,9 +674,9 @@ static func _round(poly: PackedVector3Array, normal: Vector3) -> PackedVector3Ar
 	var keyed := []
 	for p in poly:
 		keyed.append([atan2((p - c).dot(v), (p - c).dot(u)), p])
-	keyed.sort_custom(func(x, y): return x[0] < y[0])
+	keyed.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var out := PackedVector3Array()
-	for e in keyed:
+	for e: Array in keyed:
 		out.append(e[1])
 	return out
 
@@ -702,7 +702,7 @@ static func _shape_points(shape: String) -> Dictionary:
 
 static func _head_planes(pts: Dictionary) -> Array:
 	var out := []
-	for side in [1.0, -1.0]:
+	for side: float in [1.0, -1.0]:
 		for plane: Array in HEAD_PLANES:
 			var ids := PackedStringArray()
 			var poly := PackedVector3Array()

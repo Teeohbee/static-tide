@@ -9,7 +9,7 @@ func open(keep_row := 0) -> void:
 
 static func bait_rows() -> Array:
 	var rows := []
-	for id in Bait.ORDER:
+	for id: String in Bait.ORDER:
 		if id == Bait.DEFAULT:
 			continue
 		var info := Bait.info(id)

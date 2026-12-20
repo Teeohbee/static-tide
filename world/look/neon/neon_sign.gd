@@ -106,7 +106,7 @@ func _rebuild() -> void:
 	if show_frame:
 		_frame_mat = _emissive(frame_color, glow_energy * 0.8)
 		var t := 0.035
-		for spec in [
+		for spec: Array in [
 			[Vector3(w, t, t), Vector3(0, h * 0.5, 0.06)],
 			[Vector3(w, t, t), Vector3(0, -h * 0.5, 0.06)],
 			[Vector3(t, h, t), Vector3(w * 0.5, 0, 0.06)],

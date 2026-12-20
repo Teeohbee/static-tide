@@ -61,7 +61,7 @@ func nearest_talker() -> String:
 	var nearest := ""
 	var nearest_distance := TALK_RADIUS
 	var spots := talker_spots()
-	for id in spots:
+	for id: String in spots:
 		var spot: Vector3 = spots[id]
 		var distance := Vector2(spot.x, spot.z).distance_to(Vector2(here.x, here.z))
 		if distance < nearest_distance:
@@ -72,7 +72,7 @@ func nearest_talker() -> String:
 func talker_spots() -> Dictionary:
 	var spots := {"rui": ward.builder.locals.rui.global_position, "hex": ward.builder.locals.hex.global_position,
 		"regular": RuiShop.at(RuiShop.REGULAR)}
-	for id in WardBuilder.PASSERSBY:
+	for id: String in WardBuilder.PASSERSBY:
 		spots[id] = WardBuilder.PASSERSBY[id][0]
 	return spots
 

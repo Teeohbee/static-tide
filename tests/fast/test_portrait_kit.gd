@@ -6,22 +6,22 @@ extends GdUnitTestSuite
 const RECT := Rect2(10, 20, 132, 132)
 
 func commands_of_kind(commands: Array, kind: String) -> Array:
-	return commands.filter(func(command): return command.kind == kind)
+	return commands.filter(func(command: Dictionary) -> bool: return command.kind == kind)
 
 func test_the_three_regulars_have_portraits_and_the_machine_has_none() -> void:
-	for who in ["rui", "hex", "marta"]:
+	for who: String in ["rui", "hex", "marta"]:
 		assert_bool(PortraitKit.has_portrait(who)).override_failure_message(who).is_true()
 	assert_bool(PortraitKit.has_portrait("tidewarden")).is_false()
 	assert_bool(PortraitKit.has_portrait("")).is_false()
 
 func _every_portrait() -> Array:
 	var all := PortraitKit.CAST.keys()
-	for archetype in FigureKit.ARCHETYPES:
+	for archetype: String in FigureKit.ARCHETYPES:
 		all.append(PortraitKit.SILHOUETTE + archetype)
 	return all
 
 func test_every_shape_stays_on_its_grid() -> void:
-	for who in _every_portrait():
+	for who: String in _every_portrait():
 		for point in PortraitKit.grid_points(who):
 			assert_bool(Rect2(0, 0, 100, 100).has_point(point) or point.x == 100 or point.y == 100) \
 				.override_failure_message("%s: %s" % [who, point]).is_true()
@@ -30,15 +30,15 @@ func test_a_portrait_fills_the_rect_it_is_given_and_no_more() -> void:
 	var commands := PortraitKit.commands("rui", PortraitKit.Look.FILM, UiKit.AMBER, RECT, 0.0, false)
 	assert_array(commands).is_not_empty()
 	var inside := RECT.grow(0.5)
-	for command in commands_of_kind(commands, "polygon"):
+	for command: Dictionary in commands_of_kind(commands, "polygon"):
 		for point: Vector2 in command.points:
 			assert_bool(inside.has_point(point)).override_failure_message(str(point)).is_true()
 
 func test_the_film_look_gives_bone_faces_and_the_feed_look_does_not() -> void:
 	var film := PortraitKit.commands("hex", PortraitKit.Look.FILM, UiKit.GREEN, RECT, 0.0, false)
 	var feed := PortraitKit.commands("hex", PortraitKit.Look.FEED, UiKit.GREEN, RECT, 0.0, false)
-	var film_colours := film.map(func(command): return command.colour)
-	var feed_colours := feed.map(func(command): return command.colour)
+	var film_colours := film.map(func(command: Dictionary) -> Color: return command.colour)
+	var feed_colours := feed.map(func(command: Dictionary) -> Color: return command.colour)
 	assert_array(film_colours).contains([UiKit.BONE])
 	assert_array(feed_colours).not_contains([UiKit.BONE])
 
@@ -49,20 +49,20 @@ func test_only_the_feed_look_has_scanlines() -> void:
 	assert_array(commands_of_kind(feed, "scanline")).is_not_empty()
 
 func test_nothing_is_drawn_on_a_face_no_eyes_and_no_mouth() -> void:
-	for who in _every_portrait():
-		for time in [0.0, 0.05, 1.3]:
-			for talking in [false, true]:
+	for who: String in _every_portrait():
+		for time: float in [0.0, 0.05, 1.3]:
+			for talking: bool in [false, true]:
 				var drawn := PortraitKit.commands(who, PortraitKit.Look.FILM, UiKit.AMBER, RECT, time, talking)
 				assert_array(commands_of_kind(drawn, "eye") + commands_of_kind(drawn, "mouth")).override_failure_message(who).is_empty()
 
 func test_every_regulars_face_is_cut_into_planes_of_skin() -> void:
-	for who in PortraitKit.CAST:
-		var roles := PortraitKit.face_planes(PortraitKit.CAST[who]).map(func(plane): return plane[0])
-		for role in ["skin_shade", "skin_dark", "skin_light"]:
+	for who: String in PortraitKit.CAST:
+		var roles := PortraitKit.face_planes(PortraitKit.CAST[who]).map(func(plane: Array) -> String: return plane[0])
+		for role: String in ["skin_shade", "skin_dark", "skin_light"]:
 			assert_array(roles).override_failure_message("%s: %s" % [who, role]).contains([role])
 
 func test_the_head_holds_still_until_they_talk_then_nods_and_the_body_stays_put() -> void:
-	for time in [0.0, 0.1, 0.37, 1.2, 2.9]:
+	for time: float in [0.0, 0.1, 0.37, 1.2, 2.9]:
 		assert_float(PortraitKit.nod(time, false)).is_equal(0.0)
 	var talking_time := 0.2
 	assert_float(PortraitKit.nod(talking_time, true)).is_greater(0.3)
@@ -105,15 +105,15 @@ func test_a_relay_caller_shows_its_speakers_face() -> void:
 	assert_str(RelayView.portrait_for({"caller_id": "NOBODY"})).is_equal("")
 
 func test_every_person_who_speaks_has_a_face_and_only_the_machine_keeps_a_mark() -> void:
-	for who in UiKit.SPEAKERS:
+	for who: String in UiKit.SPEAKERS:
 		var face := UiKit.portrait_for(who)
 		if who == "TIDEWARDEN":
 			assert_str(face).is_equal("")
 		else:
 			assert_bool(PortraitKit.has_portrait(face)).override_failure_message(who).is_true()
-	for id in Story.PASSERBY_NAMES:
-		var name: String = Story.PASSERBY_NAMES[id]
-		assert_bool(PortraitKit.has_portrait(UiKit.portrait_for(name))).override_failure_message(name).is_true()
+	for id: String in Story.PASSERBY_NAMES:
+		var speaker_name: String = Story.PASSERBY_NAMES[id]
+		assert_bool(PortraitKit.has_portrait(UiKit.portrait_for(speaker_name))).override_failure_message(speaker_name).is_true()
 
 func test_rui_and_hex_are_painted_in_their_models_colours() -> void:
 	var rui: Dictionary = PortraitKit.CAST.rui.palette
@@ -125,15 +125,15 @@ func test_rui_and_hex_are_painted_in_their_models_colours() -> void:
 	assert_that(hex.accent).is_equal(WardBuilder.HEX_SPEC.eye_color)
 	assert_that(hex.hair).is_equal(WardBuilder.HEX_SPEC.hair)
 	var film := PortraitKit.commands("rui", PortraitKit.Look.FILM, UiKit.AMBER, RECT, 0.0, false)
-	assert_array(film.map(func(command): return command.colour)).contains([WardBuilder.RUI_SPEC.coat])
+	assert_array(film.map(func(command: Dictionary) -> Color: return command.colour)).contains([WardBuilder.RUI_SPEC.coat])
 
 func test_the_feed_look_keeps_to_its_terminal_colour_whatever_the_palette() -> void:
 	var feed := PortraitKit.commands("rui", PortraitKit.Look.FEED, UiKit.AMBER, RECT, 0.0, false)
-	assert_array(feed.map(func(command): return command.colour)).not_contains([WardBuilder.RUI_SPEC.coat])
+	assert_array(feed.map(func(command: Dictionary) -> Color: return command.colour)).not_contains([WardBuilder.RUI_SPEC.coat])
 
 func test_each_build_of_stranger_has_its_own_silhouette() -> void:
 	var heads := {}
-	for archetype in FigureKit.ARCHETYPES:
+	for archetype: String in FigureKit.ARCHETYPES:
 		var who: String = PortraitKit.SILHOUETTE + archetype
 		assert_bool(PortraitKit.has_portrait(who)).is_true()
 		var head: Dictionary = PortraitKit.portrait(who).parts[-1][1]
@@ -142,12 +142,12 @@ func test_each_build_of_stranger_has_its_own_silhouette() -> void:
 	assert_bool(PortraitKit.has_portrait(PortraitKit.SILHOUETTE + "giant")).is_false()
 
 func test_hats_and_hair_stand_apart_from_the_face_they_sit_on() -> void:
-	for who in PortraitKit.CAST:
+	for who: String in PortraitKit.CAST:
 		var palette: Dictionary = PortraitKit.CAST[who].get("palette", {})
 		var speaker_colour := UiKit.BONE
-		for name in UiKit.SPEAKERS:
-			if UiKit.SPEAKERS[name].get("portrait", "") == who:
-				speaker_colour = UiKit.SPEAKERS[name].color
-		for role in ["accent", "hair"]:
+		for speaker_name: String in UiKit.SPEAKERS:
+			if UiKit.SPEAKERS[speaker_name].get("portrait", "") == who:
+				speaker_colour = UiKit.SPEAKERS[speaker_name].color
+		for role: String in ["accent", "hair"]:
 			var colour := PortraitKit.role_colour(role, PortraitKit.Look.FILM, speaker_colour, palette)
 			assert_bool(colour.is_equal_approx(UiKit.BONE)).override_failure_message("%s %s" % [who, role]).is_false()

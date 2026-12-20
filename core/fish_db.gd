@@ -14,7 +14,7 @@ static func all() -> Array:
 	if _all.is_empty():
 		var text := FileAccess.get_file_as_string(DATA_PATH)
 		_all = JSON.parse_string(text)
-		for entry in _all:
+		for entry: Dictionary in _all:
 			_by_id[entry.id] = entry
 	return _all
 
@@ -32,7 +32,7 @@ static func candidates(spot: String, hour: float, caught: Dictionary, flags: Dic
 		conditions: Dictionary = {}) -> Array:
 	var result := []
 	var night := is_night(hour)
-	for fish in all():
+	for fish: Dictionary in all():
 		if not fish.spots.has(spot):
 			continue
 		if fish.time == "night" and not night:
@@ -57,10 +57,10 @@ static func pick(spot: String, hour: float, caught: Dictionary, flags: Dictionar
 	if options.is_empty():
 		return {}
 	var total := 0.0
-	for fish in options:
+	for fish: Dictionary in options:
 		total += fish.rarity * Bait.favour(bait, fish)
 	var roll := rng.randf() * total
-	for fish in options:
+	for fish: Dictionary in options:
 		roll -= fish.rarity * Bait.favour(bait, fish)
 		if roll <= 0.0:
 			return fish
@@ -102,11 +102,11 @@ static func fight_errors(fish: Dictionary) -> Array[String]:
 	if not block.get("pattern", "") in PATTERNS:
 		errors.append("%s: pattern '%s' isn't one of %s" % [fish.id, block.get("pattern", ""), PATTERNS])
 	var full := fight(fish)
-	for key in ["run", "rest"]:
-		var span = full.get(key)
+	for key: String in ["run", "rest"]:
+		var span: Variant = full.get(key)
 		if not span is Array or span.size() != 2 or float(span[0]) <= 0.0 or float(span[0]) > float(span[1]):
 			errors.append("%s: %s should be [min, max] seconds" % [fish.id, key])
-	for key in ["burst", "stamina", "tell", "pull"]:
+	for key: String in ["burst", "stamina", "tell", "pull"]:
 		if float(full.get(key, 0.0)) <= 0.0:
 			errors.append("%s: %s should be above zero" % [fish.id, key])
 	return errors
@@ -131,7 +131,7 @@ static func stars(fish: Dictionary, weight: float) -> int:
 		return 0
 	var t := size_t(fish, weight)
 	var n := 0
-	for at in STAR_AT:
+	for at: float in STAR_AT:
 		if t >= at - 0.0001:
 			n += 1
 	return n

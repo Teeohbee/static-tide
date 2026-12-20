@@ -51,7 +51,7 @@ func test_left_and_right_change_bait_only_while_charging() -> void:
 func test_a_landed_fish_is_logged_and_shown_until_act() -> void:
 	var app := app_at("canal")
 	var landed: Array = []
-	app.landed.connect(func(): landed.append(true))
+	app.landed.connect(func() -> void: landed.append(true))
 	var fish_id: String = app.session.fish.id
 	app.session.state = FishingSession.State.CAUGHT
 	app.tick(0.016, false, false)
@@ -112,7 +112,7 @@ func test_you_cannot_walk_away_from_a_fish_on_the_line() -> void:
 # --- not on the terminal ---
 
 func test_fishing_is_no_longer_a_terminal_app() -> void:
-	assert_int(TerminalScreen.APPS.find_custom(func(app): return app.id == "reel")).is_equal(-1)
+	assert_int(TerminalScreen.APPS.find_custom(func(app: Dictionary) -> bool: return app.id == "reel")).is_equal(-1)
 
 func test_a_spooked_fish_is_replaced_by_another_from_the_spot() -> void:
 	var app := app_at("canal")

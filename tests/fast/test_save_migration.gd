@@ -52,8 +52,8 @@ func test_a_version_3_save_loads_with_every_field_intact() -> void:
 	assert_bool(GameState.can_continue()).is_true()
 	var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/save_v3.json"))
 	var loaded := GameState.to_dict()
-	for field in fixture:
+	for field: String in fixture:
 		if field == "version":
 			continue
-		var as_saved = JSON.parse_string(JSON.stringify([loaded[field]]))[0]
+		var as_saved: Variant = JSON.parse_string(JSON.stringify([loaded[field]]))[0]
 		assert_that(as_saved).override_failure_message("%s: %s" % [field, as_saved]).is_equal(fixture[field])

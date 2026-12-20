@@ -3,7 +3,7 @@ extends GameSuite
 # beat carries its lines and its effects, and nothing changes until GameState applies them.
 
 func whos(lines: Array) -> Array:
-	return lines.map(func(line): return line.who)
+	return lines.map(func(line: Dictionary) -> String: return line.who)
 
 # Plays a beat the way the ward does: apply what it changes, then show its lines
 func play(beat: StoryBeat) -> Array:
@@ -42,7 +42,7 @@ func test_telling_rui_releases_the_koi_and_catching_it_ends_the_slice() -> void:
 	var telling := Story.rui_greeting()
 	assert_array(telling.effects).is_equal([StoryEffect.set_flag("koi_released")])
 	assert_array(play(telling)).is_not_empty()
-	assert_array(FishDb.candidates("canal", 22.0, GameState.caught, GameState.flags).map(func(f): return f.id)).contains(["ghost_koi"])
+	assert_array(FishDb.candidates("canal", 22.0, GameState.caught, GameState.flags).map(func(f: Dictionary) -> String: return f.id)).contains(["ghost_koi"])
 	assert_array(play(Story.rui_greeting())).is_empty()
 	GameState.record_catch("ghost_koi", 4.0)
 	var ending := Story.rui_greeting()

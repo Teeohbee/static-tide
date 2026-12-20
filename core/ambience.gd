@@ -13,7 +13,7 @@ var rain_offset_db := 0.0:  # The ambience setting (GameSettings.volume_offset_d
 	set(value):
 		rain_offset_db = value
 		var targets := rain_targets_db()
-		for layer in rain_players:
+		for layer: String in rain_players:
 			rain_players[layer].volume_db = targets[layer]
 var rain_players := {}  # RainMix.LAYERS -> player
 var hum_player: AudioStreamPlayer
@@ -90,7 +90,7 @@ func _ready() -> void:
 	# Rendering the score's loops takes a moment in GDScript, so it runs off the main thread
 	_render_task = WorkerThreadPool.add_task(_render_music, false, "Render music")
 	_rain_task = WorkerThreadPool.add_task(_render_rain, false, "Render rain")
-	for layer in RainMix.LAYERS:
+	for layer: String in RainMix.LAYERS:
 		var player := AudioStreamPlayer.new()
 		player.volume_db = SILENT_DB
 		add_child(player)
@@ -148,7 +148,7 @@ func _process(delta: float) -> void:
 
 func _render_rain() -> void:
 	var streams := {}
-	for layer in RainMix.LAYERS:
+	for layer: String in RainMix.LAYERS:
 		streams[layer] = SoundKit.rain_loop(layer)
 	_rain_streams = streams
 
@@ -165,7 +165,7 @@ func set_weather(weather: String) -> void:
 # Where each rain layer should sit right now, with the ambience setting applied
 func rain_targets_db() -> Dictionary:
 	var targets := RainMix.layers_db(rain, place())
-	for layer in targets:
+	for layer: String in targets:
 		if targets[layer] > SILENT_DB:
 			targets[layer] += RAIN_DB + rain_offset_db + (_gust if layer == "heavy" else 0.0)
 	return targets
@@ -181,7 +181,7 @@ func _process_rain(delta: float) -> void:
 	if _rain_task >= 0 and WorkerThreadPool.is_task_completed(_rain_task):
 		WorkerThreadPool.wait_for_task_completion(_rain_task)
 		_rain_task = -1
-		for layer in RainMix.LAYERS:
+		for layer: String in RainMix.LAYERS:
 			var player: AudioStreamPlayer = rain_players[layer]
 			player.stream = _rain_streams[layer]
 			player.play(rng.randf_range(0.0, SoundKit.RAIN_LOOP_SECONDS))
@@ -190,7 +190,7 @@ func _process_rain(delta: float) -> void:
 		_gust_target = rng.randf_range(-GUST_DB, GUST_DB)
 	_gust = move_toward(_gust, _gust_target, delta * 0.4)
 	var targets := rain_targets_db()
-	for layer in RainMix.LAYERS:
+	for layer: String in RainMix.LAYERS:
 		var player: AudioStreamPlayer = rain_players[layer]
 		_set_volume(player, move_toward(player.volume_db, targets[layer], maxf(delta * RAIN_FADE_DB_PER_SECOND, VOLUME_STEP_DB)))
 	_set_volume(hum_player, (HUM_INDOORS_DB if indoors else HUM_DB) + rain_offset_db)
@@ -309,7 +309,7 @@ func _process_music(delta: float) -> void:
 			_lead_queue.append([at, n])
 			at += rng.randf_range(Score.LEAD_STEP.x, Score.LEAD_STEP.y)
 		_lead_left = at + rng.randf_range(Score.LEAD_GAP.x, Score.LEAD_GAP.y)
-	for q in _lead_queue:
+	for q: Array in _lead_queue:
 		q[0] -= delta
 	while not _lead_queue.is_empty() and _lead_queue[0][0] <= 0.0:
 		_play_lead(_lead_queue.pop_front()[1])

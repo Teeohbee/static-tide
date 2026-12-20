@@ -127,7 +127,7 @@ func _init(p_root: Node3D) -> void:
 
 func build() -> void:
 	walk_map = WalkMap.new(QUAY_HEIGHT)
-	for r in WALK_AREAS:
+	for r: Rect2 in WALK_AREAS:
 		walk_map.add_area(r)
 	_build_water()
 	_build_quays_and_towers()
@@ -152,11 +152,11 @@ func build() -> void:
 	sign_lights.append_array(kit.lights)
 
 static func in_water(p: Vector3, margin := 1.6) -> bool:
-	for m in MOORED:
+	for m: Array in MOORED:
 		var c: Vector3 = m[0]
 		if Vector2(p.x, p.z).distance_to(Vector2(c.x, c.z)) < m[4] + margin - 1.6:
 			return false
-	for o in OBSTACLES:
+	for o: Array in OBSTACLES:
 		var c: Vector3 = o[0]
 		if Vector2(p.x, p.z).distance_to(Vector2(c.x, c.z)) < o[1] + margin:
 			return false
@@ -283,7 +283,7 @@ func _build_water() -> void:
 var reflection_probes: Array[ReflectionProbe] = []
 
 func _build_reflection_probes() -> void:
-	for spec in [[Vector3(150, 26, 30), Vector3(13, 8, 0)], [Vector3(28, 26, 50), Vector3(27, 8, -30)],
+	for spec: Array in [[Vector3(150, 26, 30), Vector3(13, 8, 0)], [Vector3(28, 26, 50), Vector3(27, 8, -30)],
 			[Vector3(28, 26, 50), Vector3(-19, 8, 34)], [Vector3(54, 26, 40), Vector3(-19, 8, 72)],
 			[Vector3(150, 40, 190), Vector3(160, 12, -10)]]:
 		var probe := ReflectionProbe.new()
@@ -321,7 +321,7 @@ func _build_quays_and_towers() -> void:
 		[Vector3(SIDE.x, 0, -52), Vector3(SIDE.y - SIDE.x, 0, 1.5)],  # the drain's head wall
 	]
 	strips.append_array(OuterWard.quay_strips())
-	for s in strips:
+	for s: Array in strips:
 		var start: Vector3 = s[0]
 		var size: Vector3 = s[1]
 		var q := MeshInstance3D.new()
@@ -340,7 +340,7 @@ func _build_quays_and_towers() -> void:
 		[Vector3(SIDE.y, y, -50.5), Vector3(SIDE.y, y, -c), Vector3(-1, 0, 0)],
 	]
 	edges.append_array(OuterWard.edges(y))
-	for e in edges:
+	for e: Array in edges:
 		var a: Vector3 = e[0]
 		var b: Vector3 = e[1]
 		var out: Vector3 = e[2]
@@ -453,25 +453,25 @@ func _build_market_dock() -> void:
 	var wood := flat_material(Color(0.22, 0.14, 0.09), 0.9)
 	# A wooden jetty out into the canal
 	box(market, Vector3(10, 0.25, 3), Vector3(-44, 0.55, -7.7), wood)
-	for x in [-48.5, -44.0, -39.5]:
+	for x: float in [-48.5, -44.0, -39.5]:
 		cylinder(market, 0.15, 2, Vector3(x, -0.3, -6.4), wood)
 	# Rui's stall: counter, awning, red lanterns, steam
 	var stall := Vector3(-46, QUAY_HEIGHT, -10.7)
 	box(market, Vector3(4.5, 1.1, 1.2), stall + Vector3(0, 0.55, 0), flat_material(Color(0.35, 0.1, 0.08), 0.6))
 	walk_map.add_block(Rect2(stall.x - 2.25, stall.z - 0.6, 4.5, 1.2))
-	for x in [-2.4, 2.4]:
+	for x: float in [-2.4, 2.4]:
 		walk_map.add_circle(Vector2(stall.x + x, stall.z + 1.2), 0.1)
 	box(market, Vector3(4.5, 0.08, 1.3), stall + Vector3(0, 1.12, 0), flat_material(Color(0.5, 0.45, 0.4), 0.4))
 	var awning := box(market, Vector3(5.2, 0.12, 2.6), stall + Vector3(0, 2.8, 0.4), flat_material(Color(0.55, 0.08, 0.12), 0.7))
 	awning.rotation.x = -0.25
 	cylinder(market, 0.06, 2.8, stall + Vector3(-2.4, 1.4, 1.2), wood)
 	cylinder(market, 0.06, 2.8, stall + Vector3(2.4, 1.4, 1.2), wood)
-	for x in [-1.8, 0.0, 1.8]:
+	for x: float in [-1.8, 0.0, 1.8]:
 		sphere(market, 0.28, stall + Vector3(x, 2.35, 1.6), glow_material(NEON.red, EMISSION_SIGN))
 	light(market, Color(1.0, 0.55, 0.35), stall + Vector3(0, 2.0, 1.8), 3.0, 8.0)
 	# Bowls and a pot on the counter
 	cylinder(market, 0.4, 0.5, stall + Vector3(1.3, 1.4, 0), flat_material(Color(0.2, 0.2, 0.22), 0.3, 0.8))
-	for x in [-1.5, -0.8, 0.0]:
+	for x: float in [-1.5, -0.8, 0.0]:
 		cylinder(market, 0.18, 0.12, stall + Vector3(x, 1.22, 0.1), flat_material(Color(0.9, 0.9, 0.85), 0.3))
 	kit.steam(market, stall + Vector3(1.3, 1.7, 0), 0.5)  # Off the noodle pot, sized like the one in her shop
 	neon_text(market, "BAIT & NOODLES", NEON.amber, stall + Vector3(0, 4.3, -0.4), 0.0, 1.3, Color(0, 0, 0, 0), 1, EMISSION_HERO)
@@ -491,7 +491,7 @@ func _build_screens_and_holograms() -> void:
 	var holos := Node3D.new()
 	holos.name = "Holograms"
 	root.add_child(holos)
-	for spec in [
+	for spec: Array in [
 		["KoiHologram", Hologram.koi(), NEON.pink, Vector3(-4, 7.5, -9.5), 1.0],
 		["NoodleHologram", Hologram.noodle_bowl(), NEON.amber, LOCALS.rui + Vector3(0, 8.0, 0), 1.2],
 		["TidewardenHologram", Hologram.tide_mark(), NEON.red, Vector3(SEAWALL_X - 2.0, OuterWard.SEAWALL_TOP + 13.0, 0), 1.6],  # Clear above the TIDEWARDEN sign
@@ -506,7 +506,7 @@ func _build_screens_and_holograms() -> void:
 	root.add_child(screens)
 	# [x, which bank (-1 north, 1 south), height]
 	# Clear of the hand-placed signs in _build_signs
-	for spec in [[-40.0, -1, 10.5], [-6.0, -1, 12.0], [56.0, -1, 9.5], [12.0, 1, 11.0], [58.0, 1, 10.0]]:
+	for spec: Array in [[-40.0, -1, 10.5], [-6.0, -1, 12.0], [56.0, -1, 9.5], [12.0, 1, 11.0], [58.0, 1, 10.0]]:
 		var bank: float = spec[1]
 		var screen := AdvertScreen.make(Vector2(3.2, 1.9), screens.get_child_count() + 11, NEON.values()[screens.get_child_count() % NEON.size()],
 			NEON.values()[(screens.get_child_count() + 2) % NEON.size()])
@@ -544,7 +544,7 @@ func _build_shrine() -> void:
 	box(shrine, Vector3(5.6, 0.3, 0.5), Vector3(-4, 3.6, -8.7), gate_color)
 	box(shrine, Vector3(4.6, 0.22, 0.4), Vector3(-4, 3.0, -8.7), gate_color)
 	# Paper lanterns floating either side
-	for x in [-7.5, -0.5]:
+	for x: float in [-7.5, -0.5]:
 		var lantern := sphere(shrine, 0.3, Vector3(x, 0.25, -7.1), glow_material(Color(1.0, 0.75, 0.45), EMISSION_ACCENT))
 		lantern.scale = Vector3(1, 1.2, 1)
 	light(shrine, Color(1.0, 0.7, 0.4), Vector3(-4, 1.5, -7.5), 1.5, 7.0)
@@ -553,7 +553,6 @@ func _build_storm_drain() -> void:
 	var drain := Node3D.new()
 	drain.name = "StormDrain"
 	root.add_child(drain)
-	var concrete := flat_material(Color(0.18, 0.18, 0.2), 0.95)
 	var rust := flat_material(Color(0.35, 0.18, 0.1), 0.8, 0.4)
 	# The outflow: a big pipe mouth in the quay wall, pouring into the canal
 	var pipe := cylinder(drain, 1.5, 1.6, Vector3(23.5, 0.9, -50.2), rust, 16)
@@ -572,6 +571,7 @@ func _build_storm_drain() -> void:
 	box(drain, Vector3(3.6, 3.2, 0.3), Vector3(31, QUAY_HEIGHT + 1.6, -55.9), flat_material(Color(0.05, 0.08, 0.1), 0.5))
 	for i in 6:
 		var screen_color: Color = [NEON.green, NEON.cyan, NEON.violet][i % 3]
+		@warning_ignore("integer_division")
 		box(drain, Vector3(0.9, 0.55, 0.1), Vector3(30.0 + (i % 3) * 1.0, QUAY_HEIGHT + 1.2 + (i / 3) * 0.75, -55.7),
 			glow_material(screen_color, EMISSION_ACCENT))
 	box(drain, Vector3(2.4, 0.9, 1.0), Vector3(31, QUAY_HEIGHT + 0.45, -53.5), flat_material(Color(0.2, 0.2, 0.22), 0.5, 0.6))  # Workbench
@@ -599,7 +599,7 @@ func _build_signs() -> void:
 	neon_text(signs, "NOODLE BAR", NEON.amber, Vector3(10, 6, s), PI, 1.2, NEON.pink)
 	neon_text(signs, "SEAWALL", NEON.amber, Vector3(70, 11, n), 0.0, 1.4, NEON.red, 2)
 	# Projecting blade signs, stacked letters, on brackets off the wall
-	for spec in [["R\nA\nM\nE\nN", NEON.amber, Vector3(-36, 8, n + 0.5), 0.0], ["B\nA\nR", NEON.pink, Vector3(26, 6.5, s - 0.5), PI],
+	for spec: Array in [["R\nA\nM\nE\nN", NEON.amber, Vector3(-36, 8, n + 0.5), 0.0], ["B\nA\nR", NEON.pink, Vector3(26, 6.5, s - 0.5), PI],
 			["T\nA\nT\nT\nO\nO", NEON.violet, Vector3(9, 9, n + 0.5), 0.0], ["H\nO\nT\nE\nL", NEON.red, Vector3(-52, 9, n + 0.5), 0.0],
 			["S\nO\nB\nA", NEON.cyan, Vector3(62, 7.5, s - 0.5), PI]]:
 		neon_text(signs, spec[0], spec[1], spec[2], spec[3], 1.3, NEON.cyan)
@@ -607,7 +607,7 @@ func _build_signs() -> void:
 # --- Spots and locals ---
 
 func _build_spot_markers() -> void:
-	for spot in SPOTS:
+	for spot: String in SPOTS:
 		var marker := Node3D.new()
 		marker.name = "Spot_" + spot
 		marker.position = SPOTS[spot]
@@ -716,7 +716,7 @@ func kit_step_material() -> Material:
 
 # The locals who stop for a word on the quays (Story.passerby has what they say)
 func _build_passersby() -> void:
-	for id in PASSERSBY:
+	for id: String in PASSERSBY:
 		var spec: Array = PASSERSBY[id]
 		var coat: Color = {"courier": Color(0.1, 0.1, 0.14), "watcher": Color(0.2, 0.05, 0.06), "bo": Color(0.15, 0.1, 0.08),
 			"yuki": Color(0.08, 0.14, 0.13)}[id]
@@ -744,13 +744,13 @@ func _build_crowd() -> void:
 		walk_map.add_circle(Vector2(x, z), 0.4)
 	var lean := CANAL_HALF + 0.7
 	# The watcher and Bo lean on the railings too (PASSERSBY), and stop to talk
-	for spec in [[Vector3(-22, QUAY_HEIGHT, -lean), PI], [Vector3(-34, QUAY_HEIGHT, lean), 0.0],
+	for spec: Array in [[Vector3(-22, QUAY_HEIGHT, -lean), PI], [Vector3(-34, QUAY_HEIGHT, lean), 0.0],
 			[Vector3(44, QUAY_HEIGHT, lean), 0.0], [Vector3(SIDE.x - 0.7, QUAY_HEIGHT, -30), -PI * 0.5],
 			[Vector3(66, QUAY_HEIGHT, -lean), PI]]:
 		kit.person(spec[0], spec[1], kit.pick(DistrictKit.COATS), false, DistrictKit.Pose.LEAN)
 		walk_map.add_circle(Vector2(spec[0].x, spec[0].z), 0.4)
 	# Steam from street vents along the quays
-	for p in [Vector3(-26, QUAY_HEIGHT, -12.0), Vector3(8, QUAY_HEIGHT, 12.5), Vector3(40, QUAY_HEIGHT, -12.5), Vector3(-4, QUAY_HEIGHT, 12.0),
+	for p: Vector3 in [Vector3(-26, QUAY_HEIGHT, -12.0), Vector3(8, QUAY_HEIGHT, 12.5), Vector3(40, QUAY_HEIGHT, -12.5), Vector3(-4, QUAY_HEIGHT, 12.0),
 			Vector3(SIDE.y + 2.5, QUAY_HEIGHT, -40), Vector3(72, QUAY_HEIGHT, 12.5)]:
 		kit.steam(root, p + Vector3(0, 0.05, 0), 1.0)
 
@@ -782,7 +782,7 @@ func _build_canal_life() -> void:
 		if _clear_of_spots(p, 2.2):
 			kit.candle_lantern(p)
 	kit.omni(life, Vector3(-4, 0.4, -2.5), Color(1.0, 0.6, 0.3), 0.8, 6.0, 0.8).name = "CandleGlow"
-	for m in MOORED:
+	for m: Array in MOORED:
 		kit.boat(life, m[1], m[0], m[2], m[3])
 	# Two people and a lamp in the rowing boat tied up west of the shrine
 	var bp: Vector3 = MOORED[-1][0]
@@ -796,9 +796,9 @@ func _build_canal_life() -> void:
 # Room to walk: clear of the gangplanks, Rui's door and the locals who stop to talk
 func _clear_for_walking(p: Vector3) -> bool:
 	var keep := [RUI_DOOR + Vector3(0, 0, 1.0)]
-	for d in DOCKS:
+	for d: String in DOCKS:
 		keep.append(DOCKS[d].step)
-	for id in PASSERSBY:
+	for id: String in PASSERSBY:
 		keep.append(PASSERSBY[id][0])
 	for k: Vector3 in keep:
 		if Vector2(p.x, p.z).distance_to(Vector2(k.x, k.z)) < 2.2:
@@ -806,7 +806,7 @@ func _clear_for_walking(p: Vector3) -> bool:
 	return true
 
 func _clear_of_spots(p: Vector3, r: float) -> bool:
-	for spot in SPOTS:
+	for spot: String in SPOTS:
 		if Vector2(p.x, p.z).distance_to(Vector2(SPOTS[spot].x, SPOTS[spot].z)) < r:
 			return false
 	return Vector2(p.x, p.z).distance_to(Vector2(BARGE_START.x, BARGE_START.z)) > 3.5

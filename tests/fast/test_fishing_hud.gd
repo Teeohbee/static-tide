@@ -19,7 +19,7 @@ func _overlay_on(state: FishingSession.State) -> FishingHud:
 	return overlay
 
 func test_every_beat_draws() -> void:
-	for state in [FishingSession.State.CHARGING, FishingSession.State.WAITING, FishingSession.State.BITE,
+	for state: FishingSession.State in [FishingSession.State.CHARGING, FishingSession.State.WAITING, FishingSession.State.BITE,
 			FishingSession.State.REELING, FishingSession.State.CAUGHT]:
 		var overlay := _overlay_on(state)
 		overlay.queue_redraw()

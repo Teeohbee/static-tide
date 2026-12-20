@@ -5,10 +5,10 @@ extends GameSuite
 const REGULARS := ["courier", "watcher", "bo", "regular"]
 
 func said(id: String) -> String:
-	return " / ".join(Story.passerby(id).map(func(line): return line.text))
+	return " / ".join(Story.passerby(id).map(func(line: Dictionary) -> String: return line.text))
 
 func speakers(id: String) -> Array:
-	return Story.passerby(id).map(func(line): return line.who)
+	return Story.passerby(id).map(func(line: Dictionary) -> String: return line.who)
 
 func tell(job_id: String) -> void:
 	JobBook.close_job(GameState.jobs, job_id)
@@ -21,31 +21,31 @@ func test_the_regulars_have_names() -> void:
 
 func test_every_regular_has_a_word_at_every_point_in_the_story() -> void:
 	var stages := [
-		func(): pass,
-		func(): GameState.set_flag("job_1_told"),
-		func(): JobBook.open_job(GameState.jobs, "job_7"),
-		func(): GameState.set_flag(Story.JOB_7_TOLD),
-		func(): GameState.set_flag("koi_released"),
-		func(): GameState.set_flag("ending_seen"),
+		func() -> void: pass,
+		func() -> void: GameState.set_flag("job_1_told"),
+		func() -> void: JobBook.open_job(GameState.jobs, "job_7"),
+		func() -> void: GameState.set_flag(Story.JOB_7_TOLD),
+		func() -> void: GameState.set_flag("koi_released"),
+		func() -> void: GameState.set_flag("ending_seen"),
 	]
 	for stage: Callable in stages:
 		stage.call()
-		for id in REGULARS:
+		for id: String in REGULARS:
 			assert_array(Story.passerby(id)).override_failure_message(id).is_not_empty()
-			for who in speakers(id):
+			for who: String in speakers(id):
 				assert_str(who).is_equal(Story.PASSERBY_NAMES[id])
 
 func test_each_regular_changes_once_their_own_job_is_told() -> void:
-	for id in REGULARS:
-		var before := said(id)
+	for id: String in REGULARS:
+		var previous_line := said(id)
 		tell(Story.REGULAR_JOBS[id])
-		assert_str(said(id)).override_failure_message(id).is_not_equal(before)
+		assert_str(said(id)).override_failure_message(id).is_not_equal(previous_line)
 
 func test_each_regular_has_something_to_say_about_the_finale() -> void:
-	for id in REGULARS:
-		var before := said(id)
+	for id: String in REGULARS:
+		var previous_line := said(id)
 		GameState.set_flag(Story.JOB_7_TOLD)
-		assert_str(said(id)).override_failure_message(id).is_not_equal(before)
+		assert_str(said(id)).override_failure_message(id).is_not_equal(previous_line)
 		GameState.flags.erase(Story.JOB_7_TOLD)
 
 func test_yuki_goes_up_the_hill_after_the_finale() -> void:
@@ -57,7 +57,7 @@ func test_yuki_goes_up_the_hill_after_the_finale() -> void:
 	assert_str(Story.yuki_visit().lines[0].text).not_contains("keep meaning to")
 
 func test_news_of_the_finale_outranks_their_own_old_news() -> void:
-	for id in REGULARS:
+	for id: String in REGULARS:
 		tell(Story.REGULAR_JOBS[id])
 	var own_news := said("watcher")
 	JobBook.open_job(GameState.jobs, "job_7")

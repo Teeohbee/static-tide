@@ -23,11 +23,11 @@ func _init() -> void:
 		"average (0.45s, 10% miss)": human_play.bind(0.45, 0.10, 1.0),
 		"first-timer (0.55s, 20% miss)": human_play.bind(0.55, 0.20, 1.5),
 	}
-	for difficulty_name in HaulSim.difficulty_names():
+	for difficulty_name: String in HaulSim.difficulty_names():
 		print("== %s" % difficulty_name)
-		for player_name in players:
+		for player_name: String in players:
 			var cells: Array[String] = []
-			for profile_name in HaulSim.profile_names():
+			for profile_name: String in HaulSim.profile_names():
 				cells.append(measure_cell(profile_name, difficulty_name, players[player_name]))
 			print("  %-30s %s" % [player_name, " | ".join(cells)])
 	quit()

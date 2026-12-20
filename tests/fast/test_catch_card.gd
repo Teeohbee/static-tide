@@ -32,7 +32,7 @@ func test_each_star_chimes_a_step_higher_on_its_beat() -> void:
 	Audio.cue_history.clear()
 	for frame in 90:
 		card._process(1.0 / 60.0)
-	var chimes := Audio.cue_history.filter(func(c): return c.begins_with("star_"))
+	var chimes := Audio.cue_history.filter(func(c: String) -> bool: return c.begins_with("star_"))
 	assert_array(chimes).is_equal(["star_1", "star_2", "star_3"])
 
 func test_a_record_is_stamped_with_a_sting_and_a_new_entry_with_a_thud() -> void:

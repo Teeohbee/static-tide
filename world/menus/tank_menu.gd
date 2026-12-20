@@ -8,7 +8,7 @@ const TAB_NAMES := ["ADD", "LET GO"]
 var tab_now := Tab.ADD
 
 func open(keep_row := 0) -> void:
-	var tabs := "  ".join(TAB_NAMES.map(func(name): return "[%s]" % name if TAB_NAMES.find(name) == tab_now else name))
+	var tabs := "  ".join(TAB_NAMES.map(func(name: String) -> String: return "[%s]" % name if TAB_NAMES.find(name) == tab_now else name))
 	show_rows("Aquarium", tab_rows(tab_now), UiKit.TEAL, "%s  ← →  //  %d/%d FISH" % [tabs, GameState.tank.size(), GameState.tank_slots()], keep_row)
 
 func tab(step: int) -> void:

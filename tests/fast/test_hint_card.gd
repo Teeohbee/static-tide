@@ -1,16 +1,16 @@
 extends GameSuite
 
 func test_every_hints_tokens_resolve_for_pad_and_keyboard() -> void:
-	for moment in Onboarding.HINTS:
-		for mode in [InputGlyphs.Mode.PAD, InputGlyphs.Mode.KEY]:
+	for moment: String in Onboarding.HINTS:
+		for mode: InputGlyphs.Mode in [InputGlyphs.Mode.PAD, InputGlyphs.Mode.KEY]:
 			var text := Onboarding.resolve(Onboarding.HINTS[moment], mode)
 			assert_str(text).override_failure_message("%s %s" % [moment, text]).not_contains("{")
 			assert_str(text).not_contains("}")
 
 func test_hints_name_buttons_by_token_not_by_letter() -> void:
-	for moment in Onboarding.HINTS:
+	for moment: String in Onboarding.HINTS:
 		var text: String = Onboarding.HINTS[moment]
-		for hard_coded in [" A ", "(A ", " A)", "press A", "Press A"]:
+		for hard_coded: String in [" A ", "(A ", " A)", "press A", "Press A"]:
 			assert_str(text).override_failure_message("%s: %s" % [moment, hard_coded]).not_contains(hard_coded)
 
 func test_a_token_draws_as_the_glyph_for_the_device_in_hand() -> void:
@@ -21,7 +21,7 @@ func test_a_token_draws_as_the_glyph_for_the_device_in_hand() -> void:
 	assert_str(Onboarding.resolve("{back} {reel} {log}", InputGlyphs.Mode.PAD)).is_equal("[B] [RT] [Y]")
 
 func test_every_hint_has_a_title() -> void:
-	for moment in Onboarding.HINTS:
+	for moment: String in Onboarding.HINTS:
 		assert_str(Onboarding.TITLES.get(moment, "")).override_failure_message(moment).is_not_empty()
 
 func test_the_card_shows_a_hint_and_act_dismisses_it() -> void:
@@ -35,7 +35,7 @@ func test_the_card_shows_a_hint_and_act_dismisses_it() -> void:
 	assert_bool(card.visible).is_false()
 
 func test_every_hint_is_a_call_from_rui_or_hex_with_their_portrait() -> void:
-	for moment in Onboarding.HINTS:
+	for moment: String in Onboarding.HINTS:
 		var who: String = Onboarding.SPEAKERS.get(moment, "")
 		assert_array([Story.RUI, Story.HEX]).override_failure_message(moment).contains([who])
 		assert_str(UiKit.portrait_for(who)).override_failure_message(moment).is_not_empty()

@@ -24,22 +24,24 @@ const RAIN := {"drizzle": 0.45, "downpour": 1.0, "fog": 0.25, "storm": 1.0, "cle
 const BITE_WAIT := {"drizzle": 1.0, "downpour": 0.85, "fog": 1.1, "storm": 0.75, "clear": 1.15, "sunset": 0.95}
 
 static func season(day: int) -> String:
+	@warning_ignore("integer_division")
 	return SEASONS[((day - 1) / SEASON_DAYS) % SEASONS.size()]
 
 static func day_of_season(day: int) -> int:
 	return (day - 1) % SEASON_DAYS + 1
 
 static func year(day: int) -> int:
+	@warning_ignore("integer_division")
 	return (day - 1) / (SEASON_DAYS * SEASONS.size()) + 1
 
 # Each weather's chance in a season, 0 to 1
 static func odds(p_season: String) -> Dictionary:
 	var row: Dictionary = WEATHER_ODDS[p_season]
 	var total := 0.0
-	for w in WEATHERS:
+	for w: String in WEATHERS:
 		total += row[w]
 	var out := {}
-	for w in WEATHERS:
+	for w: String in WEATHERS:
 		out[w] = row[w] / total
 	return out
 
@@ -47,15 +49,15 @@ static func weather(day: int) -> String:
 	# Day one is always a drizzle, so a new game opens gently
 	if day <= 1:
 		return "drizzle"
-	var odds: Dictionary = WEATHER_ODDS[season(day)]
+	var weather_odds: Dictionary = WEATHER_ODDS[season(day)]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("saltlight-weather-%d" % day)
 	var total := 0
-	for w in WEATHERS:
-		total += odds[w]
+	for w: String in WEATHERS:
+		total += weather_odds[w]
 	var roll := rng.randi_range(1, total)
-	for w in WEATHERS:
-		roll -= odds[w]
+	for w: String in WEATHERS:
+		roll -= weather_odds[w]
 		if roll <= 0:
 			return w
 	return "drizzle"

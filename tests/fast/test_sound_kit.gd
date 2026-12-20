@@ -6,6 +6,7 @@ func _sample(wav: AudioStreamWAV, index: int) -> int:
 	return wav.data.decode_s16(index * 2)
 
 func _frame_count(wav: AudioStreamWAV) -> int:
+	@warning_ignore("integer_division")
 	return wav.data.size() / 2
 
 func _loudest_sample(wav: AudioStreamWAV) -> int:
@@ -77,6 +78,7 @@ func test_a_clank_and_a_snap_hit_at_once() -> void:
 		var early_peak := 0
 		for index in first_10_ms:
 			early_peak = maxi(early_peak, absi(_sample(wav, index)))
+		@warning_ignore("integer_division")
 		assert_int(early_peak).is_greater(_loudest_sample(wav) / 2)
 
 const SILENCE_AT_MINUS_60_DB := 33  # 32767 * 10^(-60/20)
@@ -85,6 +87,7 @@ func _starts_at_once(wav: AudioStreamWAV) -> bool:
 	var early_peak := 0
 	for index in int(0.01 * SoundKit.MIX_RATE):
 		early_peak = maxi(early_peak, absi(_sample(wav, index)))
+	@warning_ignore("integer_division")
 	return early_peak > _loudest_sample(wav) / 2
 
 # The water: a plop as the float lands, splashes from small (a bite) to big (a fish landed), and a flop on deck
@@ -146,7 +149,7 @@ func test_a_pluck_rings_for_its_decay_and_rings_at_its_pitch() -> void:
 	var low := SoundKit.pluck(220.0, 0.5)
 	var high := SoundKit.pluck(880.0, 0.5)
 	assert_int(_frame_count(low)).is_equal(int(0.5 * SoundKit.MIX_RATE))
-	for case in [[low, 220.0], [high, 880.0]]:
+	for case: Array in [[low, 220.0], [high, 880.0]]:
 		assert_float(_repeats_every(case[0], case[1])).is_less(_repeats_every(case[0], case[1] * 2.0) / 2.0)
 
 func test_a_noise_burst_swells_for_its_attack() -> void:
@@ -155,6 +158,7 @@ func test_a_noise_burst_swells_for_its_attack() -> void:
 	var loudest_early := 0
 	for index in first_ms:
 		loudest_early = maxi(loudest_early, absi(_sample(slow, index)))
+	@warning_ignore("integer_division")
 	assert_int(loudest_early).is_less(_loudest_sample(slow) / 4)
 
 func test_the_register_ends_on_the_coin_after_the_drawer() -> void:
@@ -174,11 +178,12 @@ func _channel(wav: AudioStreamWAV, frame: int, right: bool) -> int:
 	return wav.data.decode_s16(frame * 4 + (2 if right else 0))
 
 func test_each_rain_loop_is_wide_full_rate_and_loops_without_a_click() -> void:
-	for kind in SoundKit.RAIN_KINDS:
+	for kind: String in SoundKit.RAIN_KINDS:
 		var wav := SoundKit.rain_loop(kind)
 		assert_bool(wav.stereo).override_failure_message(kind).is_true()
 		assert_int(wav.mix_rate).is_equal(44100)
 		assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
+		@warning_ignore("integer_division")
 		var frames := wav.data.size() / 4
 		assert_int(wav.loop_end).is_equal(frames)
 		var left_and_right := 0.0
@@ -209,13 +214,14 @@ func test_thunder_cracks_then_rolls_on_for_seconds() -> void:
 	var crack := 0
 	for index in int(0.1 * SoundKit.MIX_RATE):
 		crack = maxi(crack, absi(_sample(thunder, index)))
+	@warning_ignore("integer_division")
 	assert_int(crack).is_greater(_loudest_sample(thunder) / 3)
 
 func test_the_neon_buzz_is_heard_and_ends_in_silence() -> void:
 	_assert_clean_one_shot(SoundKit.buzz_up(), "buzz up")
 
 func test_every_place_loop_loops_without_a_click() -> void:
-	for kind in SoundEmitters.SPECS:
+	for kind: String in SoundEmitters.SPECS:
 		var wav := SoundKit.place_loop(kind)
 		_assert_loops_without_a_click(wav)
 		assert_float(_frame_count(wav) / SoundKit.MIX_RATE).override_failure_message(kind).is_between(2.0, 6.0)

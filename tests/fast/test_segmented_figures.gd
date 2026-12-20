@@ -36,7 +36,7 @@ func _merged_bounds(spec: Dictionary) -> AABB:
 	var box := AABB()
 	var first := true
 	for merger: ProcMesh.Merger in [m, g]:
-		for key in merger._parts:
+		for key: Material in merger._parts:
 			for p: Vector3 in merger._parts[key].v:
 				box = AABB(p, Vector3.ZERO) if first else box.expand(p)
 				first = false
@@ -57,8 +57,8 @@ func test_a_figure_is_a_tree_of_segments() -> void:
 		assert_str(str(node.get_parent().name)).override_failure_message(seg).is_equal(parent if parent != "" else "Figure")
 
 func test_at_rest_a_segmented_figure_matches_the_merged_one() -> void:
-	for pose in FigureKit.Pose.values():
-		for archetype in ["slim", "squat", "hunched_elder", "kid"]:
+	for pose: FigureKit.Pose in FigureKit.Pose.values():
+		for archetype: String in ["slim", "squat", "hunched_elder", "kid"]:
 			var spec := {"pose": pose, "archetype": archetype, "umbrella": 2 if pose == FigureKit.Pose.WALK else 0}
 			var label := "%s %s" % [FigureKit.Pose.keys()[pose], archetype]
 			assert_bool(_close(_segmented_bounds(_make(spec)), _merged_bounds(spec), 0.02)).override_failure_message(label).is_true()
@@ -70,22 +70,22 @@ func _vertex_keys(points: PackedVector3Array) -> Dictionary:
 	return keys
 
 func _near(keys: Dictionary, k: Vector3i) -> bool:
-	for x in [-1, 0, 1]:
-		for y in [-1, 0, 1]:
-			for z in [-1, 0, 1]:
+	for x: int in [-1, 0, 1]:
+		for y: int in [-1, 0, 1]:
+			for z: int in [-1, 0, 1]:
 				if keys.has(k + Vector3i(x, y, z)):
 					return true
 	return false
 
 # Every surface of the merged figure is drawn by the segments too, so no joint cracks at rest
 func test_at_rest_the_segments_draw_every_vertex_of_the_merged_figure() -> void:
-	for pose in [FigureKit.Pose.SIT, FigureKit.Pose.ARMS_CROSSED, FigureKit.Pose.FISH, FigureKit.Pose.WALK]:
+	for pose: FigureKit.Pose in [FigureKit.Pose.SIT, FigureKit.Pose.ARMS_CROSSED, FigureKit.Pose.FISH, FigureKit.Pose.WALK]:
 		var spec := {"pose": pose, "archetype": "hunched_elder"}
 		var m := ProcMesh.Merger.new()
 		var g := ProcMesh.Merger.new()
 		FigureKit.emit(m, g, FigureKit.glow_material(), Transform3D.IDENTITY, spec)
 		var merged := PackedVector3Array()
-		for key in m._parts:
+		for key: Material in m._parts:
 			merged.append_array(m._parts[key].v)
 		var f := _make(spec)
 		var segmented := PackedVector3Array()
@@ -128,7 +128,7 @@ func test_blend_hits_both_ends_and_moves_smoothly_between() -> void:
 	var last := FigurePose.blend(a, b, 0.0)
 	for i in range(1, 101):
 		var now := FigurePose.blend(a, b, i / 100.0)
-		for seg in now:
+		for seg: String in now:
 			assert_float((now[seg] - last[seg]).length()).override_failure_message(seg).is_less(0.03)
 		last = now
 

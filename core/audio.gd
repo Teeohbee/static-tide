@@ -278,12 +278,12 @@ func _create_buses() -> void:
 		var new_bus_index := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(new_bus_index, bus_name)
 		AudioServer.set_bus_send(new_bus_index, "Master")
-	for ducked in [AMBIENT_BUS, Ambience.MUSIC_BUS, Ambience.WEATHER_BUS]:
+	for ducked: String in [AMBIENT_BUS, Ambience.MUSIC_BUS, Ambience.WEATHER_BUS]:
 		_duck_under(ducked, DUCK_THRESHOLD_DB.keys())
 
 # A muted key bus still feeds its compressors, so it stops ducking until it's heard again
 func let_duck(key_bus: String, on: bool) -> void:
-	for ducked in [AMBIENT_BUS, Ambience.MUSIC_BUS, Ambience.WEATHER_BUS]:
+	for ducked: String in [AMBIENT_BUS, Ambience.MUSIC_BUS, Ambience.WEATHER_BUS]:
 		var bus := AudioServer.get_bus_index(ducked)
 		for i in AudioServer.get_bus_effect_count(bus):
 			var effect := AudioServer.get_bus_effect(bus, i)

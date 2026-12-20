@@ -22,7 +22,7 @@ func before_test() -> void:
 	add_child(ward)
 
 func test_every_mode_has_a_controller() -> void:
-	for mode_name in Ward.Mode:
+	for mode_name: String in Ward.Mode:
 		var controller: WardMode = ward.mode_controllers.get(Ward.Mode[mode_name])
 		assert_object(controller).override_failure_message("no controller for %s" % mode_name).is_not_null()
 
@@ -89,7 +89,7 @@ func test_b_with_a_fish_on_the_line_keeps_fishing() -> void:
 	await _sailing_at_a_spot_by_day()
 	_process_mode(WardInput.for_frame(true, false))
 	var fishing: FishMode = ward.mode_controllers[Ward.Mode.FISH]
-	for state in [FishingSession.State.BITE, FishingSession.State.REELING]:
+	for state: FishingSession.State in [FishingSession.State.BITE, FishingSession.State.REELING]:
 		fishing.reel.session.state = state
 		_press_back_in_the_mode()
 		assert_int(ward.mode).override_failure_message(str(state)).is_equal(Ward.Mode.FISH)

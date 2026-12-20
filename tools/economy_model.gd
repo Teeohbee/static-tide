@@ -12,8 +12,8 @@ const IMPOSSIBLE := 1 << 30  # The cost of a gate no tier meets
 static func job_sites(job_id: String) -> Array[String]:
 	var sites: Array[String] = []
 	var records: Array = JobBook.load_job(job_id).get("records", [])
-	for site in FishDb.SPOTS:
-		for record in DiveSession.site_pool(site):
+	for site: String in FishDb.SPOTS:
+		for record: Dictionary in DiveSession.site_pool(site):
 			if record.id in records and not site in sites:
 				sites.append(site)
 	return sites
@@ -24,10 +24,10 @@ static func job_sites(job_id: String) -> Array[String]:
 static func day_catch_price(sites: Array) -> float:
 	var total := 0.0
 	var weights := 0.0
-	for fish in FishDb.all():
+	for fish: Dictionary in FishDb.all():
 		if not _an_ordinary_day_catch(fish):
 			continue
-		if not sites.any(func(site): return site in fish.spots):
+		if not sites.any(func(site: String) -> bool: return site in fish.spots):
 			continue
 		total += _price_across_sizes(fish) * float(fish.rarity)
 		weights += float(fish.rarity)
@@ -49,9 +49,9 @@ static func _price_across_sizes(fish: Dictionary) -> float:
 # The cheapest salvage the hand winch reaches at these sites, on average
 static func night_salvage(sites: Array) -> float:
 	var total := 0.0
-	for site in sites:
+	for site: String in sites:
 		var cheapest := 0
-		for record in Upgrades.records_in_reach(DiveSession.site_pool(site), {}):
+		for record: Dictionary in Upgrades.records_in_reach(DiveSession.site_pool(site), {}):
 			if record.kind == "salvage" and (cheapest == 0 or int(record.credits) < cheapest):
 				cheapest = int(record.credits)
 		total += cheapest
@@ -69,16 +69,16 @@ static func access_needed(job_id: String) -> Array[Dictionary]:
 				engine_tier = maxi(engine_tier, tier + 1)
 	var deepest := 1
 	var records: Array = JobBook.load_job(job_id).get("records", [])
-	for site in FishDb.SPOTS:
-		for record in DiveSession.site_pool(site):
+	for site: String in FishDb.SPOTS:
+		for record: Dictionary in DiveSession.site_pool(site):
 			if record.id in records:
 				deepest = maxi(deepest, int(record.get("depth", 1)))
 	var antenna_range := 0
 	for relay_script in RelayScripts.all_scripts():
-		for step in relay_script.steps:
+		for step: Dictionary in relay_script.steps:
 			if step.get("do", "") == RelayScripts.ACTION_OPEN_JOB and step.get("job", "") == job_id:
 				antenna_range = maxi(antenna_range, int(relay_script.trigger.get("min_antenna", 0)))
-	for upgrade in [["engine", engine_tier], ["winch", deepest - 1], ["antenna", antenna_range]]:
+	for upgrade: Array in [["engine", engine_tier], ["winch", deepest - 1], ["antenna", antenna_range]]:
 		if upgrade[1] > 0:
 			needed.append({"id": upgrade[0], "tier": upgrade[1]})
 	return needed
@@ -117,7 +117,7 @@ static func story_run() -> Dictionary:
 # Every tier of every upgrade and every piece of decor
 static func everything_costs() -> int:
 	var total := 0
-	for entry in Upgrades.all():
-		for tier in entry.tiers:
+	for entry: Dictionary in Upgrades.all():
+		for tier: Dictionary in entry.tiers:
 			total += int(tier.cost)
 	return total

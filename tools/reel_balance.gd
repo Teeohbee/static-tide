@@ -17,15 +17,15 @@ func _init() -> void:
 	var profiles := [ReelPlayer.Profile.CARELESS, ReelPlayer.Profile.SENSIBLE, ReelPlayer.Profile.SKILLED]
 	var header := "%-18s %-7s" % ["fish", "pattern"]
 	for tier in tiers:
-		for profile in profiles:
+		for profile: ReelPlayer.Profile in profiles:
 			header += "  t%d %-8s" % [tier, ReelPlayer.NAMES[profile]]
 	print(header)
 	var totals := {}  # "heavy|tier|profile" -> [landed share sum, count]
-	for fish in FishDb.all():
+	for fish: Dictionary in FishDb.all():
 		var fight := FishDb.fight(fish)
 		var line := "%-18s %-7s" % [fish.id, fight.get("pattern", "-")]
 		for tier in tiers:
-			for profile in profiles:
+			for profile: ReelPlayer.Profile in profiles:
 				var rate := ReelPlayer.land_rate(fish, tier, profile, fights)
 				line += "  %3d%% %4.1fs " % [int(rate.x * 100), rate.y]
 				var key := "%s|%d|%d" % [fish.get("heavy", false), tier, profile]

@@ -2,12 +2,12 @@ extends GameSuite
 # Gear, barge and cabin upgrades: the data, the shops' rows and what each upgrade changes.
 
 func test_every_entry_is_well_formed() -> void:
-	for entry in Upgrades.all():
+	for entry: Dictionary in Upgrades.all():
 		assert_bool(entry.shop in Upgrades.SHOPS).override_failure_message(entry.id).is_true()
 		assert_bool(entry.kind in ["gear", "barge", "decor"]).override_failure_message(entry.id).is_true()
 		assert_int(entry.tiers.size()).override_failure_message(entry.id).is_greater(0)
 		var last := 0
-		for tier in entry.tiers:
+		for tier: Dictionary in entry.tiers:
 			assert_int(int(tier.cost)).override_failure_message(entry.id).is_greater(last)
 			last = int(tier.cost)
 			assert_str(tier.get("desc", "")).override_failure_message(entry.id).is_not_empty()
@@ -34,7 +34,7 @@ func test_a_better_rod_and_a_cosy_cabin_bring_bites_sooner() -> void:
 	assert_float(cosy).is_less(rod)
 	# Comfort helps only so much
 	var everything := {}
-	for entry in Upgrades.all():
+	for entry: Dictionary in Upgrades.all():
 		if entry.kind == "decor":
 			everything[entry.id] = 1
 	assert_float(Upgrades.wait_scale(everything)).is_equal_approx(Upgrades.COMFORT_FLOOR, 0.001)
@@ -61,11 +61,11 @@ func test_the_session_uses_the_rod_and_reel() -> void:
 
 func test_shops_list_what_is_left_to_buy() -> void:
 	var rows := Upgrades.offers({}, "rui", 0)
-	var ids := rows.map(func(r): return r.id)
+	var ids := rows.map(func(r: Dictionary) -> String: return r.id)
 	assert_array(ids).contains(["buy:reel", "buy:rod", "buy:cooler"])
-	assert_bool(rows.all(func(r): return not r.enabled)).is_true()  # Nothing affordable on 0 CR
+	assert_bool(rows.all(func(r: Dictionary) -> bool: return not r.enabled)).is_true()  # Nothing affordable on 0 CR
 	rows = Upgrades.offers({"reel": 2}, "rui", 10000)
-	var reel: Dictionary = rows.filter(func(r): return r.id.ends_with("reel"))[0]
+	var reel: Dictionary = rows.filter(func(r: Dictionary) -> bool: return r.id.ends_with("reel"))[0]
 	assert_str(reel.id).is_equal("owned:reel")
 	assert_bool(reel.enabled).is_false()
 	# Bought decor drops off the catalogue

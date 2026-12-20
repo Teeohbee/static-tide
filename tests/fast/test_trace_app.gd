@@ -39,7 +39,7 @@ func test_a_press_starts_the_haul_and_you_cant_leave_mid_haul() -> void:
 func test_a_finished_haul_shows_its_landing_and_tells_whoever_is_listening() -> void:
 	var app := new_app()
 	var heard: Array[Dictionary] = []
-	app.landed.connect(func(landing: Dictionary): heard.append(landing))
+	app.landed.connect(func(landing: Dictionary) -> void: heard.append(landing))
 	app.tick(STEP_SECONDS, true, true)
 	play_haul(app)
 	assert_int(app.screen).is_equal(TraceApp.Screen.LANDED)
@@ -85,10 +85,10 @@ func test_a_record_without_text_reads_as_its_title_and_words() -> void:
 	assert_array(TraceApp.landing_text_lines(landing, POOL[1])).is_equal([String(POOL[1].title).to_upper(), "BELL  SLUICE"])
 
 func test_every_site_has_a_pool_of_records() -> void:
-	for site in WardBuilder.SPOTS:
+	for site: String in WardBuilder.SPOTS:
 		var pool := DiveSession.site_pool(site)
 		assert_array(pool).override_failure_message(site).is_not_empty()
-		for record in pool:
+		for record: Dictionary in pool:
 			assert_str(record.get("title", "")).override_failure_message(site).is_not_empty()
 			assert_array(["job", "salvage", "lore", "junk"]).contains([record.kind])
 			assert_array(HaulSim.profile_names()).contains([record.get("profile", DiveSession.DEFAULT_PROFILE)])
@@ -183,8 +183,8 @@ func test_the_rig_hears_each_hit_with_its_size_and_the_load_as_it_builds() -> vo
 	var app := new_app()
 	var hits: Array = []
 	var loads: Array = []
-	app.rig_hit.connect(func(size: float): hits.append(size))
-	app.rig_load.connect(func(value: float): loads.append(value))
+	app.rig_hit.connect(func(size: float) -> void: hits.append(size))
+	app.rig_load.connect(func(value: float) -> void: loads.append(value))
 	app.tick(STEP_SECONDS, true, true)
 	var steps := 0
 	while hits.is_empty() and app.screen == TraceApp.Screen.HAULING and steps < STEP_LIMIT:
@@ -198,7 +198,7 @@ func test_the_rig_hears_each_hit_with_its_size_and_the_load_as_it_builds() -> vo
 func test_the_rig_hears_how_the_haul_ended() -> void:
 	var app := new_app()
 	var ends: Array = []
-	app.rig_landed.connect(func(kind: String): ends.append(kind))
+	app.rig_landed.connect(func(kind: String) -> void: ends.append(kind))
 	app.tick(STEP_SECONDS, true, true)
 	play_haul(app)
 	assert_array(ends).is_equal([app.last_landing.outcome])

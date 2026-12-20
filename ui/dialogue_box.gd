@@ -130,7 +130,7 @@ func _draw_portrait() -> void:
 		PortraitKit.draw(portrait, PortraitKit.commands(portrait_id, PortraitKit.Look.FILM, color, r, _time, is_typing()))
 	portrait.draw_rect(r, color, false, 2.0)
 	# Corner ticks
-	for corner in [Vector2(0, 0), Vector2(s.x, 0), Vector2(0, s.x), Vector2(s.x, s.x)]:
+	for corner: Vector2 in [Vector2(0, 0), Vector2(s.x, 0), Vector2(0, s.x), Vector2(s.x, s.x)]:
 		var dx := 12.0 if corner.x == 0 else -12.0
 		var dy := 12.0 if corner.y == 0 else -12.0
 		portrait.draw_line(corner, corner + Vector2(dx, 0), color, 4.0)

@@ -83,7 +83,7 @@ func test_the_first_haul_of_the_game_is_the_letter_and_it_opens_the_job() -> voi
 	GameState.record_landing(landing)
 	assert_array(landing.redacted).is_empty()
 	assert_str(JobBook.state(GameState.jobs, "job_1")).is_equal(JobBook.OPEN)
-	for word in ["SLUICE", "PIER 4", "TRAM", "HALCYON", "KOI"]:
+	for word: String in ["SLUICE", "PIER 4", "TRAM", "HALCYON", "KOI"]:
 		assert_bool(banked(word)).override_failure_message(word).is_true()
 
 
@@ -131,9 +131,9 @@ func test_a_messy_haul_on_an_answer_sends_you_back_for_a_third_night() -> void:
 
 
 func test_yuki_is_curt_until_the_job_is_told() -> void:
-	var before := Story.yuki_visit()
-	assert_str(before.lines[0].text).contains("If you're selling something")
-	assert_array(before.effects).is_empty()
+	var previous_visit := Story.yuki_visit()
+	assert_str(previous_visit.lines[0].text).contains("If you're selling something")
+	assert_array(previous_visit.effects).is_empty()
 
 
 func test_after_the_letter_yuki_has_a_new_line_and_hex_has_said_his_piece_once() -> void:

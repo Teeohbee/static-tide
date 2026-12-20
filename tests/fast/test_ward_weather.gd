@@ -21,10 +21,10 @@ func test_a_storm_breaks_the_signs_rocks_the_barge_and_blows_the_rain_sideways()
 	assert_float((streaks.process_material as ParticleProcessMaterial).direction.x).is_greater(0.2)
 
 func test_the_signs_settle_back_when_the_storm_passes() -> void:
-	var calm: Array = _signs().map(func(s): return s.flicker)
+	var calm: Array = _signs().map(func(s: NeonSign) -> NeonSign.Flicker: return s.flicker)
 	ward.apply_weather_look("storm")
 	ward.apply_weather_look("drizzle")
-	assert_array(_signs().map(func(s): return s.flicker)).is_equal(calm)
+	assert_array(_signs().map(func(s: NeonSign) -> NeonSign.Flicker: return s.flicker)).is_equal(calm)
 
 func test_sea_fog_is_thicker_than_any_rain_and_nearly_dry() -> void:
 	ward.apply_weather_look("downpour")

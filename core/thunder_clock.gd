@@ -30,7 +30,7 @@ func advance(delta: float, storming: bool) -> Array:
 			_until_strike = rng.randf_range(GAP.x, GAP.y)
 	else:
 		_until_strike = -1.0
-	for rumble in _rumbles:
+	for rumble: Array in _rumbles:
 		rumble[0] -= delta
 	while not _rumbles.is_empty() and _rumbles[0][0] <= 0.0:
 		var rumble: Array = _rumbles.pop_front()

@@ -85,6 +85,7 @@ const LIST_ROWS := 11  # Rows on screen; the list scrolls to keep the selection 
 func _draw_list() -> void:
 	var rows := mini(entries.size(), LIST_ROWS)
 	var row_h := list_view.size.y / maxf(rows, 1)
+	@warning_ignore("integer_division")
 	var first := clampi(selected - rows / 2, 0, entries.size() - rows)
 	if first > 0:
 		list_view.draw_string(UiKit.MONO_FONT, Vector2(list_view.size.x - 40, -6), "^", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
@@ -100,8 +101,8 @@ func _draw_list() -> void:
 		var ink := UiKit.INK if is_sel else (UiKit.BONE if known else UiKit.FAINT)
 		var num := "%02d" % (i + 1)
 		list_view.draw_string(UiKit.MONO_FONT, Vector2(12, y + row_h * 0.66), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.INK if is_sel else UiKit.FAINT)
-		var name: String = fish.name.to_upper() if known else "? ? ?"
-		list_view.draw_string(UiKit.BOLD_FONT, Vector2(56, y + row_h * 0.7), name, HORIZONTAL_ALIGNMENT_LEFT, list_view.size.x - 100, mini(26, int(row_h * 0.75)), ink)
+		var fish_name: String = fish.name.to_upper() if known else "? ? ?"
+		list_view.draw_string(UiKit.BOLD_FONT, Vector2(56, y + row_h * 0.7), fish_name, HORIZONTAL_ALIGNMENT_LEFT, list_view.size.x - 100, mini(26, int(row_h * 0.75)), ink)
 		if known:
 			var c: Array = fish.color
 			list_view.draw_rect(Rect2(list_view.size.x - 26, y + row_h / 2 - 6, 12, 12), UiKit.INK if is_sel else Color(c[0], c[1], c[2]))
@@ -129,14 +130,14 @@ func _draw_detail() -> void:
 	y += 40
 	# Habitat line: where and when
 	var where := []
-	for spot in fish.spots:
+	for spot: String in fish.spots:
 		where.append(FishDb.SPOT_NAMES[spot].to_upper())
 	var when: String = {"any": "ANY HOUR", "day": "DAY", "night": "NIGHT"}[fish.time]
 	var habitat := "%s  //  %s" % [" + ".join(where), when]
 	if fish.has("seasons"):
-		habitat += "  //  " + " + ".join(fish.seasons.map(func(x): return Calendar.SEASON_NAMES[x].to_upper()))
+		habitat += "  //  " + " + ".join(fish.seasons.map(func(x: String) -> String: return Calendar.SEASON_NAMES[x].to_upper()))
 	if fish.has("weather"):
-		habitat += "  //  " + " + ".join(fish.weather.map(func(x): return Calendar.WEATHER_NAMES[x].to_upper()))
+		habitat += "  //  " + " + ".join(fish.weather.map(func(x: String) -> String: return Calendar.WEATHER_NAMES[x].to_upper()))
 	var habitat_size := 20 if habitat.length() <= 50 else 16
 	detail_view.draw_string(UiKit.MONO_FONT, Vector2(x, y), habitat, HORIZONTAL_ALIGNMENT_LEFT, s.x - 40, habitat_size, UiKit.AMBER if known else UiKit.DIM)
 	y += 34
@@ -148,9 +149,9 @@ func _draw_detail() -> void:
 		elif fish.get("heavy", false):
 			text = "Not caught yet. Big, by the look of the snapped lines."
 		elif fish.has("seasons"):
-			text = "Not caught yet. Only around in %s." % " and ".join(fish.seasons.map(func(x): return Calendar.SEASON_NAMES[x]))
+			text = "Not caught yet. Only around in %s." % " and ".join(fish.seasons.map(func(x: String) -> String: return Calendar.SEASON_NAMES[x]))
 		elif fish.has("weather"):
-			text = "Not caught yet. Only bites in %s." % " or ".join(fish.weather.map(func(x): return Calendar.WEATHER_NAMES[x].to_lower()))
+			text = "Not caught yet. Only bites in %s." % " or ".join(fish.weather.map(func(x: String) -> String: return Calendar.WEATHER_NAMES[x].to_lower()))
 	else:
 		text = fish.desc
 	_draw_wrapped(Vector2(x, y), s.x - 52, text, 26, UiKit.BONE if known else UiKit.DIM)
@@ -162,16 +163,16 @@ func _draw_detail() -> void:
 		var stats_end := x + UiKit.MONO_FONT.get_string_size(stats, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		UiKit.draw_meter(detail_view, stats_end + 16 + 9.0 * 2.4 * 3, s.y - 26, "star", FishDb.stars(fish, entry.best), 3, 9.0, UiKit.AMBER)
 
-func _draw_wrapped(pos: Vector2, width: float, text: String, size: int, color: Color) -> void:
+func _draw_wrapped(pos: Vector2, width: float, text: String, font_size: int, color: Color) -> void:
 	var words := text.split(" ")
 	var line := ""
 	var y := pos.y
 	for word in words:
 		var test := (line + " " + word).strip_edges()
-		if UiKit.BODY_FONT.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width and line != "":
-			detail_view.draw_string(UiKit.BODY_FONT, Vector2(pos.x, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
-			y += size * 1.15
+		if UiKit.BODY_FONT.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width and line != "":
+			detail_view.draw_string(UiKit.BODY_FONT, Vector2(pos.x, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+			y += font_size * 1.15
 			line = word
 		else:
 			line = test
-	detail_view.draw_string(UiKit.BODY_FONT, Vector2(pos.x, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	detail_view.draw_string(UiKit.BODY_FONT, Vector2(pos.x, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)

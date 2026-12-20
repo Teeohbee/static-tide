@@ -163,7 +163,7 @@ func test_a_told_jobs_leftover_records_leave_the_floor() -> void:
 	# A job can be told with a record still unfound; it mustn't take the pity haul from a job still open
 	var progress := {}
 	var drain_ids := func() -> Array:
-		return JobBook.pool_in_play(DiveSession.site_pool("drain"), progress).map(func(record): return record.id)
+		return JobBook.pool_in_play(DiveSession.site_pool("drain"), progress).map(func(record: Dictionary) -> String: return record.id)
 	assert_array(drain_ids.call()).contains(["job1_letter", "job1_filter_log"])
 	JobBook.close_job(progress, "job_1")
 	assert_array(drain_ids.call()).not_contains(["job1_letter", "job1_filter_log"])

@@ -136,15 +136,16 @@ func _sphere(r: float, seg := 8) -> SphereMesh:
 	s.radius = r
 	s.height = r * 2.0
 	s.radial_segments = seg
+	@warning_ignore("integer_division")
 	s.rings = seg / 2
 	return s
 
 
-func _at(p: Vector3, rot := Vector3.ZERO, scale := Vector3.ONE) -> Transform3D:
-	return Transform3D(Basis.from_euler(rot).scaled(scale), p)
+func _at(p: Vector3, rot := Vector3.ZERO, stretch := Vector3.ONE) -> Transform3D:
+	return Transform3D(Basis.from_euler(rot).scaled(stretch), p)
 
 
-func _pick(a: Array):
+func _pick(a: Array) -> Variant:
 	return a[rng.randi() % a.size()]
 
 
@@ -188,7 +189,7 @@ func _canal() -> void:
 		while z > -100.0:
 			M.add(_cyl(0.025, 0.03, 1.0, 6), _at(Vector3(rail_x, 0.6, z)), metal, Color(0.12, 0.13, 0.14))
 			z -= 1.6
-		for y in [1.08, 0.6]:
+		for y: float in [1.08, 0.6]:
 			M.add(ProcMesh.tube(PackedVector3Array([Vector3(rail_x, y, 20), Vector3(rail_x, y, -100)]), 0.025 if y > 1.0 else 0.015, 6),
 					Transform3D.IDENTITY, metal, Color(0.12, 0.13, 0.14))
 		# wooden mooring piles and steps down to the water
@@ -197,7 +198,7 @@ func _canal() -> void:
 			for k in rng.randi_range(1, 3):
 				M.add(_cyl(0.11, 0.13, 2.2, 8), _at(Vector3(side * (3.7 - k * 0.3), -0.3, z + k * 0.35)), paint, Color(0.2, 0.13, 0.08))
 			z -= rng.randf_range(10.0, 18.0)
-		for sz in [-7.0 * side - 4.0, -48.0 + side * 6.0]:
+		for sz: float in [-7.0 * side - 4.0, -48.0 + side * 6.0]:
 			for k in 5:
 				M.add_box(Vector3(0.9, 0.18, 1.2), Vector3(side * (3.6 - 0.0), -0.08 - k * 0.14, sz - k * 0.35), concrete_kerb(), Color(0.5, 0.5, 0.52), 0.03)
 
@@ -219,9 +220,8 @@ func _fx(side: float, d: float) -> float:
 	return side * (9.0 - d)
 
 
-func _bank(side: float, blocks: Node3D, lights: Node3D) -> void:
+func _bank(side: float, _blocks: Node3D, lights: Node3D) -> void:
 	var z := 20.0
-	var i := 0
 	while z > -100.0:
 		var w := rng.randf_range(5.0, 10.0)
 		var near := z > -60.0
@@ -230,7 +230,6 @@ func _bank(side: float, blocks: Node3D, lights: Node3D) -> void:
 		var cz := z - w * 0.5
 		_building(side, cz, w, h, dp, near, lights)
 		z -= w + (rng.randf_range(1.2, 3.0) if rng.randf() < 0.3 else 0.0)
-		i += 1
 
 
 func _building(side: float, cz: float, w: float, h: float, dp: float, near: bool, lights: Node3D) -> void:
@@ -281,7 +280,7 @@ func _building(side: float, cz: float, w: float, h: float, dp: float, near: bool
 			# frame: lintel, sill, jambs (protrude from the wall)
 			M.add_box(Vector3(0.16, 0.1, 1.3), Vector3(_fx(side, 0.06), wy + 0.78, wz), paint, dark, 0.02)
 			M.add_box(Vector3(0.26, 0.07, 1.36), Vector3(_fx(side, 0.11), wy - 0.77, wz), paint, trim * 0.7, 0.02)
-			for dz in [-0.58, 0.58]:
+			for dz: float in [-0.58, 0.58]:
 				M.add_box(Vector3(0.12, 1.5, 0.1), Vector3(_fx(side, 0.05), wy, wz + dz), paint, dark, 0.02)
 			var roll := rng.randf()
 			if roll < 0.18:
@@ -295,7 +294,7 @@ func _building(side: float, cz: float, w: float, h: float, dp: float, near: bool
 	# cornice and parapet
 	M.add_box(Vector3(0.55, 0.42, w + 0.35), Vector3(_fx(side, 0.22), h - 0.25, cz), paint, trim * 0.55, 0.08)
 	var bx := side * (9.0 + dp * 0.5)
-	for e in [[Vector3(dp, 0.7, 0.22), Vector3(bx, h + 0.35, cz + w * 0.5 - 0.11)],
+	for e: Array in [[Vector3(dp, 0.7, 0.22), Vector3(bx, h + 0.35, cz + w * 0.5 - 0.11)],
 			[Vector3(dp, 0.7, 0.22), Vector3(bx, h + 0.35, cz - w * 0.5 + 0.11)],
 			[Vector3(0.22, 0.7, w), Vector3(side * 9.11, h + 0.35, cz)]]:
 		M.add_box(e[0], e[1], paint, trim * 0.5, 0.05)
@@ -332,11 +331,11 @@ func _ac_unit(side: float, p: Vector3) -> void:
 	M.add_box(Vector3(0.45, 0.05, 0.05), p + Vector3(side * 0.05, -0.28, -0.3), metal, Color(0.1, 0.1, 0.1), 0.01)
 
 
-func _balcony(side: float, wz: float, y: float, ry: float) -> void:
+func _balcony(side: float, wz: float, y: float, _ry: float) -> void:
 	var slab_c := Color(0.35, 0.35, 0.37)
 	M.add_box(Vector3(0.95, 0.12, 1.7), Vector3(_fx(side, 0.47), y - 0.06, wz), paint, slab_c, 0.04)
 	var front := _fx(side, 0.9)
-	for dz in [-0.8, -0.4, 0.0, 0.4, 0.8]:
+	for dz: float in [-0.8, -0.4, 0.0, 0.4, 0.8]:
 		M.add(_cyl(0.015, 0.015, 0.9, 5), _at(Vector3(front, y + 0.45, wz + dz)), metal, Color(0.1, 0.1, 0.1))
 	M.add(ProcMesh.tube(PackedVector3Array([Vector3(_fx(side, 0.0), y + 0.9, wz - 0.82), Vector3(front, y + 0.9, wz - 0.82),
 			Vector3(front, y + 0.9, wz + 0.82), Vector3(_fx(side, 0.0), y + 0.9, wz + 0.82)]), 0.02, 5), Transform3D.IDENTITY, metal, Color(0.1, 0.1, 0.1))
@@ -363,12 +362,12 @@ func _roof(side: float, bx: float, top: float, cz: float, dp: float, w: float) -
 	if rng.randf() < 0.5:
 		var p := Vector3(bx + side * rng.randf_range(-1.0, 1.5), top, cz + rng.randf_range(-w * 0.25, w * 0.25))
 		var tank := Color(0.28, 0.2, 0.15) if rng.randf() < 0.5 else Color(0.25, 0.3, 0.32)
-		for lx in [-0.6, 0.6]:
-			for lz in [-0.6, 0.6]:
+		for lx: float in [-0.6, 0.6]:
+			for lz: float in [-0.6, 0.6]:
 				M.add(_cyl(0.05, 0.05, 1.2, 5), _at(p + Vector3(lx, 0.6, lz)), metal, Color(0.1, 0.1, 0.1))
 		M.add(_cyl(0.95, 0.95, 1.7, 14), _at(p + Vector3(0, 2.05, 0)), paint, tank)
 		M.add(_cyl(0.08, 1.0, 0.55, 14), _at(p + Vector3(0, 3.18, 0)), paint, tank * 0.8)
-		for ry in [1.5, 2.3]:
+		for ry: float in [1.5, 2.3]:
 			M.add(_cyl(0.98, 0.98, 0.05, 14), _at(p + Vector3(0, ry, 0)), metal, Color(0.12, 0.12, 0.12))
 	for k in rng.randi_range(1, 3):
 		var p := Vector3(bx + side * rng.randf_range(-2.0, 2.0), top + 0.45, cz + rng.randf_range(-w * 0.35, w * 0.35))
@@ -396,7 +395,7 @@ func _shopfront(side: float, cz: float, w: float, ry: float, lights: Node3D) -> 
 	M.add(q, _at(Vector3(_fx(side, 0.015), 1.3, sz), Vector3(0, ry, 0)), shop, Color(rng.randf(), 1, 1))
 	# frame, pillars, door
 	M.add_box(Vector3(0.2, 0.18, sw + 0.4), Vector3(_fx(side, 0.08), 2.52, sz), paint, dark, 0.03)
-	for dz in [-0.5, 0.5]:
+	for dz: float in [-0.5, 0.5]:
 		M.add_box(Vector3(0.22, 2.5, 0.2), Vector3(_fx(side, 0.08), 1.25, sz + dz * (sw + 0.2)), paint, dark, 0.03)
 	var door_z := sz + (sw * 0.5 + 0.8) * (1.0 if rng.randf() < 0.5 else -1.0)
 	if absf(door_z - cz) < w * 0.5 - 0.6:
@@ -421,6 +420,7 @@ func _shopfront(side: float, cz: float, w: float, ry: float, lights: Node3D) -> 
 	if roll < 0.35:
 		for k in rng.randi_range(2, 4):
 			var crate: Color = Color(0.35, 0.22, 0.12) if rng.randf() < 0.5 else _pick([Color(0.1, 0.3, 0.5), Color(0.5, 0.15, 0.1), Color(0.15, 0.4, 0.2)])
+			@warning_ignore("integer_division")
 			M.add_box(Vector3(0.55, 0.4, 0.55), Vector3(cx, 0.2 + (k / 2) * 0.4, cz2 + (k % 2) * 0.6), paint, crate, 0.03, Vector3(0, rng.randf() * 0.4, 0))
 	elif roll < 0.6:
 		# vending machine
@@ -433,7 +433,7 @@ func _shopfront(side: float, cz: float, w: float, ry: float, lights: Node3D) -> 
 
 
 func _skyline(blocks: Node3D) -> void:
-	for t in [[Vector3(14, 70, 12), Vector3(-4, 35, -125), 4.2], [Vector3(12, 55, 12), Vector3(14, 27.5, -115), 9.1], [Vector3(10, 45, 10), Vector3(-20, 22.5, -110), 2.0]]:
+	for t: Array in [[Vector3(14, 70, 12), Vector3(-4, 35, -125), 4.2], [Vector3(12, 55, 12), Vector3(14, 27.5, -115), 9.1], [Vector3(10, 45, 10), Vector3(-20, 22.5, -110), 2.0]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = ProcMesh.rounded_box(t[0], 0.3)
 		mi.material_override = concrete_far
@@ -463,6 +463,7 @@ func _cables(lights: Node3D) -> void:
 				G.add(_cyl(0.13, 0.13, 0.3, 8), _at(p), glow, Color(col.r, col.g, col.b, 0.55))
 				G.add(_cyl(0.14, 0.14, 0.03, 8), _at(p + Vector3(0, 0.16, 0)), glow, Color(0.1, 0.02, 0.0, 1.0))
 			if lantern_lights < 4:
+				@warning_ignore("integer_division")
 				_omni(lights, pts[pts.size() / 2] + Vector3(0, -0.4, 0), col, 1.2, 6.0, 1.5).name = "LanternString"
 				lantern_lights += 1
 		z -= rng.randf_range(3.0, 7.0)
@@ -502,9 +503,9 @@ func _bridge() -> void:
 	var c := Color(0.45, 0.45, 0.47)
 	M.add_box(Vector3(9.4, 0.5, 3.0), Vector3(0, 3.4, -30), concrete_kerb(), c, 0.08)
 	# arched underside ribs
-	for x in [-3.0, 0.0, 3.0]:
+	for x: float in [-3.0, 0.0, 3.0]:
 		M.add_box(Vector3(0.3, 0.5, 3.0), Vector3(x, 3.0, -30), concrete_kerb(), c * 0.8, 0.06)
-	for zz in [-28.6, -31.4]:
+	for zz: float in [-28.6, -31.4]:
 		for x in range(-4, 5):
 			M.add(_cyl(0.025, 0.025, 1.0, 5), _at(Vector3(x, 4.15, zz)), metal, Color(0.1, 0.1, 0.1))
 		M.add(ProcMesh.tube(PackedVector3Array([Vector3(-4.7, 4.65, zz), Vector3(4.7, 4.65, zz)]), 0.035, 6), Transform3D.IDENTITY, metal, Color(0.1, 0.1, 0.1))
@@ -528,9 +529,9 @@ func _signs() -> void:
 	_sign("2\n4\nH", "cyan", "cyan", Vector3(8.0, 6.5, -36.0), 0.0, 1, 72)
 	_sign("STATIC TIDE", "pink", "cyan", Vector3(0, 4.15, -28.45), 0.0, 1, 48)
 	# brackets holding the projecting signs off the wall
-	for p in [Vector3(-8.0, 6.5, -1.0), Vector3(8.0, 5.5, -13.0), Vector3(-8.0, 7.5, -22.0), Vector3(8.0, 6.5, -36.0)]:
+	for p: Vector3 in [Vector3(-8.0, 6.5, -1.0), Vector3(8.0, 5.5, -13.0), Vector3(-8.0, 7.5, -22.0), Vector3(8.0, 6.5, -36.0)]:
 		var sx := signf(p.x)
-		for dy in [-1.0, 1.0]:
+		for dy: float in [-1.0, 1.0]:
 			M.add_box(Vector3(1.0, 0.06, 0.06), Vector3(sx * 8.5, p.y + dy, p.z - 0.05), metal, Color(0.1, 0.1, 0.1), 0.01)
 	# extra small blade signs for clutter
 	for k in 14:
@@ -538,7 +539,7 @@ func _signs() -> void:
 		var z := 16.0 - k * 4.6 + rng.randf_range(-1.0, 1.0)
 		var taken := [-4.0, -16.5, -30.0, -1.0, -22.0] if side < 0 else [-9.0, -24.0, -44.0, -13.0, -36.0]
 		var clash := false
-		for tz in taken:
+		for tz: float in taken:
 			clash = clash or absf(z - tz) < 3.0
 		if clash:
 			continue
@@ -546,7 +547,7 @@ func _signs() -> void:
 		var col: Color = _pick(NEON.values())
 		var hgt := rng.randf_range(0.8, 2.0)
 		M.add_box(Vector3(0.6, hgt + 0.1, 0.14), Vector3(side * 8.6, y, z), paint, Color(0.05, 0.05, 0.06), 0.04)
-		for f in [-1.0, 1.0]:
+		for f: float in [-1.0, 1.0]:
 			G.add_box(Vector3(0.5, hgt - 0.1, 0.01), Vector3(side * 8.6, y, z + f * 0.075), glow, Color(col.r, col.g, col.b, 0.3), 0.005)
 
 
@@ -589,8 +590,8 @@ func _barge() -> void:
 	var cab := p + Vector3(0, 1.15, 1.25)
 	M.add_box(Vector3(1.6, 1.15, 1.9), cab, paint, Color(0.2, 0.42, 0.45), 0.08)
 	M.add_box(Vector3(1.85, 0.1, 2.2), cab + Vector3(0, 0.63, 0), paint, Color(0.85, 0.82, 0.75), 0.05)
-	for sx in [-0.81, 0.81]:
-		for dz in [-0.4, 0.4]:
+	for sx: float in [-0.81, 0.81]:
+		for dz: float in [-0.4, 0.4]:
 			G.add(_cyl(0.13, 0.13, 0.03, 12), _at(cab + Vector3(sx, 0.1, dz), Vector3(0, 0, PI * 0.5)), glow, Color(1.0, 0.7, 0.4, 0.8))
 			M.add(ProcMesh.tube(_ring(cab + Vector3(sx * 1.01, 0.1, dz), 0.15), 0.025, 5), Transform3D.IDENTITY, metal, Color(0.7, 0.55, 0.3))
 	M.add_box(Vector3(0.7, 0.95, 0.05), cab + Vector3(0, -0.07, -0.96), paint, Color(0.35, 0.2, 0.12), 0.03)
@@ -598,7 +599,7 @@ func _barge() -> void:
 	# back of the cabin faces the camera: a lit window, shutters and a stern lamp
 	G.add_box(Vector3(0.9, 0.4, 0.02), cab + Vector3(0, 0.15, 0.96), glow, Color(1.0, 0.68, 0.38, 0.22), 0.01)
 	M.add_box(Vector3(1.05, 0.06, 0.06), cab + Vector3(0, 0.38, 0.97), paint, Color(0.15, 0.1, 0.07), 0.01)
-	for sx in [-0.6, 0.6]:
+	for sx: float in [-0.6, 0.6]:
 		M.add_box(Vector3(0.28, 0.48, 0.04), cab + Vector3(sx, 0.15, 0.97), paint, Color(0.55, 0.2, 0.12), 0.01)
 	G.add(_sphere(0.08, 8), _at(p + Vector3(-0.8, 1.0, 2.6)), glow, Color(1.0, 0.65, 0.3, 1.4))
 	M.add(_cyl(0.02, 0.02, 0.45, 5), _at(p + Vector3(-0.8, 0.78, 2.6)), metal, Color(0.1, 0.1, 0.1))
@@ -612,11 +613,11 @@ func _barge() -> void:
 	tyre.outer_radius = 0.24
 	tyre.rings = 10
 	tyre.ring_segments = 6
-	for sx in [-1.0, 1.0]:
-		for dz in [-1.2, 0.0, 1.2]:
+	for sx: float in [-1.0, 1.0]:
+		for dz: float in [-1.2, 0.0, 1.2]:
 			M.add(tyre, _at(p + Vector3(sx * 1.2, 0.3, dz), Vector3(0, 0, PI * 0.5)), paint, Color(0.05, 0.05, 0.05))
 	# plants, a crate, a bucket and the rod
-	for pp in [Vector3(-0.6, 0.72, -0.5), Vector3(0.65, 0.72, -1.2), Vector3(-0.55, 0.72, 0.1)]:
+	for pp: Vector3 in [Vector3(-0.6, 0.72, -0.5), Vector3(0.65, 0.72, -1.2), Vector3(-0.55, 0.72, 0.1)]:
 		M.add(_cyl(0.17, 0.12, 0.3, 8), _at(p + pp), paint, Color(0.55, 0.25, 0.12))
 		M.add(_sphere(0.25, 6), _at(p + pp + Vector3(0, 0.3, 0), Vector3.ZERO, Vector3(1, 0.75, 1)), paint, Color(0.12, 0.3, 0.12))
 	M.add_box(Vector3(0.5, 0.4, 0.5), p + Vector3(0.6, 0.78, -0.3), paint, Color(0.4, 0.27, 0.15), 0.03)
@@ -667,18 +668,18 @@ const K_TINTS := [Color(0.62, 0.62, 0.72), Color(0.75, 0.6, 0.55), Color(0.52, 0
 
 
 ## Place a Kenney model with its front (+Z) facing the canal and its face on |x| = facade.
-func _kenney_front(kit: String, model: String, side: float, cz: float, scale: float, facade := 9.0, tint := Color(0.45, 0.45, 0.5)) -> Node3D:
+func _kenney_front(kit: String, model: String, side: float, cz: float, model_scale: float, facade := 9.0, tint := Color(0.45, 0.45, 0.5)) -> Node3D:
 	var ab := KenneyKit.bounds(kit, model)
 	var n := KenneyKit.spawn(kit, model, tint)
-	n.scale = Vector3.ONE * scale
+	n.scale = Vector3.ONE * model_scale
 	n.rotation.y = PI * 0.5 if side < 0.0 else -PI * 0.5
 	var cx := ab.get_center().x
-	n.position = Vector3(side * (facade + ab.end.z * scale), 0.0, cz + (cx * scale if side < 0.0 else -cx * scale))
+	n.position = Vector3(side * (facade + ab.end.z * model_scale), 0.0, cz + (cx * model_scale if side < 0.0 else -cx * model_scale))
 	add_child(n)
 	return n
 
 
-func _kenney_bank(side: float, blocks: Node3D, lights: Node3D) -> void:
+func _kenney_bank(side: float, _blocks: Node3D, lights: Node3D) -> void:
 	var z := 20.0
 	while z > -100.0:
 		var near := z > -60.0
@@ -723,16 +724,16 @@ func _kenney_street_props(side: float, cz: float, w: float) -> void:
 	add_child(n)
 
 
-func _kenney_skyline(blocks: Node3D) -> void:
+func _kenney_skyline(_blocks: Node3D) -> void:
 	# a back row of towers above the canal-front buildings
 	for side: float in [-1.0, 1.0]:
 		var z := 10.0
 		while z > -110.0:
 			var model: String = _pick(K_TALL)
 			var s := rng.randf_range(8.0, 11.0)
-			var n := _kenney_front("city-commercial", model, side, z, s, rng.randf_range(20.0, 28.0), _pick(K_TINTS) * 0.8)
+			_kenney_front("city-commercial", model, side, z, s, rng.randf_range(20.0, 28.0), _pick(K_TINTS) * 0.8)
 			z -= KenneyKit.bounds("city-commercial", model).size.x * s + rng.randf_range(2.0, 8.0)
-	for t in [[Vector3(-4, 0, -125), 14.0], [Vector3(14, 0, -118), 12.0], [Vector3(-18, 0, -112), 11.0]]:
+	for t: Array in [[Vector3(-4, 0, -125), 14.0], [Vector3(14, 0, -118), 12.0], [Vector3(-18, 0, -112), 11.0]]:
 		var n := KenneyKit.spawn("city-commercial", _pick(K_TALL), Color(0.35, 0.35, 0.42))
 		n.scale = Vector3.ONE * t[1]
 		n.position = t[0]
@@ -742,7 +743,7 @@ func _kenney_skyline(blocks: Node3D) -> void:
 
 func _kenney_water_props() -> void:
 	# moored rowing boats and a small fishing boat along the walls, buoys mid-canal
-	for b in [[-1.0, -7.0, "boat-row-small"], [1.0, -19.0, "boat-row-large"], [-1.0, -26.0, "boat-fishing-small"], [1.0, -41.0, "boat-row-small"]]:
+	for b: Array in [[-1.0, -7.0, "boat-row-small"], [1.0, -19.0, "boat-row-large"], [-1.0, -26.0, "boat-fishing-small"], [1.0, -41.0, "boat-row-small"]]:
 		var n := KenneyKit.spawn("watercraft", b[2], Color(0.7, 0.65, 0.6), false)
 		var ab := KenneyKit.bounds("watercraft", b[2])
 		var sc := 1.0
@@ -750,7 +751,7 @@ func _kenney_water_props() -> void:
 		n.rotation.y = rng.randf_range(-0.08, 0.08)
 		n.position = Vector3(b[0] * (3.9 - ab.size.x * 0.5 * sc), -0.75, b[1])
 		add_child(n)
-	for z in [-14.0, -33.0, -52.0]:
+	for z: float in [-14.0, -33.0, -52.0]:
 		var n := KenneyKit.spawn("watercraft", "buoy", Color(0.8, 0.7, 0.65), false)
 		n.scale = Vector3.ONE * 0.6
 		n.position = Vector3(rng.randf_range(-1.5, 1.5), -0.6, z)
@@ -781,9 +782,9 @@ func _kenney_barge() -> void:
 	# lived-in roof: tarp, crates, plants, a lamp, rope and a cooler
 	var roof_y := p.y + top
 	M.add_box(Vector3(1.5, 0.04, 2.0), Vector3(0.1, roof_y + 0.02, 0.4), paint, Color(0.12, 0.2, 0.22), 0.02, Vector3(0, 0.05, 0.02))
-	for c in [[Vector3(-0.55, 0, 1.1), Color(0.35, 0.22, 0.12)], [Vector3(-0.55, 0.4, 1.1), Color(0.4, 0.26, 0.14)], [Vector3(0.5, 0, -0.4), Color(0.12, 0.3, 0.45)]]:
+	for c: Array in [[Vector3(-0.55, 0, 1.1), Color(0.35, 0.22, 0.12)], [Vector3(-0.55, 0.4, 1.1), Color(0.4, 0.26, 0.14)], [Vector3(0.5, 0, -0.4), Color(0.12, 0.3, 0.45)]]:
 		M.add_box(Vector3(0.45, 0.38, 0.45), Vector3(c[0].x, roof_y + 0.21 + c[0].y, c[0].z + 0.4), paint, c[1], 0.03, Vector3(0, rng.randf() * 0.5, 0))
-	for pp in [Vector3(0.55, 0, 1.3), Vector3(0.6, 0, 0.5), Vector3(-0.6, 0, -0.5)]:
+	for pp: Vector3 in [Vector3(0.55, 0, 1.3), Vector3(0.6, 0, 0.5), Vector3(-0.6, 0, -0.5)]:
 		var pot := Vector3(pp.x, roof_y + 0.14, pp.z)
 		M.add(_cyl(0.15, 0.11, 0.26, 8), _at(pot), paint, Color(0.5, 0.22, 0.1))
 		M.add(_sphere(0.24, 6), _at(pot + Vector3(0, 0.28, 0), Vector3.ZERO, Vector3(1, 0.8, 1)), paint, Color(0.1, 0.28, 0.12))
@@ -832,7 +833,7 @@ func _street_signs(side: float, cz: float, w: float, h: float) -> void:
 			s.position = Vector3(x, y, z)
 			s.rotation.y = 0.0 if rng.randf() < 0.75 else PI
 			add_child(s)
-			for dy in [-0.5, 0.5]:
+			for dy: float in [-0.5, 0.5]:
 				M.add_box(Vector3(absf(9.0 - absf(x)) + 0.1, 0.05, 0.05), Vector3(side * (9.0 + absf(x)) * 0.5, y + dy * word.length() * 0.35, z), metal, Color(0.1, 0.1, 0.1), 0.01)
 		elif roll < 0.75:
 			# flat sign on the wall over the shop
@@ -854,7 +855,7 @@ func _street_signs(side: float, cz: float, w: float, h: float) -> void:
 				var c: Color = NEON[_pick(SIGN_COLS)]
 				var bh := rng.randf_range(0.35, 0.6)
 				M.add_box(Vector3(0.55, bh + 0.06, 0.16), Vector3(side * 8.55, y, z), paint, Color(0.04, 0.04, 0.05), 0.03)
-				for f in [-1.0, 1.0]:
+				for f: float in [-1.0, 1.0]:
 					G.add_box(Vector3(0.46, bh - 0.06, 0.01), Vector3(side * 8.55, y, z + f * 0.085), glow, Color(c.r, c.g, c.b, 0.35), 0.005)
 				y += bh + 0.12
 
@@ -900,7 +901,7 @@ func _crowd() -> void:
 		var yaw := rng.randf() * TAU if pose == Pose.STAND else (0.0 if rng.randf() < 0.5 else PI)
 		_person(Vector3(x, 0.0, z), yaw, _pick(coats), rng.randf() < 0.5, pose)
 	# a few leaning on the canal railings, looking at the water
-	for z in [-3.0, -21.0, -37.0]:
+	for z: float in [-3.0, -21.0, -37.0]:
 		var side := 1.0 if int(absf(z)) % 2 == 0 else -1.0
 		_person(Vector3(side * 4.75, 0.0, z), side * PI * 0.5, _pick(coats), false, Pose.LEAN)
 
@@ -919,7 +920,7 @@ func _person(p: Vector3, yaw: float, coat: Color, umbrella: bool, pose := Pose.S
 	var skin: Color = _pick([Color(0.55, 0.38, 0.28), Color(0.4, 0.27, 0.2), Color(0.7, 0.52, 0.4), Color(0.28, 0.18, 0.13)])
 	var hip_y := 0.45 if pose == Pose.SIT else 0.82
 	# legs
-	for side_l in [-1.0, 1.0]:
+	for side_l: float in [-1.0, 1.0]:
 		var hip: Vector3 = at.call(Vector3(side_l * 0.09, hip_y, 0))
 		var foot: Vector3
 		match pose:
@@ -951,7 +952,7 @@ func _person(p: Vector3, yaw: float, coat: Color, umbrella: bool, pose := Pose.S
 		M.add(_sphere(0.13 * sc, 8), Transform3D(b.scaled(Vector3(1, 1.05, 1.1)), head + b * Vector3(0, 0.02, 0.03)), paint, coat * 0.85)
 	# arms: one may hold the umbrella up, the other hangs or carries a bag
 	var shoulder_y := waist_y + 0.62
-	for side_a in [-1.0, 1.0]:
+	for side_a: float in [-1.0, 1.0]:
 		var sh: Vector3 = at.call(Vector3(side_a * 0.24, shoulder_y, 0))
 		var hand: Vector3
 		if umbrella and side_a > 0.0:

@@ -29,7 +29,7 @@ func read_on(app: RelayApp) -> void:
 
 func test_opening_queues_what_is_due_calls_first() -> void:
 	var app := new_app()
-	assert_array(app.queue.map(func(relay_script): return relay_script.id)).is_equal(["harbour_hello", "buoy_tide"])
+	assert_array(app.queue.map(func(relay_script: Dictionary) -> String: return relay_script.id)).is_equal(["harbour_hello", "buoy_tide"])
 	assert_int(app.screen).is_equal(RelayApp.Screen.READING)
 	assert_str(app.contact_display().caller_id).is_equal("HARBOUR DESK")
 	assert_str(app.lines[0].text).is_equal("harbour desk. your barge is on our books now.")

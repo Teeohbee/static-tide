@@ -82,7 +82,7 @@ func _engine(kit: DistrictKit) -> void:
 			M.add_box(Vector3(0.2, 0.06, 0.4), p + Vector3(0, -0.2, -0.4), kit.metal, Color(0.3, 0.3, 0.32), 0.01)
 			M.add(DistrictKit.cyl(0.055, 0.055, 1.1, 8), DistrictKit.at(p + Vector3(0, -0.75, 0.05)), kit.metal, Color(0.55, 0.55, 0.58))
 		_:
-			for x in [-0.55, 0.55]:
+			for x: float in [-0.55, 0.55]:
 				var p := Vector3(x, DECK_Y - 0.2, STERN_Z + 0.45)
 				M.add(DistrictKit.cyl(0.15, 0.18, 0.7, 12), DistrictKit.at(p, Vector3(PI * 0.5, 0, 0)), kit.metal, Color(0.16, 0.17, 0.2))
 				M.add_box(Vector3(0.12, 0.3, 0.4), p + Vector3(0, 0.12, -0.3), kit.metal, Color(0.12, 0.12, 0.14), 0.02)
@@ -175,7 +175,7 @@ func _winch(kit: DistrictKit) -> void:
 	var drum_radius: float = [0.08, 0.11, 0.13][tier]
 	# The frame and the drum of line, lying across the deck
 	M.add_box(Vector3(0.36, 0.05, 0.26), base + Vector3(0, 0.03, 0), kit.metal, Color(0.15, 0.14, 0.13), 0.01)
-	for side in [-0.15, 0.15]:
+	for side: float in [-0.15, 0.15]:
 		M.add_box(Vector3(0.03, 0.26, 0.2), base + Vector3(side, 0.16, 0), kit.metal, Color(0.2, 0.19, 0.18), 0.005)
 	M.add(DistrictKit.cyl(drum_radius, drum_radius, 0.27, 10), DistrictKit.at(base + Vector3(0, 0.22, 0), Vector3(0, 0, PI * 0.5)), kit.paint, drum_colour)
 	if tier == 0:
@@ -233,7 +233,7 @@ func _tank(kit: DistrictKit) -> void:
 		kit.omni(self, c + Vector3(0, size.y * 0.6, 0), Color(0.3, 0.85, 0.95), 0.7, 2.2, 0.3)
 		if n == 3:
 			# The neon canopy over the grand aquarium
-			for x in [-1, 1]:
+			for x: int in [-1, 1]:
 				kit.M.add(DistrictKit.cyl(0.02, 0.02, 0.6, 5), DistrictKit.at(Vector3(c.x + x * size.x * 0.5, c.y + size.y * 0.5 + 0.3, c.z)), kit.metal, Color(0.1, 0.1, 0.1))
 			kit.G.add(ProcMesh.rounded_box(Vector3(size.x + 0.1, 0.05, 0.05), 0.01), DistrictKit.at(Vector3(c.x, c.y + size.y * 0.5 + 0.6, c.z)), kit.glow, Color(1.0, 0.25, 0.65, 2.5))
 		for i in tank.size():
@@ -258,7 +258,7 @@ func _decor(kit: DistrictKit) -> void:
 	var r := Barge.ROOF_Y
 	if lv("lanterns") > 0:
 		# Red paper lanterns under the eaves on both sides
-		for side in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:
 			for k in 4:
 				var p := Vector3(side * 0.98, r - 0.25, 0.05 + k * 0.55)
 				M.add(DistrictKit.cyl(0.004, 0.004, 0.2, 3), DistrictKit.at(p + Vector3(0, 0.15, 0)), kit.metal, Color(0.05, 0.05, 0.05))
@@ -267,7 +267,7 @@ func _decor(kit: DistrictKit) -> void:
 		kit.omni(self, Vector3(-1.1, r - 0.3, 0.9), Color(1.0, 0.3, 0.2), 0.6, 2.5, 0.3)
 	if lv("planters") > 0:
 		# Long planters along both gunwales, shiso and chillies
-		for side in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:
 			var p := Vector3(side * 1.2, DECK_Y + 0.1, 0.9)
 			M.add_box(Vector3(0.22, 0.2, 1.3), p, kit.paint, Color(0.35, 0.2, 0.12), 0.02)
 			for k in 6:
@@ -280,7 +280,7 @@ func _decor(kit: DistrictKit) -> void:
 		var p := Vector3(-0.55, DECK_Y, STERN_Z + 0.05)
 		M.add_box(Vector3(0.45, 0.05, 0.4), p + Vector3(0, 0.3, 0), kit.paint, Color(0.15, 0.5, 0.55), 0.01)
 		M.add_box(Vector3(0.45, 0.45, 0.05), p + Vector3(0, 0.5, 0.2), kit.paint, Color(0.15, 0.5, 0.55), 0.01, Vector3(-0.35, 0, 0))
-		for x in [-0.2, 0.2]:
+		for x: float in [-0.2, 0.2]:
 			M.add(DistrictKit.cyl(0.015, 0.015, 0.4, 4), DistrictKit.at(p + Vector3(x, 0.15, 0)), kit.metal, Color(0.7, 0.7, 0.7))
 		M.add(DistrictKit.cyl(0.015, 0.015, 1.5, 4), DistrictKit.at(p + Vector3(0.3, 0.75, -0.1)), kit.metal, Color(0.7, 0.7, 0.7))
 		for k in 8:
@@ -319,7 +319,7 @@ func _decor(kit: DistrictKit) -> void:
 		# A rope hammock slung between two posts across the back of the roof
 		var a := Vector3(-0.7, r, 2.0)
 		var b := Vector3(0.75, r, 2.0)
-		for p in [a, b]:
+		for p: Vector3 in [a, b]:
 			M.add(DistrictKit.cyl(0.03, 0.03, 0.8, 6), DistrictKit.at(p + Vector3(0, 0.4, 0)), kit.paint, Color(0.3, 0.2, 0.12))
 		var sling := ProcMesh.catenary(a + Vector3(0, 0.72, 0), b + Vector3(0, 0.72, 0), 0.3, 12)
 		for k in 3:
@@ -343,9 +343,9 @@ func _rod_and_reel() -> void:
 			mi.material_override = WardBuilder.flat_material(rod_col, 0.4, 0.3 if lv("rod") == 2 else 0.0)
 	if lv("rod") == 0:
 		# Bamboo: darker joints, and electrical tape wound where it's split
-		for y in [0.75, 1.45, 2.1]:
+		for y: float in [0.75, 1.45, 2.1]:
 			_rod_part(DistrictKit.cyl(0.03, 0.03, 0.025, 8), Vector3(0, y, 0), WardBuilder.flat_material(Color(0.32, 0.24, 0.12), 0.6, 0.0))
-		for y in [1.1, 1.75]:
+		for y: float in [1.1, 1.75]:
 			_rod_part(DistrictKit.cyl(0.032, 0.032, 0.09, 8), Vector3(0, y, 0), WardBuilder.flat_material(Color(0.05, 0.05, 0.06), 0.35, 0.0))
 	if lv("rod") == 2:
 		for k in 4:

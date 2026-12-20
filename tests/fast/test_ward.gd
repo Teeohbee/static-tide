@@ -21,10 +21,10 @@ func test_the_barge_stays_on_the_water() -> void:
 	assert_float(ward.barge.position.z).is_greater(-WardBuilder.CANAL_HALF)
 
 func test_every_spot_and_local_is_reachable_from_the_water() -> void:
-	for spot in WardBuilder.SPOTS:
+	for spot: String in WardBuilder.SPOTS:
 		assert_bool(WardBuilder.in_water(WardBuilder.SPOTS[spot])).override_failure_message(spot).is_true()
 	ward._start_game(true)
-	for local in WardBuilder.LOCALS:
+	for local: String in WardBuilder.LOCALS:
 		# Somewhere on the water within talking distance
 		var p: Vector3 = WardBuilder.LOCALS[local]
 		var found := false
@@ -144,7 +144,7 @@ func test_the_barge_can_sail_out_through_the_floodgate_into_the_estuary() -> voi
 	assert_float(ward.barge.position.x).is_less(OuterWard.BOOM_X)
 
 func test_the_seawall_holds_either_side_of_the_floodgate() -> void:
-	for z in [-30.0, -12.0, 12.0, 40.0]:
+	for z: float in [-30.0, -12.0, 12.0, 40.0]:
 		assert_bool(WardBuilder.in_water(Vector3(WardBuilder.SEAWALL_X + 4.0, 0, z))).override_failure_message(str(z)).is_false()
 	assert_bool(WardBuilder.in_water(Vector3(WardBuilder.SEAWALL_X + 4.0, 0, 0))).is_true()
 
@@ -200,7 +200,7 @@ func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	ward._on_menu_chosen("leave")
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
 	# Round the stall to her door
-	for p in [Vector2(-43.6, -8.95), Vector2(-40.0, -9.3), Vector2(-42.4, -11.9), Vector2(-42.4, -14.1)]:
+	for p: Vector2 in [Vector2(-43.6, -8.95), Vector2(-40.0, -9.3), Vector2(-42.4, -11.9), Vector2(-42.4, -14.1)]:
 		_walk_to(p)
 	assert_bool(ward.walking.at_door()).override_failure_message("stuck at %s" % ward.walker.position).is_true()
 	ward.shore.enter_shop()
@@ -219,7 +219,7 @@ func test_dock_walk_into_ruis_shop_talk_and_sail_away() -> void:
 	assert_bool(ward.shore.inside).is_false()
 	assert_bool(ward.weather.get_node("Rain").visible).is_true()
 	var step: Vector3 = WardBuilder.DOCKS.jetty.step
-	for p in [Vector2(-42.4, -11.9), Vector2(-40.0, -9.3), Vector2(step.x, step.z)]:
+	for p: Vector2 in [Vector2(-42.4, -11.9), Vector2(-40.0, -9.3), Vector2(step.x, step.z)]:
 		_walk_to(p)
 	assert_bool(ward.walking.at_gangplank()).is_true()
 	ward.shore.board()
@@ -250,7 +250,7 @@ func test_tying_up_holds_the_barge_at_the_mooring_and_runs_the_gangplank_to_the_
 func test_the_fisher_stays_on_the_quay() -> void:
 	ward._start_game(true)
 	ward.shore.go("home")
-	for dir in [Vector2(0, -1), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0)]:
+	for dir: Vector2 in [Vector2(0, -1), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0)]:
 		for i in 400:
 			ward.walker.walk(dir, 1.0 / 60.0)
 		var p := Vector2(ward.walker.position.x, ward.walker.position.z)

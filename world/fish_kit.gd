@@ -36,7 +36,7 @@ static func shape_errors(fish: Dictionary) -> Array[String]:
 		errors.append("%s: length should be above zero" % id)
 	if not float(s.get("depth", 0.0)) > 0.04 or float(s.get("depth", 0.0)) > 1.0:
 		errors.append("%s: depth should be a share of the length" % id)
-	for key in [["tail", TAILS], ["fins", FINS], ["glow", GLOWS]]:
+	for key: Array in [["tail", TAILS], ["fins", FINS], ["glow", GLOWS]]:
 		if not s.get(key[0], "") in key[1]:
 			errors.append("%s: %s '%s' isn't one of %s" % [id, key[0], s.get(key[0], ""), key[1]])
 	return errors
@@ -68,12 +68,12 @@ static func emit(m: ProcMesh.Merger, g: ProcMesh.Merger, xf: Transform3D, fish: 
 	var mat := FigureKit.banded_material()
 	var glow_mat := FigureKit.glow_material()
 	var rings := []
-	for point in PROFILE:
+	for point: Array in PROFILE:
 		var half := depth * 0.5 * float(point[1])
 		rings.append([Vector3(point[0], 0, 0), half * WIDTH, half])
 	m.add(FigureKit.loft(rings, SIDES, PI * 0.5, true, true, Vector3.UP), xf, mat, skin)
 	# The eye: a dark facet each side, just behind the nose
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		var eye := Vector3(0.36, depth * 0.12, side * depth * 0.5 * 0.55 * WIDTH)
 		m.add(FigureKit.block(eye, Vector3(0.035, 0.035, 0.012)), xf, mat, Color(0.03, 0.03, 0.05))
 	_tail(m, xf, mat, dark, depth, s.get("tail", "fork"))
@@ -91,7 +91,7 @@ static func _tail(m: ProcMesh.Merger, xf: Transform3D, mat: Material, c: Color, 
 			m.add(FigureKit.loft([[root, depth * 0.06, depth * 0.08], [root + Vector3(-0.25, 0, 0), depth * 0.03, depth * 0.04],
 				[root + Vector3(-0.55, 0.02, 0), 0.004, 0.004]], 4, PI * 0.25, false, true, Vector3.UP), xf, mat, c)
 		_:
-			for sign in [1.0, -1.0]:
+			for sign: float in [1.0, -1.0]:
 				m.add(panel(PackedVector3Array([root + Vector3(0.02, sign * depth * 0.05, 0),
 					root + Vector3(-0.2, sign * depth * 0.62, 0), root + Vector3(-0.13, sign * depth * 0.12, 0)]), 0.012), xf, mat, c)
 
@@ -115,7 +115,7 @@ static func _glow(m: ProcMesh.Merger, g: ProcMesh.Merger, xf: Transform3D, mat: 
 	var lit := Color(skin.r, skin.g, skin.b, GLOW_ENERGY)
 	match glow:
 		"stripe":
-			for side in [-1.0, 1.0]:
+			for side: float in [-1.0, 1.0]:
 				g.add(FigureKit.block(Vector3(-0.02, 0, side * depth * 0.5 * WIDTH * 0.92), Vector3(depth * 0.07, 0.6, 0.012),
 					Basis(Vector3.FORWARD, PI * 0.5)), xf, glow_mat, lit)
 		"lure":
@@ -131,7 +131,7 @@ static func panel(points: PackedVector3Array, thickness: float) -> ArrayMesh:
 	var nm := PackedVector3Array()
 	var half := Vector3(0, 0, thickness * 0.5)
 	for i in range(1, points.size() - 1):
-		for side in [1.0, -1.0]:
+		for side: float in [1.0, -1.0]:
 			var offset: Vector3 = half * side
 			FigureKit._tri(v, nm, points[0] + offset, points[i] + offset, points[i + 1] + offset, Vector3(0, 0, side))
 	for i in points.size():

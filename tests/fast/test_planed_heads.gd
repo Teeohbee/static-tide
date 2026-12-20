@@ -15,12 +15,12 @@ func _tris(spec: Dictionary) -> int:
 	FigureKit.emit(m, g, FigureKit.glow_material(), Transform3D.IDENTITY, spec)
 	var tris := 0
 	for merger: ProcMesh.Merger in [m, g]:
-		for key in merger._parts:
+		for key: Material in merger._parts:
 			tris += merger._parts[key].i.size() / 3
 	return tris
 
 func test_every_head_is_one_closed_mesh_every_edge_shared_by_two_polygons() -> void:
-	for shape in FigureKit.HEAD_SHAPES:
+	for shape: String in FigureKit.HEAD_SHAPES:
 		var uses := {}
 		for poly: Dictionary in FigureKit.head_polygons(shape):
 			var ids: PackedStringArray = poly.ids
@@ -30,17 +30,17 @@ func test_every_head_is_one_closed_mesh_every_edge_shared_by_two_polygons() -> v
 				var key := "%s|%s" % pair
 				uses[key] = uses.get(key, 0) + 1
 		assert_int(uses.size()).is_greater(100)
-		for key in uses:
+		for key: String in uses:
 			assert_int(uses[key]).override_failure_message("%s %s" % [shape, key]).is_equal(2)
 
 func test_every_plane_of_every_head_is_flat_within_4_mm() -> void:
-	for shape in FigureKit.HEAD_SHAPES:
+	for shape: String in FigureKit.HEAD_SHAPES:
 		_assert_flat(shape)
 
 func test_each_person_has_their_own_head() -> void:
 	var seen := {}
-	for shape in FigureKit.HEAD_SHAPES:
-		var key := str(FigureKit.head_polygons(shape).map(func(p): return p.points))
+	for shape: String in FigureKit.HEAD_SHAPES:
+		var key := str(FigureKit.head_polygons(shape).map(func(p: Dictionary) -> PackedVector3Array: return p.points))
 		assert_bool(seen.has(key)).override_failure_message("%s is %s" % [shape, seen.get(key)]).is_false()
 		seen[key] = shape
 	assert_str(FigureKit.head_shape(WardBuilder.RUI_SPEC)).is_equal("rui")
@@ -56,7 +56,7 @@ func test_the_crowd_wears_every_crowd_head_and_kids_wear_the_round_one() -> void
 		seen[FigureKit.head_shape(spec)] = true
 		if spec.archetype == "kid":
 			assert_str(FigureKit.head_shape(spec)).is_equal("round")
-	for shape in FigureKit.CROWD_HEADS:
+	for shape: String in FigureKit.CROWD_HEADS:
 		assert_bool(seen.has(shape)).override_failure_message(shape).is_true()
 
 func _assert_flat(shape: String) -> void:
@@ -95,9 +95,9 @@ func test_the_fisher_is_within_the_triangle_budget() -> void:
 
 func test_a_convex_hull_is_one_face_per_side_of_a_box() -> void:
 	var box := []
-	for x in [-1.0, 1.0]:
-		for y in [-1.0, 1.0]:
-			for z in [-1.0, 1.0]:
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			for z: float in [-1.0, 1.0]:
 				box.append(Vector3(x, y, z))
 	var faces := FigureKit.hull_faces(box)
 	assert_int(faces.size()).is_equal(6)

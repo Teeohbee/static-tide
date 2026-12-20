@@ -24,7 +24,7 @@ static var _by_id: Dictionary = {}
 static func all() -> Array:
 	if _all.is_empty():
 		_all = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
-		for entry in _all:
+		for entry: Dictionary in _all:
 			_by_id[entry.id] = entry
 	return _all
 
@@ -105,14 +105,14 @@ static func antenna_range(levels: Dictionary) -> int:
 
 static func comfort(levels: Dictionary) -> int:
 	var total := 0
-	for entry in all():
+	for entry: Dictionary in all():
 		if entry.kind == "decor" and level(levels, entry.id) > 0:
 			total += int(entry.tiers[0].get("comfort", 0))
 	return total
 
 static func comfort_total() -> int:
 	var total := 0
-	for entry in all():
+	for entry: Dictionary in all():
 		if entry.kind == "decor":
 			total += int(entry.tiers[0].get("comfort", 0))
 	return total
@@ -149,7 +149,7 @@ static func _reel_tier(tier: int) -> Dictionary:
 # each maxed gear or barge entry so you can see what you've got. id is "buy:<entry id>".
 static func offers(levels: Dictionary, shop: String, credits: int) -> Array:
 	var rows := []
-	for entry in all():
+	for entry: Dictionary in all():
 		if entry.shop != shop:
 			continue
 		var tier := next_tier(levels, entry.id)

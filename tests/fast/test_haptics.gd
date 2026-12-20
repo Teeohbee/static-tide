@@ -40,15 +40,15 @@ func test_stronger_settings_rumble_harder() -> void:
 
 func test_rumble_never_goes_past_full() -> void:
 	Haptics.strength = 3
-	for cue in Haptics.CUES:
+	for cue: String in Haptics.CUES:
 		if not Haptics.is_continuous(cue):
 			Haptics.play(cue, 2.0)
-	for rumble in sent:
+	for rumble: Array in sent:
 		assert_float(rumble[0]).is_less_equal(1.0)
 		assert_float(rumble[1]).is_less_equal(1.0)
 
 func test_every_one_shot_cue_is_over_within_a_second() -> void:
-	for cue in Haptics.CUES:
+	for cue: String in Haptics.CUES:
 		if not Haptics.is_continuous(cue):
 			assert_float(float(Haptics.CUES[cue].seconds)).override_failure_message(cue).is_less_equal(1.0)
 

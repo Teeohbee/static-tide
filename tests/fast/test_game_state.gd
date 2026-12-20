@@ -39,7 +39,7 @@ func write_save(data: Dictionary) -> void:
 	file.close()
 
 func test_a_save_from_before_version_3_isnt_loaded() -> void:
-	for old_version in [1, 2]:
+	for old_version: int in [1, 2]:
 		write_save({"version": old_version, "credits": 5, "day": 9})
 		GameState.load_from_disk()
 		assert_bool(GameState.old_save_found).is_true()

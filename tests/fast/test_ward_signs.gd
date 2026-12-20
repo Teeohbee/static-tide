@@ -24,7 +24,7 @@ func test_every_japanese_sign_word_is_on_the_checked_list() -> void:
 			assert_bool(SignWords.JAPANESE.has(word)).override_failure_message(word).is_true()
 
 func test_the_ward_has_signs_in_its_own_script() -> void:
-	assert_int(_signs().filter(func(s): return s.ward_script).size()).is_greater(5)
+	assert_int(_signs().filter(func(s: NeonSign) -> bool: return s.ward_script).size()).is_greater(5)
 
 func _has_japanese(word: String) -> bool:
 	for c in word:
@@ -33,7 +33,7 @@ func _has_japanese(word: String) -> bool:
 	return false
 
 func test_no_street_sign_hangs_longer_than_its_bracket_allows() -> void:
-	var street := SignWords.STREET.map(func(w): return w.trim_prefix(SignWords.WARD_MARK).replace(" ", ""))
+	var street := SignWords.STREET.map(func(w: String) -> String: return w.trim_prefix(SignWords.WARD_MARK).replace(" ", ""))
 	for sign: NeonSign in _signs():
 		if not sign.text.contains("\n") or not street.has(sign.text.replace("\n", "")):
 			continue

@@ -35,7 +35,7 @@ func show_rows(title: String, rows: Array, accent: Color, subtitle: String, keep
 # How many things a shop has left that you can afford, for its row in a menu
 static func shop_value(shop: String) -> String:
 	var left := 0
-	for row in Upgrades.offers(GameState.upgrades, shop, GameState.credits):
+	for row: Dictionary in Upgrades.offers(GameState.upgrades, shop, GameState.credits):
 		if row.id.begins_with("buy:"):
 			left += 1
 	return "%d LEFT" % left if left > 0 else "ALL BOUGHT"
@@ -55,7 +55,7 @@ static func friend_chat(local: String, usual: Array) -> Array:
 	var hearts := GameState.hearts(local)
 	var lines: Dictionary = Locals.FRIEND_CHATS[local]
 	var best := 0
-	for level in lines:
+	for level: int in lines:
 		if hearts >= level and level > best:
 			best = level
 	if best > 0 and (GameState.day + GameState.species_caught()) % 2 == 0:

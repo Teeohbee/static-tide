@@ -116,7 +116,7 @@ func _record(leg: String, steer := Callable()) -> void:
 	await get_tree().create_timer(seconds_per_leg / 2.0).timeout
 	_leg = ""
 	_steer = Callable()
-	for action in ["move_left", "move_right", "move_up", "move_down"]:
+	for action: String in ["move_left", "move_right", "move_up", "move_down"]:
 		Input.action_release(action)
 
 # Holds the stick toward a direction on the ground, as a player would: the modes turn it by the camera's yaw
@@ -194,20 +194,20 @@ func _write_summary() -> bool:
 	var rendered := Vector2i(get_viewport().get_texture().get_size())
 	if rendered != RESOLUTION:
 		problems.append("ended rendering at %dx%d" % [rendered.x, rendered.y])
-	for leg in _legs:
+	for leg: String in _legs:
 		var kept := (_legs[leg] as PerfStats).frame_count()
 		var resized: int = _resized_frames.get(leg, 0)
 		if kept == 0 or resized > kept * MOST_RESIZED:
 			problems.append("%s lost %d frames to resizing, kept %d" % [leg, resized, kept])
 	var rows := [PerfStats.SUMMARY_HEADER]
-	for leg in _legs:
+	for leg: String in _legs:
 		rows.append((_legs[leg] as PerfStats).summary_row(leg))
 	var tour := PerfStats.combined(_legs.values())
 	rows.append(tour.summary_row("tour"))
 	if not problems.is_empty():
 		rows.append("INVALID: %s; not at %dx%d" % ["; ".join(problems), RESOLUTION.x, RESOLUTION.y])
 	var file := FileAccess.open("%s/summary.csv" % out_dir, FileAccess.WRITE)
-	for row in rows:
+	for row: String in rows:
 		file.store_line(row)
 		print(row)
 	file.close()
