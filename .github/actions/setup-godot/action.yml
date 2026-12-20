@@ -36,3 +36,6 @@ runs:
       run: |
         godot --headless -s plug.gd install || true
         test -f addons/gdUnit4/plugin.cfg || { echo "gd-plug didn't install gdUnit4" >&2; exit 1; }
+    - name: Refresh the class cache after installing addons
+      shell: bash
+      run: godot --headless --path . --import
