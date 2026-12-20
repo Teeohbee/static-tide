@@ -41,14 +41,14 @@ func test_the_playable_arcade_trial_can_be_disabled_from_display_settings() -> v
 
 	ward.open_terminal()
 	await get_tree().process_frame
-	assert_object(camera.environment).is_null()
+	assert_object(camera.environment).is_not_null()
 	assert_object(ward.feed_camera.environment).is_same(feed_environment)
 	ward._set_mode(Ward.Mode.ROAM)
 
 	ward.barge.position = WardBuilder.BARGE_START
 	await get_tree().process_frame
-	assert_object(camera.environment).is_null()
-	assert_int(grade.get_shader_parameter("mode")).is_equal(1)
+	assert_object(camera.environment).is_not_null()
+	assert_int(grade.get_shader_parameter("mode")).is_equal(0)
 	ward.barge.position = WardBuilder.SPOTS.arcade
 	GameState.hour = Clock.DUSK_START
 	await get_tree().process_frame
@@ -80,3 +80,24 @@ func test_changing_quality_keeps_the_trial_and_restores_retro_when_disabled() ->
 	ward.apply_settings()
 	assert_object(ward.camera.environment).is_null()
 	assert_int((ward.grade.material as ShaderMaterial).get_shader_parameter("mode")).is_equal(1)
+
+func test_the_trial_follows_the_player_across_the_ward_and_ashore() -> void:
+	var ward := auto_free(load("res://world/ward.tscn").instantiate()) as Ward
+	add_child(ward)
+	ward._start_game(true)
+	ward.settings.arcade_trial = true
+	ward.barge.position = WardBuilder.BARGE_START
+	ward.apply_settings()
+	assert_object(ward.camera.environment).is_not_null()
+
+	ward.shore.go("jetty")
+	await get_tree().process_frame
+	assert_object(ward.camera.environment).is_not_null()
+	ward.shore.enter_shop()
+	await get_tree().process_frame
+	assert_object(ward.camera.environment).is_not_null()
+	ward.shore.leave_shop()
+
+	ward.settings.arcade_trial = false
+	ward.apply_settings()
+	assert_object(ward.camera.environment).is_null()
