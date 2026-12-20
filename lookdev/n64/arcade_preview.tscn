@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://lookdev/n64/n64_preview.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://lookdev/n64/arcade_set.tscn" id="2"]
+
+[node name="ArcadePreview" instance=ExtResource("1")]
+comparison_scene = ExtResource("2")
