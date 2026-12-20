@@ -60,3 +60,23 @@ func test_the_playable_arcade_trial_can_be_disabled_from_display_settings() -> v
 	assert_int(grade.get_shader_parameter("mode")).is_equal(1)
 	assert_bool(GameSettings.load_from(Ward.settings_path).arcade_trial).is_false()
 	assert_bool(GameSettings.load_from(Ward.settings_path).retro_filter).is_true()
+
+func test_changing_quality_keeps_the_trial_and_restores_retro_when_disabled() -> void:
+	var ward := auto_free(load("res://world/ward.tscn").instantiate()) as Ward
+	add_child(ward)
+	ward._start_game(true)
+	ward.barge.position = WardBuilder.SPOTS.arcade
+	ward.settings.retro_filter = true
+	ward.settings.arcade_trial = true
+	ward.settings.quality = GameSettings.QUALITY_DECK
+	ward.apply_settings()
+	assert_object(ward.camera.environment).is_not_null()
+	assert_int((ward.grade.material as ShaderMaterial).get_shader_parameter("mode")).is_equal(0)
+
+	ward.settings.quality = GameSettings.QUALITY_HIGH
+	ward.apply_settings()
+	assert_object(ward.camera.environment).is_not_null()
+	ward.settings.arcade_trial = false
+	ward.apply_settings()
+	assert_object(ward.camera.environment).is_null()
+	assert_int((ward.grade.material as ShaderMaterial).get_shader_parameter("mode")).is_equal(1)
