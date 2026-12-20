@@ -13,6 +13,7 @@ extends Node
 # --set=open takes a new game's cold open and Rui's hail. --set=hints takes each first-time hint card.
 # --set=ending takes Rui's last words, the shrine koi and the credits. --set=beats takes the finale held on the seawall and the push-in on Rui as she hears it.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
+#   --arcade-trial and --arcade-current select a look for matched captures.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
 
@@ -21,6 +22,7 @@ var hour := 21.0
 var only := ""
 var pad := false
 var credits := 640
+var arcade_look := ""
 
 func _ready() -> void:
 	Ward.cold_open = false
@@ -33,6 +35,10 @@ func _ready() -> void:
 			hour = float(arg.trim_prefix("--hour="))
 		elif arg.begins_with("--set="):
 			only = arg.trim_prefix("--set=")
+		elif arg == "--arcade-trial":
+			arcade_look = "trial"
+		elif arg == "--arcade-current":
+			arcade_look = "current"
 		elif arg == "--pad":
 			pad = true
 		elif arg.begins_with("--credits="):
@@ -54,6 +60,9 @@ func _run() -> void:
 	game_state.hour = hour
 	var ward: Ward = load("res://world/ward.tscn").instantiate()
 	add_child(ward)
+	if arcade_look != "":
+		ward.settings.arcade_trial = arcade_look == "trial"
+		ward.apply_settings()
 	if pad:
 		InputGlyphs.set_mode(InputGlyphs.Mode.PAD)
 	if only == "foot":
