@@ -143,6 +143,27 @@ func test_the_barge_can_sail_out_through_the_floodgate_into_the_estuary() -> voi
 		ward.barge.drive(Vector2(1, 0), 1.0 / 60.0)
 	assert_float(ward.barge.position.x).is_less(OuterWard.BOOM_X)
 
+func test_floodgate_hazard_bands_face_the_approach_on_both_sides() -> void:
+	var faces := {}
+	for detail: MeshInstance3D in ward.get_node("Detail").find_children("*", "MeshInstance3D", true, false):
+		if detail.material_override != ward.builder.kit.paint:
+			continue
+		var arrays := detail.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		for i in points.size():
+			var point := points[i]
+			var colour := colours[i]
+			if absf(colour.r - 0.85) > 0.01 or absf(colour.g - 0.65) > 0.01 or absf(colour.b - 0.1) > 0.01:
+				continue
+			if absf(point.x - WardBuilder.SEAWALL_X) > 10.0:
+				continue
+			var face := signf(point.x - WardBuilder.SEAWALL_X - 4.0)
+			if absf(point.x - WardBuilder.SEAWALL_X - 4.0) > 4.5 and normals[i].x * face > 0.99:
+				faces[Vector2(face, signf(point.z))] = true
+	assert_int(faces.size()).is_equal(4)
+
 func test_the_seawall_holds_either_side_of_the_floodgate() -> void:
 	for z: float in [-30.0, -12.0, 12.0, 40.0]:
 		assert_bool(WardBuilder.in_water(Vector3(WardBuilder.SEAWALL_X + 4.0, 0, z))).override_failure_message(str(z)).is_false()

@@ -174,10 +174,11 @@ func _text_mesh(t: String) -> TextMesh:
 	var tm := TextMesh.new()
 	tm.font = font()
 	tm.text = t
-	tm.font_size = font_size
-	tm.pixel_size = PIXEL_SIZE
+	# Sample small CJK contours at a size Godot can triangulate.
+	tm.font_size = maxi(font_size, 58) if _dense(t) else font_size
+	tm.pixel_size = PIXEL_SIZE * float(font_size) / tm.font_size
 	tm.depth = 0.03
-	tm.curve_step = 2.0 # chunkier, low-poly letters
+	tm.curve_step = 1.25 if t == "S\nO\nB\nA" else 2.0
 	return tm
 
 

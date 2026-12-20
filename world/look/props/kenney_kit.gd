@@ -6,6 +6,7 @@ const ROOT := "res://assets/kenney/"
 
 static var _mats := {}
 static var _aabbs := {}
+static var _two_sided_night_shader: Shader
 
 
 ## Instantiate a model with the night material. `tint` darkens/colours the walls.
@@ -16,18 +17,22 @@ static func spawn(kit: String, name: String, tint := Color(0.5, 0.5, 0.5), windo
 		mi.material_override = null
 		for s in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(s) as BaseMaterial3D
-			if src == null or src.albedo_texture == null:
+			if src == null or src.albedo_texture == null or src.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				continue
-			mi.set_surface_override_material(s, night_material(src.albedo_texture, tint, windows))
+			mi.set_surface_override_material(s, night_material(src.albedo_texture, tint, windows, src.cull_mode == BaseMaterial3D.CULL_DISABLED))
 	return n
 
 
-static func night_material(tex: Texture2D, tint: Color, windows := true) -> ShaderMaterial:
-	var key := "%s|%s|%s" % [tex.resource_path, tint.to_html(), windows]
+static func night_material(tex: Texture2D, tint: Color, windows := true, two_sided := false) -> ShaderMaterial:
+	var key := "%s|%s|%s|%s" % [tex.resource_path, tint.to_html(), windows, two_sided]
 	if _mats.has(key):
 		return _mats[key]
 	var m := ShaderMaterial.new()
-	m.shader = load("res://world/look/props/kenney_night.gdshader")
+	var opaque: Shader = load("res://world/look/props/kenney_night.gdshader")
+	if two_sided and _two_sided_night_shader == null:
+		_two_sided_night_shader = Shader.new()
+		_two_sided_night_shader.code = opaque.code.replace("cull_back", "cull_disabled")
+	m.shader = _two_sided_night_shader if two_sided else opaque
 	m.set_shader_parameter("albedo_tex", tex)
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("light_windows", windows)

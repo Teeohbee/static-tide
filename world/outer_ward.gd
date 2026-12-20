@@ -254,19 +254,23 @@ func _build_floodgate() -> void:
 			kit.lamp(gate, Vector3(x1 - 0.6, SEAWALL_TOP, z), Vector3(1, 0, 0))
 			z += 26.0
 	# Two gate towers on the quay ends, striped for ships, red lights on top
+	var tower_size := Vector3(9.0, 24.0, 7.0)
+	var stripe := QuadMesh.new()
+	stripe.size = Vector2(1.1, 0.8)
 	for side: float in [-1.0, 1.0]:
 		var zc: float = side * (c + 3.5)
 		var tower := MeshInstance3D.new()
-		tower.mesh = ProcMesh.rounded_box(Vector3(9.0, 24.0, 7.0), 0.2)
+		tower.mesh = ProcMesh.rounded_box(tower_size, 0.2)
 		tower.material_override = kit.concrete
 		tower.position = Vector3(xm, 12.0 - 2.0, zc)
 		gate.add_child(tower)
 		var face_z: float = zc - side * 3.5
 		for k in 8:
 			var col := Color(0.85, 0.65, 0.1) if k % 2 == 0 else Color(0.04, 0.04, 0.04)
-			kit.M.add(ProcMesh.rounded_box(Vector3(1.1, 0.8, 0.06), 0.01), DistrictKit.at(Vector3(x0 - 0.02, 2.0 + k * 0.8, face_z + side * 0.6), Vector3(0, PI * 0.5, 0)),
-				kit.paint, col)
-			kit.M.add(ProcMesh.rounded_box(Vector3(0.06, 0.8, 1.1), 0.01), DistrictKit.at(Vector3(x1 + 0.02, 2.0 + k * 0.8, face_z + side * 0.6)), kit.paint, col)
+			for face: float in [-1.0, 1.0]:
+				var x := xm + face * (tower_size.x * 0.5 + 0.02)
+				var at := Vector3(x, 2.0 + k * 0.8, face_z + side * 0.6)
+				kit.M.add(stripe, frame(at, Vector3.RIGHT * face), kit.paint, col)
 		kit.G.add(DistrictKit.ball(0.35, 8), DistrictKit.at(Vector3(xm, 22.4, zc)), kit.glow, Color(1.0, 0.1, 0.08, 2.5))
 		kit.omni(gate, Vector3(xm, 21.0, zc), Color(1.0, 0.15, 0.1), 2.0, 14.0, 1.2).name = "GateBeacon"
 		# Floodlights either side of the tower, on the canal and on the estuary

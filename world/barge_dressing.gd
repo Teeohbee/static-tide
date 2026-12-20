@@ -283,9 +283,11 @@ func _decor(kit: DistrictKit) -> void:
 		for x: float in [-0.2, 0.2]:
 			M.add(DistrictKit.cyl(0.015, 0.015, 0.4, 4), DistrictKit.at(p + Vector3(x, 0.15, 0)), kit.metal, Color(0.7, 0.7, 0.7))
 		M.add(DistrictKit.cyl(0.015, 0.015, 1.5, 4), DistrictKit.at(p + Vector3(0.3, 0.75, -0.1)), kit.metal, Color(0.7, 0.7, 0.7))
-		for k in 8:
-			var seg := DistrictKit.cyl(0.0, 0.6, 0.25, 3)
-			M.add(seg, DistrictKit.at(p + Vector3(0.3, 1.45, -0.1), Vector3(0, k * TAU / 8.0, 0)), kit.paint, Color(0.9, 0.85, 0.75) if k % 2 else Color(0.85, 0.15, 0.2))
+		var canopy := MeshInstance3D.new()
+		canopy.mesh = umbrella_canopy()
+		canopy.material_override = kit.paint
+		canopy.position = p + Vector3(0.3, 1.45, -0.1)
+		add_child(canopy)
 	if lv("koi_sign") > 0:
 		# A hand-bent pink neon koi standing on the roof, facing starboard
 		var base := Vector3(0.82, r + 0.55, 0.95)
@@ -328,6 +330,30 @@ func _decor(kit: DistrictKit) -> void:
 			for q in sling:
 				pts.append(q + off)
 			M.add(ProcMesh.tube(pts, 0.025, 4), Transform3D.IDENTITY, kit.paint, Color(0.85, 0.75, 0.55))
+
+static func umbrella_canopy() -> ArrayMesh:
+	var radius := 0.6
+	var crest_count := 24
+	# The original rotated triangular panels form alternating tips and intersections.
+	var valley_radius := radius * cos(PI / 3.0) / cos(PI / 3.0 - PI / (crest_count * 2.0))
+	var rim := PackedVector3Array()
+	for i in crest_count * 2:
+		var angle := TAU * i / (crest_count * 2)
+		var r := radius if i % 2 == 0 else valley_radius
+		rim.append(Vector3(sin(angle) * r, -0.125, cos(angle) * r))
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_smooth_group(-1)
+	for i in rim.size():
+		var stripe := posmod(i + 1, 4) < 2
+		surface.set_color(Color(0.85, 0.15, 0.2) if stripe else Color(0.9, 0.85, 0.75))
+		var a := rim[i]
+		var b := rim[(i + 1) % rim.size()]
+		for corner: Vector3 in [Vector3(0, 0.125, 0), b, a, Vector3(0, -0.125, 0), a, b]:
+			surface.add_vertex(corner)
+	surface.generate_normals()
+	return surface.commit()
+
 
 # --- The rod's finish and the reel on it ---
 

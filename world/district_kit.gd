@@ -184,8 +184,8 @@ func building(parent: Node3D, f: Transform3D, w: float, h: float, dp: float, nea
 		y += 3.0
 	# Cornice and parapet, drainpipes, a roof, a shop at street level
 	fbox(f, Vector3(w + 0.35, 0.42, 0.55), Vector3(0, h - 0.25, 0.22), paint, trim * 0.55, 0.08)
-	for e: Array in [[Vector3(0.22, 0.7, dp), Vector3(w * 0.5 - 0.11, h + 0.35, -dp * 0.5)],
-			[Vector3(0.22, 0.7, dp), Vector3(-w * 0.5 + 0.11, h + 0.35, -dp * 0.5)],
+	for e: Array in [[Vector3(0.22, 0.7, dp - 0.22), Vector3(w * 0.5 - 0.11, h + 0.35, -dp * 0.5 - 0.11)],
+			[Vector3(0.22, 0.7, dp - 0.22), Vector3(-w * 0.5 + 0.11, h + 0.35, -dp * 0.5 - 0.11)],
 			[Vector3(w, 0.7, 0.22), Vector3(0, h + 0.35, -0.11)]]:
 		fbox(f, e[0], e[1], paint, trim * 0.5, 0.05)
 	_drainpipe(f, w * 0.5 - 0.35, h)
@@ -427,10 +427,11 @@ func _overhang(f: Transform3D, x: float, w: float, y: float, m: RandomNumberGene
 
 # A plain box, twelve triangles, merged: for big shapes, where rounded_box's bevels cost hundreds and never show
 func sharp_box(f: Transform3D, size: Vector3, pos: Vector3, mat: Material, color: Color) -> void:
-	var key := str(size)
+	var dimensions := size.abs()
+	var key := str(dimensions)
 	if not _boxes.has(key):
 		var b := BoxMesh.new()
-		b.size = size
+		b.size = dimensions
 		_boxes[key] = b
 	fadd(f, _boxes[key], at(pos), mat, color)
 
