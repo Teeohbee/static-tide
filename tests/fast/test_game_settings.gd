@@ -42,7 +42,9 @@ func test_the_retro_filter_saved_before_this_menu_existed_is_kept() -> void:
 	var old_file := ConfigFile.new()
 	old_file.set_value("display", "retro_filter", true)
 	old_file.save(SCRATCH_PATH)
-	assert_bool(GameSettings.load_from(SCRATCH_PATH).retro_filter).is_true()
+	var loaded := GameSettings.load_from(SCRATCH_PATH)
+	assert_bool(loaded.retro_filter).is_true()
+	assert_bool(loaded.arcade_trial).is_false()
 
 func test_a_volume_step_is_a_level_in_decibels_and_zero_is_silent() -> void:
 	assert_float(GameSettings.volume_offset_db(GameSettings.VOLUME_STEPS)).is_equal_approx(0.0, 0.001)

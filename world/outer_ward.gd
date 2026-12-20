@@ -13,6 +13,7 @@ extends RefCounted
 
 const SEAWALL_TOP := 6.0
 const BOOM_X := 234.0  # Upper Halcyon's harbour boom, the edge of the water you can sail
+const ARCADE_SIGN_COLOR := Color(1.0, 0.3, 0.65)
 const PORT_Z := -100.0  # The container pier's edge, on the estuary's north shore
 const BREAKWATER_Z := 80.0
 
@@ -33,6 +34,7 @@ var b: WardBuilder
 var kit: DistrictKit
 var rng: RandomNumberGenerator
 var root: Node3D
+var arcade_sign_light: OmniLight3D
 var skyline_material: ShaderMaterial
 var searchlight_material: ShaderMaterial
 var far_light_material: ShaderMaterial
@@ -203,7 +205,8 @@ func _build_arcade() -> void:
 	b.neon_text(basin, "ゲームセンター", WardBuilder.NEON.cyan, Vector3(ax, 8.3, front + 0.2), PI, 1.3)
 	b.neon_text(basin, "100円", WardBuilder.NEON.amber, Vector3(ax + 7.5, 4.6, front + 0.3), PI, 0.8, Color(0, 0, 0, 0), 2)
 	kit.omni(basin, Vector3(ax, 3.0, front - 3.0), Color(0.75, 0.4, 1.0), 2.5, 12.0, 1.0).name = "ArcadeGlow"
-	kit.omni(basin, Vector3(ax, 12.0, front - 4.0), Color(1.0, 0.3, 0.65), 3.0, 16.0, 1.0).name = "ArcadeSign"
+	arcade_sign_light = kit.omni(basin, Vector3(ax, 12.0, front - 4.0), ARCADE_SIGN_COLOR, 3.0, 16.0, 1.0)
+	arcade_sign_light.name = "ArcadeSign"
 	# Neon tubes up the corners and along the roofline
 	for side: float in [-1.0, 1.0]:
 		kit.G.add(ProcMesh.tube(PackedVector3Array([f * Vector3(side * (aw * 0.5 - 0.2), 4.4, 0.2), f * Vector3(side * (aw * 0.5 - 0.2), ah - 0.4, 0.2)]), 0.07, 5),

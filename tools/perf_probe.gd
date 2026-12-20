@@ -17,6 +17,7 @@ var quality := GameSettings.QUALITY_DECK
 var seconds_per_leg := 15.0
 var settle_frames := 30
 var weather_name := "downpour"
+var arcade := ""
 
 var ward: Ward
 var _leg := ""
@@ -38,6 +39,12 @@ func _ready() -> void:
 			seconds_per_leg = float(arg.trim_prefix("--seconds="))
 		elif arg.begins_with("--weather="):
 			weather_name = arg.trim_prefix("--weather=")
+		elif arg.begins_with("--arcade="):
+			arcade = arg.trim_prefix("--arcade=")
+			if arcade not in ["current", "trial"]:
+				push_error("Set --arcade=current or --arcade=trial.")
+				get_tree().quit(1)
+				return
 		elif arg.begins_with("--settle="):
 			settle_frames = int(arg.trim_prefix("--settle="))
 	DirAccess.make_dir_recursive_absolute(out_dir)
@@ -72,6 +79,8 @@ func _run() -> void:
 	ward = load("res://world/ward.tscn").instantiate()
 	add_child(ward)
 	ward.settings.quality = quality
+	ward.settings.arcade_trial = arcade == "trial"
+	ward.settings.retro_filter = false
 	ward.apply_settings()
 	Engine.max_fps = 0  # Measure the frame's cost, not the player's cap
 	ward._start_game(true)
@@ -83,8 +92,9 @@ func _run() -> void:
 	_frames_csv.store_line("leg,frame_ms,draw_calls,vram_bytes")
 	await _sail()
 	await _fish()
-	await _haul()
-	await _walk()
+	if arcade == "":
+		await _haul()
+		await _walk()
 	_frames_csv.close()
 	get_tree().quit(0 if _write_summary() else 1)
 
@@ -128,15 +138,21 @@ func _push_stick_toward(direction: Vector2) -> void:
 	Input.action_press("move_up", maxf(-stick.y, 0.0))
 
 func _sail() -> void:
-	ward.barge.position = Vector3(-30, 0, 0)
-	ward.barge.heading = -PI / 2
+	var direction := Vector2.RIGHT
+	if arcade == "":
+		ward.barge.position = Vector3(-30, 0, 0)
+		ward.barge.heading = -PI / 2
+	else:
+		ward.barge.position = Vector3(-19, 0, 12)
+		ward.barge.heading = PI
+		direction = Vector2.DOWN
 	ward.snap_camera()
-	await _record("sail", func(_delta: float) -> void: _push_stick_toward(Vector2(1, 0)))
-	print("sailed to x=%.0f" % ward.barge.position.x)
+	await _record("sail", func(_delta: float) -> void: _push_stick_toward(direction))
+	print("sailed to ", ward.barge.position)
 
 func _fish() -> void:
-	ward.barge.position = WardBuilder.SPOTS.canal
-	ward.barge.heading = PI / 2
+	ward.barge.position = WardBuilder.SPOTS.canal if arcade == "" else WardBuilder.SPOTS.arcade
+	ward.barge.heading = PI / 2 if arcade == "" else PI
 	ward.barge.velocity = Vector3.ZERO
 	GameState.hour = 21.0
 	ward.start_fishing()

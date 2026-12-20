@@ -45,6 +45,8 @@ var focus_pause: FocusPause
 var dim: ColorRect
 var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
 var retro_filter := false
+const ARCADE_LOOK := preload("res://world/look/environment/arcade_look.gd")
+var _arcade_environment: Environment
 var _neon_signs: Array[NeonSign] = []
 
 static var settings_path := GameSettings.DEFAULT_PATH  # Tests point it at a scratch file
@@ -169,9 +171,31 @@ func _build_grade() -> void:
 func set_retro_filter(on: bool, remember := true) -> void:
 	retro_filter = on
 	settings.retro_filter = on
-	(grade.material as ShaderMaterial).set_shader_parameter("mode", 1 if on else 0)
+	_apply_retro_grade()
 	if remember:
 		settings.save()
+
+func _apply_retro_grade() -> void:
+	var arcade_active := camera != null and camera.environment != null
+	(grade.material as ShaderMaterial).set_shader_parameter("mode", 1 if retro_filter and not arcade_active else 0)
+
+func _update_arcade_look() -> void:
+	var weight := 0.0
+	if settings.arcade_trial and mode in [Mode.ROAM, Mode.FISH, Mode.MENU, Mode.LOG, Mode.HINT]:
+		weight = ARCADE_LOOK.strength(barge.position)
+	if weight <= 0.0:
+		if camera.environment != null:
+			camera.environment = null
+			builder.outer.arcade_sign_light.light_color = OuterWard.ARCADE_SIGN_COLOR
+			_apply_retro_grade()
+		return
+	if _arcade_environment == null:
+		_arcade_environment = environment.duplicate()
+	ARCADE_LOOK.apply(_arcade_environment, environment, weight, _daylight)
+	builder.outer.arcade_sign_light.light_color = OuterWard.ARCADE_SIGN_COLOR.lerp(Color("#3df0e6"), weight)
+	if camera.environment != _arcade_environment:
+		camera.environment = _arcade_environment
+		_apply_retro_grade()
 
 func _chosen_quality() -> NightRainEnvironment.Quality:
 	if GameSettings.uses_deck_preset(settings.quality, on_a_deck_screen):
@@ -193,7 +217,9 @@ func apply_settings() -> void:
 	if weather.quality != _chosen_quality():
 		weather.quality = _chosen_quality()
 		_apply_light_quality()
+		_arcade_environment = null
 	set_retro_filter(settings.retro_filter, false)
+	_update_arcade_look()
 	terminal_view.crt_material.set_shader_parameter("scan_alpha", GameSettings.CRT_SCAN_ALPHAS[settings.crt])
 	Haptics.strength = settings.rumble
 	ReelApp.easy_reel = settings.easy_reel
@@ -524,6 +550,7 @@ func _process(delta: float) -> void:
 	_retake_next_probe()
 	_run_dusk_wave(delta)
 	_fade_flash()
+	_update_arcade_look()
 	Ambience.on_water = not shore.is_ashore()
 	Ambience.set_music_state(Score.state_for(barge.rig.hauling, Ambience.indoors, Ambience.storming, _daylight, story_music))
 	camera_rig.menu_beside = mode == Mode.MENU and menu.docked_right
@@ -669,6 +696,7 @@ func _set_mode(new_mode: Mode) -> void:
 	if mode != Mode.ROAM:
 		hud.set_prompt("")
 	mode_controllers[mode].enter()
+	_update_arcade_look()
 
 # Sleep in the cabin: the camera finds the cabin, its lamp dims and the rain on the roof rises as the screen fades;
 # the day turns over behind a card naming the new hour, and the same shot wakes on the new light before the

@@ -21,8 +21,8 @@ func _ready() -> void:
 			_stills_only = true
 		elif arg.begins_with("--mode="):
 			_mode = arg.trim_prefix("--mode=")
-	if _mode not in ["current", "retro", "320", "native", "320-dither", "native-dither"]:
-		push_error("Set --mode=current|retro|320|native|320-dither|native-dither.")
+	if _mode not in ["current", "retro", "trial", "320", "native", "320-dither", "native-dither"]:
+		push_error("Set --mode=current|retro|trial|320|native|320-dither|native-dither.")
 		get_tree().quit(1)
 		return
 	_run.call_deferred()
@@ -38,7 +38,7 @@ func _run() -> void:
 		push_error("Could not create " + directory)
 		get_tree().quit(1)
 		return
-	if _mode in ["current", "retro"]:
+	if _mode in ["current", "retro", "trial"]:
 		_prepare_ward()
 	else:
 		_prepare_preview()
@@ -69,14 +69,15 @@ func _prepare_ward() -> void:
 	ward._start_game(true)
 	GameState.hour = 21.0
 	ward.settings.quality = GameSettings.QUALITY_DECK
-	ward.apply_settings()
+	ward.settings.arcade_trial = _mode == "trial"
+	ward.settings.retro_filter = _mode == "retro"
 	ward._apply_time_of_day(true)
 	ward.apply_weather_look("drizzle")
-	ward.set_retro_filter(_mode == "retro", false)
 	ward.barge.position = Vector3(-19, 0, 40)
 	ward.barge.heading = PI
 	ward.barge.drive(Vector2.ZERO, 0.0)
 	ward.snap_camera()
+	ward.apply_settings()
 	ward.hud.toast("", 0.0)
 	InputGlyphs.set_mode(InputGlyphs.Mode.PAD)
 	ward.set_process(false)

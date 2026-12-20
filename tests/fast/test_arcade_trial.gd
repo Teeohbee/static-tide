@@ -1,0 +1,62 @@
+extends GameSuite
+
+func test_the_playable_arcade_trial_can_be_disabled_from_display_settings() -> void:
+	var ward := auto_free(load("res://world/ward.tscn").instantiate()) as Ward
+	add_child(ward)
+	ward._start_game(true)
+	ward.set_retro_filter(true)
+	ward.barge.position = WardBuilder.SPOTS.arcade
+	var camera := ward.camera
+	var viewport := camera.get_viewport()
+	var feed_environment := ward.feed_camera.environment
+	var grade := ward.grade.material as ShaderMaterial
+	assert_object(camera.environment).is_null()
+	assert_int(grade.get_shader_parameter("mode")).is_equal(1)
+
+	var display := SettingsMenu.new(ward)
+	display.group = SettingsMenu.Group.DISPLAY
+	ward.open_menu(display)
+	var trial_row := -1
+	for index in ward.menu.options.size():
+		if ward.menu.options[index].id == "arcade_trial":
+			trial_row = index
+			break
+	assert_int(trial_row).is_greater_equal(0)
+	if trial_row < 0:
+		return
+	ward.menu.select(trial_row)
+	display.choose("arcade_trial")
+	assert_bool(GameSettings.load_from(Ward.settings_path).arcade_trial).is_true()
+	assert_object(camera.environment).is_not_null()
+	assert_int(grade.get_shader_parameter("mode")).is_equal(0)
+
+	GameState.hour = 13.0
+	ward.start_fishing()
+	await get_tree().process_frame
+	assert_str(ward.active_reel().spot).is_equal("arcade")
+	assert_bool(ward.hud.visible).is_true()
+	assert_object(camera.get_viewport()).is_same(viewport)
+	var trial_environment := camera.environment
+	ward.stop_fishing()
+
+	ward.open_terminal()
+	await get_tree().process_frame
+	assert_object(camera.environment).is_null()
+	assert_object(ward.feed_camera.environment).is_same(feed_environment)
+	ward._set_mode(Ward.Mode.ROAM)
+
+	ward.barge.position = WardBuilder.BARGE_START
+	await get_tree().process_frame
+	assert_object(camera.environment).is_null()
+	assert_int(grade.get_shader_parameter("mode")).is_equal(1)
+	ward.barge.position = WardBuilder.SPOTS.arcade
+	GameState.hour = Clock.DUSK_START
+	await get_tree().process_frame
+	assert_object(camera.environment).is_same(trial_environment)
+
+	ward.open_menu(display)
+	display.choose("arcade_trial")
+	assert_object(camera.environment).is_null()
+	assert_int(grade.get_shader_parameter("mode")).is_equal(1)
+	assert_bool(GameSettings.load_from(Ward.settings_path).arcade_trial).is_false()
+	assert_bool(GameSettings.load_from(Ward.settings_path).retro_filter).is_true()
