@@ -42,7 +42,11 @@ func _add_prompt_bar() -> void:
 
 
 func prompts() -> Array:
-	if app.screen == BoardApp.Screen.NO_JOB or app.board.solved:
+	if app.screen == BoardApp.Screen.NO_JOB:
+		return [["B", "Back to the terminal"]]
+	if app.on_job():
+		return [["← →", "Change the job"], ["D-PAD", "Move"], ["B", "Back"]]
+	if app.board.solved:
 		return [["B", "Back to the terminal"]]
 	if app.on_check():
 		return [["D-PAD", "Move"], ["A", "Check the board"], ["B", "Back"]]
@@ -69,6 +73,7 @@ func _draw() -> void:
 	else:
 		_draw_header("BOARD  //  %s  ·  FOR %s" % [String(app.job.get("title", "")).to_upper(),
 			String(app.job.get("client", "")).to_upper()])
+		_draw_job_count()
 		_draw_lines()
 		_draw_check_row()
 		_draw_bank()
@@ -79,6 +84,15 @@ func _draw_header(text: String) -> void:
 	draw_string(font, Vector2(LEFT, 72), text, HORIZONTAL_ALIGNMENT_LEFT, WIDTH, TerminalStyle.SIZE_VALUE,
 		TerminalStyle.GREEN)
 	draw_line(Vector2(LEFT, 92), Vector2(LEFT + WIDTH, 92), TerminalStyle.BORDER, 1.0)
+
+
+func _draw_job_count() -> void:
+	var jobs := app.open_jobs()
+	if jobs.size() < 2:
+		return
+	var text := "< JOB %d OF %d >" % [jobs.find(app.job_id) + 1, jobs.size()]
+	draw_string(font, Vector2(LEFT, 124), text, HORIZONTAL_ALIGNMENT_LEFT, WIDTH, TerminalStyle.SIZE_BODY,
+		TerminalStyle.GREEN if app.on_job() else TerminalStyle.DIM)
 
 
 # Each line left to right in pieces, so a blank can be boxed and coloured on its own
