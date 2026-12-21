@@ -12,7 +12,7 @@ const FIRST_JOB := "first_job"  # Back from the terminal with a job open
 # Each hint is a call from someone in the ward, in their own words: Hex for the terminal and the nights, Rui for
 # fishing and selling. Hex's first-night call carries the premise, so it's heard without visiting her.
 const HINTS := {
-	FIRST_NIGHT: "When the sluices opened, the ward's memory went into the canal. Your terminal can pull it up: step aft ({act}, barge stopped), open SIGNAL TRACE, hold {act} to haul, let go on amber.",
+	FIRST_NIGHT: "When the sluices opened, the ward's memory went into the canal. Your terminal can pull it up. Bring the barge to a stop, press {act} to step aft and open SIGNAL TRACE. Hold {act} to haul, and let go on amber.",
 	FIRST_MORNING: "Morning! Stop at a ring on the water and press {act} to fish. Bring me the cooler and I'll pay fair. Hex fits upgrades, down at the Storm Drain.",
 	FIRST_JOB: "A job, then. The BOARD on your terminal has the blanks, and the words you haul fill them. The old post office is under the Storm Drain, the tram depot's under the Market Dock.",
 }
