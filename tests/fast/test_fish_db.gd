@@ -25,6 +25,14 @@ func test_the_ghost_koi_waits_for_the_story() -> void:
 	assert_array(ids(FishDb.candidates("canal", NIGHT, {}, {"koi_released": true}))).contains(["ghost_koi"])
 	assert_array(ids(FishDb.candidates("canal", DAY, {}, {"koi_released": true}))).not_contains(["ghost_koi"])
 
+func test_a_story_fish_waits_until_it_is_caught() -> void:
+	var released := {"koi_released": true}
+	assert_bool(FishDb.story_fish_waiting("canal", NIGHT, {}, released)).is_true()
+	assert_bool(FishDb.story_fish_waiting("canal", NIGHT, {}, {})).is_false()
+	assert_bool(FishDb.story_fish_waiting("canal", DAY, {}, released)).is_false()
+	assert_bool(FishDb.story_fish_waiting("market", NIGHT, {}, released)).is_false()
+	assert_bool(FishDb.story_fish_waiting("canal", NIGHT, {"ghost_koi": {"count": 1}}, released)).is_false()
+
 func test_bigger_fish_sell_for_more() -> void:
 	var carp := FishDb.get_fish("chrome_carp")
 	assert_int(FishDb.price(carp, 1.5)).is_equal(13)

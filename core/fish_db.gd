@@ -50,6 +50,12 @@ static func candidates(spot: String, hour: float, caught: Dictionary, flags: Dic
 		result.append(fish)
 	return result
 
+# A fish the story let into the water is biting here and hasn't been caught yet
+static func story_fish_waiting(spot: String, hour: float, caught: Dictionary, flags: Dictionary,
+		conditions: Dictionary = {}) -> bool:
+	return candidates(spot, hour, caught, flags, conditions).any(func(fish: Dictionary) -> bool:
+		return fish.has("requires_flag") and not caught.has(fish.id))
+
 # Picks what bites, weighted by rarity and the bait
 static func pick(spot: String, hour: float, caught: Dictionary, flags: Dictionary,
 		rng: RandomNumberGenerator, conditions: Dictionary = {}, bait: String = Bait.DEFAULT) -> Dictionary:

@@ -649,6 +649,41 @@ func test_tonights_dive_is_only_at_tonights_site() -> void:
 	assert_bool(ward.terminal.app_open()).is_false()
 	assert_str(ward.terminal.status_label.text).contains("Sail back")
 
+func _moor_for_the_night(site: String) -> void:
+	await _start_new_game()
+	ward.barge.position = WardBuilder.SPOTS[site]
+	ward.barge.velocity = Vector3.ZERO
+	GameState.start_night(site)
+	await await_idle_frame()
+
+func _finish_tonights_dive() -> void:
+	while not GameState.night_dive.is_over():
+		GameState.night_dive.begin_haul()
+		GameState.night_dive.haul.outcome = HaulSim.CLEAN
+		GameState.night_dive.haul.phase = HaulSim.DONE
+		GameState.record_landing(GameState.night_dive.finish_haul())
+	await await_idle_frame()
+
+func test_the_nights_mooring_can_be_fished_once_its_dive_is_done() -> void:
+	await _moor_for_the_night("canal")
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Use the terminal"])
+	await _finish_tonights_dive()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	await _press("act")
+	assert_int(ward.mode).is_equal(Ward.Mode.FISH)
+
+func test_the_koi_can_be_fished_from_the_nights_mooring_with_hauls_left() -> void:
+	await _moor_for_the_night("canal")
+	GameState.set_flag("koi_released")
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	await _press("act")
+	assert_int(ward.mode).is_equal(Ward.Mode.FISH)
+	await _press("back")
+	GameState.record_catch("ghost_koi", 2.0)
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Use the terminal"])
+
 func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
 	await _start_new_game()
 	ward.barge.position = WardBuilder.SPOTS.drain

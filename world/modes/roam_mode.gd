@@ -33,10 +33,10 @@ func process(delta: float, input: WardInput) -> void:
 				Upgrades.current(GameState.upgrades, "engine").name.to_lower(), Upgrades.engine_needed_for(spot)], 5.0)
 		elif spot != "" and phase == Clock.Phase.DUSK:
 			ward.start_night(spot)
-		elif GameState.dive_at(spot) != null:
+		elif _dive_waits(spot):
 			ward.open_terminal()  # At tonight's site: the terminal's SIGNAL TRACE
 		elif spot != "":
-			ward.start_fishing()  # By day you fish the spot from the bow
+			ward.start_fishing()
 		elif _can_step_aft():
 			ward.open_terminal()
 	elif input.just_pressed("rest"):
@@ -48,6 +48,12 @@ func process(delta: float, input: WardInput) -> void:
 		ward._set_mode(Ward.Mode.LOG)
 	elif input.just_pressed("pause"):
 		ward.open_menu(PauseMenu.new(ward))
+
+# Tonight's dive has first call on its site until the hauls are done, unless a story fish is there to be caught
+func _dive_waits(spot: String) -> bool:
+	var dive := GameState.dive_at(spot)
+	return dive != null and not dive.is_over() and not FishDb.story_fish_waiting(spot, GameState.hour,
+		GameState.caught, GameState.flags, GameState.conditions())
 
 # Only with the barge near enough stopped, so a stray A at speed doesn't hand the controls away. The cabin's
 # "Use the terminal" row works anywhere.
@@ -69,7 +75,7 @@ func _show_prompts(dock: String, local: String, spot: String, phase: Clock.Phase
 		prompts.append(["A", "Needs a " + Upgrades.engine_needed_for(spot)])
 	elif spot != "" and phase == Clock.Phase.DUSK:
 		prompts.append(["A", "Spend the night here"])
-	elif GameState.dive_at(spot) != null:
+	elif _dive_waits(spot):
 		prompts.append(["A", "Use the terminal"])
 	elif spot != "":
 		prompts.append(["A", "Fish here"])
