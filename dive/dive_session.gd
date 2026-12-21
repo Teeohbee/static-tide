@@ -10,8 +10,8 @@ extends RefCounted
 #   messy  half its underlined words (rounded up) are redacted, until a later haul at this site lands them
 #   snap   nothing: it costs the catch, never the night or the save
 #
-# Which record comes up: a record marked first_haul (job 1's letter, the terminal tutorial) comes up first until it
-# lands, and lands clean if it's marked always_clean, so the opening never stalls. From the second haul on, any job
+# Which record comes up: a record marked first_haul (job 1's letter, the terminal tutorial) comes up first, at any
+# site, until it lands, and lands clean if it's marked always_clean, so the opening never stalls. From the second haul on, any job
 # record still unfound at the site comes up before anything else (the pity rule), so a night at the right site is
 # never wasted on bad luck.
 
@@ -61,6 +61,15 @@ static func site_pool(site_id: String) -> Array:
 		push_error("DiveSession: %s is missing or broken" % SITES_PATH)
 		return []
 	return sites.get(site_id, [])
+
+# A site's pool with the records marked first_haul, whichever site they're listed under, while they're unfound
+static func with_first_haul_records(records: Array, found_by_site: Dictionary) -> Array:
+	var first: Array = []
+	for site_id: String in FishDb.SPOTS:
+		first.append_array(site_pool(site_id).filter(func(record: Dictionary) -> bool:
+			return record.get("first_haul", false) and not found_by_site.values().any(
+				func(site_found: Dictionary) -> bool: return site_found.has(record.id))))
+	return first + records.filter(func(record: Dictionary) -> bool: return not record.get("first_haul", false))
 
 func hauls_left() -> int:
 	return hauls_tonight - _hauls_done
