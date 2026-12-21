@@ -4,13 +4,16 @@ extends WardMode
 # talk, fish from the bow). X opens the cabin, Y the fish log, and pause the pause menu.
 
 const TERMINAL_SPEED := 0.5  # Slower than this (m/s) the barge is near enough stopped to step aft to the terminal
+const AFTER_TALK := 0.5  # Seconds after a dialogue that A won't step aft: a press too many was meant for the talk
 const LOCAL_PLACE_NAMES := {"rui": "Auntie Rui's", "hex": "Hex // Repair"}
 
+var after_talk_left := 0.0
 var last_place := ""  # The dock, local or spot last named, so each is named once as you arrive
 var last_region := ""
 var last_phase := Clock.Phase.DUSK  # So dusk is announced as it falls, not at the start of a new game
 
 func process(delta: float, input: WardInput) -> void:
+	after_talk_left = maxf(after_talk_left - delta, 0.0)
 	GameState.advance_time(delta)
 	# The stick steers relative to the camera, which follows the barge: up goes forward, left turns left
 	ward.barge.drive(input.stick().rotated(-ward.camera_rig.yaw), delta)
@@ -37,7 +40,7 @@ func process(delta: float, input: WardInput) -> void:
 			ward.open_terminal()  # At tonight's site: the terminal's SIGNAL TRACE
 		elif spot != "":
 			ward.start_fishing()
-		elif _can_step_aft():
+		elif _can_step_aft() and after_talk_left <= 0.0:
 			ward.open_terminal()
 	elif input.just_pressed("rest"):
 		Audio.play_cue("ui_select")

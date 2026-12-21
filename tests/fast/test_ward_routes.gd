@@ -873,6 +873,17 @@ func test_at_a_fishing_spot_a_fishes_from_the_bow() -> void:
 	await _choose("terminal")
 	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
 
+func test_a_press_too_many_after_a_dialogue_stays_out_of_the_terminal() -> void:
+	await _start_new_game()
+	ward.play_dialogue([{"who": Story.RUI, "text": "Oi."}], ward._resume_free)
+	while ward.mode == Ward.Mode.DIALOGUE:
+		await _press("act")
+	await _press("act")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	await runner.simulate_frames(ceili(RoamMode.AFTER_TALK * 60.0) + 2)
+	await _press("act")
+	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
+
 func test_under_way_a_offers_nothing_rather_than_the_terminal() -> void:
 	await _start_new_game()
 	ward.barge.velocity = Vector3(0, 0, -5.0)

@@ -894,6 +894,7 @@ func _on_barge_bumped(impact: float, _at: Vector3) -> void:
 	camera_rig.shake(impact)
 
 func _on_dialogue_finished() -> void:
+	(mode_controllers[Mode.ROAM] as RoamMode).after_talk_left = RoamMode.AFTER_TALK
 	_end_staging()
 	if _after_dialogue.is_valid():
 		var then := _after_dialogue
