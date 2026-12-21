@@ -872,7 +872,10 @@ func _point_to_the_board() -> void:
 func _finish_telling(effects: Array) -> void:
 	GameState.apply_story_effects(effects)
 	GameState.save()
-	_resume_free()
+	if JobBook.job_to_tell(GameState.jobs) != "":
+		tell_or_resume()
+	else:
+		_resume_free()
 
 func play_dialogue(lines: Array, then: Callable) -> void:
 	if not GameState.flag("motif_heard_mei") and lines.any(func(l: Dictionary) -> bool: return UiKit.portrait_for(l.who) == "rui" and "Mei" in l.text):

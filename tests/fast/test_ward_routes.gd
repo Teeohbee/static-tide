@@ -805,6 +805,18 @@ func test_by_day_the_signal_trace_has_no_dive() -> void:
 	assert_bool(ward.terminal.app_open()).is_false()
 	assert_str(ward.terminal.status_label.text).contains("No dive tonight")
 
+func test_two_boards_solved_in_one_sitting_are_both_told() -> void:
+	await _start_new_game()
+	GameState.jobs = {"job_3": {"state": JobBook.SOLVED, "picks": []}, "job_4": {"state": JobBook.SOLVED, "picks": []}}
+	ward.tell_or_resume()
+	for frame in MAX_CUT_FRAMES:
+		if ward.mode != Ward.Mode.DIALOGUE:
+			break
+		await _press("act")
+	assert_str(JobBook.state(GameState.jobs, "job_3")).is_equal(JobBook.TOLD)
+	assert_str(JobBook.state(GameState.jobs, "job_4")).is_equal(JobBook.TOLD)
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+
 func _wait_for_terminal_step(wanted_step: TerminalMode.Step) -> void:
 	var terminal_mode: TerminalMode = ward.mode_controllers[Ward.Mode.TERMINAL]
 	for frame in MAX_CUT_FRAMES:
