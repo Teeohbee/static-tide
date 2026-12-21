@@ -642,7 +642,7 @@ func _run_story_shot(delta: float) -> void:
 
 # The ending's shot: the shrine koi circle in the canal, glowing, and the signs come up in a wave
 func _release_the_koi() -> void:
-	builder.show_koi_fish(FishDb.get_fish("ghost_koi"))
+	builder.show_koi_fish()
 	builder.koi_lights.visible = true
 	_koi_on_show = true
 	_start_dusk_wave()

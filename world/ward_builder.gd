@@ -673,25 +673,18 @@ func _build_koi() -> void:
 			glow_material(Color(0.9, 0.95, 1.0), EMISSION_SIGN))
 		koi.scale = Vector3(1, 0.4, 2.2)
 
-# The ending puts B7's fish in place of the glows: three ghost koi, nose to tail round the shrine, lit from within
-func show_koi_fish(fish: Dictionary) -> void:
+# The ending puts koi in place of the glows: three of them, nose to tail round the shrine, lit from within
+func show_koi_fish() -> void:
 	if koi_lights.has_node("Fish0"):
 		return
 	for child in koi_lights.get_children():
 		child.visible = false
 	for i in 3:
-		var koi := FishKit.make(fish, 1.2)
+		var koi := FishKit.make_koi_from_above(1.5)
 		koi.name = "Fish%d" % i
 		var a := i * TAU / 3.0
 		koi.position = Vector3(cos(a) * 2.5, 0.06, sin(a) * 2.5)
-		koi.rotation.y = -a
-		for mesh: MeshInstance3D in koi.find_children("*", "MeshInstance3D", true, false):
-			var glow := StandardMaterial3D.new()
-			glow.albedo_color = Color(0.85, 0.92, 1.0)
-			glow.emission_enabled = true
-			glow.emission = Color(0.75, 0.9, 1.0)
-			glow.emission_energy_multiplier = EMISSION_SIGN
-			mesh.material_override = glow
+		koi.rotation.y = -a + PI * 0.5
 		koi_lights.add_child(koi)
 
 # The way into Rui's shop: a lit doorway in the tower behind her stall, a red noren, a paper lantern and her name

@@ -16,6 +16,9 @@ const FINS := ["none", "spines", "sails"]
 const GLOWS := ["none", "stripe", "lure"]
 const SIDES := 6
 const GLOW_ENERGY := 1.4
+const KOI_BODY := Color(0.62, 0.82, 1.0, 0.2)  # Alpha is brightness: more than this and they bloom to white
+const KOI_FIN := Color(0.4, 0.65, 1.0, 0.12)
+const KOI_PATCH := Color(1.0, 0.45, 0.2, 0.22)
 # The body's outline, nose to tail root: [x along a unit-long fish, height as a share of the deepest point]
 const PROFILE := [[0.5, 0.1], [0.38, 0.58], [0.2, 0.95], [-0.02, 1.0], [-0.22, 0.72], [-0.38, 0.3], [-0.42, 0.2]]
 const WIDTH := 0.5  # How thick the body is, as a share of its height: fish are flat-sided
@@ -56,6 +59,33 @@ static func make(fish: Dictionary, length_metres := -1.0) -> Node3D:
 	var length := length_metres if length_metres > 0.0 else float(s.get("length", 0.3))
 	emit(body, glow, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * length), Vector3.ZERO), fish)
 	body.commit(node, "Body")
+	glow.commit(node, "Glow", false)
+	return node
+
+# A koi to look down on: a broad back, fanned fins and a flat tail, all faintly lit, nose along +x like the rest
+static func make_koi_from_above(length_metres: float) -> Node3D:
+	var node := Node3D.new()
+	node.name = "Koi"
+	var glow := ProcMesh.Merger.new()
+	var mat := FigureKit.glow_material()
+	var xf := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * length_metres), Vector3.ZERO)
+	var rings := []
+	for point: Array in PROFILE:
+		rings.append([Vector3(point[0], 0, 0), 0.15 * float(point[1]), 0.06 * float(point[1])])
+	glow.add(FigureKit.loft(rings, SIDES, PI * 0.5, true, true, Vector3.UP), xf, mat, KOI_BODY)
+	var flat := xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
+	for side: float in [-1.0, 1.0]:
+		glow.add(panel(PackedVector3Array([Vector3(0.24, side * 0.12, 0), Vector3(0.1, side * 0.34, 0),
+			Vector3(0.0, side * 0.3, 0), Vector3(0.1, side * 0.12, 0)]), 0.008), flat, mat, KOI_FIN)
+		glow.add(panel(PackedVector3Array([Vector3(TAIL_ROOT + 0.04, 0, 0), Vector3(-0.62, side * 0.2, 0),
+			Vector3(-0.76, side * 0.17, 0), Vector3(-0.6, side * 0.03, 0)]), 0.008), flat, mat, KOI_FIN)
+	for patch: Array in [[0.3, 0.05, 0.1], [0.02, -0.03, 0.14], [-0.24, 0.02, 0.07]]:
+		var x: float = patch[0]
+		var z: float = patch[1]
+		var r: float = patch[2]
+		glow.add(panel(PackedVector3Array([Vector3(x + r, z, 0), Vector3(x + r * 0.3, z + r * 0.55, 0), Vector3(x - r * 0.8, z + r * 0.4, 0),
+			Vector3(x - r, z - r * 0.2, 0), Vector3(x + r * 0.2, z - r * 0.6, 0)]), 0.008),
+			xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.062, 0)), mat, KOI_PATCH)
 	glow.commit(node, "Glow", false)
 	return node
 
