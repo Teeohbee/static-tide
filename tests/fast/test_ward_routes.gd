@@ -833,9 +833,11 @@ func test_walk_to_the_terminal_push_in_and_back_out() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
 	assert_bool(ward.camera_rig.hold).is_true()
 	assert_bool(ward.terminal_view.visible).is_false()  # Not until the screen fills the frame
+	assert_bool(ward.get_viewport().disable_3d).is_false()
 	# The camera pushes in until it's square on to the screen, then the terminal takes over the screen
 	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
 	assert_bool(ward.terminal_view.visible).is_true()
+	assert_bool(ward.get_viewport().disable_3d).is_true()  # Nothing of the ward shows behind it
 	var screen_position: Vector3 = ward.barge.terminal_screen.global_position
 	assert_float(ward.camera.global_position.distance_to(screen_position)).is_less(TerminalMode.SCREEN_DISTANCE + 0.05)
 	assert_bool(ward.hud.visible).is_false()
@@ -847,6 +849,7 @@ func test_walk_to_the_terminal_push_in_and_back_out() -> void:
 	# B backs out: the screen goes, the camera pulls back, then the barge has the controls
 	await _press("back")
 	assert_bool(ward.terminal_view.visible).is_false()
+	assert_bool(ward.get_viewport().disable_3d).is_false()
 	for frame in MAX_CUT_FRAMES:
 		if ward.mode == Ward.Mode.ROAM:
 			break
