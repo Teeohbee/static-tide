@@ -423,6 +423,19 @@ func test_the_fishing_session_gets_the_rod_and_sonar() -> void:
 	assert_str(ward.fishing_hud.fish_name).is_equal(String(session.fish.name))  # The sonar names what's there
 	assert_str(ward.sonar_report("market")).starts_with("SONAR")
 
+func test_deep_sonar_counts_the_fish_the_season_and_weather_bring() -> void:
+	ward._start_game(true)
+	var checked := 0
+	for day in range(1, Calendar.SEASON_DAYS * Calendar.SEASONS.size() + 1):
+		GameState.day = day
+		GameState.hour = 12.0
+		for spot: String in FishDb.SPOTS:
+			var biting := FishDb.candidates(spot, 12.0, {}, {}, Calendar.conditions(day)).filter(
+				func(fish: Dictionary) -> bool: return fish.kind == "fish")
+			assert_str(ward.sonar_report(spot)).override_failure_message("%s, day %d" % [spot, day]).contains("and %d you don't" % biting.size())
+			checked += 1
+	assert_int(checked).is_greater(100)
+
 # The Signal trace shows CAM 02, a live camera on the rig at the stern. It only renders while the trace is open.
 func test_the_trace_shows_a_live_camera_on_the_rig() -> void:
 	ward._start_game(true)

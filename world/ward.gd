@@ -906,7 +906,8 @@ func _on_dialogue_finished() -> void:
 func sonar_report(spot: String) -> String:
 	var known := []
 	var unknown := 0
-	for fish: Dictionary in FishDb.candidates(spot, GameState.hour, GameState.caught, GameState.flags):
+	for fish: Dictionary in FishDb.candidates(spot, GameState.hour, GameState.caught, GameState.flags,
+			GameState.conditions()):
 		if fish.kind != "fish":
 			continue
 		if GameState.caught.has(fish.id):
