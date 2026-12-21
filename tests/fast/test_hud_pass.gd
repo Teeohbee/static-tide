@@ -42,6 +42,18 @@ func test_a_place_card_waits_for_the_comms_toast() -> void:
 	_run(hud, 0.3)
 	assert_bool(hud.place_showing()).is_true()
 
+func test_a_place_card_waits_for_dialogue_to_close() -> void:
+	var hud := _hud()
+	hud.show_place("market", "Market Jetty")
+	_run(hud, 0.2)
+	hud.dimmed = true
+	assert_bool(hud.place_showing()).is_false()
+	_run(hud, 6.0)
+	assert_bool(hud.place_showing()).is_false()
+	hud.dimmed = false
+	_run(hud, 0.2)
+	assert_bool(hud.place_showing()).is_true()
+
 func test_a_toast_clears_a_place_card_rather_than_stacking_on_it() -> void:
 	var hud := _hud()
 	hud.show_place("market", "Market Jetty")

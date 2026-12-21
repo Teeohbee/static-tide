@@ -79,7 +79,8 @@ func _init() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_toast_t += delta
-	_place_t += delta
+	if not dimmed:
+		_place_t += delta  # The place card waits for a menu or dialogue to close
 	readout.modulate.a = move_toward(readout.modulate.a, DIM_ALPHA if dimmed else 1.0, DIM_RATE * delta)
 	if credits_at_once:
 		_shown_credits = GameState.credits
@@ -117,7 +118,7 @@ func toast_showing() -> bool:
 	return _toast_t < _toast_len + 0.3
 
 func place_showing() -> bool:
-	return place_name != "" and _place_t >= 0.0 and _place_t < PLACE_SECONDS
+	return not dimmed and place_name != "" and _place_t >= 0.0 and _place_t < PLACE_SECONDS
 
 # Room for the toast's words: the strip spans the screen less 60 px each side, the words 20 px inside that
 static func toast_text_width(screen_width: float) -> float:
