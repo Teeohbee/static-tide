@@ -34,8 +34,10 @@ Godot 4.8 for SteamOS (controller first).
   sluice gate hangs over the water, into the Halcyon Estuary. Upper Halcyon, the dry city, lights up the far shore;
   its harbour boom marks the edge of the water you can sail. The side canal runs north to the storm drain, and the
   Washline Cut runs south under the laundry to the Arcade Basin.
-- **Spots.** Glowing rings on the water: the Neon Canal by the old shrine, the Market Dock by Rui's stall, the
-  Storm Drain by Hex's workshop, the Sunken Arcade, the Floodgate and the Estuary Light. Each has its own fish, and
+- **Spots.** Each has a landmark to steer for: a lantern buoy on the Neon Canal by the old shrine, a lit mooring post
+  at the Market Dock by Rui's stall, a trash rack at the Storm Drain by Hex's workshop, a cabinet at the Sunken Arcade,
+  a tide gauge at the Floodgate and a bell buoy at the Estuary Light. Fish break the surface as you come near, more
+  often when something is in that isn't always there. Each spot has its own fish, and
   some only bite by day or at night. The clock runs through the day and holds at dusk until you moor at a fishing spot for the night; resting by day skips to dusk, and sleeping after the night (or skipping it) brings the next morning.
 - **The night.** Three hauls at the site you moored at, on the terminal's SIGNAL TRACE: hold A to haul, let go on amber.
   A clean haul lands a record whole, a messy one blacks out some of its words. The words fill the blanks on a job's
@@ -75,7 +77,7 @@ Godot 4.8 for SteamOS (controller first).
 - **Gear does the work.** A better rod gives longer to hook, a better reel a calmer line, and a colder cooler keeps
   the catch fresh so Rui pays more. The pause menu has your friendships and the settings (volumes, quality, frame cap,
   the retro filter, the terminal's CRT, rumble, hold or toggle reeling, buttons and keys, text size and speed, screen
-  effects, easy reel, simple steering, brisk walk).
+  effects, easy reel, simple steering, brisk walk, spot outlines).
 - **Arcade look.** Indigo fog and cool neon light across the ward, strongest at the Sunken Arcade. It's on by
   default; Pause → Settings → Display turns it off, which brings back the earlier look and the retro filter.
 - **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
