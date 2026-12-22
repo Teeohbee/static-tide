@@ -81,7 +81,7 @@ The game saves after every catch, sale and conversation, to `user://save.json`
 
 ## Development
 
-Where the game is heading: [docs/spec.md](docs/spec.md). Its words: [docs/GLOSSARY.md](docs/GLOSSARY.md).
+Where the game is heading: [docs/spec.md](docs/spec.md). Its words: [docs/GLOSSARY.md](docs/GLOSSARY.md). Its story, spoilers and all: [docs/lore.md](docs/lore.md).
 Decisions and why: [docs/adr/](docs/adr/).
 
     godot --headless -s plug.gd install     # installs gdUnit4 (gd-plug exits 255 even when it works)
