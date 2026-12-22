@@ -89,6 +89,7 @@ Decisions and why: [docs/adr/](docs/adr/).
     tests/lint.sh                           # compile all tracked project scripts with GDScript lint rules
     tests/run.sh                            # all tests, headless
     godot --headless --path . -s res://tools/reel_balance.gd    # how hard each fish is to land
+    godot --headless --path . -s res://tools/campaign_balance.gd    # whole campaigns by the rules: nights to finish, nights wasted
 
 Screenshots without a controller (uses a virtual display; needs a Vulkan driver):
 
