@@ -114,6 +114,7 @@ const INDOORS_DUCK_DB := 14.0  # Inside Rui's shop the barge and the canal are o
 # The loops glide to where they should be rather than jumping, in decibels and pitch a second
 const LOOP_FADE_DB_PER_SECOND := 40.0
 const LOOP_PITCH_PER_SECOND := 1.5
+const LOOP_PITCH_STEP := 0.003  # 7 cents at the slowest loop, about the least an ear can tell
 const WINCH_QUIET_DB := -24.0
 const WINCH_FULL_DB := -12.0
 const GRIND_FROM := 0.6  # Line strain where the gears start to grind
@@ -138,6 +139,7 @@ var grind_player: AudioStreamPlayer  # Under the winch: gears grinding as the li
 var creak_player: AudioStreamPlayer  # The night rig's cable groaning under load
 var indoors := false
 
+var _glides := {}  # Loop player -> where its volume (x) and pitch (y) have glided to
 var _streams_by_cue: Dictionary = {}  # Cue name -> Array of AudioStreamWAV variations
 var _next_cue_player_index := 0
 var _last_played_seconds_by_cue: Dictionary = {}
@@ -422,6 +424,7 @@ func _on_barge_leaving(barge: Barge) -> void:
 func _start_loop(player: AudioStreamPlayer, stream: AudioStreamWAV) -> void:
 	player.stream = stream
 	player.volume_db = SILENT_DB
+	_glides[player] = Vector2(SILENT_DB, player.pitch_scale)
 	player.play()
 
 func _update_barge_loops(delta: float) -> void:
@@ -460,9 +463,17 @@ func _update_winch(delta: float) -> void:
 		winch_player.stop()
 		grind_player.stop()
 
+# Writes a player only once it's a step behind its glide, or to reach silence exactly, which is what stops the winch
 func _glide_loop(player: AudioStreamPlayer, target_db: float, target_pitch: float, delta: float) -> void:
-	player.volume_db = move_toward(player.volume_db, maxf(target_db, SILENT_DB), LOOP_FADE_DB_PER_SECOND * delta)
-	player.pitch_scale = move_toward(player.pitch_scale, target_pitch, LOOP_PITCH_PER_SECOND * delta)
+	var glide: Vector2 = _glides[player]
+	glide.x = move_toward(glide.x, maxf(target_db, SILENT_DB), LOOP_FADE_DB_PER_SECOND * delta)
+	glide.y = move_toward(glide.y, target_pitch, LOOP_PITCH_PER_SECOND * delta)
+	_glides[player] = glide
+	var db_behind := absf(player.volume_db - glide.x)
+	if db_behind >= Ambience.VOLUME_STEP_DB or (glide.x <= SILENT_DB and db_behind > 0.0):
+		player.volume_db = glide.x
+	if absf(player.pitch_scale - glide.y) >= LOOP_PITCH_STEP:
+		player.pitch_scale = glide.y
 
 # --- Helpers ---
 
