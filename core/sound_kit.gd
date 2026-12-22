@@ -518,6 +518,10 @@ static func buzz_up() -> AudioStreamWAV:
 
 const RAIN_MIX_RATE := 44100.0
 const RAIN_LOOP_SECONDS := 3.0
+const CANAL_LOOP_SECONDS := 9.0  # Its drops are far enough apart to hear a short loop come round
+const RAIN_PEAK := 0.8
+const CANAL_PEAK := 0.45
+const CANAL_DROPS_PER_SECOND := 28.0
 const RAIN_KINDS := ["light", "heavy", "water", "roof"]
 const HUM_HZ := 110.0
 const HUM_LOOP_SECONDS := 1.0  # A whole number of cycles, so the seam is clean
@@ -525,17 +529,19 @@ const THUNDER_SECONDS := 4.5
 
 # One of RAIN_KINDS, as a stereo loop; each side is rendered from its own noise, so the rain sits all round
 static func rain_loop(kind: String) -> AudioStreamWAV:
-	var loop_frames := int(RAIN_LOOP_SECONDS * RAIN_MIX_RATE)
+	var on_canal := kind == "water"
+	var loop_frames := int((CANAL_LOOP_SECONDS if on_canal else RAIN_LOOP_SECONDS) * RAIN_MIX_RATE)
 	var frames := loop_frames + int(LOOP_CROSSFADE_SECONDS * RAIN_MIX_RATE)
 	var sides := []
 	for side in 2:
-		var samples := _rain_side(kind, frames, 100 * RAIN_KINDS.find(kind) + side)
+		var side_seed := 100 * RAIN_KINDS.find(kind) + side
+		var samples := _canal_side(frames, side_seed) if on_canal else _rain_side(kind, frames, side_seed)
 		sides.append(_fold_into_loop(samples, loop_frames))
 	var peak := 0.0
 	for side: PackedFloat32Array in sides:
 		for sample in side:
 			peak = maxf(peak, absf(sample))
-	var gain := 0.8 / peak
+	var gain := (CANAL_PEAK if on_canal else RAIN_PEAK) / peak
 	var data := PackedByteArray()
 	data.resize(loop_frames * 4)
 	for frame in loop_frames:
@@ -561,14 +567,11 @@ static func _rain_side(kind: String, frames: int, side_seed: int) -> PackedFloat
 	var brown := 0.0
 	var drop := 0.0  # A drop's tick, dying fast
 	var drop_low := 0.0
-	var bubble_env := 0.0
-	var bubble_phase := 0.0
-	var bubble_hz := 0.0
 	var drip_env := 0.0
 	var drip_phase := 0.0
 	var drip_hz := 0.0
 	# Drops a second, how loud the bed of hiss is under them
-	var drops_per_second: float = {"light": 260.0, "heavy": 1400.0, "water": 120.0, "roof": 700.0}[kind]
+	var drops_per_second: float = {"light": 260.0, "heavy": 1400.0, "roof": 700.0}[kind]
 	for frame in frames:
 		var white := rng.randf() * 2.0 - 1.0
 		low += (white - low) * 0.25
@@ -584,15 +587,6 @@ static func _rain_side(kind: String, frames: int, side_seed: int) -> PackedFloat
 				s = (white - low) * 0.12 + (tick - drop_low) * 0.5
 			"heavy":
 				s = pink * 0.6 + brown * 0.35 + tick * 0.3
-			"water":
-				# Rain on the canal: a soft bed and little bubbles that ring up in pitch as they burst
-				if rng.randf() < 40.0 / RAIN_MIX_RATE:
-					bubble_env = rng.randf_range(0.15, 0.5)
-					bubble_hz = rng.randf_range(1200.0, 3200.0)
-				bubble_phase += bubble_hz / RAIN_MIX_RATE
-				bubble_hz *= 1.00004
-				bubble_env *= 0.9993
-				s = low * 0.2 + sin(bubble_phase * TAU) * bubble_env + tick * 0.15
 			"roof":
 				# On a roof: dull ticks, and the odd drip off the gutter plinking into a puddle
 				if rng.randf() < 1.5 / RAIN_MIX_RATE:
@@ -605,6 +599,41 @@ static func _rain_side(kind: String, frames: int, side_seed: int) -> PackedFloat
 		drop_low += (tick - drop_low) * 0.12
 		samples[frame] = s
 	return samples
+
+# Rain on the canal: drops falling one by one over a faint wash, half of them ringing a bubble that rises as it dies
+static func _canal_side(frames: int, side_seed: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = side_seed
+	var samples := PackedFloat32Array()
+	samples.resize(frames)
+	var smooth := 0.0
+	var smoother := 0.0
+	var rumble := 0.0
+	for frame in frames:
+		smooth += (rng.randf_range(-1.0, 1.0) - smooth) * 0.16
+		smoother += (smooth - smoother) * 0.16
+		rumble += (smoother - rumble) * 0.03
+		samples[frame] = (smoother - rumble) * 0.05
+	for drop in int(frames / RAIN_MIX_RATE * CANAL_DROPS_PER_SECOND):
+		_add_canal_drop(samples, rng.randi_range(0, frames - 1), rng)
+	return samples
+
+static func _add_canal_drop(samples: PackedFloat32Array, at: int, rng: RandomNumberGenerator) -> void:
+	var loudness := 0.04 + 0.4 * pow(rng.randf(), 3.0)
+	var rings := rng.randf() < 0.55
+	var bubble_hz := 450.0 * pow(4.0, rng.randf())
+	var bubble_decay := rng.randf_range(0.008, 0.022)
+	var phase := 0.0
+	var tick := 0.0
+	for frame in mini(int(0.12 * RAIN_MIX_RATE), samples.size() - at):
+		var seconds := frame / RAIN_MIX_RATE
+		tick += (rng.randf_range(-1.0, 1.0) - tick) * 0.2
+		var s := tick * exp(-seconds / 0.004) * minf(seconds / 0.0008, 1.0) * 0.9
+		var ringing := seconds - 0.008
+		if rings and ringing > 0.0:
+			phase += bubble_hz * (1.0 + ringing * 3.0) / RAIN_MIX_RATE
+			s += sin(phase * TAU) * exp(-ringing / bubble_decay) * minf(ringing / 0.002, 1.0) * 0.7
+		samples[at + frame] += s * loudness
 
 # The city's hum, at 110 Hz with two harmonics so small speakers can carry it
 static func hum_loop() -> AudioStreamWAV:
