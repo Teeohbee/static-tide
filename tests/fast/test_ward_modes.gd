@@ -78,6 +78,19 @@ func test_a_at_a_spot_by_day_fishes_from_the_bow() -> void:
 	assert_str(fishing.reel.spot).is_equal("canal")
 	assert_object(ward.active_reel()).is_same(fishing.reel)
 
+func _a_offers_at(at: Vector3) -> String:
+	ward.barge.position = at
+	_process_mode(WardInput.for_frame(false, false))
+	return ward.hud.prompt_bar.prompts[0][1]
+
+func test_a_works_the_market_ring_all_over_and_hails_rui_from_beyond_it() -> void:
+	await _sailing_at_a_spot_by_day()
+	for hours: Array in [[12.0, "Fish here"], [Clock.DUSK_START, "Spend the night here"]]:
+		GameState.hour = hours[0]
+		for offset: Vector3 in [Vector3.ZERO, Vector3(3, 0, 0), Vector3(-3, 0, 0), Vector3(0, 0, 3), Vector3(0, 0, -3)]:
+			assert_str(_a_offers_at(WardBuilder.SPOTS.market + offset)).override_failure_message("%s at %s" % [offset, hours[0]]).is_equal(hours[1])
+		assert_str(_a_offers_at(Vector3(-48, 0, -4.5))).is_equal("Talk to Auntie Rui")
+
 func test_b_with_nothing_on_the_line_goes_back_to_sailing() -> void:
 	await _sailing_at_a_spot_by_day()
 	_process_mode(WardInput.for_frame(true, false))

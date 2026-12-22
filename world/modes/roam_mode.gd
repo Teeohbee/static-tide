@@ -18,7 +18,7 @@ func process(delta: float, input: WardInput) -> void:
 	# The stick steers relative to the camera, which follows the barge: up goes forward, left turns left
 	ward.barge.drive(input.stick().rotated(-ward.camera_rig.yaw), delta)
 	var spot := ward.nearest_spot()
-	var local := ward.nearest_local()
+	var local := ward.nearest_local() if spot == "" else ""  # Rui's reach runs over the Market ring
 	var dock := ward.shore.nearest_dock()
 	var phase := GameState.phase()
 	_announce_dusk(phase)
