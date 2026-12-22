@@ -42,16 +42,20 @@ func finished() -> bool:
 func play() -> void:
 	var last := nights.size() + MOST_NIGHTS
 	while not finished() and nights.size() < last and problems.is_empty():
-		_run_errands()
-		if GameState.phase() == Clock.Phase.DAY:
-			_fish_the_day()
-			_run_errands()
-			GameState.rest()
-			_save()
-		if not finished():
-			_spend_the_night()
+		play_a_day()
 	if not finished() and problems.is_empty():
 		problems.append("not finished after %d nights: %s" % [nights.size(), ShipLog.lead()])
+
+## From dawn, or dusk on the first day, to the next morning
+func play_a_day() -> void:
+	_run_errands()
+	if GameState.phase() == Clock.Phase.DAY:
+		_fish_the_day()
+		_run_errands()
+		GameState.rest()
+		_save()
+	if not finished():
+		_spend_the_night()
 
 ## The longest run of nights in a row that moved nothing on
 func longest_standstill() -> int:
@@ -83,7 +87,7 @@ func day_of(what: String) -> int:
 
 func _spend_the_night() -> void:
 	var before := _progress()
-	var site := _tonights_site()
+	var site := tonights_site()
 	var night := {"day": GameState.day, "site": site, "credits": GameState.credits, "clean": 0, "hauls": 0}
 	if site != "":
 		_dive(site, night)
@@ -96,9 +100,9 @@ func _spend_the_night() -> void:
 	GameState.rest()
 	_save()
 
-# Where the log says something for an open job still lies, the water that serves most jobs first. With nowhere to
+## Where the log says something for an open job still lies, the water that serves most jobs first. With nowhere to
 # go, anywhere there's still something to sell; "" when the ward's hauled out
-func _tonights_site() -> String:
+func tonights_site() -> String:
 	if GameState.flag("koi_released") and not GameState.caught.has("ghost_koi"):
 		return "canal"
 	var pointers := {}
@@ -223,7 +227,7 @@ func _answer_the_relay() -> void:
 # Fills each board whose words are all in the bank, with the board's own controls
 func _work_the_boards() -> void:
 	for job in ShipLog.jobs():
-		if job.state != JobBook.OPEN or not _bank_answers(job.id):
+		if job.state != JobBook.OPEN or not bank_answers(job.id):
 			continue
 		var app := BoardApp.new(GameState.jobs, GameState.word_bank)
 		app.kept.connect(GameState.keep_board_progress)
@@ -244,7 +248,7 @@ func _work_the_boards() -> void:
 			return
 		_save()
 
-func _bank_answers(job_id: String) -> bool:
+func bank_answers(job_id: String) -> bool:
 	return JobBook.board(GameState.jobs, job_id).blanks.all(
 		func(blank: DeduceBoard.Blank) -> bool: return WordBank.has_word(GameState.word_bank, blank.answer))
 
@@ -271,6 +275,25 @@ func _see_the_locals() -> void:
 		_save()
 
 func _buy_what_the_log_asks_for() -> void:
+	var wanted := _gear_the_log_names()
+	for entry: Dictionary in Upgrades.all():
+		# A better tier has the ones before it in the way
+		while entry.kind != "decor" and _tiers_ahead(entry.id).any(func(tier: Dictionary) -> bool: return tier.name in wanted):
+			if not _buy(entry.id):
+				short_of.append({"day": GameState.day, "id": entry.id, "credits": GameState.credits,
+					"cost": Upgrades.cost(GameState.upgrades, entry.id)})
+				break
+
+## The upgrades the log asks for that aren't fitted yet, whatever they cost
+func gear_wanted() -> Array[String]:
+	var wanted := _gear_the_log_names()
+	var ids: Array[String] = []
+	for entry: Dictionary in Upgrades.all():
+		if entry.kind != "decor" and _tiers_ahead(entry.id).any(func(tier: Dictionary) -> bool: return tier.name in wanted):
+			ids.append(entry.id)
+	return ids
+
+func _gear_the_log_names() -> Array[String]:
 	var wanted: Array[String] = []
 	for job in ShipLog.jobs():
 		if job.state == JobBook.OPEN:
@@ -279,13 +302,7 @@ func _buy_what_the_log_asks_for() -> void:
 					wanted.append(water.gear)
 	if Story.seawall_is_out_of_earshot():
 		wanted.append(Upgrades.next_tier(GameState.upgrades, "antenna").name)
-	for entry: Dictionary in Upgrades.all():
-		# A better tier has the ones before it in the way
-		while entry.kind != "decor" and _tiers_ahead(entry.id).any(func(tier: Dictionary) -> bool: return tier.name in wanted):
-			if not _buy(entry.id):
-				short_of.append({"day": GameState.day, "id": entry.id, "credits": GameState.credits,
-					"cost": Upgrades.cost(GameState.upgrades, entry.id)})
-				break
+	return wanted
 
 func _tiers_ahead(id: String) -> Array:
 	return Upgrades.get_entry(id).tiers.slice(Upgrades.level(GameState.upgrades, id))
