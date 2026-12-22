@@ -19,6 +19,15 @@ func play_haul(app: TraceApp) -> void:
 		app.tick(STEP_SECONDS, HaulSim.expert_play(app.dive.haul, memory), false)
 		steps += 1
 
+func surface(app: TraceApp) -> void:
+	while app.screen == TraceApp.Screen.SURFACING:
+		app.tick(STEP_SECONDS, false, false)
+
+func view_of(app: TraceApp) -> TraceView:
+	var view: TraceView = auto_free(TraceView.new())
+	view.app = app
+	return view
+
 func test_it_opens_ready_to_haul() -> void:
 	var app := new_app()
 	assert_int(app.screen).is_equal(TraceApp.Screen.READY)
@@ -42,6 +51,7 @@ func test_a_finished_haul_shows_its_landing_and_tells_whoever_is_listening() -> 
 	app.landed.connect(func(landing: Dictionary) -> void: heard.append(landing))
 	app.tick(STEP_SECONDS, true, true)
 	play_haul(app)
+	surface(app)
 	assert_int(app.screen).is_equal(TraceApp.Screen.LANDED)
 	assert_bool(app.can_leave()).is_true()
 	assert_int(heard.size()).is_equal(1)
@@ -52,6 +62,7 @@ func test_pressing_on_from_the_last_landing_ends_the_night() -> void:
 	for haul_index in 2:
 		app.tick(STEP_SECONDS, true, true)
 		play_haul(app)
+		surface(app)
 		app.tick(STEP_SECONDS, true, true)  # Press on from the landing card
 	assert_int(app.screen).is_equal(TraceApp.Screen.NIGHT_OVER)
 	app.tick(STEP_SECONDS, true, true)
@@ -159,13 +170,76 @@ func test_what_a_site_has_given_up_is_kept_across_a_reload() -> void:
 	GameState.save_file_path = real_path
 	GameState.reset()
 
+# --- What's on the line stays unknown until it's up ---
+
+func test_the_trace_doesnt_name_the_catch_until_it_has_surfaced() -> void:
+	var app := new_app(1)
+	var view := view_of(app)
+	app.tick(STEP_SECONDS, true, true)
+	var title := String(app.dive.record_coming_up().title).to_upper()
+	assert_str("\n".join(view.status_lines()).to_upper()).not_contains(title)
+	play_haul(app)
+	assert_int(app.screen).is_equal(TraceApp.Screen.SURFACING)
+	assert_str("\n".join(view.status_lines()).to_upper()).not_contains(title)
+	surface(app)
+	assert_str("\n".join(view.status_lines()).to_upper()).contains(title)
+
+func test_the_trace_reads_the_signal_from_how_the_record_pulls() -> void:
+	var readings := {"skittish": "FAINT", "steady": "STEADY", "heavy": "DENSE", "snarled": "DENSE"}
+	assert_array(readings.keys()).contains_exactly_in_any_order(HaulSim.profile_names())
+	for profile: String in readings:
+		assert_str(TraceApp.signal_reading({"profile": profile})).is_equal(readings[profile])
+	assert_str(TraceApp.signal_reading({})).is_equal("STEADY")
+
+func test_the_catch_is_kept_the_moment_it_surfaces() -> void:
+	var app := new_app()
+	var heard: Array[Dictionary] = []
+	app.landed.connect(func(landing: Dictionary) -> void: heard.append(landing))
+	app.tick(STEP_SECONDS, true, true)
+	play_haul(app)
+	assert_int(app.screen).is_equal(TraceApp.Screen.SURFACING)
+	assert_int(heard.size()).is_equal(1)
+
+func test_a_press_cant_skip_the_reveal_or_leave_during_it() -> void:
+	var app := new_app()
+	app.tick(STEP_SECONDS, true, true)
+	play_haul(app)
+	app.tick(STEP_SECONDS, true, true)
+	assert_int(app.screen).is_equal(TraceApp.Screen.SURFACING)
+	assert_bool(app.can_leave()).is_false()
+
+func test_a_snapped_line_goes_straight_to_its_card_and_never_names_the_record() -> void:
+	var app := new_app()
+	app.tick(STEP_SECONDS, true, true)
+	var title := String(app.dive.record_coming_up().title).to_upper()
+	var steps := 0
+	while app.screen == TraceApp.Screen.HAULING and steps < STEP_LIMIT:
+		app.tick(STEP_SECONDS, true, false)
+		steps += 1
+	assert_str(app.last_landing.outcome).is_equal(HaulSim.SNAP)
+	assert_int(app.screen).is_equal(TraceApp.Screen.LANDED)
+	assert_str("\n".join(view_of(app).status_lines()).to_upper()).not_contains(title)
+
+func test_the_landing_card_names_the_record_above_its_text() -> void:
+	var record := {"id": "log", "kind": "job", "title": "Filter log", "words": [], "text": ["msg 4471"], "profile": "steady"}
+	var app := TraceApp.new(DiveSession.new("drain", [record], {}, 1, "normal", HaulSim.ParkMiller.new(7)))
+	app.tick(STEP_SECONDS, true, true)
+	play_haul(app)
+	surface(app)
+	var lines := view_of(app).status_lines()
+	assert_str(lines[0]).is_equal("FILTER LOG")
+	assert_array(lines).contains(["msg 4471", TraceView.OUTCOME_TEXT[app.last_landing.outcome]])
+
 # --- What the haul sounds like ---
 
-func test_a_clean_record_lands_with_the_data_chime() -> void:
-	assert_str(TraceApp.cue_for(["land"], HaulSim.CLEAN)).is_equal("data_catch")
+func test_the_catch_breaks_the_surface_with_a_splash() -> void:
+	assert_str(TraceApp.cue_for(["hit", "land"], HaulSim.MESSY)).is_equal("land_splash")
 
-func test_a_messy_record_lands_with_a_lower_chime() -> void:
-	assert_str(TraceApp.cue_for(["hit", "land"], HaulSim.MESSY)).is_equal("data_messy")
+func test_a_clean_record_is_revealed_with_the_data_chime() -> void:
+	assert_str(TraceApp.cue_for(["reveal"], HaulSim.CLEAN)).is_equal("data_catch")
+
+func test_a_messy_record_is_revealed_with_a_lower_chime() -> void:
+	assert_str(TraceApp.cue_for(["reveal"], HaulSim.MESSY)).is_equal("data_messy")
 
 func test_a_hit_on_the_line_clanks() -> void:
 	assert_str(TraceApp.cue_for(["tell", "hit"], "")).is_equal("line_hit")

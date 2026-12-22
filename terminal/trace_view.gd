@@ -94,18 +94,23 @@ func status_lines() -> Array[String]:
 			lines.append("Start the winch, hold to haul, let go on amber.")
 		TraceApp.Screen.HAULING:
 			var haul := app.dive.haul
-			lines.append("HAULING: " + String(app.dive.record_coming_up().get("title", "Unknown record")).to_upper())
+			lines.append("SIGNAL: " + TraceApp.signal_reading(app.dive.record_coming_up()))
 			if haul.line_load >= haul.red_zone:
 				lines.append("IN THE RED. LET GO.")
 			elif haul.telling():
 				lines.append("HIT INCOMING. LET GO.")
 			else:
 				lines.append("Haul.")
+		TraceApp.Screen.SURFACING:
+			lines.append("SOMETHING'S UP.")
 		TraceApp.Screen.LANDED:
 			var landing := app.last_landing
-			lines.append(OUTCOME_TEXT.get(landing.outcome, ""))
+			if not landing.lost and app.last_record().has("text"):
+				lines.append(String(app.last_record().title).to_upper())
 			if not landing.lost:
 				lines.append_array(TraceApp.landing_text_lines(landing, app.last_record()))
+			lines.append(OUTCOME_TEXT.get(landing.outcome, ""))
+			if not landing.lost:
 				if app.last_record().has("hex_says"):
 					lines.append("HEX: " + String(app.last_record().hex_says))
 				if int(landing.credits) > 0:
@@ -121,6 +126,8 @@ func prompts() -> Array:
 			return [["A", "Start the winch"], ["B", "Back to the terminal"]]
 		TraceApp.Screen.HAULING:
 			return [["A", "Hold to haul"]]
+		TraceApp.Screen.SURFACING:
+			return []
 		TraceApp.Screen.LANDED:
 			return [["A", "Go on"]]
 	return [["B", "Back to the terminal"]]
@@ -150,7 +157,7 @@ func _draw() -> void:
 		_text(line, Vector2(LEFT, baseline), TerminalStyle.TEXT if first else TerminalStyle.DIM, STATUS_SIZE, LEFT_COLUMN_WIDTH)
 		baseline += status_line_height(line) + STATUS_GAP
 		first = false
-	if app.screen in [TraceApp.Screen.READY, TraceApp.Screen.HAULING]:
+	if app.screen in [TraceApp.Screen.READY, TraceApp.Screen.HAULING, TraceApp.Screen.SURFACING]:
 		_draw_feed()
 	if app.screen == TraceApp.Screen.HAULING:
 		var haul := app.dive.haul

@@ -116,7 +116,7 @@ func _play_the_haul(trace_app: TraceApp) -> void:
 			Haptics.play("haul_hit")
 		"line_snap":
 			Haptics.play("haul_snap")
-		"data_catch", "data_messy":
+		"land_splash":
 			Haptics.play("haul_land")
 
 # Eased in and out, like Deadcast's push

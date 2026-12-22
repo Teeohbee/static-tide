@@ -735,6 +735,11 @@ func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
 	dive.haul.outcome = HaulSim.CLEAN
 	dive.haul.phase = HaulSim.DONE
 	await runner.simulate_frames(2)
+	assert_int(ward.terminal.trace_app.screen).is_equal(TraceApp.Screen.SURFACING)
+	for frame in MAX_CUT_FRAMES:
+		if ward.terminal.trace_app.screen == TraceApp.Screen.LANDED:
+			break
+		await runner.simulate_frames(1)
 	assert_int(ward.terminal.trace_app.screen).is_equal(TraceApp.Screen.LANDED)
 	assert_int(dive.landings.size()).is_equal(1)
 	assert_int(GameState.credits).is_equal(credits_before + int(dive.landings[0].credits))

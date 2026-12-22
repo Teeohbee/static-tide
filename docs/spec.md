@@ -36,6 +36,7 @@ Static Tide's reel stays: cast, hook, reel against the fish's run, keep the line
 ## Diving by night
 
 - **A night is one site and two or three hauls.** Each haul lands one record.
+- **You don't know what's on the line until it surfaces.** The trace only reads the signal, faint, steady or dense, from how the record will pull. Its name comes after a quiet beat at the surface; a snapped line never gives it.
 - **Haul skill decides how much of the record you get.** A clean haul lands it whole. A **messy haul** redacts some of its underlined words (`█████`) until a later haul at the same site. A bad haul costs words or a catch, never the night or the save.
 - **A site's pool holds four kinds of record:**
 
