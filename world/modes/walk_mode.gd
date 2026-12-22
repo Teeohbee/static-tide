@@ -1,7 +1,7 @@
 class_name WalkMode
 extends WardMode
 # Walking the quays ashore, and inside Rui's shop: the stick walks, the right stick turns the camera outside, and
-# act does whatever's nearest (talk, the shop door, the gangplank back aboard). Y opens the fish log, pause the
+# act does whatever's nearest (talk, the shop door, the gangplank back aboard). Y opens the ship log, pause the
 # pause menu.
 
 const LOOK_SPEED := 2.4  # Radians a second, turning the camera with the right stick
@@ -24,9 +24,7 @@ func process(delta: float, input: WardInput) -> void:
 			Audio.play_cue("ui_select")
 			ward.docking.depart()
 	elif input.just_pressed("fish_log"):
-		Audio.play_cue("ui_select")
-		ward.fish_log.open()
-		ward._set_mode(Ward.Mode.LOG)
+		ward.open_log()
 	elif input.just_pressed("pause"):
 		ward.open_menu(PauseMenu.new(ward))
 
@@ -52,7 +50,7 @@ func _show_prompts(talker: String) -> void:
 		prompts.append(["A", "Go outside" if ward.shore.inside else "Go into Auntie Rui's"])
 	elif at_gangplank():
 		prompts.append(["A", "Board the barge"])
-	prompts.append(["Y", "Fish log"])
+	prompts.append(["Y", "Ship log"])
 	ward.hud.set_prompts(prompts)
 
 # Who's close enough to talk to on foot: Rui, Hex, or one of the locals on the quays (or the regular in the shop)

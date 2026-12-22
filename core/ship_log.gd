@@ -81,7 +81,7 @@ static func outcome(job_id: String) -> Dictionary:
 # --- Records ---
 
 ## Every record landed, grouped by its job and then, for the rest, by the water it came up in:
-## {id, group, title, site, lines, aside, redacted}
+## {id, group, title, site, lines, aside, redacted, haul_again}
 static func records() -> Array[Dictionary]:
 	var landed := {}  # record id -> the site it came up at
 	for site: String in GameState.dive_found:
@@ -182,7 +182,8 @@ static func _record_entry(record_id: String, site: String, group: String) -> Dic
 	var data := record(record_id)
 	var redacted: Array = GameState.dive_found[site][record_id]
 	return {"id": record_id, "group": group, "title": data.title, "site": site, "redacted": redacted.size(),
-		"lines": TraceApp.landing_text_lines({"redacted": redacted}, data), "aside": data.get("hex_says", "")}
+		"lines": TraceApp.landing_text_lines({"redacted": redacted}, data), "aside": data.get("hex_says", ""),
+		"haul_again": not redacted.is_empty() and JobBook.state(GameState.jobs, JobBook.job_for_record(record_id)) != JobBook.TOLD}
 
 
 static func _landed(record_id: String) -> bool:

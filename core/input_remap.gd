@@ -9,7 +9,7 @@ const ACTIONS := {
 	"back": "Back",
 	"reel": "Reel",
 	"rest": "Rest",
-	"fish_log": "Fish log",
+	"fish_log": "Ship log",
 	"pause": "Pause",
 	"move_up": "Move up",
 	"move_down": "Move down",

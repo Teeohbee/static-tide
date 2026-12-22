@@ -265,15 +265,15 @@ func test_the_pause_menu_rows_and_where_each_one_goes() -> void:
 	await _press("back")
 	assert_str(_menu_heading()).is_equal("PAUSED")
 	assert_int(ward.menu.selected).is_equal(PauseMenu.SETTINGS_ROW)
-	# The fish log, and back out of it to the water
+	# The ship log, and back out of it to the water
 	await _choose("log")
 	assert_int(ward.mode).is_equal(Ward.Mode.LOG)
-	assert_bool(ward.fish_log.visible).is_true()
+	assert_bool(ward.ship_log.visible).is_true()
 	assert_bool(ward.menu.is_open()).is_false()
 	assert_bool(ward.hud.visible).is_false()
 	await _press("back")
 	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
-	assert_bool(ward.fish_log.visible).is_false()
+	assert_bool(ward.ship_log.visible).is_false()
 
 func test_back_and_pause_both_close_the_pause_menu() -> void:
 	await _start_new_game()
@@ -295,6 +295,32 @@ func test_menus_opened_ashore_go_back_to_walking() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.LOG)
 	await _press("fish_log")
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
+
+# --- The ship log ---
+
+func test_the_log_is_read_with_the_pad_alone() -> void:
+	await _start_new_game()
+	JobBook.open_job(GameState.jobs, "job_1")
+	GameState.dive_found = {"drain": {"job1_letter": [], "job1_filter_log": []}}
+	await _press("fish_log")
+	assert_str(ward.ship_log.page.tab_title()).is_equal("JOBS")
+	await _press("move_right")
+	assert_str(ward.ship_log.page.tab_title()).is_equal("RECORDS")
+	await _press("move_down")
+	assert_int(ward.ship_log.page.selected).is_equal(1)
+	await _press("move_left")
+	assert_str(ward.ship_log.page.tab_title()).is_equal("JOBS")
+	await _press("back")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+
+func test_holding_down_runs_through_the_log() -> void:
+	await _start_new_game()
+	ward.ship_log.show_page(FishLog)
+	await _press("fish_log")
+	runner.simulate_action_press("move_down")
+	await runner.simulate_frames(60)
+	runner.simulate_action_release("move_down")
+	assert_int(ward.ship_log.page.selected).is_between(5, 12)
 
 # --- The cabin ---
 

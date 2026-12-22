@@ -1,96 +1,34 @@
 class_name FishLog
-extends PanelContainer
+extends LogPage
+# The ship log's fish page, as a field guide: a numbered list on the left (??? until caught), and the selected entry on
+# the right, drawn large with its habitat, best size and Rui's note.
 
-const SELECTION := UiKit.AMBER
-# The collection, as a field guide: a numbered list on the left (??? until caught), and the selected entry on the
-# right, drawn large with its habitat, best size and Rui's note.
-
-var entries: Array = []
-var selected := 0
-var list_view: Control
-var detail_view: Control
-var title_label: Label
-var progress_label: Label
-var prompts: PromptBar
 var _time := 0.0
 
-# Kept so the ward's paging still works: one column, so up and down move one entry
-var grid := {"columns": 1}
+func tab_title() -> String:
+	return "FISH"
 
-func _init() -> void:
-	theme = UiKit.theme()
-	set_anchors_preset(Control.PRESET_CENTER)
-	grow_horizontal = Control.GROW_DIRECTION_BOTH
-	grow_vertical = Control.GROW_DIRECTION_BOTH
-	custom_minimum_size = Vector2(1140, 640)
-	add_theme_stylebox_override("panel", UiKit.panel_style(UiKit.DIM, 0.95, 24.0))
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	add_child(box)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 18)
-	box.add_child(head)
-	title_label = UiKit.display("FISH LOG", 40, UiKit.BONE)
-	head.add_child(title_label)
-	var kana := UiKit.label("魚図鑑", 22, UiKit.AMBER, UiKit.DISPLAY_FONT)
-	kana.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(kana)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(spacer)
-	progress_label = UiKit.mono("", 22, UiKit.DIM)
-	progress_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(progress_label)
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 26)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(body)
-	list_view = Control.new()
-	list_view.custom_minimum_size = Vector2(400, 500)
-	list_view.draw.connect(_draw_list)
-	body.add_child(list_view)
-	detail_view = Control.new()
-	detail_view.custom_minimum_size = Vector2(640, 500)
-	detail_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_view.draw.connect(_draw_detail)
-	body.add_child(detail_view)
-	prompts = PromptBar.new()
-	prompts.align = HORIZONTAL_ALIGNMENT_RIGHT
-	prompts.font_size = 20
-	prompts.set_prompts([["D-PAD", "Browse"], ["B", "Close"]])
-	box.add_child(prompts)
-	visible = false
-
-func open() -> void:
-	entries = FishDb.all()
-	selected = clampi(selected, 0, entries.size() - 1)
+func progress() -> String:
 	var pct := int(100.0 * GameState.species_caught() / maxf(GameState.species_total(), 1))
-	progress_label.text = "SPECIES %02d/%02d   %d%%" % [GameState.species_caught(), GameState.species_total(), pct]
-	visible = true
-	_time = 0.0
+	return "SPECIES %02d/%02d   %d%%" % [GameState.species_caught(), GameState.species_total(), pct]
 
-func move(step: int) -> void:
-	selected = wrapi(selected + signi(step), 0, entries.size())
-	Audio.play_cue("ui_move")
+func read_entries() -> Array:
+	return FishDb.all()
+
+func shown() -> void:
+	super.shown()
 	_time = 0.0
 
 func _process(delta: float) -> void:
-	if visible:
+	if is_visible_in_tree():
 		_time += delta
-		list_view.queue_redraw()
 		detail_view.queue_redraw()
-
-const LIST_ROWS := 11  # Rows on screen; the list scrolls to keep the selection in view
 
 func _draw_list() -> void:
 	var rows := mini(entries.size(), LIST_ROWS)
 	var row_h := list_view.size.y / maxf(rows, 1)
-	@warning_ignore("integer_division")
-	var first := clampi(selected - rows / 2, 0, entries.size() - rows)
-	if first > 0:
-		list_view.draw_string(UiKit.MONO_FONT, Vector2(list_view.size.x - 40, -6), "^", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
-	if first + rows < entries.size():
-		list_view.draw_string(UiKit.MONO_FONT, Vector2(list_view.size.x - 40, list_view.size.y + 16), "v", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
+	var first := first_row(selected, entries.size())
+	draw_scroll_marks(first, entries.size())
 	for i in range(first, first + rows):
 		var fish: Dictionary = entries[i]
 		var known := GameState.caught.has(fish.id)

@@ -140,6 +140,14 @@ func test_records_read_as_they_landed_with_redacted_words_still_out() -> void:
 	assert_str("\n".join(entry.lines)).contains(TraceApp.REDACTED).not_contains("HELD")
 
 
+func test_a_scrambled_record_is_worth_another_haul_until_its_job_is_told() -> void:
+	_open("job_1")
+	_land("drain", "job1_filter_log", ["HELD"])
+	assert_bool(ShipLog.records()[0].haul_again).is_true()
+	mark_told(["job_1"])
+	assert_bool(ShipLog.records()[0].haul_again).is_false()
+
+
 func test_records_go_by_job_and_then_by_water() -> void:
 	_land("market", "market_lost_notice")
 	_land("canal", "canal_noodle_board")

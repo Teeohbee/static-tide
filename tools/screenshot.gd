@@ -214,11 +214,11 @@ func _run() -> void:
 	await _fish_shots(ward)
 	game_state.record_catch("glowfin_minnow", 0.3)
 	game_state.record_catch("static_eel", 1.4)
-	ward.fish_log.selected = 2
-	ward.fish_log.open()
+	ward.ship_log.show_page(FishLog)
+	ward.ship_log.move(2)
 	ward._set_mode(Ward.Mode.LOG)
 	await _shot("fish_log", 30)
-	ward.fish_log.visible = false
+	ward.ship_log.visible = false
 	ward._set_mode(Ward.Mode.ROAM)
 	GameState.hints_seen.erase(Onboarding.FIRST_NIGHT)
 	ward.show_hint(Onboarding.FIRST_NIGHT)
@@ -552,11 +552,12 @@ func _fish_shots(ward: Ward) -> void:
 		for id: String in ["ghost_koi", "smog_lantern", "static_eel", "typhoon_snapper"]:
 			GameState.record_catch(id, FishDb.get_fish(id).weight[1])
 		for selected: int in [0, 1]:
-			ward.fish_log.selected = FishDb.all().find_custom(func(f: Dictionary) -> bool: return f.id == ["ghost_koi", "smog_lantern"][selected])
-			ward.fish_log.open()
+			ward.ship_log.show_page(FishLog)
+			ward.ship_log.page.selected = FishDb.all().find_custom(func(f: Dictionary) -> bool: return f.id == ["ghost_koi", "smog_lantern"][selected])
+			ward.ship_log.open()
 			ward._set_mode(Ward.Mode.LOG)
 			await _shot("fish_log_%s" % ["koi", "lantern"][selected], 30)
-		ward.fish_log.visible = false
+		ward.ship_log.visible = false
 		ward._set_mode(Ward.Mode.ROAM)
 
 # The canal's reflections at the start hour, then after the clock moves to the other end of the day (21:00 and
