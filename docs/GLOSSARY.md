@@ -37,7 +37,7 @@ The roamed half of the calendar day: sail and walk the ward, fish, sell, talk, b
 The moment between day and night when the player chooses tonight's site by sailing the barge there.
 
 **Night**:
-The half of the day spent at one site, at the terminal, diving.
+The half of the day with one site to dive, from the terminal. The barge can still roam and fish until the player rests.
 
 **Rest**:
 Sleeping on the barge, which ends the night and starts the next day with its messages.
@@ -45,7 +45,7 @@ Sleeping on the barge, which ends the night and starts the next day with its mes
 ## The terminal
 
 **Terminal**:
-The screen on the barge where both trades happen: a fishing interface by day, the Signal trace by night.
+The screen on the barge where the night's work happens: the Signal trace, the relay and the board. Day fishing is from the bow, not here.
 _Avoid_: computer, OS, console
 
 **Relay**:
@@ -81,9 +81,6 @@ The moment before a run, when the fish shows which way it's going. The chevrons 
 **Tired**:
 A fish worn down by reeling while it rests: no runs, and the reel winds faster, until it gets its breath back.
 
-**Shard**:
-One of six data fragments of TIDEWARDEN that tell why the ward flooded.
-
 ## Diving (by night)
 
 **Site**:
@@ -114,6 +111,10 @@ A record about ward life. Some of its words go to the bank and act as decoys on 
 **Junk**:
 A corrupt record worth nothing, or scrap.
 
+**Shard**:
+One of TIDEWARDEN's six logs, which tell why the ward flooded. They're records now, hauled by night: three for the
+finale (job 7), three for the epilogue (job 8).
+
 ## Solving
 
 **Job**:
@@ -139,7 +140,7 @@ A job's fill-in sentences, answered with words from the bank and checked as a ba
 _Avoid_: deduce screen, puzzle
 
 **Job book**:
-The list of open jobs, their blanks and the sites their records have opened.
+The jobs offered so far and how far each has got: open, solved or told. The player reads it on the ship log's jobs page.
 _Avoid_: quest log, journal
 
 **Ship log**:
