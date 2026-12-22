@@ -61,6 +61,10 @@ Static Tide's reel stays: cast, hook, reel against the fish's run, keep the line
 - A job's board is a few fill-in sentences. Each blank asks for one kind, so decoys are plausible but never absurd.
 - The board is checked as a batch. A wrong batch says only "one of these is wrong", never which. You can try again.
 
+### The ship log
+
+Y opens the ship log: jobs, records and fish. A job's page says who asked, how many blanks of each kind are empty, which waters still hold something for it and the gear they need. It never gives an answer or names a record that hasn't come up. Landed records can be read again. One lead shows under the fish count on the HUD.
+
 ### Telling
 
 **Always tell.** Solving is the payoff and the **client**'s reaction is the reward. There is no branching on what you tell; the scene plays, the job pays, and the client changes (new lines, sometimes a gift).

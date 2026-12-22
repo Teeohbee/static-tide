@@ -22,7 +22,7 @@ Godot 4.8 for SteamOS (controller first).
 | Fight the fish | Stick against its run | A/D against its run |
 | Back / stop fishing | B | Backspace or B |
 | Cabin: rest, aquarium, decor | X | R |
-| Fish log | Y | Tab or L |
+| Ship log | Y | Tab or L |
 | Pause | Menu (Start) | Escape |
 
 ## How it plays
@@ -112,7 +112,7 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 
 | Folder | What |
 |---|---|
-| `core/` | `GameState` (everything saved, as save version 3: an older save isn't loaded, and New game copies it to `save_old.json` first), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Locals` (friendship and gifts), `Upgrades` (gear, barge and decor rules), `Ambience` (rain, chimes and the ambient synth score, made in code), `Haptics` (rumble as named cues, scaled by the Rumble setting), `Score` (the music's chords and synth voices), `Lifecycle` (the breadcrumb log in `user://lifecycle.log`: start and version, heartbeat, stalls and every step of shutdown, for chasing hangs), `DisplayScaling` (3D drawn at no more than 1440 lines and FSR-scaled above that, so a 4K TV costs no more than 1440p) |
+| `core/` | `GameState` (everything saved, as save version 3: an older save isn't loaded, and New game copies it to `save_old.json` first), `FishDb` (which fish bite where), `Calendar` (seasons and weather), `Bait`, `Locals` (friendship and gifts), `Upgrades` (gear, barge and decor rules), `ShipLog` (what the log's jobs and records pages and the HUD's lead say, worked out from the save), `Ambience` (rain, chimes and the ambient synth score, made in code), `Haptics` (rumble as named cues, scaled by the Rumble setting), `Score` (the music's chords and synth voices), `Lifecycle` (the breadcrumb log in `user://lifecycle.log`: start and version, heartbeat, stalls and every step of shutdown, for chasing hangs), `DisplayScaling` (3D drawn at no more than 1440 lines and FSR-scaled above that, so a 4K TV costs no more than 1440p) |
 | `data/fish.json` | Every fish |
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
@@ -125,5 +125,5 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 | `world/look/` | The rain and neon look: night environment, rain, wet surfaces, canal water, neon signs, the bevelled mesh kit, Kenney loader and shaders, and the Upper Halcyon skyline (`skyline/`) |
 | `assets/kenney/` | CC0 Kenney model kits (city, retro urban, watercraft) and Steam Deck input glyphs |
 | `lookdev/` | The look-dev test scene for trying the look on its own |
-| `ui/` | HUD, dialogue, menus, fish log; `InputGlyphs` (pad or keyboard: Steam Deck glyphs or keycaps in `PromptBar`, and the cursor hides on a pad) |
+| `ui/` | HUD, dialogue, menus, the ship log (`ship_log_view.gd` and its jobs, records and fish pages); `InputGlyphs` (pad or keyboard: Steam Deck glyphs or keycaps in `PromptBar`, and the cursor hides on a pad) |
 | `tests/fast/` | gdUnit4 suites |
