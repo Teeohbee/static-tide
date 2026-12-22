@@ -298,8 +298,8 @@ func test_hex_and_the_locals_talk_on_foot() -> void:
 	ward.walking.talk_on_foot("bo")
 	_talk_through()
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
-	# The fish log comes back to walking too
-	ward.fish_log.open()
+	# The ship log comes back to walking too
+	ward.ship_log.open()
 	ward._set_mode(Ward.Mode.LOG)
 	ward._resume_free()
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)

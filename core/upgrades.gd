@@ -99,6 +99,14 @@ static func records_in_reach(pool: Array, levels: Dictionary) -> Array:
 	var deepest := winch_depth(levels)
 	return pool.filter(func(record: Dictionary) -> bool: return int(record.get("depth", 1)) <= deepest)
 
+# The name of the first winch that reaches the shallowest of these records
+static func winch_needed_for(records: Array) -> String:
+	var shallowest: int = records.map(func(record: Dictionary) -> int: return int(record.get("depth", 1))).min()
+	for tier: Dictionary in get_entry("winch").tiers:
+		if int(tier.depth) >= shallowest:
+			return tier.name
+	return ""
+
 # How far the relay hears: 0 without an antenna. Relay calls with "min_antenna" wait for it.
 static func antenna_range(levels: Dictionary) -> int:
 	return int(stat(levels, "antenna", "range", 0))

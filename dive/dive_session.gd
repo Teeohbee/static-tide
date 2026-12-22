@@ -44,23 +44,24 @@ func _init(site_id: String, records: Array, found_before: Dictionary, haul_count
 
 const SITES_PATH := "res://data/dive_sites.json"
 
-static var _moods: Dictionary = {}  # Read once: the trace asks for a mood every frame before the first haul
+static var _sites: Dictionary = {}  # Read once: the trace asks for a mood every frame before the first haul
 
 ## A line that sets the scene at a site, from the "_moods" in data/dive_sites.json; "" for a site with none
 static func site_mood(site_id: String) -> String:
-	if _moods.is_empty():
-		var sites: Variant = JSON.parse_string(FileAccess.get_file_as_string(SITES_PATH))
-		if sites is Dictionary:
-			_moods = sites.get("_moods", {})
-	return String(_moods.get(site_id, ""))
+	return String(_all_sites().get("_moods", {}).get(site_id, ""))
 
-# The records a site holds (data/dive_sites.json), or [] for a site with none
+# The records a site holds (data/dive_sites.json), or [] for a site with none. Shared by every caller, so never changed.
 static func site_pool(site_id: String) -> Array:
-	var sites: Variant = JSON.parse_string(FileAccess.get_file_as_string(SITES_PATH))
-	if not sites is Dictionary:
-		push_error("DiveSession: %s is missing or broken" % SITES_PATH)
-		return []
-	return sites.get(site_id, [])
+	return _all_sites().get(site_id, [])
+
+static func _all_sites() -> Dictionary:
+	if _sites.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SITES_PATH))
+		if parsed is Dictionary:
+			_sites = parsed
+		else:
+			push_error("DiveSession: %s is missing or broken" % SITES_PATH)
+	return _sites
 
 # A site's pool with the records marked first_haul, whichever site they're listed under, while they're unfound
 static func with_first_haul_records(records: Array, found_by_site: Dictionary) -> Array:

@@ -12,11 +12,12 @@ const PLACE_KANA := {
 }
 
 const TEXT := {
-	"date": 20, "time": 54, "tag": 20, "weather": 20, "credits": 28, "cooler": 24, "log": 20,
+	"date": 20, "time": 54, "tag": 20, "weather": 20, "credits": 28, "cooler": 24, "log": 20, "lead": 24,
 	"comms": 20, "toast": 26, "place": 40, "place_kana": 20,
 }
 const TOAST_FONT_SIZE: int = TEXT.toast
 const DIM_ALPHA := 0.3  # Under a menu, dialogue or the log: one thing to read at a time
+const LEAD_MAX_WIDTH := 420.0
 const DIM_RATE := 4.0
 const PLACE_SECONDS := 3.2
 const PLACE_READ := 1.0  # A place card up this long has been read; a toast then cuts it short
@@ -37,6 +38,8 @@ var _shown_credits := 0.0
 var credits_at_once := false  # Under a shop menu, which shows its own total: no counting up to it
 var dimmed := false
 var _overlay: Control  # Toasts and the place card, over the readout
+var lead: Dictionary = {}  # The ship log's next thing to do ({title, text}), under the fish log's cells
+var _lead_is_stale := true
 var readout: Control  # The readout and fish log, which step back under menus; toasts and the place card don't
 var readout_visible := true  # Off while fishing: the frame is the water's, with only the prompts and the toasts
 # Solid plates behind the readout and the fish log, so they read over a bright sign as well as over the dark
@@ -76,7 +79,16 @@ func _init() -> void:
 	toast_label.visible = false
 	add_child(toast_label)
 
+func _ready() -> void:
+	GameState.changed.connect(_forget_lead)
+
+func _forget_lead() -> void:
+	_lead_is_stale = true
+
 func _process(delta: float) -> void:
+	if _lead_is_stale and is_visible_in_tree():
+		lead = ShipLog.lead()
+		_lead_is_stale = false
 	_time += delta
 	_toast_t += delta
 	if not dimmed:
@@ -206,7 +218,15 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	var gap := 6.0 if fish_list.size() <= 10 else 4.0
 	var right := size.x - 34.0
 	var cx := right - fish_list.size() * (cell + gap)
-	_plate.draw(readout.get_canvas_item(), Rect2(cx - 18, 16, right - cx + 30, 72))
+	var lead_text: String = lead.get("text", "")
+	var lead_title := String(lead.get("title", "")).to_upper()
+	var lead_width := minf(maxf(bold.get_string_size(lead_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.lead).x,
+			mono.get_string_size(lead_title, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.log).x), LEAD_MAX_WIDTH)
+	cx = minf(cx, right - lead_width)
+	_plate.draw(readout.get_canvas_item(), Rect2(cx - 18, 16, right - cx + 30, 72 if lead.is_empty() else 142))
+	if not lead.is_empty():
+		readout.draw_string(mono, Vector2(cx, 108), lead_title, HORIZONTAL_ALIGNMENT_LEFT, right - cx, TEXT.log, UiKit.AMBER)
+		readout.draw_string(bold, Vector2(cx, 138), lead_text, HORIZONTAL_ALIGNMENT_LEFT, right - cx, TEXT.lead, UiKit.BONE)
 	readout.draw_string(mono, Vector2(cx, 44), "FISH LOG  %02d/%02d" % [GameState.species_caught(), GameState.species_total()], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.log, SECONDARY)
 	for i in fish_list.size():
 		var r := Rect2(cx + i * (cell + gap), 56 + (18.0 - cell) * 0.5, cell, cell)

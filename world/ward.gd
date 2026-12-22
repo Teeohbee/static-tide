@@ -2,7 +2,7 @@ class_name Ward
 extends Node3D
 # The game: the Saltlight Ward with your barge in it. Builds the district, owns the camera (CameraRig), rain and sky, and
 # runs the modes: the title, roaming on the barge, fishing from the bow, walking ashore, the terminal, talking, the
-# shop, the fish log and the pause menu.
+# shop, the ship log and the pause menu.
 
 enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN, CREDITS }
 
@@ -31,7 +31,7 @@ var catch_card: CatchCard  # The reveal once a catch is on deck
 var dialogue: DialogueBox
 var hint_card: HintCard
 var menu: ChoiceMenu
-var fish_log: FishLog
+var ship_log: ShipLogView
 var title: TitleScreen
 var terminal: TerminalScreen  # The barge's terminal, drawn in its own viewport
 var terminal_view: TerminalView  # The terminal filling the screen while it's in use
@@ -277,8 +277,8 @@ func _build_ui() -> void:
 	menu = ChoiceMenu.new()
 	menu.chosen.connect(_on_menu_chosen)
 	ui.add_child(menu)
-	fish_log = FishLog.new()
-	ui.add_child(fish_log)
+	ship_log = ShipLogView.new()
+	ui.add_child(ship_log)
 	hint_card = HintCard.new()
 	ui.add_child(hint_card)
 	terminal = TerminalScreen.new()
@@ -1014,6 +1014,11 @@ func open_terminal(app_id := "") -> void:
 	terminal_app_to_open = app_id
 	_set_mode(Mode.TERMINAL)
 
+func open_log() -> void:
+	Audio.play_cue("ui_select")
+	ship_log.open()
+	_set_mode(Mode.LOG)
+
 # Fishing from the bow at the spot the barge is at (FishMode); stop_fishing puts the rod away
 func start_fishing() -> void:
 	Audio.play_cue("ui_select")
@@ -1066,7 +1071,7 @@ func after_cold_open() -> void:
 
 # --- Ashore ---
 
-# Back to whatever you were doing before a menu, a conversation or the fish log: walking if ashore, else sailing
+# Back to whatever you were doing before a menu, a conversation or the ship log: walking if ashore, else sailing
 func _resume_free() -> void:
 	camera_rig.talk_focus = Vector3.INF
 	_set_mode(Mode.WALK if shore.is_ashore() else Mode.ROAM)

@@ -155,6 +155,11 @@ func _run() -> void:
 		await _rest_shots(ward)
 		get_tree().quit()
 		return
+	if only == "log":
+		ward._start_game(true)
+		await _log_shots(ward)
+		get_tree().quit()
+		return
 	if only == "haul":
 		ward._start_game(true)
 		await _haul_shots(ward)
@@ -214,11 +219,11 @@ func _run() -> void:
 	await _fish_shots(ward)
 	game_state.record_catch("glowfin_minnow", 0.3)
 	game_state.record_catch("static_eel", 1.4)
-	ward.fish_log.selected = 2
-	ward.fish_log.open()
+	ward.ship_log.show_page(FishLog)
+	ward.ship_log.move(2)
 	ward._set_mode(Ward.Mode.LOG)
 	await _shot("fish_log", 30)
-	ward.fish_log.visible = false
+	ward.ship_log.visible = false
 	ward._set_mode(Ward.Mode.ROAM)
 	GameState.hints_seen.erase(Onboarding.FIRST_NIGHT)
 	ward.show_hint(Onboarding.FIRST_NIGHT)
@@ -309,6 +314,48 @@ func _foot_shots(ward: Ward) -> void:
 	ward.camera_rig.yaw = -PI * 0.5
 	ward.snap_camera()
 	await _shot("foot_day")
+
+# The ship log part way through: the lead on the HUD, an empty page, jobs open and told, a scrambled record and the
+# longest one, at the usual text size and the largest
+func _log_shots(ward: Ward) -> void:
+	GameState.hour = hour
+	ward._apply_time_of_day(true)
+	ward.hud.toast("", 0.0)
+	await _shot("hud_lead_first_night", 60)
+	ward.open_log()
+	await _shot("log_empty", 20)
+	ward.ship_log.visible = false
+	ward._set_mode(Ward.Mode.ROAM)
+	for job_id: String in ["job_1", "job_2"]:
+		JobBook.close_job(GameState.jobs, job_id)
+	GameState.set_flag("job_1_told")
+	GameState.set_flag(Story.YUKI_READ_THE_LETTER)
+	for job_id: String in ["job_3", "job_4"]:
+		JobBook.open_job(GameState.jobs, job_id)
+	GameState.dive_found = {
+		"canal": {"job1_letter": [], "canal_noodle_board": [], "canal_dead_block": []},
+		"market": {"job1_ticket": [], "job1_depot_log": [], "job4_standing_order": ["VENN"], "market_lost_notice": []},
+		"drain": {"job1_filter_log": [], "job2_power_log": [], "drain_crew_chat": ["OVERTIME"]},
+		"arcade": {"job2_score_log": [], "job2_prize_ledger": []}, "floodgate": {"job7_log_0414": []},
+	}
+	GameState.changed.emit()
+	await _shot("hud_lead_job", 60)
+	for text_scale: float in [GameSettings.TEXT_SCALES[0], GameSettings.TEXT_SCALES[-1]]:
+		UiKit.text_scale = text_scale
+		var suffix := "" if text_scale == 1.0 else "_big_text"
+		ward.ship_log.show_page(JobsPage)
+		ward._set_mode(Ward.Mode.LOG)
+		ward.ship_log.page.select(0)
+		await _shot("log_job_open" + suffix, 20)
+		ward.ship_log.move(2)
+		await _shot("log_job_told" + suffix, 20)
+		ward.ship_log.show_page(RecordsPage)
+		for record_id: String in ["job1_letter", "job4_standing_order", "job7_log_0414"]:
+			ward.ship_log.page.select(ward.ship_log.page.entries.find_custom(func(entry: Dictionary) -> bool: return entry.id == record_id))
+			await _shot("log_%s%s" % [record_id, suffix], 20)
+	UiKit.text_scale = 1.0
+	ward.ship_log.show_page(FishLog)
+	await _shot("log_fish", 30)
 
 # The barge before and after every upgrade, from the stern quarter and the side, then the cabin and Hex's shop
 func _barge(ward: Ward) -> void:
@@ -552,11 +599,11 @@ func _fish_shots(ward: Ward) -> void:
 		for id: String in ["ghost_koi", "smog_lantern", "static_eel", "typhoon_snapper"]:
 			GameState.record_catch(id, FishDb.get_fish(id).weight[1])
 		for selected: int in [0, 1]:
-			ward.fish_log.selected = FishDb.all().find_custom(func(f: Dictionary) -> bool: return f.id == ["ghost_koi", "smog_lantern"][selected])
-			ward.fish_log.open()
+			ward.ship_log.show_page(FishLog)
+			ward.ship_log.page.select(FishDb.all().find_custom(func(f: Dictionary) -> bool: return f.id == ["ghost_koi", "smog_lantern"][selected]))
 			ward._set_mode(Ward.Mode.LOG)
 			await _shot("fish_log_%s" % ["koi", "lantern"][selected], 30)
-		ward.fish_log.visible = false
+		ward.ship_log.visible = false
 		ward._set_mode(Ward.Mode.ROAM)
 
 # The canal's reflections at the start hour, then after the clock moves to the other end of the day (21:00 and

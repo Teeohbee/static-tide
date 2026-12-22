@@ -2,6 +2,7 @@
 	"id": "job_7",
 	"title": "The acceptable-loss line",
 	"client": "rui",
+	"asks": "The seawall kept logs of the night of the surge. What happened at the wall?",
 	"opens_after": {
 		"jobs_told": [
 			"job_1",
@@ -38,6 +39,7 @@
 	],
 	"board": "res://data/boards/job_7.json",
 	"pay": 700,
+	"after": "Every door in the ward has the same name on it today. Mei Rui.",
 	"telling": [
 		{
 			"who": "Hex",

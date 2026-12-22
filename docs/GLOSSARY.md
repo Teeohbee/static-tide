@@ -142,5 +142,13 @@ _Avoid_: deduce screen, puzzle
 The list of open jobs, their blanks and the sites their records have opened.
 _Avoid_: quest log, journal
 
+**Ship log**:
+The player's book on Y: jobs, the records landed, and the fish log. It says where to look and what's missing, never what a record means.
+_Avoid_: quest log, journal
+
+**Lead**:
+Where a job, or the story, points next: a water that still holds something, or someone to see. The HUD shows one.
+_Avoid_: objective, waypoint, hint
+
 **Telling**:
 Taking a solved job's answer to the client. The player always tells.

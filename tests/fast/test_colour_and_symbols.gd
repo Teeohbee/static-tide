@@ -48,10 +48,10 @@ func test_a_full_cooler_says_full_and_pulses() -> void:
 	assert_float(absf(Hud.full_pulse(0.0) - Hud.full_pulse(0.4))).is_greater(0.2)
 
 func test_red_is_for_alerts_and_rewards_so_the_log_and_gifts_are_not_red() -> void:
-	var log: FishLog = auto_free(FishLog.new())
+	var log: ShipLogView = auto_free(ShipLogView.new())
 	var style := log.get_theme_stylebox("panel") as CutPanelStyle
 	assert_that(style.accent).is_not_equal(UiKit.RED)
-	assert_that(FishLog.SELECTION).is_not_equal(UiKit.RED)
+	assert_that(LogPage.SELECTION).is_not_equal(UiKit.RED)
 	assert_that(GiftMenu.ACCENT).is_not_equal(UiKit.RED)
 
 func test_the_haul_marks_where_amber_starts_and_ticks_when_it_crosses() -> void:

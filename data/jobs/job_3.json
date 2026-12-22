@@ -2,6 +2,7 @@
 	"id": "job_3",
 	"title": "The gauge reader",
 	"client": "ines",
+	"asks": "Her husband read the gauge at the Floodgate that night. Did he see it coming?",
 	"opens_after": {
 		"jobs_told": [
 			"job_2"
@@ -15,6 +16,7 @@
 	],
 	"board": "res://data/boards/job_3.json",
 	"pay": 350,
+	"after": "Ines might stop checking the water every night. Every other, maybe.",
 	"telling": [
 		{
 			"who": "Hex",

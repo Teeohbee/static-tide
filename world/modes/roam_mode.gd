@@ -1,7 +1,7 @@
 class_name RoamMode
 extends WardMode
 # Sailing the barge: the stick steers, the HUD names where you are, and act does whatever's nearest (step ashore,
-# talk, fish from the bow). X opens the cabin, Y the fish log, and pause the pause menu.
+# talk, fish from the bow). X opens the cabin, Y the ship log, and pause the pause menu.
 
 const TERMINAL_SPEED := 0.5  # Slower than this (m/s) the barge is near enough stopped to step aft to the terminal
 const AFTER_TALK := 0.5  # Seconds after a dialogue that A won't step aft: a press too many was meant for the talk
@@ -46,9 +46,7 @@ func process(delta: float, input: WardInput) -> void:
 		Audio.play_cue("ui_select")
 		ward.open_menu(CabinMenu.new(ward))
 	elif input.just_pressed("fish_log"):
-		Audio.play_cue("ui_select")
-		ward.fish_log.open()
-		ward._set_mode(Ward.Mode.LOG)
+		ward.open_log()
 	elif input.just_pressed("pause"):
 		ward.open_menu(PauseMenu.new(ward))
 
@@ -85,7 +83,7 @@ func _show_prompts(dock: String, local: String, spot: String, phase: Clock.Phase
 	elif _can_step_aft():
 		prompts.append(["A", "Use the terminal"])  # Nothing else in reach and the barge stopped: step aft to it
 	prompts.append(["X", "Cabin"])
-	prompts.append(["Y", "Fish log"])
+	prompts.append(["Y", "Ship log"])
 	ward.hud.set_prompts(prompts)
 
 # Names the place as you arrive, and the larger parts of the map as you sail between them

@@ -81,3 +81,37 @@ func test_a_waiting_place_card_waits_for_a_second_toast_too() -> void:
 	for i in 400:
 		hud._process(DT)
 		assert_bool(hud.toast_showing() and hud.place_showing()).is_false()
+
+func test_a_change_while_the_hud_is_away_shows_when_it_comes_back() -> void:
+	GameState.reset()
+	var hud := _hud()
+	_run(hud, 0.1)
+	assert_str(hud.lead.title).is_equal("Tonight")
+	hud.visible = false
+	JobBook.open_job(GameState.jobs, "job_1")
+	GameState.changed.emit()
+	hud.visible = true
+	_run(hud, 0.1)
+	assert_str(hud.lead.title).is_equal("The unaddressed letter")
+	GameState.reset()
+
+func test_a_lead_is_worked_out_once_not_every_frame() -> void:
+	GameState.reset()
+	var hud := _hud()
+	_run(hud, 0.1)
+	JobBook.open_job(GameState.jobs, "job_1")  # Nothing announced it, so nothing should be reading the job files
+	_run(hud, 0.1)
+	assert_str(hud.lead.title).is_equal("Tonight")
+	GameState.reset()
+
+func test_every_lead_fits_the_hud() -> void:
+	for job_id in JobBook.job_ids():
+		var job := JobBook.load_job(job_id)
+		var sites := {}
+		for record_id: String in job.records:
+			sites[ShipLog.record(record_id).site] = true
+		var text := ShipLog.waters_text(sites.keys().map(func(site: String) -> String: return FishDb.SPOT_NAMES[site]))
+		assert_float(UiKit.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Hud.TEXT.lead).x) \
+			.override_failure_message(text).is_less_equal(Hud.LEAD_MAX_WIDTH)
+		assert_float(UiKit.MONO_FONT.get_string_size(String(job.title).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, Hud.TEXT.log).x) \
+			.override_failure_message(job.title).is_less_equal(Hud.LEAD_MAX_WIDTH)

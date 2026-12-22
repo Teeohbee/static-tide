@@ -242,6 +242,11 @@ func offer_job(job_id: String) -> bool:
 	save()
 	return true
 
+# The board writes its words straight into the job book, so this says so and saves
+func keep_board_progress() -> void:
+	changed.emit()
+	save()
+
 # What a haul tonight brought up: salvage pays (Hex buys it over the wire), the site remembers what's been found,
 # the record's underlined words go in the word bank, and a job record opens its job
 func record_landing(landing: Dictionary) -> void:

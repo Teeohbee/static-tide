@@ -2,6 +2,7 @@
 	"id": "job_5",
 	"title": "Act of nature",
 	"client": "marta",
+	"asks": "She stamped eight hundred flood claims and never asked why. Did she sign a lie?",
 	"opens_after": {
 		"jobs_told": [
 			"job_3",
@@ -16,6 +17,7 @@
 	],
 	"board": "res://data/boards/job_5.json",
 	"pay": 450,
+	"after": "Marta knows what she signed, and who wrote it first.",
 	"telling": [
 		{
 			"who": "Hex",

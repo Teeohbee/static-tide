@@ -18,27 +18,35 @@ const SOLVED := "solved"  # The board is answered; the telling is still to come
 const TOLD := "told"  # The client has heard what happened: the job is closed
 
 
+static var _jobs: Dictionary = {}  # job id -> its data, read once
+
+
 ## Every job's id, from the files in data/jobs/, sorted.
 static func job_ids() -> Array[String]:
 	var ids: Array[String] = []
-	for file_name in DirAccess.get_files_at(JOBS_DIR):
-		if file_name.ends_with(".json"):
-			ids.append(file_name.get_basename())
-	ids.sort()
+	ids.assign(_all_jobs().keys())
 	return ids
 
 
 ## A job's data: {id, title, client, records, board (a res:// path), pay, telling: [{who, text}], telling_flags}.
-## {} if there's no such job.
+## {} if there's no such job. Shared by every caller, so never changed.
 static func load_job(job_id: String) -> Dictionary:
-	var path := JOBS_DIR + job_id + ".json"
-	if not FileAccess.file_exists(path):
-		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not parsed is Dictionary:
-		push_error("JobBook: %s isn't a job" % path)
-		return {}
-	return parsed
+	return _all_jobs().get(job_id, {})
+
+
+static func _all_jobs() -> Dictionary:
+	if _jobs.is_empty():
+		var file_names := Array(DirAccess.get_files_at(JOBS_DIR))
+		file_names.sort()
+		for file_name: String in file_names:
+			if not file_name.ends_with(".json"):
+				continue
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(JOBS_DIR + file_name))
+			if not parsed is Dictionary:
+				push_error("JobBook: %s isn't a job" % file_name)
+				parsed = {}
+			_jobs[file_name.get_basename()] = parsed
+	return _jobs
 
 
 static func state(progress: Dictionary, job_id: String) -> String:
@@ -124,6 +132,12 @@ static func ready_to_offer(progress: Dictionary, flags: Dictionary) -> Array[Str
 		if earlier_jobs_told and flag_set:
 			ready.append(job_id)
 	return ready
+
+
+## The jobs ready to offer that come from one place: "hex" or "relay"
+static func ready_from(offered_by: String, progress: Dictionary, flags: Dictionary) -> Array[String]:
+	return ready_to_offer(progress, flags).filter(
+		func(job_id: String) -> bool: return load_job(job_id).get("offered_by", "") == offered_by)
 
 
 ## A site's pool without the records of jobs still waiting to be offered, so the finale's logs can't come up (or be

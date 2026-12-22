@@ -2,6 +2,7 @@
 	"id": "job_8",
 	"title": "The operator",
 	"client": "tidewarden",
+	"asks": "The seawall has more logs in the water, and something to ask.",
 	"opens_after": {
 		"jobs_told": [
 			"job_7"
@@ -16,6 +17,7 @@
 	],
 	"board": "res://data/boards/job_8.json",
 	"pay": 500,
+	"after": "The wall has its operator. The signs stay lit.",
 	"telling": [
 		{
 			"who": "TIDEWARDEN",

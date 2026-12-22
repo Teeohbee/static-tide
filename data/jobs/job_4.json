@@ -2,6 +2,7 @@
 	"id": "job_4",
 	"title": "Flowers for the shrine",
 	"client": "pell",
+	"asks": "Every year somebody up the hill pays for flowers at the drowned shrine. Who?",
 	"opens_after": {
 		"jobs_told": [
 			"job_2"
@@ -15,6 +16,7 @@
 	],
 	"board": "res://data/boards/job_4.json",
 	"pay": 350,
+	"after": "The flowers went down with a note back this year. The first in thirty.",
 	"telling": [
 		{
 			"who": "Hex",

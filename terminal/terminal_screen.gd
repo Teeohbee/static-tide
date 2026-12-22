@@ -173,7 +173,7 @@ func offer_job(job_id: String) -> void:
 
 func _open_board() -> void:
 	board_app = BoardApp.new(GameState.jobs, GameState.word_bank)
-	board_app.kept.connect(GameState.save)
+	board_app.kept.connect(GameState.keep_board_progress)
 	board_view.app = board_app
 	board_view.visible = true
 	board_view.queue_redraw()
