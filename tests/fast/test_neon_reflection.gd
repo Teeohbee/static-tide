@@ -29,8 +29,16 @@ func test_the_reflection_dims_with_the_sign() -> void:
 	sign.reflect_at(Vector3(0, NeonReflection.WATER_Y, 8))
 	sign.flicker = NeonSign.Flicker.NONE
 	var bright: float = _reflections(sign)[0].energy()
-	sign.dim = 0.4
-	assert_float(_reflections(sign)[0].energy()).is_equal_approx(bright * 0.4, 0.001)
+	sign.dim = lerpf(DuskWave.DAY_DIM, 1.0, 0.5)
+	assert_float(_reflections(sign)[0].energy()).is_equal_approx(bright * 0.5, 0.001)
+
+func test_the_reflection_is_gone_by_day_and_back_when_the_sign_lights() -> void:
+	var sign := _sign(Vector3(0, 6, 12))
+	sign.reflect_at(Vector3(0, NeonReflection.WATER_Y, 8))
+	sign.dim = DuskWave.sign_dim(1.0, 0.0)
+	assert_bool(_reflections(sign)[0].visible).is_false()
+	sign.dim = DuskWave.sign_dim(0.3, 1.0)
+	assert_bool(_reflections(sign)[0].visible).is_true()
 
 func test_the_reflection_takes_the_signs_colour_and_fades_out_far_away() -> void:
 	var sign := _sign(Vector3(0, 6, 12))

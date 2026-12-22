@@ -44,7 +44,7 @@ const DENSE_GLOW := 0.45
 const LATIN_FONT := preload("res://ui/fonts/Rajdhani-Bold.ttf")
 const JAPANESE_FONT := preload("res://ui/fonts/DelaGothicOne-Regular.ttf")
 static var _font: FontVariation
-const REFLECTION_ENERGY := 1.0
+const REFLECTION_ENERGY := 1.4
 
 var _text_mat: StandardMaterial3D
 var _frame_mat: StandardMaterial3D
@@ -259,4 +259,5 @@ func _apply_energy(k: float) -> void:
 	if _light:
 		_light.light_energy = light_energy * k * dim
 	if _reflection:
-		_reflection.set_energy(REFLECTION_ENERGY * k * dim)
+		var lit := inverse_lerp(DuskWave.DAY_DIM, 1.0, dim)  # Daylight washes the water out before it does the tubes
+		_reflection.set_energy(REFLECTION_ENERGY * k * clampf(lit, 0.0, 1.0))

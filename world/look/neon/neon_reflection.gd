@@ -6,8 +6,8 @@ extends MeshInstance3D
 const REACH := 8.0  # Signs further than this from open water have no reflection
 const WATER_Y := 0.02
 const HIGHEST_SIGN := 10.0
-const WIDTH := 1.2
-const LENGTH := 9.0  # Seven widths: the long vertical smear, not a mirror
+const WIDTH := 2.0  # Room for the glints to scatter; the streak itself is about a third of it
+const LENGTH := 6.0
 const SHADER := preload("res://world/look/neon/neon_reflection.gdshader")
 
 var _material: ShaderMaterial
@@ -37,6 +37,7 @@ func _init() -> void:
 	mesh = plane
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
+	_material.set_shader_parameter("size", Vector2(WIDTH, LENGTH))
 	material_override = _material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	top_level = true
@@ -52,6 +53,7 @@ func tint() -> Color:
 	return _material.get_shader_parameter("tint")
 
 func set_energy(value: float) -> void:
+	visible = value > 0.001
 	_material.set_shader_parameter("energy", value)
 
 func energy() -> float:
