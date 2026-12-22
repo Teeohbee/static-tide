@@ -196,6 +196,7 @@ func _play(_input: WardInput, reel_strength: float) -> void:
 		ward.hud.toast(reel.message, 4.0)
 	if reel.screen == ReelApp.Screen.CASTING and reel.session.state == FishingSession.State.REELING:
 		Audio.reel_winch(maxf(reel_strength, 1.0 if _act_held else 0.0), reel.session.tension)
+		Ambience.approach_landing(1.0 - reel.session.distance / maxf(reel.session.cast_distance, 1.0))
 		# The strain follows the tension the whole fight, and pulses in the red
 		var tension := reel.session.tension
 		if tension >= FishingHud.RED_LINE:

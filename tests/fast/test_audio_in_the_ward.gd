@@ -140,3 +140,33 @@ func test_settled_rain_leaves_its_players_alone_most_frames() -> void:
 		if before_gains != after_gains:
 			touched += 1
 	assert_int(touched).is_less(30)
+
+func test_the_bed_steps_back_only_while_the_terminal_is_open() -> void:
+	ward._start_game(true)
+	ward.open_terminal()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(Ambience.at_terminal).is_true()
+	ward._set_mode(Ward.Mode.ROAM)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(Ambience.at_terminal).is_false()
+
+func test_the_bed_steps_back_as_a_fish_nears_the_boat() -> void:
+	_hook_a_fish_out_in_the_canal()
+	_reel_a_frame()
+	assert_float(Ambience._landing_nearness).is_equal(0.0)
+	ward.active_reel().session.distance = 1.0
+	_reel_a_frame()
+	assert_float(Ambience._landing_nearness).is_equal(1.0)
+
+func test_the_bed_steps_back_as_a_haul_nears_the_surface() -> void:
+	ward._start_game(true)
+	ward.barge.position = WardBuilder.SPOTS.canal
+	GameState.start_night("canal")
+	ward.open_terminal("trace")
+	var app := ward.terminal.trace_app
+	app.tick(1.0 / 60.0, true, true)
+	app.dive.haul.depth = app.dive.haul.start_depth * 0.1
+	ward.mode_controllers[Ward.Mode.TERMINAL]._play_the_haul(app)
+	assert_float(Ambience._landing_nearness).is_equal(1.0)
