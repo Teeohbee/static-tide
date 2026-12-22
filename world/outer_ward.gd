@@ -727,7 +727,7 @@ func _build_life() -> void:
 		tries += 1
 		var p := Vector3(rng.randf_range(WardBuilder.CUT.x + 0.3, WardBuilder.CUT.y - 0.3), 0.01, rng.randf_range(WardBuilder.CANAL_HALF + 1.0, r.position.y)) if rng.randf() < 0.5 \
 			else Vector3(rng.randf_range(r.position.x + 0.3, r.end.x - 0.3), 0.01, rng.randf_range(r.position.y, r.end.y - 0.3))
-		if not WardBuilder.in_water(p, 0.2) or p.distance_to(WardBuilder.SPOTS.arcade) < 2.6:
+		if not WardBuilder.in_channel(p, 0.2) or p.distance_to(WardBuilder.SPOTS.arcade) < 2.6:
 			continue
 		kit.debris(p)
 		placed += 1
@@ -738,5 +738,5 @@ func _build_life() -> void:
 	# Gulls' rubbish and kelp out on the estuary, thinner than in the canals
 	for k in 40:
 		var p := Vector3(rng.randf_range(94, BOOM_X - 2), 0.01, rng.randf_range(PORT_Z + 2, BREAKWATER_Z - 2))
-		if WardBuilder.in_water(p, 0.5) and p.distance_to(WardBuilder.SPOTS.estuary) > 3.0:
+		if WardBuilder.in_channel(p, 0.5) and p.distance_to(WardBuilder.SPOTS.estuary) > 3.0:
 			kit.debris(p)

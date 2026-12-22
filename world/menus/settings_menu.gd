@@ -62,6 +62,8 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 				"desc": "The barge drifts straight where you point instead of steering like a boat."})
 			rows.append({"id": "brisk_walk", "text": "Brisk walk", "value": _on(settings.brisk_walk),
 				"desc": "Walk the quays at a quicker pace."})
+			rows.append({"id": "spot_outlines", "text": "Spot outlines", "value": _on(settings.spot_outlines),
+				"desc": "Draws a ring of light on the water round each fishing spot."})
 	rows.append({"id": "back", "text": "Back"})
 	return rows
 
@@ -96,6 +98,8 @@ func choose(id: String) -> void:
 			settings.simple_steering = not settings.simple_steering
 		"brisk_walk":
 			settings.brisk_walk = not settings.brisk_walk
+		"spot_outlines":
+			settings.spot_outlines = not settings.spot_outlines
 		"remap":
 			ward.open_menu(RemapMenu.new(ward))
 			return

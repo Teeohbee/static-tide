@@ -1076,7 +1076,7 @@ func test_settings_come_in_four_tabs_that_hold_every_setting() -> void:
 		await _press("move_right")
 	assert_str(ward.menu.sub_label.text).contains("[SOUND]")
 	for id: String in ["music", "voice", "quality", "frame_cap", "arcade_look", "crt", "rumble", "reel_toggle", "text_size", "screen_effects",
-			"text_speed", "easy_reel", "simple_steering", "brisk_walk"]:
+			"text_speed", "easy_reel", "simple_steering", "brisk_walk", "spot_outlines"]:
 		assert_array(seen).contains([id])
 
 
