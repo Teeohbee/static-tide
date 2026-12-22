@@ -44,7 +44,7 @@ func test_the_retro_filter_saved_before_this_menu_existed_is_kept() -> void:
 	old_file.save(SCRATCH_PATH)
 	var loaded := GameSettings.load_from(SCRATCH_PATH)
 	assert_bool(loaded.retro_filter).is_true()
-	assert_bool(loaded.arcade_trial).is_false()
+	assert_bool(loaded.arcade_look).is_false()
 
 func test_a_volume_step_is_a_level_in_decibels_and_zero_is_silent() -> void:
 	assert_float(GameSettings.volume_offset_db(GameSettings.VOLUME_STEPS)).is_equal_approx(0.0, 0.001)
@@ -137,11 +137,21 @@ func test_text_speed_runs_from_slow_to_instant_with_today_as_normal() -> void:
 	assert_float(GameSettings.TEXT_SPEEDS[2]).is_greater(52.0)
 	assert_float(GameSettings.TEXT_SPEEDS[GameSettings.TEXT_SPEED_INSTANT]).is_equal(INF)
 
-func test_arcade_trial_selection_survives_restart() -> void:
+func test_the_arcade_look_is_on_until_the_player_turns_it_off() -> void:
+	assert_bool(GameSettings.load_from("user://no_such_settings.cfg").arcade_look).is_true()
+	var old_file := ConfigFile.new()
+	old_file.set_value("audio", "music", 3)
+	old_file.save(SCRATCH_PATH)
+	assert_bool(GameSettings.load_from(SCRATCH_PATH).arcade_look).is_true()
+	old_file.set_value("display", "arcade_trial", false)
+	old_file.save(SCRATCH_PATH)
+	assert_bool(GameSettings.load_from(SCRATCH_PATH).arcade_look).is_false()
+
+func test_arcade_look_selection_survives_restart() -> void:
 	var settings := GameSettings.load_from(SCRATCH_PATH)
-	settings.arcade_trial = true
+	settings.arcade_look = true
 	settings.save()
-	assert_bool(GameSettings.load_from(SCRATCH_PATH).arcade_trial).is_true()
-	settings.arcade_trial = false
+	assert_bool(GameSettings.load_from(SCRATCH_PATH).arcade_look).is_true()
+	settings.arcade_look = false
 	settings.save()
-	assert_bool(GameSettings.load_from(SCRATCH_PATH).arcade_trial).is_false()
+	assert_bool(GameSettings.load_from(SCRATCH_PATH).arcade_look).is_false()

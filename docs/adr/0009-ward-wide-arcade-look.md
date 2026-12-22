@@ -1,6 +1,6 @@
 # Extend the Arcade look across the ward
 
-Status: accepted for the opt-in rollout (2026-12-20)
+Status: accepted (2026-12-20); its condition for the default is superseded by [0011](0011-arcade-look-by-default.md)
 
 The playable Arcade trial establishes the native-resolution presentation, indigo fog and cool ambient light. Extend that treatment to the gameplay camera across the ward while keeping the Arcade and Washline at full strength. Elsewhere start at a reduced strength and tune each route against the trial. Use the fisher's position when ashore and the barge's position when aboard, so the district blend follows the player.
 

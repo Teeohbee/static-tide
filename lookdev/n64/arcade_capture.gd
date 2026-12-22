@@ -69,7 +69,7 @@ func _prepare_ward() -> void:
 	ward._start_game(true)
 	GameState.hour = 21.0
 	ward.settings.quality = GameSettings.QUALITY_DECK
-	ward.settings.arcade_trial = _mode == "trial"
+	ward.settings.arcade_look = _mode == "trial"
 	ward.settings.retro_filter = _mode == "retro"
 	ward._apply_time_of_day(true)
 	ward.apply_weather_look("drizzle")

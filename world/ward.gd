@@ -181,7 +181,7 @@ func _apply_retro_grade() -> void:
 
 func _update_arcade_look() -> void:
 	var weight := 0.0
-	if settings.arcade_trial:
+	if settings.arcade_look:
 		var player_position := walker.position if shore.is_ashore() else barge.position
 		weight = lerpf(0.45, 1.0, ARCADE_LOOK.strength(player_position))
 	if weight <= 0.0:

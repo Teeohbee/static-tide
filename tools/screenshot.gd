@@ -61,7 +61,7 @@ func _run() -> void:
 	var ward: Ward = load("res://world/ward.tscn").instantiate()
 	add_child(ward)
 	if arcade_look != "":
-		ward.settings.arcade_trial = arcade_look == "trial"
+		ward.settings.arcade_look = arcade_look == "trial"
 		ward.apply_settings()
 	if pad:
 		InputGlyphs.set_mode(InputGlyphs.Mode.PAD)

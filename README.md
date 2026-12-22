@@ -71,8 +71,8 @@ Godot 4.8 for SteamOS (controller first).
 - **Gear does the work.** A better rod gives longer to hook, a better reel a calmer line, and a colder cooler keeps
   the catch fresh so Rui pays more. The pause menu has your friendships and the settings (volumes, quality, the retro
   filter, the terminal's CRT, rumble, easy reel, simple steering, brisk walk).
-- **Arcade look trial.** Enable it in Pause → Settings → Display. Sail down the Washline Cut to try indigo
-  fog and cyan and violet lighting at the Sunken Arcade. Turn it off in the same menu to return to your usual look.
+- **Arcade look.** Indigo fog and cool neon light across the ward, strongest at the Sunken Arcade. It's on by
+  default; Pause → Settings → Display turns it off, which brings back the earlier look and the retro filter.
 - **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
   bait, credits and lines only friends hear; Rui gives a family discount on bait from the first heart.
 
@@ -102,8 +102,8 @@ Godot --args ...` keeps it out of the way.
 
     godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=high] [--seconds=15]
 
-For the matched Washline sail and Arcade fishing legs, run the same probe twice with `--arcade=current` and
-`--arcade=trial`. Use separate output directories.
+The probe runs with the Arcade look on. For the matched Washline sail and Arcade fishing legs, run it twice with
+`--arcade=current` and `--arcade=trial`. Use separate output directories.
 
 Releases: push a `v*` tag. CI runs the tests, exports `StaticTide.x86_64` and publishes a GitHub Release, which
 the Steam Machine's launcher picks up (`steam/game.conf`).

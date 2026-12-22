@@ -38,9 +38,10 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 				"desc": "Auto uses the lighter Steam Deck preset on an 800-line screen. Fewer shadows and lighter fog."})
 			rows.append({"id": "frame_cap", "text": "Frame cap", "value": _frame_cap_text(settings),
 				"desc": "A lower cap saves the Deck's battery. Auto leaves it to the screen's refresh."})
-			rows.append({"id": "retro", "text": "Retro filter", "value": _on(settings.retro_filter)})
-			rows.append({"id": "arcade_trial", "text": "Arcade look trial", "value": _on(settings.arcade_trial),
-				"desc": "Indigo fog and native rendering in the Washline Cut and Sunken Arcade."})
+			rows.append({"id": "retro", "text": "Retro filter", "value": _on(settings.retro_filter),
+				"desc": "Shows only with the Arcade look off."})
+			rows.append({"id": "arcade_look", "text": "Arcade look", "value": _on(settings.arcade_look),
+				"desc": "Indigo fog and cool neon light across the ward, strongest at the Sunken Arcade."})
 			rows.append({"id": "crt", "text": "Terminal CRT", "value": GameSettings.CRT_NAMES[settings.crt],
 				"desc": "Scanlines on the barge's terminal."})
 		Group.CONTROLS:
@@ -73,8 +74,8 @@ func choose(id: String) -> void:
 			settings.quality = GameSettings.next_quality(settings.quality)
 		"retro":
 			settings.retro_filter = not settings.retro_filter
-		"arcade_trial":
-			settings.arcade_trial = not settings.arcade_trial
+		"arcade_look":
+			settings.arcade_look = not settings.arcade_look
 		"crt":
 			settings.crt = GameSettings.next_crt(settings.crt)
 		"rumble":

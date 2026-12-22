@@ -5,6 +5,7 @@ extends Node
 # Start it windowed: the game starts fullscreen, and leaving fullscreen on macOS doesn't always stick. A frame drawn
 # at any size but 800p is left out and the window put back; if a leg loses more than a tenth of its frames that
 # way, or the run ends at the wrong size, summary.csv says INVALID and it exits with 1.
+# The Arcade look is on, as players get it, unless --arcade=current. Naming either look runs only the sail and fish legs without --full-tour.
 # Four legs on a downpour night (--weather=clear or any other for another): sail the main canal east, fight a fish at the Neon Canal, haul at the canal on the
 # terminal, walk from the jetty to Rui's door and into her shop. Each records every frame's time, draw calls and
 # VRAM to frames.csv and a still from halfway to <leg>.png, then writes summary.csv (one row per leg and one for the whole tour) and prints it.
@@ -83,7 +84,7 @@ func _run() -> void:
 	add_child(ward)
 	ward.focus_pause.allowed = func() -> bool: return false
 	ward.settings.quality = quality
-	ward.settings.arcade_trial = arcade == "trial"
+	ward.settings.arcade_look = arcade != "current"
 	ward.settings.retro_filter = false
 	ward.apply_settings()
 	Engine.max_fps = 0  # Measure the frame's cost, not the player's cap

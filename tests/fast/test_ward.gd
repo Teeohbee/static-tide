@@ -68,6 +68,8 @@ func test_fish_land_sell_and_meet_hex() -> void:
 
 func test_the_retro_filter_toggles_from_the_settings_menu() -> void:
 	ward._start_game(true)
+	ward.settings.arcade_look = false
+	ward.apply_settings()
 	var start: bool = ward.retro_filter
 	ward.open_menu(SettingsMenu.new(ward))
 	ward._on_menu_chosen("retro")
