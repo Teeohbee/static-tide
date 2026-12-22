@@ -2,6 +2,7 @@
 	"id": "job_2",
 	"title": "The prize nobody believed",
 	"client": "sefa",
+	"asks": "His dad swore he won the arcade's grand prize the night of the flood. Did he?",
 	"opens_after": {
 		"jobs_told": [
 			"job_1"
@@ -15,6 +16,7 @@
 	],
 	"board": "res://data/boards/job_2.json",
 	"pay": 300,
+	"after": "Sefa's having the score log framed for Rui's stall.",
 	"telling": [
 		{
 			"who": "Hex",

@@ -2,6 +2,7 @@
 	"id": "job_1",
 	"title": "The unaddressed letter",
 	"client": "hex",
+	"asks": "A letter with no address. Who wrote it, and who was it for?",
 	"records": [
 		"job1_letter",
 		"job1_filter_log",
@@ -10,6 +11,7 @@
 	],
 	"board": "res://data/boards/job_1.json",
 	"pay": 200,
+	"after": "The letter was meant for Yuki. She walks by the Washline Cut.",
 	"telling": [
 		{
 			"who": "Hex",

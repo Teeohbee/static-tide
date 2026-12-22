@@ -2,6 +2,7 @@
 	"id": "job_6",
 	"title": "The voice on the tide line",
 	"client": "bo",
+	"asks": "A woman still reads the tides on a station that closed in the flood. Who's paying her?",
 	"opens_after": {
 		"jobs_told": [
 			"job_3",
@@ -16,6 +17,7 @@
 	],
 	"board": "res://data/boards/job_6.json",
 	"pay": 450,
+	"after": "Bo still listens every night. Now he knows who keeps her on the air.",
 	"telling": [
 		{
 			"who": "Hex",
