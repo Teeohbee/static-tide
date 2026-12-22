@@ -1,8 +1,8 @@
 # Static Tide
 
 A cosy cyberpunk fishing story. Live on a little barge in the Saltlight Ward, a flooded neon district where it
-never stops raining. Fish the canals, fill your fish log, sell your catch to Auntie Rui at her noodle stall, and
-reel up drives and packets that Hex, a retired netrunner, decodes into the story of why the ward flooded.
+hardly ever stops raining. Fish the canals by day, fill your fish log and sell your catch to Auntie Rui at her noodle
+stall. By night, haul up the records that tell the story of why the ward flooded.
 
 The ward: the Saltlight canals, the Washline Cut and its flooded arcade, the Floodgate and the estuary beyond,
 with twenty-one fish, jobs to solve from the records you haul by night, three regulars and more on the quays, gear and barge upgrades, and a story with an ending and an epilogue. Nearly everything you see and hear is made in code. Built with
@@ -15,13 +15,13 @@ Godot 4.8 for SteamOS (controller first).
 | Steer the barge / walk | Left stick or D-pad | WASD or arrow keys |
 | Turn the camera (on foot) | Right stick | Q / E |
 | Step ashore / board / go in / talk | A | Space or Enter |
-| Fish / talk / choose | A | Space or Enter |
+| Fish / use the terminal / choose | A | Space or Enter |
 | Cast | Hold A, let go | Hold Space, let go |
 | Hook | A when the float dips | Space |
-| Reel | Hold RT (or A) | Hold Shift (or Space) |
+| Reel | Hold RT or R1 (or A) | Hold Shift (or Space) |
 | Fight the fish | Stick against its run | A/D against its run |
 | Back / stop fishing | B | Backspace or B |
-| Cabin: rest, aquarium, decor | X | R |
+| Cabin: rest, aquarium, decor, terminal | X | R |
 | Ship log | Y | Tab or L |
 | Pause | Menu (Start) | Escape |
 
@@ -37,6 +37,9 @@ Godot 4.8 for SteamOS (controller first).
 - **Spots.** Glowing rings on the water: the Neon Canal by the old shrine, the Market Dock by Rui's stall, the
   Storm Drain by Hex's workshop, the Sunken Arcade, the Floodgate and the Estuary Light. Each has its own fish, and
   some only bite by day or at night. The clock runs through the day and holds at dusk until you moor at a fishing spot for the night; resting by day skips to dusk, and sleeping after the night (or skipping it) brings the next morning.
+- **The night.** Three hauls at the site you moored at, on the terminal's SIGNAL TRACE: hold A to haul, let go on amber.
+  A clean haul lands a record whole, a messy one blacks out some of its words. The words fill the blanks on a job's
+  BOARD, RELAY brings the calls, and the ship log keeps the jobs and records.
 - **The reel.** Reeling raises line tension, far faster while the fish runs if you don't push the stick against it.
   Each kind fights its own way (darters, sulkers, jumpers, glitchy ones that flip mid-run) and every run is
   told a beat early: the chevrons flicker by the float. Let go before the arc reaches the red line; reel while it
@@ -45,32 +48,34 @@ Godot 4.8 for SteamOS (controller first).
   250 credits.
 - **Ashore.** Tie the barge up at a mooring (the Market Jetty by Rui's, the Home Mooring on the south quay, the
   Drain Steps under Hex's) and walk the quays. Go into Auntie Rui's shop through the lit door beside her stall,
-  talk to Rui at her counter, Hex at her workshop, and the locals who stop for a word on the way. Walk back to the
+  talk to Rui (at her stall until night, then at her counter), Hex at her workshop, and the locals who stop for a word on the way. Walk back to the
   gangplank to board.
 - **Upgrades** (`data/upgrades.json`). Rui's stall sells reels, rods and coolers; Hex's workshop does the engine,
-  sonar and aquarium tank; the cabin terminal (X) orders decor by drone. Each shows on the barge.
+  sonar, winch, relay mast and aquarium tank; the cabin menu (X) orders decor by drone. Each shows on the barge.
   - Reel: line strength and wind speed (three tiers). Rod: longer to hook a bite, and bites come sooner.
   - Cooler: how many fish you carry (10, 16, 26). A full cooler lets the catch go, though it still goes in the log.
-  - Engine: top speed and acceleration. Sonar: names the fish on the line, then what's biting at a spot.
-  - Aquarium tank: move fish in from the cooler, or let them go
-    (a quarter of each fish's price over a day; resting earns nothing).
+  - Engine: top speed and acceleration, and which sites it can hold a night at (the Floodgate and the Estuary Light
+    need better than the starter). Winch: how deep a record you can haul. Relay mast: calls from past the seawall.
+  - Sonar: names the fish on the line, then what's biting at a spot.
+  - Aquarium tank: move fish in from the cooler to watch, or let them go.
   - Decor: lanterns, planters, a deck chair, a neon koi, a radio, wind chimes and a roof hammock. Each adds
     comfort, and a cosy cabin makes bites come sooner (up to 22%).
 - **The finale** is a job. Once the earlier jobs are told, Hex offers job 7: TIDEWARDEN's logs of the night of
   the surge, at the canal, the drain and the Floodgate. Tell it, then tell Rui. After the ending the seawall rings
-  over the relay with job 8, at the arcade, the Floodgate and the Estuary Light.
+  over the relay, if the barge has a relay mast, with job 8, at the arcade, the Floodgate and the Estuary Light.
 
 - **Seasons and weather.** The year is four seasons of seven days (Bloom Rain, Typhoon, Smog Season, Sleet),
-  and every day has its own weather: drizzle, downpour, sea fog or a neon storm. Some fish only come in one season
+  and every day has its own weather: drizzle, downpour, sea fog, a neon storm, a clear sky or an amber one. Some fish only come in one season
   or one kind of weather; downpours and storms make fish bite sooner. The last day of each season is Lantern Night,
   when Rui pays a quarter more.
 - **Bait.** Gutter worms are free. Rui sells neon shrimp (big fish, bigger sizes), ghost roe (rare fish) and the
-  Spark Lure (glitchy fish and data, never used up). Switch bait with left and right before you cast.
+  Spark Lure (glitchy fish, never used up). Switch bait with left and right before you cast.
 - **Quality and records.** Every fish gets up to three stars from its size, and stars add to its price. Beating
   your best weight for a kind stamps a NEW RECORD on the catch.
 - **Gear does the work.** A better rod gives longer to hook, a better reel a calmer line, and a colder cooler keeps
-  the catch fresh so Rui pays more. The pause menu has your friendships and the settings (volumes, quality, the retro
-  filter, the terminal's CRT, rumble, easy reel, simple steering, brisk walk).
+  the catch fresh so Rui pays more. The pause menu has your friendships and the settings (volumes, quality, frame cap,
+  the retro filter, the terminal's CRT, rumble, hold or toggle reeling, buttons and keys, text size and speed, screen
+  effects, easy reel, simple steering, brisk walk).
 - **Arcade look.** Indigo fog and cool neon light across the ward, strongest at the Sunken Arcade. It's on by
   default; Pause → Settings → Display turns it off, which brings back the earlier look and the retro filter.
 - **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
