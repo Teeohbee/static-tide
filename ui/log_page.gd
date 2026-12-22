@@ -86,9 +86,9 @@ static func first_row(focused: int, row_count: int) -> int:
 
 func draw_scroll_marks(first: int, row_count: int) -> void:
 	if first > 0:
-		list_view.draw_string(UiKit.MONO_FONT, Vector2(list_view.size.x - 40, -6), "^", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
+		list_view.draw_string(UiKit.MONO_FONT, Vector2(list_view.size.x - 14, -6), "^", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
 	if first + LIST_ROWS < row_count:
-		list_view.draw_string(UiKit.MONO_FONT, Vector2(list_view.size.x - 40, list_view.size.y + 16), "v", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
+		list_view.draw_string(UiKit.MONO_FONT, Vector2(list_view.size.x - 14, list_view.size.y + 16), "v", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.DIM)
 
 func _draw_list() -> void:
 	var rows := list_rows()
