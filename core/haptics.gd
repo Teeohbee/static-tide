@@ -8,7 +8,9 @@ extends Node
 const CUES := {
 	# Fishing
 	"nibble": {"weak": 0.18, "strong": 0.0, "seconds": 0.06},
-	"bite": {"weak": 0.3, "strong": 0.6, "seconds": 0.25},
+	"bite": {"weak": 0.45, "strong": 0.25, "seconds": 0.12},
+	"bite_heavy": {"weak": 0.15, "strong": 0.95, "seconds": 0.45},
+	"bite_rare": {"weak": 0.7, "strong": 0.35, "seconds": 0.3},
 	"hook": {"weak": 0.55, "strong": 0.9, "seconds": 0.15},
 	"run_start": {"weak": 0.45, "strong": 0.25, "seconds": 0.12},
 	"strain": {"weak": 0.05, "strong": 0.45, "continuous": true},

@@ -32,6 +32,7 @@ var cabin_lamp: OmniLight3D  # The lamp on the roof by the cabin door, dimmed fo
 var fisher: Node3D  # Hidden while the fisher is ashore (the Walker carries them then)
 var rod_tip: Node3D
 var bobber: MeshInstance3D
+var swirl: BiteSwirl  # The water turning round the float while something has the bait
 var line_mesh: ImmediateMesh
 var bobber_target := Vector3.ZERO
 var line_out := false
@@ -127,6 +128,8 @@ func _build() -> void:
 	bobber.top_level = true
 	bobber.visible = false
 	add_child(bobber)
+	swirl = BiteSwirl.new()
+	add_child(swirl)
 	line_mesh = ImmediateMesh.new()
 	var line := MeshInstance3D.new()
 	line.mesh = line_mesh
@@ -270,6 +273,7 @@ func _process(delta: float) -> void:
 	_fly_the_float(delta)
 	_trail_the_float(delta)
 	_light_the_float(delta)
+	swirl.advance(delta)
 	_fly_the_leaper(delta)
 	_lift_the_catch(delta)
 	_spread_ripples(delta)
@@ -329,6 +333,7 @@ func is_casting() -> bool:
 
 func hide_line() -> void:
 	line_out = false
+	swirl.close()
 	bobber.visible = false
 	_flight_time = -1.0
 	rod.rotation = Vector3(ROD_REST, 0, 0)
@@ -496,7 +501,7 @@ func _trail_the_float(delta: float) -> void:
 	_float_was = at
 	var speed := moved.length() / maxf(delta, 0.001)
 	var material := _wake.material_override as StandardMaterial3D
-	var strength := clampf((speed - WAKE_FROM) / 3.0, 0.0, 1.0) if line_out and not is_casting() else 0.0
+	var strength := clampf((speed - WAKE_FROM) / 3.0, 0.0, 1.0) if line_out and not is_casting() and swirl.kind == "" else 0.0
 	material.albedo_color.a = move_toward(material.albedo_color.a, strength * 0.5, delta * 2.5)
 	_wake.visible = material.albedo_color.a > 0.01
 	if strength > 0.0:

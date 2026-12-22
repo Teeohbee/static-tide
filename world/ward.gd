@@ -788,6 +788,9 @@ func active_reel() -> ReelApp:
 		return (mode_controllers[Mode.FISH] as FishMode).reel
 	return null
 
+const FLOAT_FOLLOW := 6.0
+const FLOAT_FOLLOW_BITE := 20.0  # Quick enough that a tug isn't smoothed away
+
 func _animate_world(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	_update_feed()
@@ -810,11 +813,15 @@ func _animate_world(delta: float) -> void:
 	if session and barge.line_out and not barge.is_casting():
 		var base := barge.bobber_target
 		var y := sin(t * 2.5) * 0.04
+		var follow := FLOAT_FOLLOW
 		if session.state_detail == "nibble":
 			y = -0.05 + sin(t * 40.0) * 0.015  # A fish at the bait: a small, quick dip
 		match session.state:
 			FishingSession.State.BITE:
-				y = -0.25 + sin(t * 30.0) * 0.08
+				var taken := barge.swirl.float_offset()
+				base += barge.basis.x * taken.x + barge.forward() * taken.z
+				y = taken.y
+				follow = FLOAT_FOLLOW_BITE
 			FishingSession.State.REELING:
 				# A running fish drags the float well off to its side; a tell only leans it
 				var reach := DART_REACH if session.state_detail in ["run", "jump"] else 1.2
@@ -823,7 +830,7 @@ func _animate_world(delta: float) -> void:
 				base = barge.line_home().lerp(barge.bobber_target, pull) + side
 				y = -0.1 + sin(t * 14.0) * 0.05 * session.tension
 		var current := barge.bobber.global_position
-		barge.bobber.global_position = current.lerp(Vector3(base.x, y, base.z), clampf(delta * 6.0, 0, 1))
+		barge.bobber.global_position = current.lerp(Vector3(base.x, y, base.z), clampf(delta * follow, 0, 1))
 
 # --- Locals ---
 

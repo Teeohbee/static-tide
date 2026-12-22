@@ -72,6 +72,18 @@ static func pick(spot: String, hour: float, caught: Dictionary, flags: Dictionar
 			return fish
 	return options[-1]
 
+const RARE_AT := 25  # A rarity this low or lower is a rare fish
+
+static func is_rare(fish: Dictionary) -> bool:
+	return fish.get("kind") == "fish" and fish.rarity <= RARE_AT
+
+# How it takes the bait, which shows before the hook is set (BiteSwirl): light, heavy or rare. A fish the story let
+# in counts as rare. Heavy comes first, so the starter reel gets its warning.
+static func bite_kind(fish: Dictionary) -> String:
+	if fish.get("heavy", false):
+		return "heavy"
+	return "rare" if fish.has("requires_flag") or is_rare(fish) else "light"
+
 # --- How each fish fights (FishingSession) ---
 
 const PATTERNS := ["calm", "darter", "sulker", "jumper", "glitch", "heavy"]

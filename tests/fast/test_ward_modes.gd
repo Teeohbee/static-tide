@@ -111,6 +111,34 @@ func test_casting_puts_the_float_out_and_the_camera_follows_the_beat() -> void:
 	fishing.reel.session.state = FishingSession.State.REELING
 	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.FISH_FIGHT)
 
+func _bite_from(fish_id: String) -> void:
+	await _sailing_at_a_spot_by_day()
+	_process_mode(WardInput.for_frame(true, false))
+	var session := (ward.mode_controllers[Ward.Mode.FISH] as FishMode).reel.session
+	session.fish = FishDb.get_fish(fish_id)
+	ward.barge.show_line(ward.barge.cast_point(15.0))
+	session.state = FishingSession.State.WAITING
+	session.wait_left = 0.0
+	Haptics.history.clear()
+	_process_mode(WardInput.for_frame(false, false))
+	assert_int(session.state).is_equal(FishingSession.State.BITE)
+
+func test_the_bite_shows_and_feels_like_the_fish_that_has_the_bait() -> void:
+	var bites := {"glowfin_minnow": ["light", "bite"], "rustback_catfish": ["heavy", "bite_heavy"], "petal_ray": ["rare", "bite_rare"]}
+	for fish_id: String in bites:
+		await _bite_from(fish_id)
+		assert_str(ward.barge.swirl.kind).is_equal(bites[fish_id][0])
+		assert_array(Haptics.history).is_equal([bites[fish_id][1]])
+
+func test_a_heavy_bite_takes_the_float_under_and_hooking_it_closes_the_swirl() -> void:
+	await _bite_from("rustback_catfish")
+	for frame in 30:
+		ward.barge.swirl.advance(1.0 / 60.0)
+		ward._animate_world(1.0 / 60.0)
+	assert_float(ward.barge.bobber.global_position.y).is_less(-0.4)
+	_process_mode(WardInput.for_frame(true, false))
+	assert_str(ward.barge.swirl.kind).is_empty()
+
 func test_the_strike_knocks_jolts_and_snaps_the_rod_up() -> void:
 	await _sailing_at_a_spot_by_day()
 	_process_mode(WardInput.for_frame(true, false))

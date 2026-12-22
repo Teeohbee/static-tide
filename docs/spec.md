@@ -31,7 +31,7 @@ Nights differ through new messages and visitors, weather and season, the state o
 
 ## Fishing by day
 
-Static Tide's reel stays: cast, hook, reel against the fish's run, keep the line under the red. You fish from the bow, in the world, full screen, with the camera following each beat (cast, float, fight, landing) and a slim instrument overlay ([ADR 0004](adr/0004-fishing-in-the-world-hauling-on-the-terminal.md)). The fish log, star ratings, records and Rui's stall stay. Fish are steady money, and fishing is also where players spend their time, so the moment gets the polish: fish with their own fights, a catch worth seeing.
+Static Tide's reel stays: cast, hook, reel against the fish's run, keep the line under the red. You fish from the bow, in the world, full screen, with the camera following each beat (cast, float, fight, landing) and a slim instrument overlay ([ADR 0004](adr/0004-fishing-in-the-world-hauling-on-the-terminal.md)). The fish log, star ratings, records and Rui's stall stay. Fish are steady money, and fishing is also where players spend their time, so the moment gets the polish: fish with their own fights, a catch worth seeing. The bite says what has the bait before you set the hook: a light fish tugs, a heavy one drags the float under, a rare one circles.
 
 ## Diving by night
 

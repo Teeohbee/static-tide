@@ -516,7 +516,7 @@ func _haul_shots(ward: Ward) -> void:
 	print("saved haul_rig_rising")
 
 # Fishing from the bow at the Neon Canal: one still for each beat's camera shot (fish_cast, fish_flight, fish_wait,
-# fish_wait_tier2, fish_wait_tier3, fish_bite_tier3, fish_bite, fish_fight, fish_run, fish_jump, fish_land,
+# fish_wait_tier2, fish_wait_tier3, fish_bite_tier3, fish_bite_light, fish_bite_heavy, fish_bite_rare, fish_fight, fish_run, fish_jump, fish_land,
 # catch_card_new, catch_card_record, catch_card_repeat). The day or night comes from --hour.
 func _fish_shots(ward: Ward) -> void:
 	GameState.hour = hour
@@ -545,13 +545,16 @@ func _fish_shots(ward: Ward) -> void:
 		await _shot("fish_wait_tier%d" % (tier + 1), 20)
 	session.state = FishingSession.State.BITE
 	session.bite_left = 999.0
+	ward.barge.swirl.open("light", ward.barge.bobber_target)
 	await _shot("fish_bite_tier3", 15)
 	session.state = FishingSession.State.WAITING
 	ward.barge.dress(GameState.upgrades, GameState.tank)
 	session.state = FishingSession.State.BITE
 	session.bite_left = 999.0
-	ward.barge.ripple(ward.barge.bobber_target, 1.4)
-	await _shot("fish_bite", 20)
+	for kind: String in BiteSwirl.KINDS:
+		ward.barge.swirl.open(kind, ward.barge.bobber_target)
+		await _shot("fish_bite_" + kind, 30)
+	ward.barge.swirl.close()
 	session.state = FishingSession.State.REELING
 	session.tension = 0.7
 	session.fish_dir = 1

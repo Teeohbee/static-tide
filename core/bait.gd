@@ -39,7 +39,7 @@ static func favour(bait: String, fish: Dictionary) -> float:
 			var top: float = fish.weight[1]
 			return clampf(0.4 + top / 3.0, 0.5, 3.0) if fish.kind == "fish" else 1.0
 		"roe":
-			return 2.5 if fish.kind == "fish" and fish.rarity <= 25 else (0.7 if fish.kind == "fish" else 1.0)
+			return 2.5 if FishDb.is_rare(fish) else (0.7 if fish.kind == "fish" else 1.0)
 		"spark":
 			return 3.0 if fish.get("glitch", false) else 0.8
 	return 1.0

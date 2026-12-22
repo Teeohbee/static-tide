@@ -8,6 +8,10 @@ extends WardMode
 const BITE_PUSH := 0.1  # The camera pushes in this share of the way to the float on a bite
 const PUSH_SPEED := 0.5  # ... over 0.2 s
 const HOOK_KICK := 0.035  # Radians (2 degrees): the camera jolts up as the hook sets
+const BITE_PITCH := {"light": 1.0, "heavy": 0.5, "rare": 1.335}  # An octave down, a fourth up
+const BITE_SPLASH_PITCH := {"light": 1.2, "heavy": 0.55, "rare": 1.0}
+const BITE_SPLASH_DB := {"light": -2.0, "heavy": 5.0, "rare": 1.0}
+const BITE_RUMBLE := {"light": "bite", "heavy": "bite_heavy", "rare": "bite_rare"}
 
 var reel: ReelApp  # The casts at this spot, or null when not fishing
 var _reel_latched := false  # Reeling on, with the reel setting on toggle
@@ -95,6 +99,7 @@ func _show_instruments() -> void:
 	var barge := ward.barge
 	overlay.aim_at = camera.unproject_position(barge.cast_point(FishingSession.cast_distance_for(reel.session.power)))
 	var float_at := barge.bobber.global_position
+	float_at.y = maxf(float_at.y, 0.0)  # On the water, even with the float dragged under it
 	overlay.float_on_screen = barge.line_out and not camera.is_position_behind(float_at)
 	overlay.float_at = camera.unproject_position(float_at)
 	overlay.run_dir = camera.unproject_position(float_at + barge.global_basis.x) - overlay.float_at
@@ -145,11 +150,14 @@ func _play(_input: WardInput, reel_strength: float) -> void:
 	if "spooked" in events:
 		barge.ripple(barge.bobber_target, 0.7)
 	if "bite" in events:
-		# Picture, sound and rumble on the same frame: the float plunges, rings spread, the camera leans in
-		Audio.play_cue("bite")
-		Audio.play_cue("bite_splash")
-		Haptics.play("bite")
-		barge.ripple(barge.bobber_target, 1.4)
+		# Picture, sound and rumble on the same frame, and all three say what kind of fish it is
+		var kind := FishDb.bite_kind(reel.session.fish)
+		Audio.play_cue("bite", BITE_PITCH[kind])
+		Audio.play_cue("bite_splash", BITE_SPLASH_PITCH[kind], BITE_SPLASH_DB[kind])
+		Haptics.play(BITE_RUMBLE[kind])
+		barge.swirl.open(kind, barge.bobber_target)
+	elif reel.screen != ReelApp.Screen.CASTING or reel.session.state != FishingSession.State.BITE:
+		barge.swirl.close()
 	if "hook" in events:
 		# The strike: a knock, a jolt in the hands, the camera kicked up and the rod snapped back
 		Audio.play_cue("hook_thunk")
