@@ -649,6 +649,41 @@ func test_tonights_dive_is_only_at_tonights_site() -> void:
 	assert_bool(ward.terminal.app_open()).is_false()
 	assert_str(ward.terminal.status_label.text).contains("Sail back")
 
+func _moor_for_the_night(site: String) -> void:
+	await _start_new_game()
+	ward.barge.position = WardBuilder.SPOTS[site]
+	ward.barge.velocity = Vector3.ZERO
+	GameState.start_night(site)
+	await await_idle_frame()
+
+func _finish_tonights_dive() -> void:
+	while not GameState.night_dive.is_over():
+		GameState.night_dive.begin_haul()
+		GameState.night_dive.haul.outcome = HaulSim.CLEAN
+		GameState.night_dive.haul.phase = HaulSim.DONE
+		GameState.record_landing(GameState.night_dive.finish_haul())
+	await await_idle_frame()
+
+func test_the_nights_mooring_can_be_fished_once_its_dive_is_done() -> void:
+	await _moor_for_the_night("canal")
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Use the terminal"])
+	await _finish_tonights_dive()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	await _press("act")
+	assert_int(ward.mode).is_equal(Ward.Mode.FISH)
+
+func test_the_koi_can_be_fished_from_the_nights_mooring_with_hauls_left() -> void:
+	await _moor_for_the_night("canal")
+	GameState.set_flag("koi_released")
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	await _press("act")
+	assert_int(ward.mode).is_equal(Ward.Mode.FISH)
+	await _press("back")
+	GameState.record_catch("ghost_koi", 2.0)
+	await await_idle_frame()
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Use the terminal"])
+
 func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
 	await _start_new_game()
 	ward.barge.position = WardBuilder.SPOTS.drain
@@ -770,6 +805,18 @@ func test_by_day_the_signal_trace_has_no_dive() -> void:
 	assert_bool(ward.terminal.app_open()).is_false()
 	assert_str(ward.terminal.status_label.text).contains("No dive tonight")
 
+func test_two_boards_solved_in_one_sitting_are_both_told() -> void:
+	await _start_new_game()
+	GameState.jobs = {"job_3": {"state": JobBook.SOLVED, "picks": []}, "job_4": {"state": JobBook.SOLVED, "picks": []}}
+	ward.tell_or_resume()
+	for frame in MAX_CUT_FRAMES:
+		if ward.mode != Ward.Mode.DIALOGUE:
+			break
+		await _press("act")
+	assert_str(JobBook.state(GameState.jobs, "job_3")).is_equal(JobBook.TOLD)
+	assert_str(JobBook.state(GameState.jobs, "job_4")).is_equal(JobBook.TOLD)
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+
 func _wait_for_terminal_step(wanted_step: TerminalMode.Step) -> void:
 	var terminal_mode: TerminalMode = ward.mode_controllers[Ward.Mode.TERMINAL]
 	for frame in MAX_CUT_FRAMES:
@@ -786,9 +833,11 @@ func test_walk_to_the_terminal_push_in_and_back_out() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
 	assert_bool(ward.camera_rig.hold).is_true()
 	assert_bool(ward.terminal_view.visible).is_false()  # Not until the screen fills the frame
+	assert_bool(ward.get_viewport().disable_3d).is_false()
 	# The camera pushes in until it's square on to the screen, then the terminal takes over the screen
 	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
 	assert_bool(ward.terminal_view.visible).is_true()
+	assert_bool(ward.get_viewport().disable_3d).is_true()  # Nothing of the ward shows behind it
 	var screen_position: Vector3 = ward.barge.terminal_screen.global_position
 	assert_float(ward.camera.global_position.distance_to(screen_position)).is_less(TerminalMode.SCREEN_DISTANCE + 0.05)
 	assert_bool(ward.hud.visible).is_false()
@@ -800,6 +849,7 @@ func test_walk_to_the_terminal_push_in_and_back_out() -> void:
 	# B backs out: the screen goes, the camera pulls back, then the barge has the controls
 	await _press("back")
 	assert_bool(ward.terminal_view.visible).is_false()
+	assert_bool(ward.get_viewport().disable_3d).is_false()
 	for frame in MAX_CUT_FRAMES:
 		if ward.mode == Ward.Mode.ROAM:
 			break
@@ -824,6 +874,17 @@ func test_at_a_fishing_spot_a_fishes_from_the_bow() -> void:
 	# The cabin's row reaches the terminal from anywhere, here at a spot
 	await _press("rest")
 	await _choose("terminal")
+	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
+
+func test_a_press_too_many_after_a_dialogue_stays_out_of_the_terminal() -> void:
+	await _start_new_game()
+	ward.play_dialogue([{"who": Story.RUI, "text": "Oi."}], ward._resume_free)
+	while ward.mode == Ward.Mode.DIALOGUE:
+		await _press("act")
+	await _press("act")
+	assert_int(ward.mode).is_equal(Ward.Mode.ROAM)
+	await runner.simulate_frames(ceili(RoamMode.AFTER_TALK * 60.0) + 2)
+	await _press("act")
 	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
 
 func test_under_way_a_offers_nothing_rather_than_the_terminal() -> void:

@@ -2,7 +2,7 @@ class_name TerminalView
 extends Control
 # The terminal filling the screen while you use it (docs/spec.md: "inside, the terminal is fullscreen"), with the
 # CRT over it. It shows the same picture as the console on the barge. The picture keeps the Deck's 16:10 shape and
-# is centred, with black either side on a 16:9 TV.
+# is centred, with black either side on a 16:9 TV. Nothing shows behind it, so the ward isn't drawn while it's up.
 
 const CRT_SHADER := preload("res://terminal/terminal_crt.gdshader")
 
@@ -31,3 +31,9 @@ func _init(screen_texture: Texture2D) -> void:
 	crt_material.shader = CRT_SHADER
 	crt.material = crt_material
 	add_child(crt)
+	visibility_changed.connect(_draw_the_ward_only_when_seen)
+	tree_exiting.connect(func() -> void: get_viewport().disable_3d = false)
+
+func _draw_the_ward_only_when_seen() -> void:
+	if is_inside_tree():
+		get_viewport().disable_3d = visible

@@ -87,6 +87,39 @@ func test_the_first_haul_of_the_game_is_the_letter_and_it_opens_the_job() -> voi
 		assert_bool(banked(word)).override_failure_message(word).is_true()
 
 
+func test_the_first_night_opens_the_job_at_every_site() -> void:
+	for site: String in FishDb.SPOTS:
+		GameState.reset()
+		var landings := dive_a_night(site)
+		assert_str(landings[0].record_id).override_failure_message(site).is_equal("job1_letter")
+		assert_str(JobBook.state(GameState.jobs, "job_1")).override_failure_message(site).is_equal(JobBook.OPEN)
+
+
+func test_the_letter_comes_up_once_wherever_it_was_found() -> void:
+	dive_a_night("canal")
+	for site: String in ["canal", "drain", "market"]:
+		for landing in dive_a_night(site):
+			assert_str(landing.record_id).override_failure_message(site).is_not_equal("job1_letter")
+
+
+func test_a_snapped_letter_waits_at_the_next_site() -> void:
+	dive_a_night("arcade", [HaulSim.SNAP, HaulSim.SNAP, HaulSim.SNAP])
+	assert_str(dive_a_night("canal")[0].record_id).is_equal("job1_letter")
+
+
+func test_a_save_that_told_the_job_without_the_letter_never_sees_it() -> void:
+	JobBook.close_job(GameState.jobs, "job_1")
+	assert_str(dive_a_night("canal")[0].record_id).is_not_equal("job1_letter")
+
+
+func test_a_first_night_at_the_canal_still_leads_to_yuki() -> void:
+	dive_a_night("canal")
+	dive_a_night("drain")
+	dive_a_night("market")
+	assert_bool(every_answer_banked()).is_true()
+	solve_tell_and_visit_yuki()
+
+
 func test_the_clean_path_takes_two_nights() -> void:
 	var night_1 := dive_a_night("drain")
 	assert_str(night_1[0].record_id).is_equal("job1_letter")

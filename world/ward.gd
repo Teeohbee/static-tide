@@ -642,7 +642,7 @@ func _run_story_shot(delta: float) -> void:
 
 # The ending's shot: the shrine koi circle in the canal, glowing, and the signs come up in a wave
 func _release_the_koi() -> void:
-	builder.show_koi_fish(FishDb.get_fish("ghost_koi"))
+	builder.show_koi_fish()
 	builder.koi_lights.visible = true
 	_koi_on_show = true
 	_start_dusk_wave()
@@ -872,7 +872,10 @@ func _point_to_the_board() -> void:
 func _finish_telling(effects: Array) -> void:
 	GameState.apply_story_effects(effects)
 	GameState.save()
-	_resume_free()
+	if JobBook.job_to_tell(GameState.jobs) != "":
+		tell_or_resume()
+	else:
+		_resume_free()
 
 func play_dialogue(lines: Array, then: Callable) -> void:
 	if not GameState.flag("motif_heard_mei") and lines.any(func(l: Dictionary) -> bool: return UiKit.portrait_for(l.who) == "rui" and "Mei" in l.text):
@@ -891,6 +894,7 @@ func _on_barge_bumped(impact: float, _at: Vector3) -> void:
 	camera_rig.shake(impact)
 
 func _on_dialogue_finished() -> void:
+	(mode_controllers[Mode.ROAM] as RoamMode).after_talk_left = RoamMode.AFTER_TALK
 	_end_staging()
 	if _after_dialogue.is_valid():
 		var then := _after_dialogue
@@ -903,7 +907,8 @@ func _on_dialogue_finished() -> void:
 func sonar_report(spot: String) -> String:
 	var known := []
 	var unknown := 0
-	for fish: Dictionary in FishDb.candidates(spot, GameState.hour, GameState.caught, GameState.flags):
+	for fish: Dictionary in FishDb.candidates(spot, GameState.hour, GameState.caught, GameState.flags,
+			GameState.conditions()):
 		if fish.kind != "fish":
 			continue
 		if GameState.caught.has(fish.id):

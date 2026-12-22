@@ -224,7 +224,8 @@ func dive_at(spot: String) -> DiveSession:
 func start_night(site: String) -> void:
 	night_site = site
 	var seed_value := randi_range(1, 2147483646)  # Park-Miller wants a seed in 1 .. 2^31 - 2
-	var pool := Upgrades.records_in_reach(JobBook.pool_in_play(DiveSession.site_pool(site), jobs), upgrades)
+	var pool := Upgrades.records_in_reach(JobBook.pool_in_play(
+		DiveSession.with_first_haul_records(DiveSession.site_pool(site), dive_found), jobs), upgrades)
 	night_dive = DiveSession.new(site, pool, dive_found.get(site, {}), HAULS_A_NIGHT, "normal",
 		HaulSim.ParkMiller.new(seed_value))
 	hour = Clock.NIGHT_START

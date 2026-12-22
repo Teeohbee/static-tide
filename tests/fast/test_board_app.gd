@@ -139,6 +139,49 @@ func test_each_line_reads_with_its_answers_in_place() -> void:
 	])
 
 
+func test_up_from_the_first_blank_reaches_the_other_open_jobs() -> void:
+	JobBook.open_job(progress, "job_3")
+	JobBook.open_job(progress, "job_4")
+	JobBook.close_job(progress, "job_1")
+	var app := open_app()
+	assert_array(app.open_jobs()).is_equal(["job_3", "job_4"])
+	assert_str(app.job_id).is_equal("job_3")
+	assert_int(app.row).is_equal(0)
+	app.move(-1)
+	assert_bool(app.on_job()).is_true()
+	app.change_word(1)
+	assert_str(app.job_id).is_equal("job_4")
+	assert_str(app.job.id).is_equal("job_4")
+	assert_bool(app.on_job()).is_true()
+	app.change_word(1)
+	assert_str(app.job_id).is_equal("job_3")
+
+
+func test_act_on_the_job_steps_to_the_next() -> void:
+	JobBook.open_job(progress, "job_3")
+	var app := open_app()
+	app.move(-1)
+	app.press_act()
+	assert_str(app.job_id).is_equal("job_3")
+
+
+func test_each_job_keeps_its_own_answers_while_you_step_between_them() -> void:
+	JobBook.open_job(progress, "job_3")
+	var app := open_app()
+	app.change_word(1)
+	app.move(-1)
+	app.change_word(1)
+	app.change_word(1)
+	assert_str(app.job_id).is_equal("job_1")
+	assert_str(app.board.picked_word(0)).is_equal("MEI")
+
+
+func test_one_open_job_has_nothing_to_step_to() -> void:
+	var app := open_app()
+	app.move(-1)
+	assert_bool(app.on_job()).is_false()
+
+
 # Puts each word in its blank in order, the way a player would: moving down and cycling sideways
 func fill(app: BoardApp, words: Array) -> void:
 	for blank_index in words.size():

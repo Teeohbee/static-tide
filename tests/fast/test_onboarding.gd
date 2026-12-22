@@ -7,6 +7,10 @@ func test_a_hint_shows_the_first_time_only() -> void:
 	assert_str(first).is_not_empty()
 	assert_str(GameState.take_hint(Onboarding.FIRST_NIGHT)).is_empty()
 
+func test_the_first_job_names_the_waters_that_hold_the_rest_of_it() -> void:
+	for site: String in ["drain", "market"]:
+		assert_str(Onboarding.HINTS[Onboarding.FIRST_JOB]).contains(FishDb.SPOT_NAMES[site])
+
 func test_an_unknown_moment_has_no_hint() -> void:
 	assert_str(GameState.take_hint("no_such_moment")).is_empty()
 
