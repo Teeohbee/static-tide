@@ -79,14 +79,8 @@ func _init() -> void:
 	toast_label.visible = false
 	add_child(toast_label)
 
-func _enter_tree() -> void:
-	if not GameState.changed.is_connected(_forget_lead):
-		GameState.changed.connect(_forget_lead)
-	if not visibility_changed.is_connected(_forget_lead):
-		visibility_changed.connect(_forget_lead)  # The board and the relay change jobs while the HUD's away
-
-func _exit_tree() -> void:
-	GameState.changed.disconnect(_forget_lead)
+func _ready() -> void:
+	GameState.changed.connect(_forget_lead)
 
 func _forget_lead() -> void:
 	_lead_is_stale = true

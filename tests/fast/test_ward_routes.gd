@@ -795,7 +795,10 @@ func test_the_board_changes_words_with_the_pad_and_keeps_them() -> void:
 	await _press("move_right")
 	await _press("move_right")
 	assert_str(board_app.board.picked_word(0)).is_equal("MIRA")
+	var announced := [false]
+	GameState.changed.connect(func() -> void: announced[0] = true, CONNECT_ONE_SHOT)
 	await _press("move_left")
+	assert_bool(announced[0]).is_true()
 	assert_str(board_app.board.picked_word(0)).is_equal("MEI")
 	await _press("back")
 	assert_bool(ward.terminal.app_open()).is_false()

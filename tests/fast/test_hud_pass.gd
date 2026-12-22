@@ -82,13 +82,14 @@ func test_a_waiting_place_card_waits_for_a_second_toast_too() -> void:
 		hud._process(DT)
 		assert_bool(hud.toast_showing() and hud.place_showing()).is_false()
 
-func test_the_lead_follows_the_log_when_the_hud_comes_back() -> void:
+func test_a_change_while_the_hud_is_away_shows_when_it_comes_back() -> void:
 	GameState.reset()
 	var hud := _hud()
 	_run(hud, 0.1)
 	assert_str(hud.lead.title).is_equal("Tonight")
 	hud.visible = false
 	JobBook.open_job(GameState.jobs, "job_1")
+	GameState.changed.emit()
 	hud.visible = true
 	_run(hud, 0.1)
 	assert_str(hud.lead.title).is_equal("The unaddressed letter")
