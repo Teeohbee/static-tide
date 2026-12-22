@@ -554,6 +554,7 @@ func _process(delta: float) -> void:
 	_fade_flash()
 	_update_arcade_look()
 	Ambience.on_water = not shore.is_ashore()
+	Ambience.at_terminal = mode == Mode.TERMINAL
 	Ambience.set_music_state(Score.state_for(barge.rig.hauling, Ambience.indoors, Ambience.storming, _daylight, story_music))
 	camera_rig.menu_beside = mode == Mode.MENU and menu.docked_right
 	hud.dimmed = hud_dimmed_in(mode)

@@ -120,6 +120,7 @@ func _play_the_haul(trace_app: TraceApp) -> void:
 		Audio.reel_winch(1.0 if trace_app.holding else 0.0, haul.line_load / 100.0)
 		Audio.strain_cable(haul.line_load / 100.0)
 		Ambience.haul_load = haul.line_load / 100.0
+		Ambience.approach_landing(haul.progress())
 	var cue := TraceApp.cue_for(trace_app.last_events, trace_app.last_landing.get("outcome", ""))
 	if cue.is_empty():
 		return
