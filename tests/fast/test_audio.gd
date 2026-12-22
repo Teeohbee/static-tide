@@ -233,3 +233,61 @@ func test_the_cable_groans_under_load_and_falls_quiet_after() -> void:
 func test_the_winch_turns_faster_the_harder_you_reel() -> void:
 	assert_float(Audio.winch_pitch(1.0, 0.0)).is_greater(Audio.winch_pitch(0.2, 0.0))
 	assert_float(Audio.winch_pitch(1.0, 1.0)).is_greater(Audio.winch_pitch(1.0, 0.0))
+
+# --- Writes to the mixer ---
+
+const FRAME_RATES := [60, 240, 600]
+
+# Reels flat out for some seconds; returns how many frames changed the winch's volume or pitch
+func _reel(frame_rate: int, seconds: float) -> int:
+	var changed := 0
+	for frame in int(seconds * frame_rate):
+		var was := [Audio.winch_player.volume_db, Audio.winch_player.pitch_scale]
+		Audio.reel_winch(1.0, 0.0)
+		Audio._process(1.0 / frame_rate)
+		changed += int(was != [Audio.winch_player.volume_db, Audio.winch_player.pitch_scale])
+	return changed
+
+func test_a_gliding_loop_takes_as_long_and_ends_as_loud_at_any_frame_rate() -> void:
+	var fade_seconds := (Audio.WINCH_FULL_DB - Audio.SILENT_DB) / Audio.LOOP_FADE_DB_PER_SECOND
+	for frame_rate: int in FRAME_RATES:
+		Audio.silence()
+		_reel(frame_rate, fade_seconds / 2.0)
+		assert_float(Audio.winch_player.volume_db).override_failure_message("halfway at %d fps" % frame_rate) \
+			.is_equal_approx((Audio.WINCH_FULL_DB + Audio.SILENT_DB) / 2.0, 1.0)
+		_reel(frame_rate, fade_seconds)
+		assert_float(Audio.winch_player.volume_db).override_failure_message("%d fps" % frame_rate) \
+			.is_equal_approx(Audio.WINCH_FULL_DB, Ambience.VOLUME_STEP_DB)
+		assert_float(Audio.winch_player.pitch_scale).override_failure_message("%d fps" % frame_rate) \
+			.is_equal_approx(Audio.winch_pitch(1.0, 0.0), Audio.LOOP_PITCH_STEP)
+
+func test_a_gliding_loop_is_written_by_the_step_not_the_frame() -> void:
+	Audio.silence()
+	var steps := (Audio.WINCH_FULL_DB - Audio.SILENT_DB) / Ambience.VOLUME_STEP_DB
+	steps += Audio.winch_pitch(1.0, 0.0) / Audio.LOOP_PITCH_STEP
+	assert_int(_reel(6000, 1.5)).is_less(int(steps))
+
+func test_a_loop_whose_target_barely_wavers_is_left_alone() -> void:
+	var barge: Barge = auto_free(Barge.new())
+	add_child(barge)
+	var changed := 0
+	for frame in 600:
+		barge.velocity = barge.forward() * barge.max_speed * (0.5 + 0.0009 * sin(frame * 0.3))
+		var was := [Audio.engine_player.volume_db, Audio.engine_player.pitch_scale, Audio.water_player.volume_db]
+		Audio._process(1.0 / 60.0)
+		if frame >= 300 and was != [Audio.engine_player.volume_db, Audio.engine_player.pitch_scale, Audio.water_player.volume_db]:
+			changed += 1
+	assert_int(changed).is_equal(0)
+
+func test_the_winch_grind_and_cable_fade_to_silence_and_stop_at_any_frame_rate() -> void:
+	for frame_rate: int in FRAME_RATES:
+		for frame in frame_rate:
+			Audio.reel_winch(1.0, 1.0)
+			Audio.strain_cable(1.0)
+			Audio._process(1.0 / frame_rate)
+		for frame in 2 * frame_rate:
+			Audio._process(1.0 / frame_rate)
+		for player: AudioStreamPlayer in [Audio.winch_player, Audio.grind_player, Audio.creak_player]:
+			assert_bool(player.playing).override_failure_message("%d fps" % frame_rate).is_false()
+		assert_float(Audio.winch_player.volume_db).is_equal(Audio.SILENT_DB)
+		assert_float(Audio.creak_player.volume_db).is_equal(Audio.SILENT_DB)
