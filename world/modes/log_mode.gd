@@ -12,6 +12,11 @@ func enter() -> void:
 	_held = 0.0
 
 func process(delta: float, input: WardInput) -> void:
+	if read(delta, input):
+		ward._resume_free()
+
+# True once it's closed, so whoever opened the log takes the controls back
+func read(delta: float, input: WardInput) -> bool:
 	if input.just_pressed("move_left"):
 		ward.ship_log.turn(-1)
 	elif input.just_pressed("move_right"):
@@ -21,7 +26,8 @@ func process(delta: float, input: WardInput) -> void:
 	if input.just_pressed("back") or input.just_pressed("fish_log") or input.just_pressed("pause"):
 		ward.ship_log.visible = false
 		Audio.play_cue("ui_move")
-		ward._resume_free()
+		return true
+	return false
 
 func _browse(delta: float, input: WardInput) -> void:
 	if input.just_pressed("move_up") or input.just_pressed("move_down"):

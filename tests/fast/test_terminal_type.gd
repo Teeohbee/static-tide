@@ -38,6 +38,15 @@ func test_the_board_and_relay_name_their_buttons_as_glyphs() -> void:
 	relay.app = RelayApp.new(GameRelayState.new(), no_scripts, {})
 	_assert_prompts_are_glyphs(relay.prompts())
 
+func test_every_row_of_the_board_offers_the_records() -> void:
+	var board: BoardView = auto_free(BoardView.new())
+	var jobs := {}
+	JobBook.open_job(jobs, "job_1")
+	board.app = BoardApp.new(jobs, [])
+	for row: int in [BoardApp.JOB_ROW, 0, board.app.check_row()]:
+		board.app.row = row
+		assert_array(board.prompts()).contains([["Y", "Records"]])
+
 func test_each_view_draws_its_prompts_on_a_prompt_bar() -> void:
 	for view: Control in [TraceView.new(), BoardView.new(), RelayView.new()]:
 		auto_free(view)

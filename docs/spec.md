@@ -64,7 +64,7 @@ Static Tide's reel stays: cast, hook, reel against the fish's run, keep the line
 
 ### The ship log
 
-Y opens the ship log: jobs, records and fish. A job's page says who asked, how many blanks of each kind are empty, which waters still hold something for it and the gear they need. It never gives an answer or names a record that hasn't come up. Landed records can be read again. One lead shows under the fish count on the HUD.
+Y opens the ship log: jobs, records and fish. A job's page says who asked, how many blanks of each kind are empty, which waters still hold something for it and the gear they need. It never gives an answer or names a record that hasn't come up. Landed records can be read again, and Y opens them over the board too, leaving the board as it was. One lead shows under the fish count on the HUD.
 
 ### Telling
 

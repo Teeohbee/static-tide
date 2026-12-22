@@ -45,12 +45,12 @@ func prompts() -> Array:
 	if app.screen == BoardApp.Screen.NO_JOB:
 		return [["B", "Back to the terminal"]]
 	if app.on_job():
-		return [["← →", "Change the job"], ["D-PAD", "Move"], ["B", "Back"]]
+		return [["← →", "Change the job"], ["D-PAD", "Move"], ["Y", "Records"], ["B", "Back"]]
 	if app.board.solved:
-		return [["B", "Back to the terminal"]]
+		return [["Y", "Records"], ["B", "Back to the terminal"]]
 	if app.on_check():
-		return [["D-PAD", "Move"], ["A", "Check the board"], ["B", "Back"]]
-	return [["D-PAD", "Move"], ["← →", "Change the word"], ["B", "Back"]]
+		return [["D-PAD", "Move"], ["A", "Check the board"], ["Y", "Records"], ["B", "Back"]]
+	return [["D-PAD", "Move"], ["← →", "Change the word"], ["Y", "Records"], ["B", "Back"]]
 
 
 static func feedback_colour(feedback: String) -> Color:

@@ -7,9 +7,10 @@ extends WardMode
 # fishing. The camera push is ported from Deadcast's SkylineShot.push_to_terminal; its glow fade isn't needed,
 # because toggling glow only stalls the Compatibility renderer and this is Forward+.
 
-enum Step { PUSHING_IN, AT_THE_SCREEN, PULLING_OUT }
+enum Step { PUSHING_IN, AT_THE_SCREEN, READING_THE_LOG, PULLING_OUT }
 
 const PUSH_SECONDS := 0.9
+const BEHIND_THE_LOG := Color(0.15, 0.15, 0.15)
 const SCREEN_DISTANCE := 0.3  # Close enough that the 0.31 m-tall screen fills the 55-degree frame
 
 var step := Step.PUSHING_IN
@@ -33,6 +34,11 @@ func exit() -> void:
 	ward.camera_rig.hold = false
 
 func process(delta: float, input: WardInput) -> void:
+	if step == Step.READING_THE_LOG:
+		if ward.mode_controllers[Ward.Mode.LOG].read(delta, input):
+			ward.terminal_view.modulate = Color.WHITE
+			step = Step.AT_THE_SCREEN
+		return
 	GameState.advance_time(delta)
 	match step:
 		Step.PUSHING_IN:
@@ -71,6 +77,13 @@ func _use_the_terminal(delta: float, input: WardInput) -> void:
 
 # In an app: act drives it; back returns to the home screen when the app can be left (not mid-haul)
 func _use_the_app(delta: float, input: WardInput) -> void:
+	if ward.terminal.board_app != null and input.just_pressed("fish_log"):
+		Audio.play_cue("ui_select")
+		ward.ship_log.show_page(RecordsPage)
+		ward.mode_controllers[Ward.Mode.LOG].enter()
+		ward.terminal_view.modulate = BEHIND_THE_LOG
+		step = Step.READING_THE_LOG
+		return
 	if input.just_pressed("move_up"):
 		ward.terminal.move(-1)
 	elif input.just_pressed("move_down"):

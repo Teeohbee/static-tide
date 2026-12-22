@@ -810,6 +810,45 @@ func test_the_board_changes_words_with_the_pad_and_keeps_them() -> void:
 	GameState.load_from_disk()
 	assert_array(GameState.jobs.job_1.picks).contains(["MEI"])
 
+func test_records_are_read_over_the_board_without_losing_the_blank() -> void:
+	await _start_new_game()
+	JobBook.open_job(GameState.jobs, "job_1")
+	GameState.dive_found = {"drain": {"job1_letter": [], "job1_filter_log": []}}
+	ward.open_terminal("board")
+	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
+	var board_app := ward.terminal.board_app
+	await _press("move_down")
+	assert_int(board_app.row).is_equal(1)
+	await _press("fish_log")
+	assert_bool(ward.ship_log.visible).is_true()
+	assert_int(ward.ship_log.get_index()).is_greater(ward.terminal_view.get_index())  # Drawn over the terminal
+	assert_str(ward.ship_log.page.tab_title()).is_equal("RECORDS")
+	assert_float(ward.terminal_view.modulate.v).is_less(0.5)
+	var hour := GameState.hour
+	await _press("move_down")
+	assert_int(ward.ship_log.page.selected).is_equal(1)
+	assert_float(GameState.hour).is_equal(hour)
+	await _press("back")
+	assert_bool(ward.ship_log.visible).is_false()
+	assert_int(ward.mode).is_equal(Ward.Mode.TERMINAL)
+	assert_object(ward.terminal.board_app).is_same(board_app)
+	assert_that(ward.terminal_view.modulate).is_equal(Color.WHITE)
+	assert_int(board_app.row).is_equal(1)
+	# The log comes back to the record it was left on
+	await _press("fish_log")
+	assert_int(ward.ship_log.page.selected).is_equal(1)
+	await _press("fish_log")
+	assert_bool(ward.ship_log.visible).is_false()
+	await _press("back")
+	assert_bool(ward.terminal.app_open()).is_false()
+
+func test_the_log_only_opens_over_the_board() -> void:
+	await _start_new_game()
+	ward.open_terminal()
+	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
+	await _press("fish_log")
+	assert_bool(ward.ship_log.visible).is_false()
+
 func test_stepping_back_from_a_solved_board_tells_the_job_and_pays() -> void:
 	await _start_new_game()
 	GameState.credits = 0
