@@ -188,7 +188,10 @@ func test_reading_the_log_changes_nothing() -> void:
 
 
 func test_the_lead_follows_the_whole_story() -> void:
-	assert_str(ShipLog.lead().title).is_equal("Tonight")
+	assert_str(ShipLog.lead().text).contains("dusk")
+	GameState.start_night("canal")
+	assert_str(ShipLog.lead().text).contains("terminal")
+	GameState.night_site = ""
 	_open("job_1")
 	_land("canal", "job1_letter")
 	assert_str(ShipLog.lead().text).is_equal("Market Dock, Storm Drain")
@@ -217,7 +220,7 @@ func test_a_job_that_can_be_worked_tonight_leads_over_one_waiting_on_gear() -> v
 	GameState.set_flag(Story.YUKI_READ_THE_LETTER)
 	_open("job_3")
 	_land("canal", "job3_buoy_card")
-	assert_str(ShipLog.lead().text).is_equal("Needs a Rebuilt outboard")
+	assert_str(ShipLog.lead().text).is_equal("Needs: Rebuilt outboard")
 	_open("job_4")
 	assert_str(ShipLog.lead().title).is_equal("Flowers for the shrine")
 

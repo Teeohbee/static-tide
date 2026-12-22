@@ -9,8 +9,10 @@ const KIND_PLURALS := {"name": "names", "place": "places", "status": "statuses",
 
 const STILL_THERE := "Something's still down there."
 const CAME_UP_MESSY := "A record came up messy. Haul it again."
-const NEEDS_WINCH := "Something lies deeper than your line. Needs a %s."
-const NEEDS_ENGINE := "Your motor can't hold there all night. Needs a %s."
+const NEEDS_WINCH := "Something lies deeper than your line. Needs: %s."
+const NEEDS_ENGINE := "Your motor can't hold there all night. Needs: %s."
+
+const WATERS_NAMED := 2  # In the lead, which has a corner of the HUD to fit in
 
 static var _records: Dictionary = {}  # record id -> its data with the "site" it lies at, read once
 
@@ -125,18 +127,24 @@ static func lead() -> Dictionary:
 		if job.state == JobBook.SOLVED or waters.is_empty():
 			return {"title": job.title, "text": "Look at the board"}
 		if not in_reach.is_empty():
-			return {"title": job.title, "text": ", ".join(in_reach.map(
+			return {"title": job.title, "text": waters_text(in_reach.map(
 				func(water: Dictionary) -> String: return FishDb.SPOT_NAMES[water.site]))}
 		if stuck.is_empty():
-			stuck = {"title": job.title, "text": "Needs a " + String(waters[0].gear)}
+			stuck = {"title": job.title, "text": "Needs: " + String(waters[0].gear)}
 	if not stuck.is_empty():
 		return stuck
 	if GameState.jobs.is_empty():
-		return {"title": "Tonight", "text": "Moor somewhere at dusk"}
+		return {"title": "Tonight", "text": "Moor somewhere at dusk" if GameState.night_site == "" else "Try the terminal"}
 	for job_id in JobBook.ready_to_offer(GameState.jobs, GameState.flags):
 		if JobBook.load_job(job_id).get("offered_by", "") == "relay":
 			return {"title": "The relay", "text": "Listen at the terminal"}
 	return {}
+
+
+## Two waters by name, and how many more there are
+static func waters_text(names: Array) -> String:
+	var text := ", ".join(names.slice(0, WATERS_NAMED))
+	return text if names.size() <= WATERS_NAMED else "%s +%d" % [text, names.size() - WATERS_NAMED]
 
 
 # Someone waiting to see you, which comes before any job
