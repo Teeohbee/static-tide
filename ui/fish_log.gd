@@ -51,8 +51,7 @@ func _draw_detail() -> void:
 	var s := detail_view.size
 	var fish: Dictionary = entries[selected]
 	var known := GameState.caught.has(fish.id)
-	detail_view.draw_rect(Rect2(0, 0, s.x, s.y), Color(1, 1, 1, 0.02))
-	detail_view.draw_rect(Rect2(0, 0, s.x, s.y), UiKit.FAINT, false, 1.0)
+	draw_detail_frame()
 	# The fish, large, with a grid behind it
 	var art := Rect2(0, 0, s.x, 240)
 	for gx in range(0, int(s.x), 40):

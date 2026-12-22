@@ -345,15 +345,13 @@ func _log_shots(ward: Ward) -> void:
 		var suffix := "" if text_scale == 1.0 else "_big_text"
 		ward.ship_log.show_page(JobsPage)
 		ward._set_mode(Ward.Mode.LOG)
-		ward.ship_log.page.selected = 0
-		ward.ship_log.move(0)
+		ward.ship_log.page.select(0)
 		await _shot("log_job_open" + suffix, 20)
 		ward.ship_log.move(2)
 		await _shot("log_job_told" + suffix, 20)
 		ward.ship_log.show_page(RecordsPage)
 		for record_id: String in ["job1_letter", "job4_standing_order", "job7_log_0414"]:
-			ward.ship_log.page.selected = ward.ship_log.page.entries.find_custom(func(entry: Dictionary) -> bool: return entry.id == record_id)
-			ward.ship_log.move(0)
+			ward.ship_log.page.select(ward.ship_log.page.entries.find_custom(func(entry: Dictionary) -> bool: return entry.id == record_id))
 			await _shot("log_%s%s" % [record_id, suffix], 20)
 	UiKit.text_scale = 1.0
 	ward.ship_log.show_page(FishLog)
@@ -602,8 +600,7 @@ func _fish_shots(ward: Ward) -> void:
 			GameState.record_catch(id, FishDb.get_fish(id).weight[1])
 		for selected: int in [0, 1]:
 			ward.ship_log.show_page(FishLog)
-			ward.ship_log.page.selected = FishDb.all().find_custom(func(f: Dictionary) -> bool: return f.id == ["ghost_koi", "smog_lantern"][selected])
-			ward.ship_log.open()
+			ward.ship_log.page.select(FishDb.all().find_custom(func(f: Dictionary) -> bool: return f.id == ["ghost_koi", "smog_lantern"][selected]))
 			ward._set_mode(Ward.Mode.LOG)
 			await _shot("fish_log_%s" % ["koi", "lantern"][selected], 30)
 		ward.ship_log.visible = false

@@ -55,16 +55,18 @@ static func missing(job_id: String) -> String:
 	return "Still blank: %s." % ", ".join(parts)
 
 
-## The waters still holding something for a job: {site, text, reachable}, those within reach tonight first
+## The waters still holding something for a job: {site, text, reachable, gear (what it takes, if not)}, those within reach tonight first
 static func leads(job_id: String) -> Array[Dictionary]:
 	var reachable: Array[Dictionary] = []
 	var out_of_reach: Array[Dictionary] = []
+	var job := JobBook.load_job(job_id)
+	var found := JobBook.records_found(job, GameState.dive_found)
 	for site: String in FishDb.SPOTS:
-		var waiting: Array = JobBook.load_job(job_id).records.map(record).filter(func(entry: Dictionary) -> bool:
+		var waiting: Array = job.records.map(record).filter(func(entry: Dictionary) -> bool:
 			return entry.site == site and not _landed_whole(entry.id))
 		if waiting.is_empty():
 			continue
-		var water := _lead_at(site, waiting)
+		var water := _lead_at(site, waiting, found)
 		if water.reachable:
 			reachable.append(water)
 		else:
@@ -97,7 +99,7 @@ static func records() -> Array[Dictionary]:
 		var job := JobBook.load_job(job_id)
 		for record_id: String in job.records:
 			if landed.has(record_id):
-				entries.append(_record_entry(record_id, landed[record_id], job.title))
+				entries.append(_record_entry(record_id, landed[record_id], job.title, job_id))
 				landed.erase(record_id)
 	for site: String in FishDb.SPOTS:
 		for record_id: String in _all_records():
@@ -135,9 +137,8 @@ static func lead() -> Dictionary:
 		return stuck
 	if GameState.jobs.is_empty():
 		return {"title": "Tonight", "text": "Moor somewhere at dusk" if GameState.night_site == "" else "Try the terminal"}
-	for job_id in JobBook.ready_to_offer(GameState.jobs, GameState.flags):
-		if JobBook.load_job(job_id).get("offered_by", "") == "relay":
-			return {"title": "The relay", "text": "Listen at the terminal"}
+	if not JobBook.ready_from("relay", GameState.jobs, GameState.flags).is_empty():
+		return {"title": "The relay", "text": "Listen at the terminal"}
 	return {}
 
 
@@ -149,53 +150,40 @@ static func waters_text(names: Array) -> String:
 
 # Someone waiting to see you, which comes before any job
 static func _visit() -> Dictionary:
-	if GameState.flag("job_1_told") and not GameState.flag(Story.YUKI_READ_THE_LETTER):
+	if Story.yuki_awaits_the_letter():
 		return {"title": "Yuki's letter", "text": "By the Washline Cut"}
-	var ready := JobBook.ready_to_offer(GameState.jobs, GameState.flags)
-	if ready.any(func(job_id: String) -> bool: return JobBook.load_job(job_id).get("offered_by", "") == "hex"):
+	if not JobBook.ready_from("hex", GameState.jobs, GameState.flags).is_empty():
 		return {"title": Story.HEX, "text": "Has something for you"}
-	if GameState.flag(Story.JOB_7_TOLD) and not GameState.flag("koi_released"):
+	if Story.rui_awaits_the_finale():
 		return {"title": Story.RUI, "text": "She's waiting to hear it"}
 	if GameState.flag("koi_released") and not GameState.caught.has("ghost_koi"):
 		return {"title": "The shrine koi", "text": "%s, after dark" % FishDb.SPOT_NAMES.canal}
-	if GameState.caught.has("ghost_koi") and not GameState.flag("ending_seen"):
+	if Story.rui_awaits_the_koi():
 		return {"title": Story.RUI, "text": "Tell her what you saw"}
-	if "job_8" in ready and Upgrades.antenna_range(GameState.upgrades) == 0:
+	if Story.seawall_is_out_of_earshot():
 		return {"title": Story.HEX, "text": "She can fit a relay mast"}
 	return {}
 
 
-static func _lead_at(site: String, waiting: Array) -> Dictionary:
+static func _lead_at(site: String, waiting: Array, found: Array[String]) -> Dictionary:
 	var engine := Upgrades.engine_needed_for(site)
 	if not Upgrades.can_moor_at(GameState.upgrades, site):
 		return {"site": site, "text": NEEDS_ENGINE % engine, "reachable": false, "gear": engine}
 	var within := Upgrades.records_in_reach(waiting, GameState.upgrades)
 	# Until a night's been spent there, nobody knows how deep it lies
 	if within.is_empty() and GameState.dive_found.has(site):
-		var winch := _winch_for(waiting)
+		var winch := Upgrades.winch_needed_for(waiting)
 		return {"site": site, "text": NEEDS_WINCH % winch, "reachable": false, "gear": winch}
-	var all_messy := not within.is_empty() and within.all(func(entry: Dictionary) -> bool: return _landed(entry.id))
+	var all_messy := not within.is_empty() and within.all(func(entry: Dictionary) -> bool: return entry.id in found)
 	return {"site": site, "text": CAME_UP_MESSY if all_messy else STILL_THERE, "reachable": true, "gear": ""}
 
 
-static func _winch_for(waiting: Array) -> String:
-	var shallowest: int = waiting.map(func(entry: Dictionary) -> int: return int(entry.get("depth", 1))).min()
-	for tier: Dictionary in Upgrades.get_entry("winch").tiers:
-		if int(tier.depth) >= shallowest:
-			return tier.name
-	return ""
-
-
-static func _record_entry(record_id: String, site: String, group: String) -> Dictionary:
+static func _record_entry(record_id: String, site: String, group: String, job_id := "") -> Dictionary:
 	var data := record(record_id)
 	var redacted: Array = GameState.dive_found[site][record_id]
 	return {"id": record_id, "group": group, "title": data.title, "site": site, "redacted": redacted.size(),
 		"lines": TraceApp.landing_text_lines({"redacted": redacted}, data), "aside": data.get("hex_says", ""),
-		"haul_again": not redacted.is_empty() and JobBook.state(GameState.jobs, JobBook.job_for_record(record_id)) != JobBook.TOLD}
-
-
-static func _landed(record_id: String) -> bool:
-	return GameState.dive_found.values().any(func(found: Dictionary) -> bool: return found.has(record_id))
+		"haul_again": not redacted.is_empty() and JobBook.state(GameState.jobs, job_id) != JobBook.TOLD}
 
 
 static func _landed_whole(record_id: String) -> bool:

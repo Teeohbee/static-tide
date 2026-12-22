@@ -17,7 +17,8 @@ func _land_everything(redacted := false) -> void:
 			GameState.dive_found[site][data.id] = data.words.duplicate() if redacted else []
 
 
-func _assert_every_entry_fits(page: LogPage, area := LogPage.DETAIL_SIZE - LogPage.DETAIL_MARGIN * 2.0) -> void:
+func _assert_every_entry_fits(page: LogPage) -> void:
+	var area := LogPage.DETAIL_SIZE - LogPage.DETAIL_MARGIN * 2.0
 	for size_index in GameSettings.TEXT_SCALES.size():
 		UiKit.text_scale = GameSettings.TEXT_SCALES[size_index]
 		for i in page.entries.size():

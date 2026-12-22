@@ -46,14 +46,16 @@ func detail_blocks() -> Array[Dictionary]:
 
 func shown() -> void:
 	entries = read_entries()
-	selected = clampi(selected, 0, maxi(entries.size() - 1, 0))
-	_redraw()
+	select(selected)
 
 func move(step: int) -> void:
 	if entries.is_empty():
 		return
-	selected = wrapi(selected + step, 0, entries.size())
 	Audio.play_cue("ui_move")
+	select(wrapi(selected + step, 0, entries.size()))
+
+func select(index: int) -> void:
+	selected = clampi(index, 0, maxi(entries.size() - 1, 0))
 	_redraw()
 
 func _redraw() -> void:
@@ -121,11 +123,14 @@ func _draw_fitted(text: String, at: Vector2, font: Font, font_size: int, color: 
 static func block_size(item: Dictionary, type_scale: float) -> int:
 	return maxi(roundi(item.size * type_scale), SMALLEST_TYPE)
 
+static func block_height(item: Dictionary, width: float, type_scale: float) -> float:
+	return (item.font as Font).get_multiline_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, width,
+		block_size(item, type_scale)).y + item.gap * minf(type_scale, 1.0)
+
 static func blocks_height(blocks: Array[Dictionary], width: float, type_scale: float) -> float:
 	var height := 0.0
 	for item in blocks:
-		height += (item.font as Font).get_multiline_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, width,
-			block_size(item, type_scale)).y + item.gap * minf(type_scale, 1.0)
+		height += block_height(item, width, type_scale)
 	return height
 
 # The player's text size, or as near to it as leaves the whole entry on the page
@@ -135,14 +140,17 @@ static func type_scale_to_fit(blocks: Array[Dictionary], area: Vector2) -> float
 		type_scale -= SHRINK_STEP
 	return type_scale
 
-func _draw_detail() -> void:
+func draw_detail_frame() -> void:
 	var frame := Rect2(Vector2.ZERO, detail_view.size)
 	detail_view.draw_rect(frame, Color(1, 1, 1, 0.02))
 	detail_view.draw_rect(frame, UiKit.FAINT, false, 1.0)
+
+func _draw_detail() -> void:
+	draw_detail_frame()
 	var blocks: Array[Dictionary] = [block(empty_text(), UiKit.BODY_FONT, 26, UiKit.DIM)]
 	if not entries.is_empty():
 		blocks = detail_blocks()
-	var area := frame.size - DETAIL_MARGIN * 2.0
+	var area := detail_view.size - DETAIL_MARGIN * 2.0
 	var type_scale := type_scale_to_fit(blocks, area)
 	var y := DETAIL_MARGIN.y
 	for item in blocks:
@@ -150,4 +158,4 @@ func _draw_detail() -> void:
 		var font_size := block_size(item, type_scale)
 		detail_view.draw_multiline_string(font, Vector2(DETAIL_MARGIN.x, y + font.get_ascent(font_size)), item.text,
 			HORIZONTAL_ALIGNMENT_LEFT, area.x, font_size, -1, item.color)
-		y += font.get_multiline_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, area.x, font_size).y + item.gap * minf(type_scale, 1.0)
+		y += block_height(item, area.x, type_scale)

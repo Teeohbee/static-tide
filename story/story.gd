@@ -28,6 +28,22 @@ static func _lines(pairs: Array) -> Array:
 		result.append(line)
 	return result
 
+# --- Who's waiting to see you. The ship log's lead asks these too, so it never sends you to someone with nothing to say ---
+
+static func yuki_awaits_the_letter() -> bool:
+	return GameState.flag("job_1_told") and not GameState.flag(YUKI_READ_THE_LETTER)
+
+static func rui_awaits_the_finale() -> bool:
+	return GameState.flag(JOB_7_TOLD) and not GameState.flag("koi_released")
+
+static func rui_awaits_the_koi() -> bool:
+	return GameState.caught.has("ghost_koi") and not GameState.flag("ending_seen")
+
+# The seawall's call (job 8) needs a relay mast to reach the barge (K3)
+static func seawall_is_out_of_earshot() -> bool:
+	return GameState.flag("ending_seen") and not GameState.flag("operator") \
+		and Upgrades.antenna_range(GameState.upgrades) == 0
+
 # Said before Rui's stall menu opens. Empty when there's nothing special to say.
 static func rui_greeting() -> StoryBeat:
 	if not GameState.talked_to.get("rui", false):
@@ -37,7 +53,7 @@ static func rui_greeting() -> StoryBeat:
 			[RUI, "Anything that isn't a fish, take to Hex under the storm drain. She likes broken things."],
 			[RUI, "And if the big ones keep snapping your line, I sell a better reel. Family price. Nearly."],
 		]), [StoryEffect.meet("rui")])
-	if GameState.flag(JOB_7_TOLD) and not GameState.flag("koi_released"):
+	if rui_awaits_the_finale():
 		return StoryBeat.new(_lines([
 			[RUI, "You've got a look on you. Hex's look. Sit down.", {"shot": "speaker", "music": "finale"}],
 			[RUI, "...Mei rang the bell. I always thought the bell was the alarm. It was her."],
@@ -46,7 +62,7 @@ static func rui_greeting() -> StoryBeat:
 			[RUI, "If that machine kept them... they'd come out at night. By the canal, where the shrine was."],
 			[RUI, "Go and look. I'll keep the broth warm.", {"music": "score"}],
 		]), [StoryEffect.set_flag("koi_released")])
-	if GameState.caught.has("ghost_koi") and not GameState.flag("ending_seen"):
+	if rui_awaits_the_koi():
 		return StoryBeat.new(_lines([
 			[RUI, "You saw one. I can tell.", {"shot": "speaker", "music": "ending"}],
 			[RUI, "Don't bring it here. Let it swim. It's hers, and the canal's.", {"shot": "shrine"}],
@@ -90,7 +106,7 @@ const HEX_SAYINGS := [
 static func yuki_visit() -> StoryBeat:
 	if not GameState.flag("job_1_told"):
 		return StoryBeat.new(_lines([[YUKI, "If you're selling something, I'm not buying. If you're from up the hill, keep walking."]]))
-	if not GameState.flag(YUKI_READ_THE_LETTER):
+	if yuki_awaits_the_letter():
 		return StoryBeat.new(_lines([
 			[YUKI, "If you're selling something, I'm not buying. If you're from up the hill, keep walking."],
 			[YUKI, "...Where did you get this."],
@@ -125,20 +141,16 @@ static func hex_visit() -> StoryBeat:
 			[HEX, "When the sluices opened, the ward's memory went into the canal with everything else."],
 			[HEX, "Pull up anything with a port on it and bring it to me. I'll see what it remembers."],
 		]))
-	for job_id in JobBook.ready_to_offer(GameState.jobs, GameState.flags):
-		var job := JobBook.load_job(job_id)
-		if job.get("offered_by", "") == "hex":
-			lines.append_array(job.get("offer", []))
-			effects.append(StoryEffect.open_job(job_id))
-			return StoryBeat.new(lines, effects)
+	for job_id in JobBook.ready_from("hex", GameState.jobs, GameState.flags):
+		lines.append_array(JobBook.load_job(job_id).get("offer", []))
+		effects.append(StoryEffect.open_job(job_id))
+		return StoryBeat.new(lines, effects)
 	if not lines.is_empty():
 		lines.append_array(_lines([[HEX, "The canal floor's full of it. Moor up somewhere at dusk and see what your terminal pulls."]]))
 		return StoryBeat.new(lines, effects)
 	if GameState.flag("operator"):
 		return StoryBeat.new(_lines([[HEX, "The wall's quiet now. Content, I think. Funny, for a seawall. Bring me more junk sometime."]]))
-	if GameState.flag("ending_seen") and not GameState.flag("operator") \
-			and Upgrades.antenna_range(GameState.upgrades) == 0:
-		# The seawall's call (job 8) needs a relay mast to reach the barge (K3)
+	if seawall_is_out_of_earshot():
 		return StoryBeat.new(_lines([
 			[HEX, "My bench radio keeps catching something from out past the wall. Same carrier, every night. It's looking for you."],
 			[HEX, "Your barge can't hear it. Let me fit a relay mast and it will."],
