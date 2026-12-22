@@ -198,6 +198,20 @@ func test_each_rain_loop_is_wide_full_rate_and_loops_without_a_click() -> void:
 		assert_float(absf(left_and_right) / left_only).override_failure_message(kind + " is mono").is_less(0.5)
 		assert_int(absi(_channel(wav, 0, false) - _channel(wav, frames - 1, false))).override_failure_message(kind + " clicks").is_less_equal(biggest_step)
 
+func test_the_canal_goes_quiet_between_drops() -> void:
+	var wav := SoundKit.rain_loop("water")
+	var window := int(0.01 * wav.mix_rate)
+	var peaks: Array[int] = []
+	for start in range(0, wav.loop_end - window, window):
+		var peak := 0
+		for frame in range(start, start + window):
+			peak = maxi(peak, absi(_channel(wav, frame, false)))
+		peaks.append(peak)
+	peaks.sort()
+	@warning_ignore("integer_division")
+	var typical := peaks[peaks.size() / 2]
+	assert_float(float(typical) / peaks[-1]).is_less(0.15)
+
 func test_the_city_hum_sits_high_enough_for_small_speakers() -> void:
 	var hum := SoundKit.hum_loop()
 	var crossings := 0

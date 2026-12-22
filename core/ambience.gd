@@ -184,7 +184,7 @@ func _process_rain(delta: float) -> void:
 		for layer: String in RainMix.LAYERS:
 			var player: AudioStreamPlayer = rain_players[layer]
 			player.stream = _rain_streams[layer]
-			player.play(rng.randf_range(0.0, SoundKit.RAIN_LOOP_SECONDS))
+			player.play(rng.randf_range(0.0, player.stream.get_length()))
 		_rain_streams = {}
 	if absf(_gust - _gust_target) < 0.05:
 		_gust_target = rng.randf_range(-GUST_DB, GUST_DB)
