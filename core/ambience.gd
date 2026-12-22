@@ -31,6 +31,18 @@ func _build_weather_bus() -> void:
 	AudioServer.set_bus_name(AudioServer.bus_count - 1, WEATHER_BUS)
 	AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
 
+# --- The bed: the rain, hum, music, engine and water, which step back so events have room ---
+const BED_TERMINAL_DB := -7.0
+const BED_LANDING_DB := -14.0
+const BED_FALL_DB_PER_SECOND := 9.0
+const BED_RISE_DB_PER_SECOND := 4.0
+const LANDING_NEARS := Vector2(0.55, 0.85)  # The share of the line in where the bed starts to fall, and has
+const LANDING_HOLD_SECONDS := 2.5  # Past a haul's surfacing beat, or a fish's lift onto the deck
+var at_terminal := false  # The ward sets it
+var bed_db := 0.0  # Added to everything in the bed; Audio reads it for the engine and the water
+var _landing_nearness := 0.0
+var _landing_hold_left := 0.0
+
 # --- Music ---
 const MUSIC_BUS := "Music"
 const LEAD_BUS := "MusicLead"
@@ -52,9 +64,8 @@ const SILENT_DB := -60.0
 var music_volume_db := MUSIC_DB:
 	set(v):
 		music_volume_db = v
-		var idx := AudioServer.get_bus_index(MUSIC_BUS)
-		if idx >= 0:
-			AudioServer.set_bus_volume_db(idx, v)
+		_write_music_volume()
+var _music_bus_db := MUSIC_DB  # What the Music bus was last given: music_volume_db with the bed on top
 var chord := ""
 var _render_task := -1
 var _rendered := {}
@@ -135,6 +146,7 @@ func _exit_tree() -> void:
 		_rain_task = -1
 
 func _process(delta: float) -> void:
+	_process_bed(delta)
 	_process_music(delta)
 	_process_rain(delta)
 	for event: Dictionary in thunder.advance(delta, storming):
@@ -143,6 +155,29 @@ func _process(delta: float) -> void:
 		else:
 			Audio.play_cue("thunder", 1.0, lerpf(THUNDER_FAR_DB, 0.0, event.closeness))
 			Haptics.play("thunder", event.closeness)
+
+# --- The bed ---
+
+# Call every frame a catch is on the line, with how much of the line is in (0 to 1); the calls stopping is the landing
+func approach_landing(progress: float) -> void:
+	_landing_nearness = smoothstep(LANDING_NEARS.x, LANDING_NEARS.y, progress)
+	_landing_hold_left = LANDING_HOLD_SECONDS
+
+func _process_bed(delta: float) -> void:
+	_landing_hold_left -= delta
+	if _landing_hold_left <= 0.0:
+		_landing_nearness = 0.0
+	var target := lerpf(BED_TERMINAL_DB if at_terminal else 0.0, BED_LANDING_DB, _landing_nearness)
+	bed_db = move_toward(bed_db, target, (BED_FALL_DB_PER_SECOND if target < bed_db else BED_RISE_DB_PER_SECOND) * delta)
+	var behind := absf(_music_bus_db - music_volume_db - bed_db)
+	if behind >= VOLUME_STEP_DB or (bed_db == 0.0 and behind > 0.0):
+		_write_music_volume()
+
+func _write_music_volume() -> void:
+	_music_bus_db = music_volume_db + bed_db
+	var idx := AudioServer.get_bus_index(MUSIC_BUS)
+	if idx >= 0:
+		AudioServer.set_bus_volume_db(idx, _music_bus_db)
 
 # --- Rain ---
 
@@ -167,7 +202,7 @@ func rain_targets_db() -> Dictionary:
 	var targets := RainMix.layers_db(rain, place())
 	for layer: String in targets:
 		if targets[layer] > SILENT_DB:
-			targets[layer] += RAIN_DB + rain_offset_db + (_gust if layer == "heavy" else 0.0)
+			targets[layer] += RAIN_DB + rain_offset_db + bed_db + (_gust if layer == "heavy" else 0.0)
 	return targets
 
 func loudest_rain_db() -> float:
@@ -193,7 +228,7 @@ func _process_rain(delta: float) -> void:
 	for layer: String in RainMix.LAYERS:
 		var player: AudioStreamPlayer = rain_players[layer]
 		_set_volume(player, move_toward(player.volume_db, targets[layer], maxf(delta * RAIN_FADE_DB_PER_SECOND, VOLUME_STEP_DB)))
-	_set_volume(hum_player, (HUM_INDOORS_DB if indoors else HUM_DB) + rain_offset_db)
+	_set_volume(hum_player, (HUM_INDOORS_DB if indoors else HUM_DB) + rain_offset_db + bed_db)
 
 # A playing player's volume reaches the audio server through a lock it shares with the mixer, so it's only
 # touched when it has moved by enough to hear

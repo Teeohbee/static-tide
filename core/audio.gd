@@ -433,9 +433,9 @@ func _update_barge_loops(delta: float) -> void:
 	var speed_ratio := 0.0
 	if tracked_barge.max_speed > 0.0:
 		speed_ratio = clampf(tracked_barge.velocity.length() / tracked_barge.max_speed, 0.0, 1.0)
-	var duck_db := INDOORS_DUCK_DB if indoors else 0.0
-	var engine_target_db := engine_volume_db(speed_ratio, tracked_barge.can_move) - duck_db
-	var water_target_db := WATER_LAP_DB + WATER_LAP_SPEED_BOOST_DB * speed_ratio - duck_db
+	var bed_db := Ambience.bed_db - (INDOORS_DUCK_DB if indoors else 0.0)
+	var engine_target_db := engine_volume_db(speed_ratio, tracked_barge.can_move) + bed_db
+	var water_target_db := WATER_LAP_DB + WATER_LAP_SPEED_BOOST_DB * speed_ratio + bed_db
 	_glide_loop(engine_player, engine_target_db, engine_pitch(speed_ratio), delta)
 	_glide_loop(water_player, water_target_db, 1.0, delta)
 
