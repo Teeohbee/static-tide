@@ -2,7 +2,7 @@ class_name GameSettings
 extends RefCounted
 # The player's settings, kept in their own file outside the save so a new game keeps them: music, effects and
 # ambience volumes, the quality preset, the retro filter, the terminal's CRT, how hard the pad rumbles and the
-# assists (easy reel, simple steering, brisk walk). The ward loads them at start and applies them (Ward.apply_settings);
+# assists (easy reel, simple steering, brisk walk, spot outlines). The ward loads them at start and applies them (Ward.apply_settings);
 # SettingsMenu steps them and saves.
 
 const DEFAULT_PATH := "user://settings.cfg"
@@ -42,6 +42,7 @@ var rumble := RUMBLE_NORMAL
 var easy_reel := false  # The line never snaps, and a fish's tell shows for longer
 var simple_steering := false  # The barge drifts where the stick points instead of steering like a boat
 var brisk_walk := false  # On foot at the old 3.4 m/s instead of 2.2
+var spot_outlines := false  # A ring of light round each fishing spot, as well as its landmark
 var text_size := 0
 var screen_effects := EFFECTS_FULL
 var text_speed := TEXT_SPEED_NORMAL
@@ -71,6 +72,7 @@ static func load_from(settings_path: String) -> GameSettings:
 	settings.rumble = clampi(int(file.get_value("controls", "rumble", RUMBLE_NORMAL)), 0, RUMBLE_NAMES.size() - 1)
 	settings.reel_toggle = bool(file.get_value("controls", "reel_toggle", false))
 	settings.text_size = clampi(int(file.get_value("display", "text_size", 0)), 0, TEXT_SCALES.size() - 1)
+	settings.spot_outlines = bool(file.get_value("display", "spot_outlines", false))
 	settings.screen_effects = clampi(int(file.get_value("display", "screen_effects", EFFECTS_FULL)), 0, EFFECT_NAMES.size() - 1)
 	settings.text_speed = clampi(int(file.get_value("display", "text_speed", TEXT_SPEED_NORMAL)), 0, TEXT_SPEEDS.size() - 1)
 	settings.frame_cap = clampi(int(file.get_value("display", "frame_cap", FRAME_CAP_AUTO)), FRAME_CAP_AUTO, FRAME_CAPS.size() - 1)
@@ -95,6 +97,7 @@ func save() -> void:
 	file.set_value("controls", "reel_toggle", reel_toggle)
 	file.set_value("controls", "bindings", bindings)
 	file.set_value("display", "text_size", text_size)
+	file.set_value("display", "spot_outlines", spot_outlines)
 	file.set_value("display", "screen_effects", screen_effects)
 	file.set_value("display", "text_speed", text_speed)
 	file.set_value("display", "frame_cap", frame_cap)

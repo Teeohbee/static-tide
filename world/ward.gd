@@ -226,6 +226,7 @@ func apply_settings() -> void:
 	ReelApp.easy_reel = settings.easy_reel
 	barge.simple_steering = settings.simple_steering
 	walker.brisk = settings.brisk_walk
+	builder.markers.show_outlines = settings.spot_outlines
 	InputRemap.apply(settings.bindings)
 	UiKit.text_scale = GameSettings.TEXT_SCALES[settings.text_size]
 	fx.set_effects(settings.screen_effects)
@@ -795,10 +796,7 @@ func _animate_world(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	_update_feed()
 	var reel := active_reel()
-	for spot: String in builder.spot_markers:
-		var marker: Node3D = builder.spot_markers[spot]
-		marker.visible = (reel == null or spot != reel.spot) and mode != Mode.OPEN and not _koi_on_show  # The ring makes way for the float and the koi; none in the past
-		marker.scale = Vector3.ONE * (1.0 + sin(t * 2.0) * 0.06)
+	builder.markers.advance(delta, barge.position, reel.spot if reel != null else "", mode != Mode.OPEN, _koi_on_show)
 	if builder.koi_lights.visible:
 		builder.koi_lights.rotation.y += delta * 0.4
 	# The float bobs, dips hard on a bite and darts about with the fish while reeling

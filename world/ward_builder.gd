@@ -59,6 +59,24 @@ const SPOTS := {
 	"floodgate": Vector3(78, 0, -2),
 	"estuary": Vector3(150, 0, -20),
 }
+# What marks each spot (SpotLandmarks): off to one side of the way in, where the barge's cabin doesn't hide it
+const LANDMARKS := {
+	"canal": Vector3(-4, 0, -7.9),
+	"market": Vector3(-42, 0, -6.3),
+	"drain": Vector3(24.0, 0, -43.8),
+	"arcade": Vector3(-23.3, 0, 76.0),
+	"floodgate": Vector3(88, 0, -7.0),
+	"estuary": Vector3(154.7, 0, -17.6),
+}
+# The ones standing in open water stop the barge. Those by the main canal's wall don't, like the posts and Rui's jetty
+# there: the barge slides along walls but not round posts, so one in the lane would hold it for minutes.
+const LANDMARK_OBSTACLES := [
+	[LANDMARKS.drain, 0.1],
+	[Vector3(22.9, 0, -43.8), 0.8],  # The trash rack, out from the wall
+	[Vector3(21.2, 0, -43.8), 0.8],
+	[LANDMARKS.arcade, 0.7],
+	[LANDMARKS.estuary, 1.0],
+]
 const LOCALS := {
 	"rui": Vector3(-46, 0, -8.0),
 	"hex": Vector3(31, 0, -52.2),
@@ -113,7 +131,8 @@ var kit: DistrictKit
 var building_material: ShaderMaterial
 var window_materials: Array[ShaderMaterial] = []
 var sign_lights: Array[Light3D] = []
-var spot_markers: Dictionary = {}
+var markers: SpotMarkers
+var spot_markers: Dictionary = {}  # Spot -> its landmark and outline
 var locals: Dictionary = {}
 var koi_lights: Node3D
 var outer: OuterWard
@@ -152,6 +171,13 @@ func build() -> void:
 	sign_lights.append_array(kit.lights)
 
 static func in_water(p: Vector3, margin := 1.6) -> bool:
+	for o: Array in LANDMARK_OBSTACLES:
+		if Vector2(p.x, p.z).distance_to(Vector2(o[0].x, o[0].z)) < o[1] + margin:
+			return false
+	return in_channel(p, margin)
+
+# The water as the map lays it out, before the landmarks: what drifts on it is placed by this
+static func in_channel(p: Vector3, margin := 1.6) -> bool:
 	for m: Array in MOORED:
 		var c: Vector3 = m[0]
 		if Vector2(p.x, p.z).distance_to(Vector2(c.x, c.z)) < m[4] + margin - 1.6:
@@ -606,23 +632,11 @@ func _build_signs() -> void:
 # --- Spots and locals ---
 
 func _build_spot_markers() -> void:
-	for spot: String in SPOTS:
-		var marker := Node3D.new()
-		marker.name = "Spot_" + spot
-		marker.position = SPOTS[spot]
-		root.add_child(marker)
-		# A ring of light on the water: a fishing spot
-		var ring_mesh := TorusMesh.new()
-		ring_mesh.inner_radius = 1.6
-		ring_mesh.outer_radius = 1.75
-		ring_mesh.rings = 32
-		ring_mesh.ring_segments = 4
-		var ring := MeshInstance3D.new()
-		ring.mesh = ring_mesh
-		ring.material_override = glow_material(NEON.cyan, EMISSION_ACCENT)
-		ring.position.y = 0.05
-		marker.add_child(ring)
-		spot_markers[spot] = marker
+	markers = SpotMarkers.new()
+	markers.name = "SpotMarkers"
+	root.add_child(markers)
+	markers.build(kit)
+	spot_markers = markers.by_spot
 
 # The named locals are FigureKit figures, turned to face the canal (+Z)
 func _place_figure(parent: Node3D, pos: Vector3, spec: Dictionary) -> Node3D:
@@ -758,7 +772,7 @@ func _build_canal_life() -> void:
 	while placed < 80:
 		var p := Vector3(rng.randf_range(-56, SEAWALL_X - 2.0), wy, rng.randf_range(-c + 0.3, c - 0.3)) if rng.randf() < 0.75 \
 			else Vector3(rng.randf_range(SIDE.x + 0.3, SIDE.y - 0.3), wy, rng.randf_range(-48, -c - 0.5))
-		if not _clear_of_spots(p, 2.6) or not in_water(p, 0.2):
+		if not _clear_of_spots(p, 2.6) or not in_channel(p, 0.2):
 			continue
 		var near_wall := absf(p.z) > c - 1.9 if p.z >= -c else (p.x < SIDE.x + 2.0 or p.x > SIDE.y - 2.0)
 		if not near_wall and rng.randf() < 0.6:
