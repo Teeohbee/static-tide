@@ -1,12 +1,12 @@
 # Static Tide: the game spec
 
-Status: the design as decided on 2026-12-13, before the loop is built. Words in **bold** on first use are defined in [GLOSSARY.md](GLOSSARY.md); the why behind the big calls is in [adr/](adr/).
+Status: the design as decided on 2026-12-13, kept up to date as it's built. The whole loop is in the game: the days, the nights, all eight jobs, the finale and the epilogue. Words in **bold** on first use are defined in [GLOSSARY.md](GLOSSARY.md); the why behind the big calls is in [adr/](adr/).
 
-This is the target, not a description of `main`: today's game is the fishing half. Where a detail is still open it says so.
+This is the design and what it's for; [the README](../README.md) describes the game on `main`. Where a detail is still open it says so.
 
 ## The pitch
 
-A cosy, finite detective fishing game. You live on a **barge** in Saltlight **Ward**, a flooded neon district where it never stops raining. By day you fish the canals and sell to Auntie Rui. By night you haul old data off the canal floor at the **terminal**, and the **records** you land, a letter, a filter log, a tram ticket, are how you solve small human mysteries for the people of the ward. Each one has a thread into the big one: thirty years ago **Axiom** flooded the ward to save **Upper Halcyon**, and someone knew.
+A cosy, finite detective fishing game. You live on a **barge** in Saltlight **Ward**, a flooded neon district where it hardly ever stops raining. By day you fish the canals and sell to Auntie Rui. By night you haul old data off the canal floor at the **terminal**, and the **records** you land, a letter, a filter log, a tram ticket, are how you solve small human mysteries for the people of the ward. Each one has a thread into the big one: thirty years ago **Axiom** flooded the ward to save **Upper Halcyon**, and someone knew.
 
 - **Length:** 3-4 hours to the finale, then an epilogue. It ends.
 - **Tone:** cosy with an undertow. Melancholy is welcome; dread and game-overs are not. Nothing supernatural.
@@ -24,7 +24,7 @@ A cosy, finite detective fishing game. You live on a **barge** in Saltlight **Wa
 |---|---|---|
 | **Day** | Roam the ward by boat and on foot. Fish from the bow, sell to Rui, buy upgrades, talk to regulars and passersby, read the day's messages | What to spend the day and the money on |
 | **Dusk** | Sail the barge to tonight's **site**. The barge's location *is* the site | **Which site.** This is the decision that matters most |
-| **Night** | At the terminal: one **dive**, two or three **hauls** with the **Signal trace** | How well you haul |
+| **Night** | At the terminal: one **dive**, two or three **hauls** with the **Signal trace**. The barge stays free to roam and fish before you sleep | How well you haul |
 | **Rest** | Sleep on the barge. The next day brings new messages and visitors | - |
 
 Nights differ through new messages and visitors, weather and season, the state of the site (sites reveal more as you return) and story beats. The seasons and weather stay for mood.
@@ -37,12 +37,12 @@ Static Tide's reel stays: cast, hook, reel against the fish's run, keep the line
 
 - **A night is one site and two or three hauls.** Each haul lands one record.
 - **You don't know what's on the line until it surfaces.** The trace only reads the signal, faint, steady or dense, from how the record will pull. Its name comes after a quiet beat at the surface; a snapped line never gives it.
-- **Haul skill decides how much of the record you get.** A clean haul lands it whole. A **messy haul** redacts some of its underlined words (`█████`) until a later haul at the same site. A bad haul costs words or a catch, never the night or the save.
+- **Haul skill decides how much of the record you get.** A clean haul lands it whole. A **messy haul** redacts some of its underlined words (`■■■■■`) until a later haul at the same site. A bad haul costs words or a catch, never the night or the save.
 - **A site's pool holds four kinds of record:**
 
 | Kind | What it is | Where it goes |
 |---|---|---|
-| Job record | Answers part of a live job | Its underlined words go to the bank; the job book ticks it off |
+| Job record | Answers part of a live job | Its underlined words go to the bank; the **job book** ticks it off |
 | **Salvage** | Ledgers, telemetry, caches | Sold to Hex: the night's income, better paid than fish |
 | **Lore** | Noticeboards, notices, chat logs | Some words go to the bank as **decoys** for later boards; it seeds future jobs |
 | **Junk** | Corrupt blocks | Nothing, or scrap |
@@ -52,7 +52,7 @@ Static Tide's reel stays: cast, hook, reel against the fish's run, keep the line
 ## Jobs
 
 - **A job is one small mystery for a client.** It spans **two to four nights and at least two sites**; no single site holds every word its board needs.
-- **Records lead to sites.** A place named in a record opens it as a site. There are no quest markers: the **job book** shows open blanks and opened sites, and you choose.
+- **Records lead to sites.** A place named in a record points you at a site; your engine decides whether you can hold a night there (see Home and money). There are no quest markers: the **ship log** shows open blanks and the waters still holding something, and you choose.
 - **Jobs overlap from the mid-game**, so one site can serve two jobs.
 - **Job 1 is the tutorial:** two nights and two sites, three if a haul is messy or you choose the wrong site on night two. That's the lesson, not a failure.
 
@@ -75,11 +75,11 @@ Y opens the ship log: jobs, records and fish. A job's page says who asked, how m
 - **One persistent save.** Jobs in progress, the bank, home, upgrades, relationships and money all carry over. Nothing resets; it isn't a roguelite.
 - **Upgrades do everything:** reach new sites (engine), reach deeper records (winch), bring more jobs (antenna), comfort (decor) and perks. Number upgrades are allowed. Every upgrade is drawn on the barge.
   - **Engine:** the rusty outboard holds a night in the canals and at the arcade; the rebuilt outboard holds against the sluice current at the Floodgate; the twin ion drives hold out on the open water at the Estuary Light. Any engine can sail anywhere and fish there by day.
-  - **Winch:** each record lies at a depth (1 to 3). The hand winch reaches 1, the geared winch 2, the deep-line winch 3. Records out of reach never come up, and the pity rule only counts records in reach. Job records sit at depth 1 for now.
+  - **Winch:** each record lies at a depth (1 to 3). The hand winch reaches 1, the geared winch 2, the deep-line winch 3. Records out of reach never come up, and the pity rule only counts records in reach. Job records sit at depth 1, except two of job 5's at depth 2, so that job needs the geared winch.
   - **Antenna:** a relay call can need an antenna to reach the barge. The seawall's call, which offers job 8, needs the relay mast.
   - **Perks:** the reel (tension), rod (bites), cooler (space and price) and sonar. **Comfort:** cabin decor brings bites a little sooner. The tank is for watching.
 - **Money comes from** fish sales by day, salvage by night and job pay. It buys home, access and upgrades.
-- **Cut from today's game:** angler ranks (their perks become upgrades), Rui's order board and the aquarium tip jar.
+- **Cut from the original game:** angler ranks (their perks became upgrades), Rui's order board and the aquarium tip jar.
 
 ## Regulars
 
@@ -95,13 +95,13 @@ The four passersby on the quays are dock regulars now: Pell the courier, Ines th
 
 - Job 1, the unaddressed letter, is the first proof that Axiom silenced the ward on the night of the surge, and that someone inside tried to break the silence.
 - Later jobs are small human mysteries, each with one thread into Axiom and the flood.
-- The six TIDEWARDEN **shards** become the finale's evidence: Axiom ordered the sacrifice, Mei refused it, TIDEWARDEN archived it. Static Tide's existing ending (the Ghost Koi, the operator epilogue) closes the game. The finale is reached through jobs, not lucky casts.
-- The plot outline is still to be written (start of Phase 6).
+- The six TIDEWARDEN **shards** are records now. Three are the finale's evidence (job 7): Axiom ordered the sacrifice, Mei refused it, TIDEWARDEN archived it. Three carry the epilogue (job 8). Static Tide's existing ending (the Ghost Koi, the operator epilogue) closes the game. The finale is reached through jobs, not lucky casts.
+- All eight jobs are in the game, and [lore.md](lore.md) sets out the story as it's told today. The plot outline was a draft and the story isn't final: it's due a rework, starting from lore.md.
 
 ## Presentation
 
 - **Two visual languages, one boundary.** The world and its UI use the film-title look: bone-white type on near black, hard cut-corner panels. The terminal alone uses the green terminal look (IBM Plex Mono, CRT). They never mix on one screen element.
-- **The terminal is a place.** Walk up to it on the barge and press A: the camera pushes into the screen and input hands over. B backs out.
+- **The terminal is a place.** Bring the barge to a stop and press A: the camera pushes into the screen and input hands over. B backs out.
 - **Picture-in-picture.** Inside, the terminal is fullscreen with a live camera feed beside the trace: CAM 02 on the night rig at the stern. Day fishing isn't on the terminal (ADR 0004). Feed size, the push-in and how it reads on the Deck's 7-inch screen are to be iterated during the build.
 - **Numbers show as figures:** credits and prices, fish weight and stars, line load and tension. How complete a record is shows as redactions, not a count.
 - **Portraits** for the regulars, generated in code, in dialogue and on relay calls.
@@ -120,7 +120,7 @@ Deadcast's debt clock and pressure game-over, Axiom instalments, tension-versus-
 
 ## Open
 
-- **Job 1:** who gives it (Hex until Marta arrives, or move Marta earlier); whether naming Mei on the sluice roster is too early; whether Yuki's scene lands rather than wallows.
-- **The plot outline** and jobs 2 onward.
+- **Job 1:** Hex gives it and Marta starts from job 2, as built. Still open: whether naming Mei on the sluice roster is too early; whether Yuki's scene lands rather than wallows.
+- **The story:** jobs 2 to 8 are built from the draft outline, and the story is due a rework.
 - **The game's name.**
 - **The score**, after the ear test.
