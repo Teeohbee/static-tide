@@ -427,13 +427,16 @@ func _overhang(f: Transform3D, x: float, w: float, y: float, m: RandomNumberGene
 
 # A plain box, twelve triangles, merged: for big shapes, where rounded_box's bevels cost hundreds and never show
 func sharp_box(f: Transform3D, size: Vector3, pos: Vector3, mat: Material, color: Color) -> void:
+	fadd(f, _plain_box(size), at(pos), mat, color)
+
+func _plain_box(size: Vector3) -> BoxMesh:
 	var dimensions := size.abs()
 	var key := str(dimensions)
 	if not _boxes.has(key):
 		var b := BoxMesh.new()
 		b.size = dimensions
 		_boxes[key] = b
-	fadd(f, _boxes[key], at(pos), mat, color)
+	return _boxes[key]
 
 # A building's own random stream, from where it stands, so its detail never moves the district's shared dice
 func macro_rng(f: Transform3D, x: float) -> RandomNumberGenerator:
@@ -580,9 +583,18 @@ func glow_stick(p: Vector3) -> void:
 	var gc: Color = NEON["cyan"] if rng.randf() < 0.5 else NEON["pink"]
 	G.add(cyl(0.018, 0.018, 0.18, 5), at(p, Vector3(PI * 0.5, rng.randf() * TAU, 0)), glow, Color(gc.r, gc.g, gc.b, 1.6))
 
-func candle_lantern(p: Vector3) -> void:
-	M.add(ProcMesh.rounded_box(Vector3(0.24, 0.04, 0.24), 0.01), at(p), paint, Color(0.3, 0.2, 0.12))
-	G.add(ProcMesh.rounded_box(Vector3(0.2, 0.22, 0.2), 0.01), at(p + Vector3(0, 0.13, 0)), glow, Color(1.0, 0.62, 0.3, 0.7))
+# A paper lantern on a raft: four posts and a rim round paper that's brightest at the candle
+func candle_lantern(p: Vector3, yaw := 0.0, size := 1.0) -> void:
+	var stand := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), p)
+	var wood := Color(0.16, 0.09, 0.05)
+	sharp_box(stand, Vector3(0.36, 0.05, 0.36), Vector3.ZERO, paint, wood)
+	for band: Vector2 in [Vector2(0.08, 0.42), Vector2(0.18, 0.26), Vector2(0.28, 0.13)]:
+		G.add(_plain_box(Vector3(0.2, 0.1, 0.2)), stand * at(Vector3(0, band.x, 0)), glow, Color(1.0, 0.42, 0.12, band.y))
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		sharp_box(stand, Vector3(0.025, 0.34, 0.025), Vector3(corner.x * 0.105, 0.19, corner.y * 0.105), paint, wood)
+	for side: float in [-0.105, 0.105]:
+		sharp_box(stand, Vector3(0.235, 0.025, 0.025), Vector3(0, 0.345, side), paint, wood)
+		sharp_box(stand, Vector3(0.025, 0.025, 0.235), Vector3(side, 0.345, 0), paint, wood)
 
 # A Kenney watercraft model floating at p (its keel a little under the surface), turned by yaw
 func boat(parent: Node3D, model: String, p: Vector3, yaw: float, scale := 1.0) -> Node3D:

@@ -545,9 +545,8 @@ func _build_shrine() -> void:
 	box(shrine, Vector3(4.6, 0.22, 0.4), Vector3(-4, 3.0, -8.7), gate_color)
 	# Paper lanterns floating either side
 	for x: float in [-7.5, -0.5]:
-		var lantern := sphere(shrine, 0.3, Vector3(x, 0.25, -7.1), glow_material(Color(1.0, 0.75, 0.45), EMISSION_ACCENT))
-		lantern.scale = Vector3(1, 1.2, 1)
-	light(shrine, Color(1.0, 0.7, 0.4), Vector3(-4, 1.5, -7.5), 1.5, 7.0)
+		kit.candle_lantern(Vector3(x, 0.03, -7.1), 0.4 * signf(x + 4.0), 2.2)
+	light(shrine, Color(1.0, 0.7, 0.4), Vector3(-4, 1.5, -7.5), 1.5, 7.0).light_specular = 0.0  # Its glint on the water read as a loose ball of light
 
 func _build_storm_drain() -> void:
 	var drain := Node3D.new()
@@ -773,7 +772,7 @@ func _build_canal_life() -> void:
 	for k in 7:
 		var p := Vector3(-4.0 + rng.randf_range(-9.0, 9.0), wy + 0.02, rng.randf_range(-7.0, 2.0))
 		if _clear_of_spots(p, 2.2):
-			kit.candle_lantern(p)
+			kit.candle_lantern(p, p.x * 2.0)
 	kit.omni(life, Vector3(-4, 0.4, -2.5), Color(1.0, 0.6, 0.3), 0.8, 6.0, 0.8).name = "CandleGlow"
 	for m: Array in MOORED:
 		kit.boat(life, m[1], m[0], m[2], m[3])
