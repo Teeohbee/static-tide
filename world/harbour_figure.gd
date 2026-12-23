@@ -66,14 +66,14 @@ static func hold(figure: Node3D, bone: String, mesh: Mesh, material: Material, a
 	attachment.add_child(piece)
 	return piece
 
-# Dyes one of the model's cloths; cream and black in its print stay as they are
-static func dye(figure: Node3D, cloth: String, colour: Color) -> void:
+# Dyes one of the model's cloths. Cream and black in its print stay as they are unless it's dyed `through`.
+static func dye(figure: Node3D, cloth: String, colour: Color, through := false) -> void:
 	for piece: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
 		for i: int in piece.mesh.get_surface_count():
 			var plain := piece.mesh.surface_get_material(i) as ShaderMaterial
 			if plain != null and plain.resource_name.contains("_%s_" % cloth):
 				var dyed: ShaderMaterial = plain.duplicate()
-				dyed.set_shader_parameter(&"dye", Vector4(colour.r, colour.g, colour.b, 1.0))  # A Color would be made linear
+				dyed.set_shader_parameter(&"dye", Vector4(colour.r, colour.g, colour.b, 2.0 if through else 1.0))  # A Color would be made linear
 				piece.set_surface_override_material(i, dyed)
 
 # Paints the body afresh facet by facet: `pick` is given the bone a facet follows most, its colour and its middle at
@@ -105,6 +105,14 @@ static func _main_bone(tool: MeshDataTool, vertex: int, skin: Skin, skeleton: Sk
 	var bind := tool.get_vertex_bones(vertex)[best]
 	var named := skin.get_bind_name(bind)
 	return String(named) if named != &"" else skeleton.get_bone_name(skin.get_bind_bone(bind))
+
+# For someone who only ever plays their clip: the rig stands aside, and they start partway in so no two move together
+static func leave_to_clip(figure: Node3D, starting: float) -> void:
+	rig_of(figure).active = false
+	var player: AnimationPlayer = figure.find_children("*", "AnimationPlayer", true, false)[0]
+	player.ready.connect(func() -> void:
+		player.play("Idle")
+		player.seek(starting, true), CONNECT_ONE_SHOT)
 
 static func rig_of(figure: Node3D) -> HarbourFigure:
 	return skeleton_of(figure).get_node("Rig")

@@ -32,6 +32,7 @@ func build() -> void:
 	ward_set.hand_over_the_tug()
 	walk_map = WardDecks.of_the_ward()
 	_people()
+	_bystanders()
 	_shop()
 	markers = SpotMarkers.new()
 	markers.name = "SpotMarkers"
@@ -60,6 +61,10 @@ func _people() -> void:
 		var spot: Array = passersby[id]
 		_place(HarbourCast.play(id), spot[0], spot[1], id.capitalize())
 		walk_map.add_person(spot[0], 0.3)
+
+func _bystanders() -> void:
+	for spot: Array in WardPlaces.bystanders():
+		_place(HarbourCast.bystander(spot[0], spot[1]), spot[2], spot[3], "%s%d" % [spot[0], spot[1]])
 
 func _shop() -> void:
 	shop = (load("res://world_v2/parts/baked/shop.tscn") as PackedScene).instantiate()

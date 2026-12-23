@@ -71,6 +71,21 @@ static func passersby() -> Dictionary:
 		"yuki": [on_front_a(13.0, 2.6, GALLERY_A_Y), FACING_OUT_A],
 	}
 
+# Silent people on balconies and the crane's bridge, where nobody can walk: model, look, where, facing
+static func bystanders() -> Array[Array]:
+	const LOWER := 5.2
+	const UPPER := 8.2
+	var along: Vector3 = WardPlan.CRANE_BRIDGE[1] - WardPlan.CRANE_BRIDGE[0]
+	var over_the_rail := atan2(along.z, -along.x)
+	return [
+		["DocksideSoul", 0, WardMesher.along_cable(WardPlan.CRANE_BRIDGE[0], WardPlan.CRANE_BRIDGE[1], 0.35, 0.65), over_the_rail],
+		["DocksideSoul", 1, on_front_a(1.6, 0.75, LOWER), FACING_OUT_A],
+		["DiscoEelHunter", 0, on_front_a(10.6, 0.75, UPPER), FACING_OUT_A - 0.4],
+		["DiscoEelHunter", 1, WardMesher.along_cable(WardPlan.CRANE_BRIDGE[0], WardPlan.CRANE_BRIDGE[1], 0.35, 0.35), over_the_rail + 0.5],
+		["HarbourDetective", 0, on_front_b(1.7, 0.6, UPPER), FACING_OUT_B],
+		["HarbourDetective", 1, WardMesher.along_cable(WardPlan.CRANE_BRIDGE[0], WardPlan.CRANE_BRIDGE[1], 0.35, 0.88), over_the_rail - 0.4],
+	]
+
 const REGION_NAMES := {"saltlight": "Saltlight Ward", "washline": "Washline Cut", "floodgate": "The Floodgate",
 	"halcyon": "Halcyon Estuary"}
 

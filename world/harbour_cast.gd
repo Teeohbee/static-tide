@@ -35,12 +35,36 @@ static func hex() -> Node3D:
 	HarbourFigure.hold(figure, "Head", visor.lens, HarbourProps.lamp(HarbourProps.HEX_GREEN), Transform3D.IDENTITY)
 	return figure
 
+# People about the ward who never speak: a model, and which of its looks
+static func bystander(model: String, look: int) -> Node3D:
+	var figure := HarbourFigure.make(model)
+	match [model, look]:
+		["DocksideSoul", 1]:
+			HarbourFigure.dye(figure, "coat", HarbourLocals.BOTTLE.lightened(0.12))
+			HarbourFigure.dye(figure, "flares", HarbourProps.OXBLOOD.lightened(0.15))
+			_darken_hair(figure, HarbourLocals.INK_HAIR)
+		["DiscoEelHunter", 1]:
+			HarbourFigure.dye(figure, "suit", Color("7f9fae"), true)
+			_darken_hair(figure, Color("8a4a26"))
+		["HarbourDetective", 1]:
+			HarbourFigure.dye(figure, "suit", Color("44525c"), true)
+			HarbourFigure.dye(figure, "turtle", HarbourProps.MUSTARD, true)
+			_darken_hair(figure, HarbourProps.GREY_HAIR)
+	HarbourFigure.leave_to_clip(figure, 2.7 * look + 0.4 * model.length())
+	return figure
+
+static func _darken_hair(figure: Node3D, to: Color) -> void:
+	HarbourFigure.repaint(figure, func(bone: String, colour: Color, at: Vector3) -> Color:
+		var on_top := bone == "Head" and at.y > 1.62 and colour.s < 0.36 and colour.r < 0.75
+		return to.darkened(clampf(0.5 - colour.v, 0.0, 0.3)) if on_top else colour)
+
 # Pell: the courier, a satchel across the body and a rust cap clipped to its strap
 static func pell() -> Node3D:
 	var figure := HarbourFigure.make("NetRunner")
 	HarbourFigure.hold(figure, "Chest", HarbourProps.satchel_strap(), HarbourProps.material(), Transform3D.IDENTITY)
 	HarbourFigure.hold(figure, "Hips", HarbourProps.satchel(), HarbourProps.material(), Transform3D(Basis(Vector3.UP, -PI / 2.0 + 0.25), Vector3(-0.225, 0.86, 0.0)))
 	HarbourFigure.hold(figure, "Chest", HarbourProps.cap(), HarbourProps.material(), Transform3D(Basis.from_euler(Vector3(1.2, -0.35, 0.3)), Vector3(-0.1, 1.17, 0.145)))
+	HarbourFigure.leave_to_clip(figure, 1.0)
 	return figure
 
 # Old Bo: the drifter, gone grey down the plaits, with a transistor radio round his neck
@@ -53,6 +77,7 @@ static func bo() -> Node3D:
 	var radio := HarbourProps.radio()
 	HarbourFigure.hold(figure, "Chest", radio.case, HarbourProps.material(), Transform3D.IDENTITY)
 	HarbourFigure.hold(figure, "Chest", radio.dial, HarbourProps.lamp(HarbourProps.AMBER), Transform3D.IDENTITY)
+	HarbourFigure.leave_to_clip(figure, 5.0)
 	return figure
 
 static func _put_away(figure: Node3D, piece: String) -> void:
