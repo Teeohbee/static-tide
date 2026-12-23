@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/airship.res" id="2_j6l3n"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_upidp"]
 
-[node name="Airship" type="MeshInstance3D" unique_id=1844504861]
+[node name="Airship" type="MeshInstance3D" unique_id=1588780019]
 layers = 2
 material_override = ExtResource("1_wg21e")
 cast_shadow = 0

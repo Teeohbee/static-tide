@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/mark_drain.res" id="2_chq82"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_j5o7p"]
 
-[node name="MarkDrain" type="MeshInstance3D" unique_id=1245119629]
+[node name="MarkDrain" type="MeshInstance3D" unique_id=1766615533]
 material_override = ExtResource("1_852au")
 cast_shadow = 0
 extra_cull_margin = 1.0

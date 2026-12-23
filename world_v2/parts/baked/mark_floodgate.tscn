@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/mark_floodgate.res" id="2_cx4xr"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_q6ihe"]
 
-[node name="MarkFloodgate" type="MeshInstance3D" unique_id=46372026]
+[node name="MarkFloodgate" type="MeshInstance3D" unique_id=1934872977]
 material_override = ExtResource("1_54fqg")
 cast_shadow = 0
 extra_cull_margin = 1.0

@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/mark_market.res" id="2_6ye2k"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_6fmyv"]
 
-[node name="MarkMarket" type="MeshInstance3D" unique_id=1175839252]
+[node name="MarkMarket" type="MeshInstance3D" unique_id=1214274659]
 material_override = ExtResource("1_pe54n")
 cast_shadow = 0
 extra_cull_margin = 1.0

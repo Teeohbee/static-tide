@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/tug.res" id="2_i244e"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_83jo0"]
 
-[node name="Tug" type="MeshInstance3D" unique_id=1649893418]
+[node name="Tug" type="MeshInstance3D" unique_id=165315777]
 material_override = ExtResource("1_i2n8q")
 cast_shadow = 0
 extra_cull_margin = 1.0

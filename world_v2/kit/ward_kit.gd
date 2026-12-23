@@ -293,7 +293,7 @@ func _rui_bay(lit: bool, y: float) -> void:
 		for e in 9:
 			box(Vector3(-1.2 + e * 0.3, 1.3, 0.15), Vector3(0.03, 2.3, 0.03), "wood2", Role.WOOD, EXACT)
 		WardPeriod.stripes(self, Vector3(0, 1.98, 0.18), 2.5, 0.13)
-		_pane(Vector3(-0.86, 1.4, 0.17), Vector3(0.5, 0.62, 0.05), true)
+		box(Vector3(-0.86, 1.4, 0.17), Vector3(0.5, 0.62, 0.05), "lit", Role.LIT, {"exact": true, "random": 0.1})
 		box(Vector3(0.85, 1.42, 0.27), Vector3(0.7, 0.04, 0.26), "wood2", Role.WOOD, EXACT)
 		for e in 4:
 			WardPeriod.tin(self, Vector3(0.6 + e * 0.17, 1.44, 0.27), 0.065, 0.16, ["cloth4", "sheet1", "cloth2", "cloth4"][e])
