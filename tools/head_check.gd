@@ -1,6 +1,7 @@
 extends Node
 # The fisher's head and neck under the mockup's cameras and lights, to diff against the mockup's head-only render.
-#   godot --path . res://tools/head_check.tscn -- --cam=close --light=hard --out=/path/head.png [--figure] [--who=rui|hex]
+#   godot --path . res://tools/head_check.tscn -- --cam=close --light=hard --out=/path/head.png [--figure] [--who=ID]
+# --who shows one of the cast whole instead, framed on the face: player, or any id HarbourCast.play knows.
 # The mockup faces +z, the figure -z, so its cameras and lights turn half round; three.js intensities are per pi.
 
 const CAMS := {
@@ -20,13 +21,14 @@ const LIGHTS := {
 }
 const BACKGROUND := 0x14182a
 const SIZE := 800
+const BONE_TO_FACE := 0.11
 
 func _ready() -> void:
 	var cam_name := "close"
 	var light_name := "hard"
 	var out_path := "/tmp/head.png"
 	var whole := false
-	var who := "fisher"
+	var who := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--cam="):
 			cam_name = arg.trim_prefix("--cam=")
@@ -46,15 +48,19 @@ func _ready() -> void:
 	add_child(vp)
 	var L: Array = LIGHTS[light_name]
 	vp.add_child(_environment(L[2]))
-	var spec: Dictionary = {"rui": WardBuilder.RUI_SPEC, "hex": WardBuilder.HEX_SPEC}.get(who, FisherFigure.spec(FigureKit.Pose.STAND)).duplicate()
-	spec["pose"] = FigureKit.Pose.STAND
-	var figure := FigureKit.make(spec)
-	vp.add_child(figure)
-	var fisher := FigureKit.make(FisherFigure.spec(FigureKit.Pose.STAND))
-	vp.add_child(fisher)
-	var rise: float = (figure.get_meta("segments").head as Node3D).global_position.y - (fisher.get_meta("segments").head as Node3D).global_position.y
-	vp.remove_child(fisher)
-	fisher.free()
+	var planed := FigureKit.make(FisherFigure.spec(FigureKit.Pose.STAND))
+	vp.add_child(planed)
+	var figure := planed
+	var rise := 0.0
+	if who != "":
+		whole = true
+		figure = HarbourCast.fisher() if who == "player" else HarbourCast.play(who)
+		vp.add_child(figure)
+		var skeleton := HarbourFigure.skeleton_of(figure)
+		var head_at := skeleton.global_transform * skeleton.get_bone_global_rest(skeleton.find_bone("Head")).origin
+		rise = head_at.y - (planed.get_meta("segments").head as Node3D).global_position.y - BONE_TO_FACE
+		vp.remove_child(planed)
+		planed.free()
 	for child in figure.find_children("Body*", "GeometryInstance3D", true, false):
 		(child as GeometryInstance3D).set_instance_shader_parameter("lift", 0.0)
 	if not whole:

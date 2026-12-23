@@ -1,5 +1,5 @@
 extends Node3D
-# A line-up of the ward's people under neon, for checking FigureKit without playing.
+# A line-up of the ward's people under neon, for checking the cast and FigureKit without playing.
 #   xvfb-run godot --path . res://tools/figure_lineup.tscn -- --out=/tmp/lineup.png [--day] [--close] [--face] [--silhouette]
 #     [--walk=PHASE] [--fidget=SECONDS] [--fish=BEAT] [--wardrobe]
 # Left to right: the fisher, Auntie Rui, Hex, then passers-by, one of each build in turn. --silhouette draws them
@@ -70,7 +70,6 @@ func _ready() -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var builder := WardBuilder.new(self)
 	var x := -4.2
 	var fisher: Node3D
 	if walk_phase >= 0.0:
@@ -79,13 +78,13 @@ func _ready() -> void:
 		walker.rotation.y = PI * 0.5
 		fisher = walker
 	else:
-		fisher = FigureKit.make(FisherFigure.spec(FigureKit.Pose.FISH))
+		fisher = HarbourCast.fisher()
 		fisher.rotation.y = PI + 0.5
 	fisher.position = Vector3(x, 0, 0)
 	add_child(fisher)
-	var rui := builder._make_rui(self, Vector3(x + 1.2, 0, 0))
+	var rui := _named("rui", x + 1.2)
 	rui.rotation.y = PI - 0.3
-	var hex := builder._make_hex(self, Vector3(x + 2.4, 0, 0))
+	var hex := _named("hex", x + 2.4)
 	for named: Node3D in [rui, hex]:
 		var idle: FigureIdle = named.get_node("Idle")
 		idle.auto = fidget_at < 0.0
@@ -124,6 +123,14 @@ func _ready() -> void:
 		cam.fov = 55
 	cam.current = true
 	_capture.call_deferred()
+
+func _named(id: String, x: float) -> Node3D:
+	var figure := HarbourCast.play(id)
+	figure.position.x = x
+	figure.rotation.y = PI
+	add_child(figure)
+	FigureIdle.attach(figure, WardWorld.FIDGETS[id])
+	return figure
 
 # The barge's fisher held at a beat of a cast, seen side-on from the starboard
 func _fishing(beat: String) -> void:
