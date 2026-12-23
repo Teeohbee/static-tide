@@ -8,8 +8,8 @@ bolted on later. If context is lost, start here.
 - [x] Phase 1: discovery. No game files changed.
 - [x] Casting, look and slice approved by Toby, 2026-12-23
 - [x] Phase 2: Rui, her stall and her shop. Approved by Toby, 2026-12-23
-- [ ] Phase 3, **next**: the rest of the cast
-- [ ] Phase 4: the rest of the world
+- [x] Phase 3: the rest of the cast, 2026-12-23
+- [ ] Phase 4, **next**: the rest of the world
 - [ ] Phase 5: checks, frame time, style guide
 
 Branch: `feat/harbour-cast`, from `main` at 914cf31.
@@ -58,6 +58,16 @@ Code that touches the figures: `world/barge.gd`, `fisher_figure.gd`, `figure_idl
 | Marta | - | Portrait only | Bob, high collar, earpiece |
 | New extras | DocksideSoul, DiscoEelHunter, HarbourDetective | NPCs, 2-3 variants each | Silent, no prompts, clear of the walk maps |
 
+## Where the new cast is made
+
+| Who | Made by | Wears or holds beyond the model |
+|---|---|---|
+| Player | `HarbourCast.fisher` | Jacket dyed mustard, teal scarf; the barge's rod and reel |
+| Rui, Hex, Pell, Bo | `HarbourCast.rui`, `hex`, `pell`, `bo` | Ladle and apron; visor and green streak; satchel and cap; radio and grey plaits |
+| Ines, Yuki, Sefa | `HarbourLocals`, sewn by `HarbourTailor` with `HarbourPrints` | Shades and binoculars; scarf and koi feed; brimmed hat, noodles and chopsticks |
+| Extras, two looks each | `HarbourCast.bystander`, placed by `WardPlaces.bystanders` | Dyed clothes and hair |
+| Marta | `ui/portrait_kit.gd` | - |
+
 ## Rigs
 
 | | Old figures | The eight |
@@ -92,6 +102,26 @@ The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics bod
   payphone, jukebox, clock. Phase 4 dresses the other places from it.
 - Rui stands on a duckboard behind the shop counter, 26 cm up, so she can be seen over it. Walk maps are unchanged.
 - A model's `stance` holds a pose over its idle clip and gives way to gestures; Rui's keeps the ladle up.
+- **Feet and hands (phase 3):** `HarbourFigure.still` fades the model's idle clip out, so the limbs go exactly where the segments
+  put them. The walk uses it for planted feet and the barge for hands on the rod. `HarbourFigure.grip` closes a hand round a bar.
+- **The reel moved** from 35 cm up the rod to 10 cm, between the hands, and has a handle that turns. The right hand works it in a
+  fight; before, it cranked at nothing.
+- **Rebuilt, not re-dressed:** Ines, Yuki and Sefa are cut in code on the cast's 34 bones, so they move by the same rig. Their
+  heads are `FigureKit`'s planed ones. Only the skeleton comes from a model.
+- **Dye and repaint:** `HarbourFigure.dye` recolours one cloth in the shader and `repaint` recolours facets, so a second look
+  needs no second file. Give the shader a `Vector4`: Godot makes a `Color` linear.
+- **Extras** stand on balconies and the crane's bridge, which no walk map covers. `test_ward_bystanders` keeps them there.
+- Portraits now have their own skin colours in the film look, in place of bone.
+- **Ties to the city:** cloth below about 20 cm is darkened as if wet, and everybody wears one enamel pin, a low sun over a wave
+  (`HarbourProps.pin`, fixed on by `HarbourFigure.pin_on`). It is only a picture; it has no name in the game.
+- **Cost:** `HarbourFigure.gather` pours a body's plain surfaces into one, the prints are compressed, and held or worn things
+  aren't drawn past 40 m.
+- `FigureKit` still makes the old world's crowd, the fish and the strangers' silhouettes, but nobody in the ward.
 - Frame time after the slice, Deck preset at 1280x800, average / 1% low fps, mean of the runs (three before, two after):
   sail 76.2 / 48.8 to 75.8 / 51.2; fish 68.9 / 45.2 to 70.1 / 47.4; haul 84.6 / 55.1 to 84.2 / 55.3; walk 75.8 / 54.2 to
   73.0 / 50.1; tour 76.3 / 50.4 to 75.9 / 51.0. Peak video memory is the same, 401.8 MB. Measured on a Mac, not a Deck.
+- Frame time after phase 3, same preset and machine, mean of four runs each of the end of phase 2 and of phase 3: sail 76.1 / 44.8
+  to 74.7 / 46.0; fish 70.0 / 44.4 to 68.4 / 44.0; haul 85.0 / 56.2 to 85.9 / 55.7; walk 73.5 / 49.7 to 73.7 / 48.8; tour
+  76.2 / 48.0 to 75.7 / 48.7. About 25 more draw calls. One stray frame moves a run's 1% low by up to 20 fps.
+- The probe's video memory is what the driver reserves, in steps of 128 MB, so it jumps between runs of the same build. Counted
+  directly, phase 3 adds 9 MB of textures and 4 MB of buffers.
