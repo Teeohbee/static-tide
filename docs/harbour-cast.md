@@ -6,8 +6,8 @@ bolted on later. If context is lost, start here.
 ## Where things stand
 
 - [x] Phase 1: discovery. No game files changed.
-- [ ] **Waiting for Toby to approve the casting, the look and the slice**
-- [ ] Phase 2: one finished location with one finished character
+- [x] Casting, look and slice approved by Toby, 2026-12-23
+- [ ] Phase 2, **in progress**: Rui, her stall and her shop, finished
 - [ ] Phase 3: the rest of the cast
 - [ ] Phase 4: the rest of the world
 - [ ] Phase 5: checks, frame time, style guide
@@ -79,6 +79,8 @@ The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics bod
 - **The player (Toby, 2026-12-23):** NeonAngler, with a mustard jacket and teal scarf. No cap, and no rebuild of the raincoat.
 - **Rui's arm (Toby, 2026-12-23):** TrawlerBoss keeps the mechanical arm, with a ladle locked into the wrist in place of the
   hook. It has to read as a ladle at a glance: an open, hollow bowl set at an angle to a long handle, not a ball on a stick.
+- **Phase 2 (Toby, 2026-12-23):** casting and palette approved. The slice is Rui, her stall and her shop; the player stays as the
+  old fisher until phase 3.
 - The ward draws itself (ADR 0011): Godot's lights, fog and `WorldEnvironment` do nothing there. The restyle happens in
   `world_v2/look/` and `world_v2/kit/`, then a re-bake.
 - Tried in a scratch copy: the eight under a print-reading version of `ward_thing.gdshader`. Prints, facets, lamps and
