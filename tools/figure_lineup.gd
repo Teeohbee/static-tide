@@ -1,10 +1,10 @@
 extends Node3D
 # A line-up of the ward's people under neon, for checking the cast and FigureKit without playing.
 #   xvfb-run godot --path . res://tools/figure_lineup.tscn -- --out=/tmp/lineup.png [--day] [--close] [--face] [--silhouette]
-#     [--walk=PHASE] [--fidget=SECONDS] [--fish=BEAT] [--wardrobe]
+#     [--walk=PHASE] [--jog=PHASE] [--fidget=SECONDS] [--fish=BEAT] [--wardrobe]
 # Left to right: the fisher, Auntie Rui, Hex, then passers-by, one of each build in turn. --silhouette draws them
 # unlit black on white: each should still read as a different person. --walk puts the fisher side-on, mid-walk at
-# PHASE steps; --fidget holds Rui and Hex that far into their fidgets. --fish shows the fisher on the barge's bow,
+# PHASE steps, and --jog the same mid-jog; --fidget holds Rui and Hex that far into their fidgets. --fish shows the fisher on the barge's bow,
 # side-on, at a beat of a cast: wait, wind, whip, hook, fight, run or land. --wardrobe dresses each passer-by in
 # one piece of the ward's kit. --face frames the fisher's head close, for the planed head.
 
@@ -13,6 +13,7 @@ var day := false
 var close := false
 var silhouette := false
 var walk_phase := -1.0
+var walk_speed := Walker.SPEED
 var fidget_at := -1.0
 var fish_beat := ""
 var wardrobe := false
@@ -32,6 +33,9 @@ func _ready() -> void:
 			silhouette = true
 		elif arg.begins_with("--walk="):
 			walk_phase = float(arg.trim_prefix("--walk="))
+		elif arg.begins_with("--jog="):
+			walk_phase = float(arg.trim_prefix("--jog="))
+			walk_speed = Walker.JOG_SPEED
 		elif arg.begins_with("--fish="):
 			fish_beat = arg.trim_prefix("--fish=")
 		elif arg == "--wardrobe":
@@ -73,7 +77,7 @@ func _ready() -> void:
 	var fisher: Node3D
 	if walk_phase >= 0.0:
 		var walker := FisherFigure.new()
-		walker.animate(1.0, walk_phase, Walker.SPEED)
+		walker.animate(1.0, walk_phase, walk_speed)
 		walker.rotation.y = PI * 0.5
 		fisher = walker
 	else:

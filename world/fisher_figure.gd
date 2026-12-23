@@ -23,7 +23,8 @@ const ARM_SWING := 0.35
 const LEAN := 0.08
 const JOG_CONTACT := 0.5  # The share of a step a jogging foot is down for
 const JOG_LIFT := 0.24
-const JOG_HOP := 0.05
+const JOG_HOP := 0.04
+const JOG_CROUCH := 0.08  # Knees bent throughout, so the head stays nearly level
 const JOG_KNEE := 0.95
 const JOG_ARM_SWING := 0.75
 const JOG_ELBOW := 1.4
@@ -75,7 +76,7 @@ func animate(stride: float, phase: float, speed := -1.0, delta := 0.0) -> void:
 	var hop := JOG_HOP * sin(airborne * PI) * jog
 	var plant := smoothstep(0.0, SETTLE_SPEED, speed)  # Feet travel with the body, settling only as it stops
 	var feet := {}
-	var drop := 0.0
+	var drop := JOG_CROUCH * jog
 	for side: String in ["l", "r"]:
 		var leg: Dictionary = _legs[side]
 		var c := fposmod(phase - (0.0 if side == "l" else 1.0), 2.0)
