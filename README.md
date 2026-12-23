@@ -12,8 +12,12 @@ Godot 4.8 for SteamOS (controller first).
 
 | | Controller | Keyboard |
 |---|---|---|
-| Steer the barge / walk | Left stick or D-pad | WASD or arrow keys |
-| Turn the camera (on foot) | Right stick | Q / E |
+| Steer the barge | Left stick or D-pad, left and right | A / D or left / right |
+| Throttle / astern | RT / LT | W / S or up / down |
+| Walk | Left stick or D-pad | WASD or arrow keys |
+| Jog | Hold RT or R1 | Hold Shift |
+| Look round | Right stick | Q / E, Page Up / Page Down |
+| First person (on foot, standing still) | Press the right stick in | F |
 | Step ashore / board / go in / talk | A | Space or Enter |
 | Fish / use the terminal / choose | A | Space or Enter |
 | Pick the next thing in reach | LB (L1) | C |
@@ -28,9 +32,9 @@ Godot 4.8 for SteamOS (controller first).
 
 ## How it plays
 
-- **The barge.** Point the stick where you want to go and the barge steers there like a boat: it carries its
-  way, turns tighter at speed, and pulling back backs it up slowly. Simple steering (settings) drifts it straight
-  where you point instead.
+- **The barge.** You steer from the tiller in the stern. The stick is the rudder, left and right; RT opens the
+  throttle and LT runs the motor astern, slowly. The barge carries its way, turns tighter at speed, and still comes
+  round at a standstill. To fish, you take the rod up to the bow.
 - **Spots.** The Neon Canal, the Market Dock, the Storm Drain, the Sunken Arcade, the Floodgate and the Estuary
   Light. Fish break the surface as you come near, more often when something is in that isn't always there. Each spot
   has its own fish, and some only bite by day or at night. The clock runs through the day and holds at dusk until you moor at a fishing spot for the night; resting by day skips to dusk, and sleeping after the night (or skipping it) brings the next morning.
@@ -71,7 +75,7 @@ Godot 4.8 for SteamOS (controller first).
 - **Gear does the work.** A better rod gives longer to hook, a better reel a calmer line, and a colder cooler keeps
   the catch fresh so Rui pays more. The pause menu has your friendships and the settings (volumes, quality, frame cap,
   the terminal's CRT, rumble, hold or toggle reeling, buttons and keys, text size and speed, screen
-  effects, easy reel, simple steering, brisk walk, spot outlines).
+  effects, invert Y, easy reel, brisk walk, spot outlines).
 - **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
   bait, credits and lines only friends hear; Rui gives a family discount on bait from the first heart.
 
