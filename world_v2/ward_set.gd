@@ -13,7 +13,7 @@ var tug: Node3D
 func _ready() -> void:
 	tug = $Tug
 	add_child(WardSparks.new())
-	remove_child($Boathook)
+	$Boathook.free()
 	($Fan as Node3D).position = Vector3(-3.6, -5.1, 5.4)
 	($Turbine as Node3D).position = WardPlan.on_b(9.8, 20.4, 1.0)
 	($Wheel as Node3D).position = Vector3(21, 29, -138)
