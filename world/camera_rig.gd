@@ -27,6 +27,8 @@ const SAIL_FOCUS := Vector3(0, 4.6, -12.0)  # Far up the canal and at head heigh
 const WALL_CLEARANCE := 1.9  # How close the sail camera comes to a tower, clear of its balconies
 const ASHORE_CLEARANCE := 1.2  # Metres from a wall, unless the fisher is closer
 const PAST_THE_AWNINGS := 2.5
+const MAST_CLEARANCE := 2.6  # From the middle of the crane's mast
+const PAST_THE_GALLERIES := 3.7
 const AT_A_STALL := 1.5
 const TALK_CLEARANCE := 0.9
 const BARGE_TOP := 4.6
@@ -154,6 +156,9 @@ func _sail_target() -> Transform3D:
 	var turn := Basis(Vector3.UP, yaw)
 	var above := barge.position + Vector3(0, SAIL_OFFSET.y, 0)
 	var eye := pull_in(above, barge.position + turn * SAIL_OFFSET, is_open_astern)
+	var past_the_plants := WardPlaces.off_the_wall(eye, PAST_THE_GALLERIES)
+	if is_open_astern(past_the_plants):
+		eye = past_the_plants
 	var closeness := 1.0 - eye.distance_to(above) / Vector2(SAIL_OFFSET.x, SAIL_OFFSET.z).length()
 	eye.y += closeness * 1.2
 	var ahead := barge.velocity / maxf(barge.max_speed, 0.01) * LOOK_AHEAD
@@ -323,7 +328,8 @@ func pull_in(from: Vector3, want: Vector3, open_check := is_open) -> Vector3:
 
 # Whether the sail camera can be here: clear of the towers and of any deck overhead
 func is_open_above(point: Vector3) -> bool:
-	return WardPlaces.wall_clearance(point) > WALL_CLEARANCE and not _in_a_deck(point)
+	return WardPlaces.wall_clearance(point) > WALL_CLEARANCE and not _in_a_deck(point) \
+		and Vector2(point.x, point.z).distance_to(WardPlaces.CRANE_MAST) > MAST_CLEARANCE
 
 # The same, and not standing on a deck either
 func is_open_astern(point: Vector3) -> bool:

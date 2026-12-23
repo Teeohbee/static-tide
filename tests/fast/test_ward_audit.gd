@@ -23,13 +23,13 @@ func after() -> void:
 
 @warning_ignore("unused_parameter")
 func test_nothing_is_wrong_with(check: String, test_parameters := [
-	["support"], ["doubled_faces"], ["footing"], ["people"], ["routes"], ["gaps"], ["banks"], ["drive"], ["walk"],
+	["support"], ["doubled_faces"], ["footing"], ["people"], ["routes"], ["gaps"], ["banks"], ["drive"], ["camera"], ["walk"],
 	["zones"], ["approach_afloat"], ["approach_on_foot"]]) -> void:
 	var wrong := _audit.run(check)
 	assert_array(wrong).override_failure_message("\n".join(wrong)).is_empty()
 
 func test_every_check_is_held_to() -> void:
-	assert_array(WardAudit.names()).has_size(12)
+	assert_array(WardAudit.names()).has_size(13)
 
 # A check that can't fail proves nothing
 func test_the_checks_notice_what_they_are_for() -> void:

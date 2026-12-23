@@ -18,7 +18,7 @@ func _init(in_ward: Ward) -> void:
 	ward = in_ward
 
 static func names() -> Array[String]:
-	return ["support", "doubled_faces", "footing", "people", "routes", "gaps", "banks", "drive", "walk", "zones", "approach_afloat", "approach_on_foot"]
+	return ["support", "doubled_faces", "footing", "people", "routes", "gaps", "banks", "drive", "camera", "walk", "zones", "approach_afloat", "approach_on_foot"]
 
 func run(check: String) -> Array[String]:
 	_said = []
@@ -144,6 +144,43 @@ func _sail(route: String, by: Array, simple: bool) -> void:
 	elif touching > frames * MOST_TOUCHING:
 		_say("%s: scraping along for %d%% of the way" % [route, roundi(100.0 * touching / frames)], _flat(by[0]))
 	barge.free()
+
+# Behind the tug all along every route, both ways: nothing right in front of the lens, and the tug in plain sight
+func _check_camera() -> void:
+	const EVERY := 1.0
+	const LENS := Vector3(0.45, 0.35, 0.45)
+	const HIDDEN_BY := 0.12
+	var rig := ward.camera_rig
+	var told: Array[Vector3] = []
+	for route: String in WardPlaces.ROUTES:
+		for back: bool in [false, true]:
+			var by: Array = WardPlaces.ROUTES[route].by.duplicate()
+			if back:
+				by.reverse()
+			for leg in by.size() - 1:
+				var way: Vector2 = by[leg + 1] - by[leg]
+				for step in ceili(way.length() / EVERY):
+					ward.barge.position = _flat(by[leg] + way.normalized() * step * EVERY)
+					ward.barge.heading = atan2(-way.x, -way.y)
+					ward.barge.velocity = Vector3.ZERO
+					rig.yaw = ward.barge.heading
+					var eye := rig.target(CameraRig.Shot.SAIL).origin
+					var near := solids.inside(PackedVector3Array([eye - LENS, eye + LENS]), PackedVector3Array(), 0.0, true)
+					var cabin := ward.barge.position + Vector3(0, 3.2, 0)
+					var between := PackedVector3Array()
+					for corner: Vector3 in [Vector3.ZERO, Vector3(HIDDEN_BY, HIDDEN_BY, HIDDEN_BY)]:
+						between.append_array([eye.lerp(cabin, 0.05) + corner, eye.lerp(cabin, 0.8) + corner])
+					var hiding := solids.inside(between, _axes_of(cabin - eye), 0.0).filter(func(shape: WardSolids.Shape) -> bool:
+						return shape.role != WardPalette.Role.CABLE)
+					if (near.is_empty() and hiding.is_empty()) or told.any(func(p: Vector3) -> bool: return p.distance_to(eye) < 3.0):
+						continue
+					told.append(eye)
+					_say("%s%s: %s %s" % [route, " back" if back else "", (hiding if near.is_empty() else near)[0].part,
+						"hides the tug" if near.is_empty() else "fills the view"], eye)
+
+static func _axes_of(along: Vector3) -> PackedVector3Array:
+	var side := along.cross(Vector3.UP).normalized()
+	return PackedVector3Array([along.normalized(), side, along.cross(side).normalized()])
 
 # --- The decks ---
 

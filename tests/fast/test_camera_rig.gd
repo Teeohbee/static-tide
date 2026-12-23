@@ -33,6 +33,19 @@ func test_snapping_afloat_looks_from_behind_the_barge() -> void:
 	var behind := barge.position + Basis(Vector3.UP, 1.0) * CameraRig.SAIL_OFFSET
 	assert_vector(camera.global_position).is_equal_approx(behind, Vector3.ONE * 0.001)
 
+func test_the_sail_camera_slides_off_a_wall_instead_of_sitting_in_its_balconies() -> void:
+	barge.position = Vector3(-12.0, 0, -20.0)
+	barge.heading = 0.8
+	rig.yaw = 0.8
+	var eye := rig.target(CameraRig.Shot.SAIL).origin
+	assert_float(WardPlaces.wall_clearance(eye)).is_greater(CameraRig.PAST_THE_GALLERIES - 0.2)
+
+func test_the_sail_camera_never_looks_through_the_crane() -> void:
+	barge.position = Vector3(4.3, 0, -19.0)
+	barge.heading = PI
+	rig.yaw = PI
+	assert_float(rig.target(CameraRig.Shot.SAIL).origin.z).is_greater(WardPlaces.CRANE_MAST.y)
+
 func test_snapping_ashore_keeps_the_way_the_player_turned_it() -> void:
 	_ashore_on_a_quay(Rect2(480, 480, 40, 40))
 	barge.heading = 1.0

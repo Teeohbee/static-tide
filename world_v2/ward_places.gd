@@ -92,8 +92,9 @@ static var RAFTS := [
 const LOW_BEAMS := [
 	[Vector2(-0.8, -25.4), Vector2(-9.8, -22.6), 0.8],
 	[WardPlan.BOOMS[0][0], WardPlan.BOOMS[0][1], 0.3],
-	[Vector2(4.3, -27.0), Vector2(4.3, -27.0), 1.5],
+	[CRANE_MAST, CRANE_MAST, 1.5],
 ]
+const CRANE_MAST := Vector2(4.3, -27.0)
 # The ways a boat goes. The main ones are at least MAIN_WIDTHS hulls wide, the side ones SIDE_WIDTHS, with room to
 # turn end for end wherever one stops or meets another (tools/ward_audit.tscn measures them in the drawn ward).
 const HULL_WIDTH := 3.14
