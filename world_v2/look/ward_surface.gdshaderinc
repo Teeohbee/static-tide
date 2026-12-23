@@ -22,10 +22,12 @@ uniform sampler3D lamp_direction : filter_linear, repeat_disable;
 const vec3 LIGHT_BOX_AT = vec3(-17.0, -1.0, -44.0);
 const vec3 LIGHT_BOX = vec3(34.0, 25.0, 52.0);
 
+const vec3 SODIUM = vec3(1.0, 0.80, 0.54);
 const int WALL = 0;
 const int METAL = 3;
 const int GLASS = 1;
 const int LIT = 2;
+const int LEAF = 6;
 const int PERSON = 7;
 const int LAMP = 8;
 const int TUG = 10;
@@ -99,11 +101,9 @@ float in_sun(vec3 n, vec2 pixel) {
 	return lit / 6.0;
 }
 
-// The city's light show: one slow wave through every building at once
+// The city's light: a dull sodium glow that swells and sinks through every building at once
 vec3 show(float y) {
-	float w = 0.5 + 0.5 * sin(y * 0.035 - ward_time * 0.42);
-	vec3 c = mix(vec3(0.30, 0.72, 1.0), vec3(0.62, 0.50, 1.0), smoothstep(0.2, 0.8, w));
-	return mix(c, vec3(1.0, 0.52, 0.86), smoothstep(0.78, 1.0, 0.5 + 0.5 * sin(y * 0.021 - ward_time * 0.21 + 1.0)) * 0.8);
+	return vec3(0.42, 0.24, 0.10) * (0.8 + 0.2 * sin(y * 0.035 - ward_time * 0.42));
 }
 
 // The adverts turn over together, every six seconds
@@ -122,6 +122,16 @@ vec3 advert(vec2 q, float cell, float distance_away) {
 	return c + sheen * 0.16 + (1.0 - smoothstep(0.0, 0.03, abs(q.y - 1.0 + w))) * step(w, 0.999) * 0.8;
 }
 
+// Fifty years of rain and sun: streaks down the walls, blotches, a little rust
+vec3 worn(vec3 c, vec3 n) {
+	bool level = abs(n.y) > 0.6;
+	vec2 at = level ? v_world.xz : vec2(v_world.x + v_world.z, v_world.y);
+	float streak = nz(at * (level ? vec2(0.11) : vec2(0.23, 0.028))).r;
+	float patchy = streak * 0.6 + nz(at * 0.05).g * 0.4;
+	c *= 0.90 + 0.18 * smoothstep(0.25, 0.75, patchy) - 0.10 * (1.0 - nz(at * 1.7).r);
+	return mix(c, vec3(0.36, 0.20, 0.11), smoothstep(0.66, 0.78, streak) * 0.25);
+}
+
 vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
 	float city = ward_horizon.a;
 	float day_amount = ward_light_down.a;
@@ -130,20 +140,20 @@ vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
 	float up = exp(-max(v_world.y - 9.0, 0.0) / 34.0);
 	if (r == AD) {
 		vec3 a = advert(clamp(uv / v_size, 0.0, 1.0), v_extra.z, distance_away);
-		vec3 by_day = mix(vec3(dot(a, vec3(0.33))), a, 0.72) * 0.42 + 0.55;
-		return n.z > 0.6 ? mix(by_day, a * 1.22, ward_sun.a) * mix(1.0, 0.90, ward_sunlight.a) : day;
+		vec3 by_day = mix(vec3(dot(a, vec3(0.33))), a, 0.45) * vec3(0.52, 0.44, 0.34) + vec3(0.22, 0.18, 0.13);
+		return n.z > 0.6 ? mix(by_day, mix(vec3(dot(a, vec3(0.33))), a, 0.55) * vec3(0.80, 0.62, 0.46), ward_sun.a) * mix(1.0, 0.90, ward_sunlight.a) : day;
 	}
 	if (r == STRIP) {
-		return mix(day * 1.04, show(v_world.y) * 0.85 + vec3(0.52, 0.58, 0.66), city) * (1.0 + 0.12 * sin(ward_time * 2.1) * city);
+		return mix(day * 1.04, show(v_world.y) * 0.9 + vec3(0.22, 0.13, 0.06), city) * (1.0 + 0.12 * sin(ward_time * 2.1) * city);
 	}
 	if (r == CROWD) {
-		return day + c * vec3(0.55, 0.62, 0.78) * city * 0.95;
+		return day + c * vec3(0.50, 0.36, 0.22) * city;
 	}
 	if (r == WHITE) {
-		return day + city * (vec3(0.10, 0.16, 0.24) + show(v_world.y) * 0.20 * up);
+		return day + city * (vec3(0.07, 0.045, 0.03) + show(v_world.y) * 0.20 * up);
 	}
 	if (r == GARDEN) {
-		return day + city * c * vec3(0.25, 0.62, 0.52) * 0.9;
+		return day + city * c * vec3(0.30, 0.26, 0.14);
 	}
 	vec2 q = uv * vec2(0.20, 0.31);
 	float rib = step(0.42, fract(q.y));
@@ -153,8 +163,8 @@ vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
 	vec3 glass = mix(ward_zenith.rgb * 0.55 + 0.42, c, 0.35) * (ward_light_up.rgb + ward_sunlight.rgb * l);
 	day = mix(day, glass, rib * mullion * 0.42 * (1.0 - city * 0.4));
 	float hh = fract(h * 7.0);
-	vec3 tint = hh < 0.45 ? vec3(0.55, 0.88, 1.0) : hh < 0.74 ? vec3(1.0, 0.96, 0.90) : hh < 0.88 ? vec3(0.82, 0.66, 1.0) : vec3(1.0, 0.62, 0.84);
-	vec3 e = tint * rib * mullion * step(0.30, h) * (0.35 + 0.85 * fract(h * 13.0) * fract(h * 13.0) + 0.30 * step(0.93, h));
+	vec3 tint = hh < 0.55 ? vec3(0.95, 0.58, 0.24) : hh < 0.94 ? vec3(0.90, 0.72, 0.44) : hh < 0.98 ? vec3(0.20, 0.72, 0.68) : vec3(0.90, 0.32, 0.60);
+	vec3 e = tint * rib * mullion * step(0.68, h) * (0.35 + 0.85 * fract(h * 13.0) * fract(h * 13.0) + 0.30 * step(0.93, h));
 	float gleam = pow(max(1.0 - abs(fract(uv.x / v_size.x + v_extra.z) - 0.5) * 2.6, 0.0), 3.0) * day_amount;
 	day += gleam * ward_sunlight.rgb * 0.55 + 0.05 * day_amount;
 	vec3 wave = show(v_world.y + v_extra.z * 14.0);
@@ -179,11 +189,11 @@ bool is_lamp(vec3 c, int r, vec2 uv, vec3 to_eye, out vec3 e) {
 		float who = (1.0 - smoothstep(0.14, 0.18, length((uv - vec2(v_size.x * (0.3 + 0.4 * m), v_size.y * 0.26)) * vec2(1.0, 0.60))))
 			* step(0.70, fract(m * 9.0)) * step(1.0, v_size.x);
 		vec3 w = mix(vec3(1.0, 0.66, 0.27), vec3(1.0, 0.84, 0.50), fract(m * 5.0)) * (0.88 + 0.34 * curtain);
-		e = mix(vec3(0.24, 0.30, 0.40), w * 1.10 * mix(1.0, 0.42, who), o);
+		e = mix(vec3(0.24, 0.30, 0.40), w * 0.92 * mix(1.0, 0.42, who), o);
 		return true;
 	}
 	if (r == LAMP) {
-		e = mix(c * (ward_light_up.rgb + ward_sunlight.rgb * 0.6) * 0.92, mix(c, vec3(1.0, 0.95, 0.84), 0.35) * 1.55, lamp_on(m));
+		e = mix(c * (ward_light_up.rgb + ward_sunlight.rgb * 0.6) * 0.92, mix(c * vec3(0.98, 0.66, 0.36), c * vec3(1.06, 1.0, 0.86), smoothstep(0.15, 0.85, abs(dot(normalize(v_normal), to_eye)))), lamp_on(m));
 		return true;
 	}
 	if (r == NEON) {
@@ -210,12 +220,11 @@ vec3 ward_colour(vec3 c, vec3 n, int r, float sun) {
 	float f = abs(n.y) > 0.6 ? 1.0 : abs(n.x) > abs(n.z) ? 0.0 : 0.5;
 	vec3 o = c * (mix(ward_light_down.rgb, ward_light_up.rgb, f) + ward_sunlight.rgb * l * 1.1);
 	vec3 from;
-	vec3 g = lamplight(v_world + n * 0.5, from);
+	vec3 g = lamplight(v_world + n * 0.5, from) * SODIUM;
 	float level = max(max(g.r, g.g), g.b) + 1e-4;
 	float t = level * (dot(n, from) > -0.25 ? 1.0 : 0.35);
 	vec3 h = mix(vec3(1.0), g / level, 0.75);
-	float a = step(0.20, t) * 0.18 + step(0.46, t) * 0.27 + step(1.0, t) * 0.36;
-	a *= r == PERSON ? 0.6 : 1.0;
+	float a = smoothstep(0.05, 1.5, t) * 0.62;
 	o += c * h * vec3(1.1, 0.95, 0.8) * a * (1.0 - ward_light_down.a);
 	if (r == TUG || r == PERSON) {
 		o += c * c * vec3(0.42, 0.30, 0.24) * night;

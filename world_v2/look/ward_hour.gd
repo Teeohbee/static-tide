@@ -3,15 +3,15 @@ extends RefCounted
 # The colour of the ward at an hour and an amount of rain. Colours are display (sRGB) values. Rows run night, dawn,
 # midday, dusk.
 
-const ZENITH := [Color("0d1b3a"), Color("7fb2cc"), Color("4fb6cc"), Color("5c3a78")]
-const HORIZON := [Color("1f4a64"), Color("ffcf9c"), Color("e2f1f0"), Color("ff7f5c")]
-const SUNLIGHT := [Color(0.03, 0.08, 0.1), Color(0.5, 0.36, 0.14), Color(0.4, 0.36, 0.1), Color(0.66, 0.28, 0.06)]
-const LIGHT_UP := [Color(0.25, 0.38, 0.5), Color(0.64, 0.66, 0.76), Color(0.76, 0.84, 0.92), Color(0.6, 0.49, 0.68)]
-const LIGHT_DOWN := [Color(0.17, 0.27, 0.4), Color(0.56, 0.52, 0.64), Color(0.64, 0.72, 0.84), Color(0.47, 0.36, 0.55)]
-const DEEP := [Color("07142e"), Color("1c5c68"), Color("157f96"), Color("2c1f56")]
-const SHALLOW := [Color("143a56"), Color("b4c8c4"), Color("7cd0d4"), Color("a05070")]
-const FOG := [Color("17385a"), Color("f4c8a4"), Color("eaf4dc"), Color("e0705c")]
-const FOG_DENSITY := [0.0016, 0.0048, 0.0016, 0.0026]
+const ZENITH := [Color("141a22"), Color("8f8a78"), Color("a59a80"), Color("4a3530")]
+const HORIZON := [Color("4a3223"), Color("e2b888"), Color("dcc79c"), Color("d07a3a")]
+const SUNLIGHT := [Color(0.04, 0.05, 0.06), Color(0.40, 0.27, 0.11), Color(0.27, 0.20, 0.09), Color(0.44, 0.21, 0.05)]
+const LIGHT_UP := [Color(0.40, 0.39, 0.40), Color(0.80, 0.70, 0.60), Color(0.95, 0.88, 0.76), Color(0.60, 0.50, 0.46)]
+const LIGHT_DOWN := [Color(0.27, 0.26, 0.28), Color(0.56, 0.48, 0.43), Color(0.70, 0.63, 0.54), Color(0.37, 0.32, 0.33)]
+const DEEP := [Color("0d1614"), Color("25332f"), Color("2a3b36"), Color("1f211c")]
+const SHALLOW := [Color("2a3b36"), Color("8f8a6c"), Color("7d8468"), Color("8a5a38")]
+const FOG := [Color("35281f"), Color("d0aa80"), Color("cbb58c"), Color("a8653a")]
+const FOG_DENSITY := [0.0060, 0.0072, 0.0050, 0.0066]
 
 # [hour, row]
 const STOPS := [[3.8, 0], [6.25, 1], [9.5, 2], [16.0, 2], [19.25, 3], [21.6, 0]]
@@ -116,16 +116,16 @@ func _mix_colours(h: float, r: float) -> void:
 	fog = mixed.call(FOG)
 	var middle := zenith.lerp(horizon, 0.45)
 	var level := _mean(middle)
-	var grey := Color(level * 0.92, level * 0.98, level * 1.04).lerp(middle, 0.42) * 0.8
+	var grey := Color(level * 1.04, level * 0.99, level * 0.90).lerp(middle, 0.42) * 0.8
 	zenith = zenith.lerp(grey, 0.72 * r) * (1.0 - 0.12 * r)
 	horizon = horizon.lerp(grey, 0.52 * r)
 	var up := _mean(light_up)
-	light_up = light_up.lerp(Color(up * 0.94, up, up * 1.05), 0.45 * r)
+	light_up = light_up.lerp(Color(up * 1.03, up, up * 0.94), 0.45 * r)
 	fog = fog.lerp(grey, 0.5 * r)
 	sunlight = mixed.call(SUNLIGHT) * (curve(SUN, h) * (1.0 - 0.86 * r))
 	deep = mixed.call(DEEP) * (1.0 - 0.15 * r)
 	shallow = (mixed.call(SHALLOW) as Color).lerp(grey, 0.35 * r)
-	fog_density = lerpf(FOG_DENSITY[p], FOG_DENSITY[q], f) + 0.0034 * r
+	fog_density = lerpf(FOG_DENSITY[p], FOG_DENSITY[q], f) + 0.0022 * r
 
 static func _mean(c: Color) -> float:
 	return (c.r + c.g + c.b) / 3.0

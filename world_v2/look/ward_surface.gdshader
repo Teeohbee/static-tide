@@ -46,14 +46,14 @@ void fragment() {
 		o = city_colour(c, n, r, UV, -VERTEX.z);
 	} else if (!is_lamp(c, r, UV, to_eye, o)) {
 		if (r == LIT || r == GLASS) {
-			c = vec3(0.20, 0.30, 0.42);
+			c = vec3(0.19, 0.18, 0.16);
 		}
 		if (r == WALL) {
 			float y = v_world.y + (nz(vec2(v_world.x + v_world.z, 0.0) * 0.05).r - 0.5) * 0.7;
-			c = mix(c, vec3(0.36, 0.50, 0.42), step(y, 1.35));
+			c = mix(c, vec3(0.24, 0.28, 0.20), step(y, 1.35));
 			c = mix(c, c * 0.86, step(y, 2.35));
 		}
-		o = ward_colour(c, n, r, in_sun(n, FRAGCOORD.xy));
+		o = ward_colour(r == LEAF ? c : worn(c, n), n, r, in_sun(n, FRAGCOORD.xy));
 	}
 	ALBEDO = packed_colour(o, id);
 }

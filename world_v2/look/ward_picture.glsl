@@ -115,9 +115,7 @@ vec3 lamplight(vec3 p) {
 }
 
 vec3 show(float y) {
-	float w = 0.5 + 0.5 * sin(y * 0.035 - uT * 0.42);
-	vec3 c = mix(vec3(0.30, 0.72, 1.0), vec3(0.62, 0.50, 1.0), smoothstep(0.2, 0.8, w));
-	return mix(c, vec3(1.0, 0.52, 0.86), smoothstep(0.78, 1.0, 0.5 + 0.5 * sin(y * 0.021 - uT * 0.21 + 1.0)) * 0.8);
+	return vec3(0.42, 0.24, 0.10) * (0.8 + 0.2 * sin(y * 0.035 - uT * 0.42));
 }
 
 // The haze over the city that catches its light, and beams that swing together
@@ -152,7 +150,7 @@ vec3 sky(vec3 d) {
 	vec2 q = vec2(atan(d.x, -d.z) * 1.4, y * 2.4);
 	float n = nz(q * 0.23 + vec2(uT * 0.0006, 0.18)).r * 0.72 + nz(q * 0.8 + vec2(uT * 0.0012, 0.0)).r * 0.28;
 	float m = n - 0.575 + 0.10 * falling(0.5, 0.0, abs(y - 0.38)) + 0.16 * uRain;
-	vec3 cloud = min(mix(vec3(1.0), horizon, 0.42) * (ward.light_up.rgb + ward.sunlight.rgb * 0.7), vec3(1.0)) * vec3(0.95, 0.965, 0.98);
+	vec3 cloud = min(mix(vec3(1.0), horizon, 0.42) * (ward.light_up.rgb + ward.sunlight.rgb * 0.7), vec3(1.0)) * vec3(0.97, 0.94, 0.88);
 	c = mix(c, cloud, step(0.0, m) * mix(0.80, 0.45, uNight));
 	c = mix(c, mix(ward.light_down.rgb * 0.62, horizon * 0.72, 0.4), falling(0.006, 0.002, abs(m)) * 0.6);
 	vec3 g = dome(d);
@@ -206,12 +204,12 @@ Edges edges(Sample c, Sample a, Sample b, Sample d, Sample f) {
 	return e;
 }
 
-// Navy by default; in sun it takes the colour of what it outlines; by a lamp it goes copper, then gold
+// Dark brown by default; in sun it takes the colour of what it outlines; by a lamp it goes copper, then gold
 vec3 ink_at(vec3 p, vec3 under, vec3 n, float sunny, float allow) {
-	vec3 navy = mix(vec3(0.025, 0.050, 0.105), vec3(0.10, 0.11, 0.29), uDay);
+	vec3 brown = mix(vec3(0.055, 0.035, 0.028), vec3(0.17, 0.10, 0.07), uDay);
 	float l = smoothstep(0.05, 0.3, dot(n, ward.sun.xyz)) * sunny;
 	vec3 own = under * under * vec3(0.62, 0.50, 0.56) + vec3(0.05, 0.02, 0.06);
-	vec3 k = mix(navy, own, uDay * (0.30 + 0.55 * l));
+	vec3 k = mix(brown, own, uDay * (0.30 + 0.55 * l));
 	vec3 g = lamplight(p);
 	float level = max(max(g.r, g.g), g.b) + 1e-4;
 	vec3 gold = mix(vec3(1.0, 0.70, 0.27), g / level, 0.30);
@@ -219,7 +217,7 @@ vec3 ink_at(vec3 p, vec3 under, vec3 n, float sunny, float allow) {
 	float can = (1.0 - uDay) * smoothstep(0.07, 0.13, lu) * allow;
 	vec3 copper = gold * vec3(0.50, 0.40, 0.42);
 	k = mix(k, copper, step(0.22, level) * can * 0.85);
-	return mix(k, mix(gold * 1.10 + 0.04, copper * 0.95, smoothstep(0.50, 0.66, lu)), step(0.38, level) * can);
+	return mix(k, mix(gold * 0.78, copper * 0.95, smoothstep(0.42, 0.62, lu)), step(0.38, level) * can * 0.8);
 }
 
 vec3 thing(vec2 u, vec3 rd, float to_thing) {
@@ -232,7 +230,7 @@ vec3 thing(vec2 u, vec3 rd, float to_thing) {
 	Sample f = look(p - ivec2(0, reach));
 	Edges e = edges(c, a, b, d, f);
 	if (c.depth <= 0.0) {
-		return mix(sky(rd), vec3(0.05, 0.07, 0.16), e.depth * 0.5 * uDay);
+		return mix(sky(rd), vec3(0.12, 0.08, 0.06), e.depth * 0.5 * uDay);
 	}
 	vec3 at = eye() + rd * to_thing;
 	bool city = at.z < CITY_Z;
@@ -257,7 +255,7 @@ vec3 thing(vec2 u, vec3 rd, float to_thing) {
 	float gold = !thin && max(max(jump.x, jump.y), max(jump.z, jump.w)) > 0.0085 ? 1.0 : 0.0;
 	vec3 line;
 	if (city) {
-		line = mix(mix(vec3(0.16, 0.22, 0.42), ward.fog.rgb, 0.30), show(at.y) * 0.9 + 0.1, uCity * 0.7);
+		line = mix(mix(vec3(0.20, 0.14, 0.10), ward.fog.rgb, 0.55), show(at.y) * 0.9 + 0.1, uCity * 0.7);
 	} else {
 		float dark = 1.0 - uDay;
 		if (thin) {
@@ -387,7 +385,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 under = texelFetch(colour_map, sunk, 0).rgb;
 	bool lit = below < 90.0 && (packed_of(sunk) >> 5) == LIT;
 	float q = floor(clamp(below, 0.0, 24.0) / 4.0);
-	vec3 c = mix(deep, mix(shallow * 0.55, under * vec3(0.62, 1.0, 0.94), 0.55), exp(-(q + 0.4) * (lit ? 0.0 : 0.75)));
+	vec3 c = mix(deep, mix(shallow * 0.55, under * vec3(0.70, 0.90, 0.74), 0.55), exp(-(q + 0.4) * (lit ? 0.0 : 0.75)));
 	if (lit) {
 		c = under * mix(vec3(0.8, 0.95, 0.8), deep * 2.0, 0.25 + 0.03 * below);
 	}
@@ -399,7 +397,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	float bright = max(max(back.r, back.g), back.b);
 	float k = mix(0.14, 0.08 + 0.72 * step(0.55, bright), uNight) * step(0.25, m.a)
 		* mix(1.0, step(0.4, spill(at.z)), step(0.75, m.a) * uNight);
-	c = mix(c, back * mix(vec3(0.62, 0.86, 0.88), vec3(1.0), uNight), k * w.band);
+	c = mix(c, back * mix(vec3(0.74, 0.80, 0.70), vec3(1.0), uNight), k * w.band);
 	c += show(40.0) * uCity * step(0.35, spill(at.z)) * w.band * step(0.44, nz(vec2(at.x * 0.02 + w.row * 0.3, w.row * 0.2)).r) * 0.36;
 	c = mix(c, mix(shallow, vec3(1.0), 0.45) * (ward.light_up.rgb + ward.sunlight.rgb), w.glitter * mix(0.35, 0.85, uDay));
 	vec3 g = lamplight(at);
