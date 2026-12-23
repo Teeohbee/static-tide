@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/booms.res" id="2_37jff"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_7mccj"]
 
-[node name="Booms" type="MeshInstance3D" unique_id=1485919202]
+[node name="Booms" type="MeshInstance3D" unique_id=620315073]
 material_override = ExtResource("1_cswxn")
 cast_shadow = 0
 extra_cull_margin = 1.0

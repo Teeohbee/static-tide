@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/limit.res" id="2_gm7vh"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_55fdt"]
 
-[node name="Limit" type="MeshInstance3D" unique_id=1685744799]
+[node name="Limit" type="MeshInstance3D" unique_id=1886436904]
 material_override = ExtResource("1_jr57r")
 cast_shadow = 0
 extra_cull_margin = 1.0

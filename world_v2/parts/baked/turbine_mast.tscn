@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/turbine_mast.res" id="2_drke6"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_5r5ld"]
 
-[node name="TurbineMast" type="MeshInstance3D" unique_id=320143882]
+[node name="TurbineMast" type="MeshInstance3D" unique_id=1521928062]
 material_override = ExtResource("1_1xwsi")
 cast_shadow = 0
 extra_cull_margin = 1.0

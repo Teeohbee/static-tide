@@ -5,6 +5,7 @@ extends WardMode
 # aboard). Y opens the ship log, pause the pause menu.
 
 const LOOK_SPEED := 2.4  # Radians a second, turning the camera with the right stick
+const AT_THE_COUNTER := 1.8  # Under her awning
 const TALK_RADIUS := 2.0
 const DOOR_RADIUS := 1.4
 const BOARD_RADIUS := 1.6  # How close to the gangplank to step back aboard
@@ -56,7 +57,7 @@ func _offers() -> Array[Dictionary]:
 	for id: String in talkers:
 		var at: Vector3 = talkers[id]
 		if absf(at.y - here.y) < WardDecks.STOREY:
-			offers.append({"id": id, "text": "Talk to " + talker_name(id), "from": at, "reach": TALK_RADIUS, "at": at, "do": talk_on_foot.bind(id)})
+			offers.append({"id": id, "text": "Talk to " + talker_name(id), "from": at, "reach": TALK_RADIUS, "at": at, "tall": AT_THE_COUNTER if id == "rui" else TargetMarker.ABOVE_HEAD, "do": talk_on_foot.bind(id)})
 	if ward.shore.inside:
 		var out := WardShop.at(WardShop.DOOR)
 		offers.append({"id": "door", "text": "Go outside", "from": out, "reach": DOOR_RADIUS, "at": out, "do": _through_the_door})

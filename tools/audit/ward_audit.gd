@@ -18,7 +18,7 @@ func _init(in_ward: Ward) -> void:
 	ward = in_ward
 
 static func names() -> Array[String]:
-	return ["support", "doubled_faces", "footing", "people", "routes", "gaps", "banks", "drive", "camera", "walk", "zones", "approach_afloat", "approach_on_foot"]
+	return ["support", "doubled_faces", "footing", "people", "routes", "gaps", "banks", "drive", "camera", "walk", "camera_on_foot", "zones", "approach_afloat", "approach_on_foot"]
 
 func run(check: String) -> Array[String]:
 	_said = []
@@ -177,6 +177,28 @@ func _check_camera() -> void:
 					told.append(eye)
 					_say("%s%s: %s %s" % [route, " back" if back else "", (hiding if near.is_empty() else near)[0].part,
 						"hides the tug" if near.is_empty() else "fills the view"], eye)
+
+# All over the decks, looking every way round: the lens is hardly ever inside something
+func _check_camera_on_foot() -> void:
+	const WAYS := 8
+	const MOST_INSIDE := 0.02
+	const LENS := Vector3.ONE * 0.2
+	var rig := ward.camera_rig
+	var trodden := WardFooting.new(solids, decks).trodden
+	var looked := 0
+	var inside: Array[String] = []
+	for i in range(0, trodden.size(), 2):
+		ward.walker.position = trodden[i]
+		for way in WAYS:
+			rig.yaw = way * TAU / WAYS
+			var eye := rig.target(CameraRig.Shot.WALK).origin
+			var near := solids.inside(PackedVector3Array([eye - LENS, eye + LENS]), PackedVector3Array(), 0.0, true)
+			looked += 1
+			if not near.is_empty():
+				inside.append("%s fills the view from %s" % [near[0].part, trodden[i].snappedf(0.1)])
+	if inside.size() > looked * MOST_INSIDE:
+		_said.append("%d of %d views on foot are from inside something" % [inside.size(), looked])
+		_said.append_array(inside)
 
 static func _axes_of(along: Vector3) -> PackedVector3Array:
 	var side := along.cross(Vector3.UP).normalized()

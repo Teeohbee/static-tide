@@ -7,9 +7,11 @@ const INK := Color(0.05, 0.05, 0.08)
 const INK_WIDTH := 0.05
 const BOB := 0.08
 const EASE := 14.0
-const FULL_SIZE_FROM := 7.0  # Metres from the camera; past it the arrow grows to stay as easy to see
+const FULL_SIZE_FROM := 7.0  # Metres from the camera: nearer it shrinks and further it grows, to look much the same
+const SMALLEST := 0.2
 const BIGGEST := 3.5
 const ABOVE_HEAD := 2.25
+const LOWER_CLOSE_UP := 0.45
 
 var _arrow: MeshInstance3D
 var _ring: MeshInstance3D
@@ -27,20 +29,13 @@ func _init() -> void:
 	material.no_depth_test = true
 	material.render_priority = 10
 	material.disable_fog = true
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.26
-	cone.bottom_radius = 0.0
-	cone.height = 0.42
-	cone.radial_segments = 4
-	cone.rings = 0
 	var ink := material.duplicate() as StandardMaterial3D
 	ink.albedo_color = INK
 	ink.render_priority = 9
-	ink.grow = true
-	ink.grow_amount = INK_WIDTH
-	_arrow = _part(cone, material)
-	var edge := _part(cone, ink)
+	_arrow = _part(_cone(0.26, 0.42), material)
+	var edge := _part(_cone(0.26 + INK_WIDTH * 1.6, 0.42 + INK_WIDTH * 3.6), ink)
 	edge.reparent(_arrow, false)
+	edge.position.y = -INK_WIDTH * 0.7
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.94
 	torus.outer_radius = 1.0
@@ -50,6 +45,15 @@ func _init() -> void:
 	floor_material.no_depth_test = false
 	_ring = _part(torus, floor_material)
 	_ring.position.y = 0.06
+
+static func _cone(radius: float, height: float) -> CylinderMesh:
+	var cone := CylinderMesh.new()
+	cone.top_radius = radius
+	cone.bottom_radius = 0.0
+	cone.height = height
+	cone.radial_segments = 4
+	cone.rings = 0
+	return cone
 
 func _part(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
@@ -79,6 +83,6 @@ func advance(delta: float) -> void:
 	position = position.lerp(_goes_to, 1.0 - exp(-EASE * delta))
 	_arrow.rotation.y = _time * 1.6
 	var camera := get_viewport().get_camera_3d()
-	var size := clampf(global_position.distance_to(camera.global_position) / FULL_SIZE_FROM, 1.0, BIGGEST) if camera != null else 1.0
+	var size := clampf(global_position.distance_to(camera.global_position) / FULL_SIZE_FROM, SMALLEST, BIGGEST) if camera != null else 1.0
 	_arrow.scale = Vector3.ONE * size
-	_arrow.position.y = _tall + size * (0.15 + sin(_time * 3.2) * BOB)
+	_arrow.position.y = _tall - (1.0 - minf(size, 1.0)) * LOWER_CLOSE_UP + size * (0.15 + sin(_time * 3.2) * BOB)

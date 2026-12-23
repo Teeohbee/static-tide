@@ -300,11 +300,49 @@ func _walk_target() -> Transform3D:
 	var head := walker.global_position + Vector3(0, 1.3, 0)
 	var turn := Basis(Vector3.UP, yaw)
 	var eye := pull_in(walker.global_position + Vector3(0, 1.6, 0), WardPlaces.off_the_wall(walker.global_position + turn * WALK_OFFSET, PAST_THE_AWNINGS))
-	# Pulled in close by a wall: rise up and look down over the fisher's shoulder instead
-	var closeness := 1.0 - clampf(eye.distance_to(head) / WALK_OFFSET.length(), 0.0, 1.0)
-	eye.y += closeness * 1.0
+	var closeness := _closeness(eye, head)
+	eye = _out_of_the_clutter(eye, head)
 	var focus := head + turn * Vector3(0, 0, -1.2 - closeness)
 	return Transform3D(Basis.looking_at(focus - eye), eye)
+
+func _closeness(eye: Vector3, head: Vector3) -> float:
+	return 1.0 - clampf(eye.distance_to(head) / WALK_OFFSET.length(), 0.0, 1.0)
+
+# Pulled in close by a wall: up a little, to look down over the fisher's shoulder. Then wherever along that line, or a
+# little above or below it, sees the fisher best, and never from inside an awning or some washing.
+func _out_of_the_clutter(eye: Vector3, head: Vector3) -> Vector3:
+	const NEAREST := 1.2
+	const STEP := 0.3
+	const TIGHT := 0.5
+	const BAD_VIEW := 1.5
+	const PER_METRE_IN := 0.5
+	const PER_METRE_OFF := 0.6
+	const PER_THING_IN_THE_WAY := 0.7
+	var best := eye + Vector3(0, _closeness(eye, head), 0)
+	if walk_map is not WardDecks:
+		return best
+	var decks := walk_map as WardDecks
+	var away := eye.distance_to(head)
+	var least := INF
+	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+		if turn != 0.0 and least < BAD_VIEW:
+			break
+		var turned := head + (eye - head).rotated(Vector3.UP, turn)
+		if turn != 0.0 and WardPlaces.wall_clearance(turned) < TIGHT:
+			continue
+		for lift: float in [0.0, 0.5, -0.5, -0.9]:
+			for i in maxi(ceili((away - NEAREST) / STEP), 1):
+				var point := head.lerp(turned, 1.0 - i * STEP / away)
+				point.y += _closeness(point, head) + lift
+				var cost := i * STEP * PER_METRE_IN + absf(lift) * PER_METRE_OFF + absf(turn)
+				if cost >= least or decks.fills_the_lens(point) or _in_a_deck(point):
+					continue
+				for share: float in [0.25, 0.4, 0.55, 0.7, 0.85, 0.95]:
+					cost += PER_THING_IN_THE_WAY * float(decks.fills_the_lens(head.lerp(point, share)))
+				if cost < least:
+					least = cost
+					best = point
+	return best
 
 # The nearest turn to wanted_yaw that gives the walk camera its full distance, so it doesn't start inside the barge
 func clear_yaw(wanted_yaw: float) -> float:

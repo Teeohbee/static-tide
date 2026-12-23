@@ -32,8 +32,8 @@ static func seawall_shot() -> Transform3D:
 
 # The old stone lantern from the water, with the koi circling in front
 static func shrine_shot() -> Transform3D:
-	var eye := Vector3(4.4, 4.2, -1.6)
-	return Transform3D(Basis.looking_at(Vector3(-0.4, 0.2, -10.0) - eye), eye)
+	var eye := Vector3(4.6, 4.4, -0.6)
+	return Transform3D(Basis.looking_at(Vector3(-0.6, 0.0, -9.6) - eye), eye)
 
 # On the speaker's face from in front, t from 0 (wide) to 1 (close)
 static func push_shot(face: Vector3, facing: float, t: float) -> Transform3D:

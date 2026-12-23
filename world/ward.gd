@@ -458,6 +458,7 @@ func _stage_shot(shot: String, who: String) -> void:
 			camera.global_transform = StoryStaging.shrine_shot()
 			_release_the_koi()
 	story_shot = shot
+	_clear_the_frame(shot)
 	if shot == "speaker" and speaking_local(who) != null:
 		_story_speaker = who
 	camera_rig.hold = true
@@ -480,6 +481,10 @@ func _run_story_shot(delta: float) -> void:
 	var target := StoryStaging.push_shot(face, facing, _story_shot_time / StoryStaging.PUSH_SECONDS)
 	camera.global_transform = camera.global_transform.interpolate_with(target, 1.0 - exp(-2.0 * delta))
 
+# The tug may be lying right where the koi swim, so it's out of the picture for that shot
+func _clear_the_frame(shot: String) -> void:
+	barge.visible = shot != "shrine"
+
 # The ending's shot: the shrine koi circle in the canal, glowing, and the signs come up in a wave
 func _release_the_koi() -> void:
 	builder.show_koi_fish()
@@ -496,6 +501,7 @@ func _end_staging() -> void:
 	story_shot = ""
 	_story_speaker = ""
 	camera_rig.hold = false
+	_clear_the_frame("")
 	_stage_music("")
 
 func _mouth_the_words(who: String) -> void:

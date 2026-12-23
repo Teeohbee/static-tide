@@ -50,6 +50,7 @@ func test_rui_ends_it_over_the_shrine_with_the_koi_and_the_ending_music() -> voi
 	await _advance()
 	assert_str(ward.story_shot).is_equal("shrine")
 	assert_vector(ward.camera.global_position).is_equal_approx(StoryStaging.shrine_shot().origin, Vector3.ONE * 0.01)
+	assert_bool(ward.barge.visible).is_false()
 	assert_bool(ward.builder.koi_lights.visible).is_true()
 	assert_bool(ward.builder.koi_lights.has_node("Fish0")).is_true()
 	var koi: Node3D = ward.builder.koi_lights.get_node("Fish0")

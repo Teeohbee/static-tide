@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/washing_line.res" id="2_nqxxh"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_u673b"]
 
-[node name="WashingLine" type="MeshInstance3D" unique_id=1890930664]
+[node name="WashingLine" type="MeshInstance3D" unique_id=83734102]
 material_override = ExtResource("1_k3d6g")
 cast_shadow = 0
 extra_cull_margin = 1.0

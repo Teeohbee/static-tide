@@ -55,6 +55,7 @@ class Strip:
 		return taken[cell.y * size().x + cell.x] == 1
 
 var strips: Array[Strip] = []
+var footprints: WardFootprints
 var people: Array = []  # [where they stand, radius]
 var links: Array[Dictionary] = []  # {at, to, facing, radius, text, cue}
 
@@ -65,9 +66,9 @@ static func of_the_ward(with_footprints := true) -> WardDecks:
 	map._lay_decks()
 	map._hang_doors()
 	if with_footprints and ResourceLoader.exists(FOOTPRINTS):
-		var footprints: WardFootprints = load(FOOTPRINTS)
+		map.footprints = load(FOOTPRINTS)
 		for i in map.strips.size():
-			map.strips[i].taken = footprints.maps[i]
+			map.strips[i].taken = map.footprints.maps[i]
 	return map
 
 func on_floor(p: Vector2) -> bool:
@@ -116,6 +117,9 @@ func is_in_a_deck(at: Vector3) -> bool:
 		if t >= 0.0 and at.y - strip.height(t) > -0.9 and at.y - strip.height(t) < 0.25:
 			return true
 	return false
+
+func fills_the_lens(at: Vector3) -> bool:
+	return footprints != null and footprints.fills_the_lens(at)
 
 # Whether at is where someone standing on a deck would be
 func is_on_a_deck(at: Vector3) -> bool:
