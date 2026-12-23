@@ -75,6 +75,13 @@ func test_brisk_walk_starts_off_and_is_kept() -> void:
 	settings.save()
 	assert_bool(GameSettings.load_from(SCRATCH_PATH).brisk_walk).is_true()
 
+func test_invert_y_starts_off_and_is_kept() -> void:
+	var settings := GameSettings.load_from(SCRATCH_PATH)
+	assert_bool(settings.invert_y).is_false()
+	settings.invert_y = true
+	settings.save()
+	assert_bool(GameSettings.load_from(SCRATCH_PATH).invert_y).is_true()
+
 func test_spot_outlines_start_off_and_are_kept() -> void:
 	var settings := GameSettings.load_from(SCRATCH_PATH)
 	assert_bool(settings.spot_outlines).is_false()

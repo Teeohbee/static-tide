@@ -2,7 +2,8 @@ class_name CameraRig
 extends RefCounted
 # The game camera: where it wants to be for each kind of shot, and how it gets there. The ward decides which shot
 # fits the moment (see Ward.camera_shot); the rig doesn't know about the ward's modes. Afloat it follows the barge
-# from behind; ashore it follows the fisher and pulls in before it would go through a wall or a person.
+# from behind; ashore it follows the fisher and pulls in before it would go through a wall or a person. The right stick
+# (look) carries the follow shots round and over what they follow, and only leans the framed ones.
 
 enum Shot {
 	TITLE,    # A slow drift along the canal behind the title screen
@@ -49,6 +50,24 @@ var barge: Barge
 var walker: Walker
 var walk_map: WalkMap  # The quays: where the camera may stand ashore
 var yaw := 0.0  # Which way the follow shots look from, in radians about Y
+var swing := 0.0  # How far round from astern the player has turned the sail shot
+var tilt := 0.0  # How far over the follow shots have been raised, looking down; below 0 looks up
+var glance := Vector2.ZERO  # A framed shot's lean: x to the left, y up
+var _looked_at := Shot.TITLE  # The shot last looked round in
+var _since_look := INF
+const LOOK_SPEED := Vector2(2.4, 1.5)  # Radians a second
+const WALK_TILT := Vector2(-0.35, 0.75)
+const SAIL_TILT := Vector2(-0.22, 0.6)
+const SAIL_PIVOT := Vector3(0, 3.0, 0)
+const LOOK_UP_LIFT := 4.0  # Metres the walk shot's aim rises per radian looked up
+const GLANCE := Vector2(0.35, 0.2)
+const GLANCE_EASE := 6.0
+const HAND_FOLLOW_SPEED := 10.0  # The follow speed with a hand on the stick, so the camera keeps up with it
+const HAND_OFF_SECONDS := 0.6
+const RECENTRE_AFTER := 2.5  # Seconds under way before the sail shot goes back astern
+const RECENTRE_SPEED := 1.2
+const DRIFT_SPEED := 0.8
+const DRIFT_WITHIN := 1.8  # Never swings round to face the fisher
 var hold := false  # Tools that place the camera themselves set this, and the rig leaves it alone
 var talk_focus := Vector3.INF  # Who the fisher is talking to on the quay, for the TALK shot
 var menu_beside := false  # A menu sits on the right: the talk shot puts the two of them on the left
@@ -82,8 +101,48 @@ static func is_fishing(shot: Shot) -> bool:
 func snap(shot: Shot) -> void:
 	if is_afloat(shot):
 		yaw = barge.heading
+	_face_front()
 	camera.global_transform = target(shot)
 	_kicked = 0.0
+
+func _face_front() -> void:
+	swing = 0.0
+	tilt = 0.0
+	glance = Vector2.ZERO
+	_since_look = INF
+
+# push: the right stick, x right and y up
+func look(push: Vector2, shot: Shot, delta: float) -> void:
+	if shot != _looked_at:
+		_looked_at = shot
+		_face_front()
+	_since_look = 0.0 if push != Vector2.ZERO else _since_look + delta
+	var turn := push * LOOK_SPEED * delta
+	match shot:
+		Shot.TITLE:
+			return
+		Shot.WALK:
+			yaw -= turn.x
+			tilt = clampf(tilt - turn.y, WALK_TILT.x, WALK_TILT.y)
+			if push == Vector2.ZERO:
+				_drift_behind_the_fisher(delta)
+		Shot.SAIL:
+			swing = wrapf(swing - turn.x, -PI, PI)
+			tilt = clampf(tilt - turn.y, SAIL_TILT.x, SAIL_TILT.y)
+			if _since_look > RECENTRE_AFTER and barge.velocity.length() > 0.5:
+				var left := exp(-RECENTRE_SPEED * delta)
+				swing *= left
+				tilt *= left
+		_:
+			glance = glance.lerp(Vector2(-push.x, push.y) * GLANCE, 1.0 - exp(-GLANCE_EASE * delta))
+
+func _drift_behind_the_fisher(delta: float) -> void:
+	if walker.speed() <= 0.5:
+		return
+	var weight := clampf(DRIFT_SPEED * delta, 0.0, 1.0)
+	tilt = lerpf(tilt, 0.0, weight)
+	if absf(angle_difference(yaw, walker.heading)) < DRIFT_WITHIN:
+		yaw = lerp_angle(yaw, walker.heading, weight)
 
 # Jolts the camera up by angle radians, easing back over half a second
 func kick(angle: float) -> void:
@@ -101,7 +160,9 @@ func update(delta: float, shot: Shot) -> void:
 		return
 	if is_afloat(shot):
 		yaw = lerp_angle(yaw, barge.heading, 1.0 - exp(-TURN_SPEED * delta))
-	var weight := 1.0 - exp(-(FISH_EASE if is_fishing(shot) else FOLLOW_SPEED) * delta)
+	var ease := FISH_EASE if is_fishing(shot) else FOLLOW_SPEED
+	ease = lerpf(HAND_FOLLOW_SPEED, ease, clampf(_since_look / HAND_OFF_SECONDS, 0.0, 1.0))
+	var weight := 1.0 - exp(-ease * delta)
 	# Take the kick off, ease, then put what's left of it back, so the easing never chases the jolt
 	camera.global_basis = camera.global_basis * Basis(Vector3.RIGHT, -_kicked)
 	camera.global_position -= _shaken
@@ -116,6 +177,11 @@ func update(delta: float, shot: Shot) -> void:
 	camera.global_position += _shaken
 
 func target(shot: Shot) -> Transform3D:
+	var framed := _target(shot)
+	framed.basis = Basis(Vector3.UP, glance.x) * framed.basis * Basis(Vector3.RIGHT, glance.y)
+	return framed
+
+func _target(shot: Shot) -> Transform3D:
 	match shot:
 		Shot.TITLE:
 			return _title_target()
@@ -153,17 +219,19 @@ func _title_target() -> Transform3D:
 # Behind the barge, pulled in before it would go into a building (turned side on in the side canal, say), and
 # rising as it comes in so it looks down over the cabin. Under way it looks ahead the way the barge is going.
 func _sail_target() -> Transform3D:
-	var turn := Basis(Vector3.UP, yaw)
-	var above := barge.position + Vector3(0, SAIL_OFFSET.y, 0)
-	var eye := pull_in(above, barge.position + turn * SAIL_OFFSET, is_open_astern)
+	var turn := Basis(Vector3.UP, yaw + swing) * Basis(Vector3.RIGHT, -tilt)
+	var pivot := barge.position + SAIL_PIVOT
+	var astern := turn * (SAIL_OFFSET - SAIL_PIVOT)
+	var above := pivot + Vector3(0, astern.y, 0)
+	var eye := pull_in(above, pivot + astern, is_open_astern)
 	var past_the_plants := WardPlaces.off_the_wall(eye, PAST_THE_GALLERIES)
 	if is_open_astern(past_the_plants):
 		eye = past_the_plants
-	var closeness := 1.0 - eye.distance_to(above) / Vector2(SAIL_OFFSET.x, SAIL_OFFSET.z).length()
+	var closeness := 1.0 - eye.distance_to(above) / Vector2(astern.x, astern.z).length()
 	eye.y += closeness * 1.2
 	var ahead := barge.velocity / maxf(barge.max_speed, 0.01) * LOOK_AHEAD
 	ahead.y = 0.0
-	var focus := barge.position + turn * SAIL_FOCUS + ahead.limit_length(LOOK_AHEAD)
+	var focus := pivot + turn * (SAIL_FOCUS - SAIL_PIVOT) + ahead.limit_length(LOOK_AHEAD)
 	return Transform3D(Basis.looking_at(focus - eye), eye)
 
 func _fishing_target() -> Transform3D:
@@ -305,10 +373,11 @@ static func _distance_to_segment(p: Vector3, a: Vector3, b: Vector3) -> float:
 func _walk_target() -> Transform3D:
 	var head := walker.global_position + Vector3(0, 1.3, 0)
 	var turn := Basis(Vector3.UP, yaw)
-	var eye := pull_in(walker.global_position + Vector3(0, 1.6, 0), WardPlaces.off_the_wall(walker.global_position + turn * WALK_OFFSET, PAST_THE_AWNINGS))
+	var behind := turn * Basis(Vector3.RIGHT, -tilt) * (WALK_OFFSET - Vector3(0, 1.3, 0))
+	var eye := pull_in(walker.global_position + Vector3(0, 1.6, 0), WardPlaces.off_the_wall(head + behind, PAST_THE_AWNINGS))
 	var closeness := _closeness(eye, head)
 	eye = _out_of_the_clutter(eye, head)
-	var focus := head + turn * Vector3(0, 0, -1.2 - closeness)
+	var focus := head + turn * Vector3(0, maxf(-tilt, 0.0) * LOOK_UP_LIFT, -1.2 - closeness)
 	return Transform3D(Basis.looking_at(focus - eye), eye)
 
 func _closeness(eye: Vector3, head: Vector3) -> float:
