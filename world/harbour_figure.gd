@@ -72,6 +72,36 @@ static func dye(figure: Node3D, cloth: String, colour: Color) -> void:
 				dyed.set_shader_parameter(&"dye", Vector4(colour.r, colour.g, colour.b, 1.0))  # A Color would be made linear
 				piece.set_surface_override_material(i, dyed)
 
+# Paints the body afresh facet by facet: `pick` is given the bone a facet follows most, its colour and its middle at
+# rest (the model's space, display colours) and returns its new colour
+static func repaint(figure: Node3D, pick: Callable) -> void:
+	var body: MeshInstance3D = figure.find_children("*_Body", "MeshInstance3D", true, false)[0]
+	var skeleton := skeleton_of(figure)
+	var painted := ArrayMesh.new()
+	for i: int in body.mesh.get_surface_count():
+		var tool := MeshDataTool.new()
+		tool.create_from_surface(body.mesh as ArrayMesh, i)
+		for face: int in tool.get_face_count():
+			var corners: Array[int] = [tool.get_face_vertex(face, 0), tool.get_face_vertex(face, 1), tool.get_face_vertex(face, 2)]
+			var middle := (tool.get_vertex(corners[0]) + tool.get_vertex(corners[1]) + tool.get_vertex(corners[2])) / 3.0
+			var colour := tool.get_vertex_color(corners[0])
+			var chosen: Color = pick.call(_main_bone(tool, corners[0], body.skin, skeleton), colour.linear_to_srgb(), middle)
+			for corner: int in corners:
+				tool.set_vertex_color(corner, chosen.srgb_to_linear())
+		tool.commit_to_surface(painted)
+		painted.surface_set_material(i, body.mesh.surface_get_material(i))
+	body.mesh = painted
+
+static func _main_bone(tool: MeshDataTool, vertex: int, skin: Skin, skeleton: Skeleton3D) -> String:
+	var weights := tool.get_vertex_weights(vertex)
+	var best := 0
+	for i: int in weights.size():
+		if weights[i] > weights[best]:
+			best = i
+	var bind := tool.get_vertex_bones(vertex)[best]
+	var named := skin.get_bind_name(bind)
+	return String(named) if named != &"" else skeleton.get_bone_name(skin.get_bind_bone(bind))
+
 static func rig_of(figure: Node3D) -> HarbourFigure:
 	return skeleton_of(figure).get_node("Rig")
 

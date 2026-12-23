@@ -3,7 +3,6 @@ extends RefCounted
 # The ward as the game uses it: the set and its look, the decks to walk, the named locals and passers-by, Rui's shop,
 # what marks the fishing spots, the koi and the sounds that come from places
 
-const HEX_SPEC := WardBuilder.HEX_SPEC
 const FIDGETS := {"rui": "stir", "hex": "visor"}
 const PASSERSBY_COATS := {"courier": Color(0.1, 0.1, 0.14), "watcher": Color(0.2, 0.05, 0.06), "bo": Color(0.15, 0.1, 0.08),
 	"yuki": Color(0.08, 0.14, 0.13)}
@@ -58,7 +57,7 @@ func _place(figure: Node3D, at: Vector3, facing: float, person_name: String) -> 
 
 func _people() -> void:
 	for id: String in WardPlaces.LOCALS:
-		var figure := HarbourCast.rui() if id == "rui" else FigureKit.make(HEX_SPEC)
+		var figure := HarbourCast.play(id)
 		locals[id] = _place(figure, WardPlaces.local(id), WardPlaces.LOCAL_FACING[id], id.capitalize())
 		FigureIdle.attach(locals[id], FIDGETS[id])
 		walk_map.add_person(WardPlaces.local(id))

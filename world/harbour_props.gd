@@ -10,6 +10,11 @@ const CREAM := Color("d9c9a3")
 const OXBLOOD := Color("5e1f22")
 const MUSTARD := Color("d59a1f")
 const TEAL := Color("1f8f88")
+const HEX_GREEN := Color("4dff80")
+const AMBER := Color("ffb347")
+const RUST := Color("96492a")
+const LEATHER := Color("6b3f22")
+const GREY_HAIR := Color("a8a29a")
 const STAIN := Color("a98d62")
 
 const BOWL := 0.078
@@ -20,6 +25,112 @@ static func material() -> ShaderMaterial:
 	var made := ShaderMaterial.new()
 	made.shader = CLOTH
 	return made
+
+static func lamp(colour: Color) -> ShaderMaterial:
+	var made := material()
+	made.set_shader_parameter(&"glow", colour)
+	return made
+
+# A box of six quads, narrowed toward its top by `taper`
+static func _box(st: SurfaceTool, at: Transform3D, size: Vector3, colour: Color, taper := 1.0) -> void:
+	var h := size / 2.0
+	var p: Array[Vector3] = []
+	for y: float in [-h.y, h.y]:
+		var t := taper if y > 0.0 else 1.0
+		for corner: Vector2 in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			p.append(at * Vector3(corner.x * h.x * t, y, corner.y * h.z * t))
+	for i: int in 4:
+		var j := (i + 1) % 4
+		_quad(st, p[i + 4], p[j + 4], p[j], p[i], colour)
+	_quad(st, p[7], p[6], p[5], p[4], colour.lightened(0.08))
+	_quad(st, p[0], p[1], p[2], p[3], colour.darkened(0.2))
+
+static func _started() -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
+# A welder's visor on a strap, pushed up off the eyes: the strap and frame, and the lens apart since it glows
+static func visor() -> Dictionary:
+	const AROUND := 12
+	var strap := _started()
+	var lens := _started()
+	var at := func(a: float, y: float, out: float) -> Vector3:
+		return Vector3(sin(a) * (0.106 + out), 1.7 + y + 0.022 * cos(a), -0.012 + cos(a) * (0.128 + out))
+	for i: int in AROUND:
+		var a := TAU * i / AROUND
+		var b := TAU * (i + 1) / AROUND
+		_quad(strap, at.call(a, 0.014, 0.004), at.call(b, 0.014, 0.004), at.call(b, -0.014, 0.004), at.call(a, -0.014, 0.004), STEEL_IN)
+	const PANES := 6
+	for i: int in PANES:
+		var a := lerpf(-1.15, 1.15, float(i) / PANES)
+		var b := lerpf(-1.15, 1.15, float(i + 1) / PANES)
+		_quad(lens, at.call(a, 0.02, 0.018), at.call(b, 0.02, 0.018), at.call(b, -0.014, 0.026), at.call(a, -0.014, 0.026), Color.WHITE)
+		for edge: Vector2 in [Vector2(0.02, 0.036), Vector2(-0.03, -0.014)]:
+			_quad(strap, at.call(a, edge.y, 0.024), at.call(b, edge.y, 0.024), at.call(b, edge.x, 0.03), at.call(a, edge.x, 0.03), STEEL)
+			_quad(strap, at.call(a, edge.y, 0.024), at.call(b, edge.y, 0.024), at.call(b, edge.y, -0.004), at.call(a, edge.y, -0.004), STEEL_IN)
+	return {"band": _finish(strap, "VisorBand"), "lens": _finish(lens, "VisorLens")}
+
+# From the left shoulder, down across the front to the right hip, and back up behind
+static func satchel_strap() -> ArrayMesh:
+	const STEPS := 9
+	var st := _started()
+	for face: float in [1.0, -1.0]:
+		for i: int in STEPS:
+			var a := _on_strap(float(i) / STEPS, face)
+			var b := _on_strap(float(i + 1) / STEPS, face)
+			var wide := Vector3(0.018, 0.012, 0)
+			_quad(st, a - wide, a + wide, b + wide, b - wide, LEATHER.darkened(0.12 * (i % 2)))
+	return _finish(st, "Strap")
+
+static func _on_strap(t: float, face: float) -> Vector3:
+	var x := lerpf(0.085, -0.215, t)
+	var round_body := sqrt(maxf(0.0, 1.0 - pow(x / 0.235, 2.0)))
+	var over := smoothstep(0.0, 0.22, t)
+	return Vector3(x, lerpf(1.512, 0.95, t), -0.012 + face * lerpf(0.0, 0.135 * round_body, over))
+
+static func satchel() -> ArrayMesh:
+	var st := _started()
+	_box(st, Transform3D.IDENTITY, Vector3(0.27, 0.2, 0.085), LEATHER)
+	_box(st, Transform3D(Basis(Vector3.RIGHT, -0.06), Vector3(0, 0.035, 0.05)), Vector3(0.28, 0.145, 0.016), LEATHER.lightened(0.12))
+	for side: float in [-1.0, 1.0]:
+		_box(st, Transform3D(Basis.IDENTITY, Vector3(side * 0.075, -0.035, 0.06)), Vector3(0.022, 0.05, 0.012), STEEL)
+	_box(st, Transform3D(Basis.IDENTITY, Vector3(-0.03, 0.115, 0.0)), Vector3(0.16, 0.05, 0.05), CREAM)  # Post
+	return _finish(st, "Satchel")
+
+# A flat cap, its open side down (-y) and its peak forward (+z)
+static func cap() -> ArrayMesh:
+	const AROUND := 9
+	var st := _started()
+	var rings: Array[Vector2] = [Vector2(0.078, 0.0), Vector2(0.09, 0.035), Vector2(0.07, 0.066), Vector2(0.0, 0.078)]
+	for i: int in AROUND:
+		var p := Vector3(cos(TAU * i / AROUND), 0, sin(TAU * i / AROUND))
+		var q := Vector3(cos(TAU * (i + 1) / AROUND), 0, sin(TAU * (i + 1) / AROUND))
+		for k: int in rings.size() - 1:
+			_quad(st, p * rings[k + 1].x + Vector3.UP * rings[k + 1].y, q * rings[k + 1].x + Vector3.UP * rings[k + 1].y,
+				q * rings[k].x + Vector3.UP * rings[k].y, p * rings[k].x + Vector3.UP * rings[k].y, RUST.darkened(0.14 * (i % 2)))
+	for i: int in 4:
+		var a := lerpf(0.5, PI - 0.5, i / 4.0)
+		var b := lerpf(0.5, PI - 0.5, (i + 1) / 4.0)
+		_quad(st, Vector3(cos(a) * 0.08, 0.006, sin(a) * 0.08), Vector3(cos(b) * 0.08, 0.006, sin(b) * 0.08),
+			Vector3(cos(b) * 0.1, -0.014, sin(b) * 0.165), Vector3(cos(a) * 0.1, -0.014, sin(a) * 0.165), RUST.darkened(0.35))
+	return _finish(st, "Cap")
+
+# A transistor radio on a cord round the neck: the set, and its dial apart since it glows
+static func radio() -> Dictionary:
+	var st := _started()
+	var at := Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(0, 1.13, 0.215))
+	_box(st, at, Vector3(0.17, 0.105, 0.045), CREAM)
+	_box(st, at * Transform3D(Basis.IDENTITY, Vector3(-0.035, 0, 0.024)), Vector3(0.085, 0.082, 0.006), WALNUT)
+	for i: int in 4:
+		_box(st, at * Transform3D(Basis.IDENTITY, Vector3(-0.035, -0.027 + 0.018 * i, 0.028)), Vector3(0.07, 0.006, 0.004), CREAM.darkened(0.25))
+	_box(st, at * Transform3D(Basis.IDENTITY, Vector3(0.048, -0.026, 0.028)), Vector3(0.032, 0.032, 0.012), RUST)
+	_tube(st, at * Vector3(0.075, 0.05, 0), at * Vector3(0.13, 0.27, -0.01), 0.004, 0.002, 4, STEEL)
+	for side: float in [-1.0, 1.0]:
+		_tube(st, at * Vector3(side * 0.08, 0.05, 0), Vector3(side * 0.075, 1.47, 0.085), 0.005, 0.005, 4, LEATHER)
+	var dial := _started()
+	_box(dial, at * Transform3D(Basis.IDENTITY, Vector3(0.048, 0.022, 0.024)), Vector3(0.05, 0.026, 0.006), Color.WHITE)
+	return {"case": _finish(st, "Radio"), "dial": _finish(dial, "RadioDial")}
 
 # A soup ladle: the handle runs down -y from the wrist, and the bowl on its foot opens
 # backwards (-z): towards you with the arm raised, upwards with it held out
