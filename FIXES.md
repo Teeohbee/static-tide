@@ -48,18 +48,18 @@ east, C north.
 | 16 | The outfall grate stood alone in the water, draining nothing, and pinched the cut | (-16, 0, -20) | | Against tower A with a culvert behind it |
 | 17 | One lookout rail post drawn twice | (-3, 3.4, 23.1) | Two rails each drew the corner | One does |
 
-![sky](docs/fixes/sky.jpg)
-![shop](docs/fixes/shop.jpg)
-![panels](docs/fixes/panels.jpg)
-![jib](docs/fixes/jib.jpg)
-![stair](docs/fixes/stair.jpg)
-![enda](docs/fixes/enda.jpg)
-![endb](docs/fixes/endb.jpg)
-![doora](docs/fixes/doora.jpg)
-![high](docs/fixes/high.jpg)
-![cbridge](docs/fixes/cbridge.jpg)
-![lstair](docs/fixes/lstair.jpg)
-![outfall](docs/fixes/outfall.jpg)
+![sky](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/sky.jpg)
+![shop](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/shop.jpg)
+![panels](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/panels.jpg)
+![jib](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/jib.jpg)
+![stair](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/stair.jpg)
+![enda](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/enda.jpg)
+![endb](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/endb.jpg)
+![doora](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/doora.jpg)
+![high](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/high.jpg)
+![cbridge](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/cbridge.jpg)
+![lstair](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/lstair.jpg)
+![outfall](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/outfall.jpg)
 
 ## The water
 
@@ -83,8 +83,8 @@ east, C north.
 - **Collision and drawing disagreed** in 36 places (listed below), mostly balconies 0.6 m further out than the wall you hit.
   They now agree to half a metre everywhere. An unseen wall under the crane bridge is gone.
 
-![channel](docs/fixes/channel.jpg)
-![top](docs/fixes/top.jpg)
+![channel](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/channel.jpg)
+![top](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/top.jpg)
 
 ## The boat
 
@@ -95,9 +95,9 @@ east, C north.
   slides off the wall and stops short of the mast.
 - On foot, 11% of views were from inside an awning, washing or a truss. 1.4% now.
 
-![cutcam](docs/fixes/cutcam.jpg)
-![rui](docs/fixes/rui.jpg)
-![gallerycam](docs/fixes/gallerycam.jpg)
+![cutcam](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/cutcam.jpg)
+![rui](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/rui.jpg)
+![gallerycam](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/gallerycam.jpg)
 
 ## Prompts and docking
 
@@ -114,7 +114,7 @@ east, C north.
 - Docking works within 5.5 m, from either end, and glides the tug round and in.
 - Hailing Rui for the last scene now puts the tug where the koi swim, so it's left out of that shot.
 
-![canal](docs/fixes/canal.jpg)
+![canal](https://raw.githubusercontent.com/Teeohbee/static-tide/b64f669312b6c1defd29e13d35d2956e0d33bddd/docs/fixes/canal.jpg)
 
 ## Not fixed
 
