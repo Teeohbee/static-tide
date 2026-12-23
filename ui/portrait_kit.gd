@@ -41,7 +41,7 @@ const CAST := {
 			["feature", {"line": [Vector2(48, 43), Vector2(52, 43)]}],
 		],
 		"eyes": [Vector2(42, 46), Vector2(58, 46)], "mouth": Vector2(50, 57), "mouth_width": 8.0, "slit_eyes": false,
-		"palette": {"cloth": Color("a9713c"), "accent": Color("d9c9a3"), "hair": Color("8f8a86"), "scarf": Color("5e1f22"),
+		"palette": {"cloth": Color("a9713c"), "accent": HarbourProps.CREAM, "hair": Color("8f8a86"), "scarf": HarbourProps.OXBLOOD,
 			"pattern": Color("c9962e"), "shades": Color("5a3216"), "skin": Color("c79a7c")},
 	},
 	"hex": {
@@ -72,7 +72,7 @@ const CAST := {
 			["metal", {"line": [Vector2(65, 48), Vector2(58, 54)]}],
 		],
 		"eyes": [Vector2(44, 42), Vector2(56, 42)], "mouth": Vector2(50, 52), "mouth_width": 6, "slit_eyes": false,
-		"palette": {"cloth": Color("5a3d4a"), "trim": Color("c9962e"), "metal": Color("4d4841"), "accent": Color("ff7a9c"), "hair": Color("4a2b20"), "skin": Color("a9775a")},
+		"palette": {"cloth": Color("5a3d4a"), "trim": Color("c9962e"), "metal": HarbourProps.STEEL_IN, "accent": Color("ff7a9c"), "hair": Color("4a2b20"), "skin": Color("a9775a")},
 	},
 	"yuki": {
 		"parts": [
