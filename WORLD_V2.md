@@ -98,7 +98,7 @@ More decisions, stages 2 and 3:
 
 - **Doors are links.** The towers' floors join through indoor stairs and one ladder: A blinks you to the next floor.
 - **No physics bodies.** The game had none. `WardPlaces` says how far any point is from the walls, `WardDecks` where
-  you can stand. The tug's hull is three circles; a wall pushes it and turns it.
+  you can stand. The tug's hull is one rounded shape; it slides along walls.
 - **`WardPainter`** gives anything added to the ward (tug fittings, people, fish) a material that takes the ward's light
   and ink. The character files are untouched.
 - **Outlines on people** (Settings, Display) is the one setting for characters. On by default.
@@ -120,6 +120,31 @@ More decisions, stages 2 and 3:
 | `project.godot` | Shader globals for the look |
 
 Controls, the save format, prices, fish, story text and the reel are unchanged.
+
+### Build and navigation pass
+
+What was wrong and what was done is in `FIXES.md`. Code outside `world_v2/` that changed for it:
+
+| File | Change |
+|---|---|
+| `world/barge.gd`, `barge_motion.gd`, new `barge_hull.gd` | One smooth hull that slides, turns from a standstill and frees itself |
+| `world/modes/roam_mode.gd`, `walk_mode.gd`, new `target_picker.gd`, `target_marker.gd` | One named prompt, chosen by facing and distance, marked, with Next |
+| `world/modes/dock_mode.gd`, `docking_path.gd`, `world/ashore.gd` | Wider docking, either way round, eased in; Rui's shop drawn only from inside |
+| `world/camera_rig.gd` | Stays out of balconies, the crane's mast, awnings and trusses |
+| `world/ward.gd`, `story/story_staging.gd` | Reach for hailing 9 to 7 m; the tug is left out of the koi's last shot |
+| `project.godot`, `core/input_remap.gd`, `ui/input_glyphs.gd` | A `next_target` action: LB or C. Old saved bindings that clash are settled |
+
+Saves are unchanged: one written before this pass carries on after it.
+
+Frame time, the probe run on both builds back to back (don't compare with the table further down, taken on another day), Deck preset, 1280x800, downpour, M4 MacBook Air:
+
+| Leg | Before average / 1% low | After average / 1% low |
+|---|---|---|
+| Sail | 194.5 / 57.9 | 183.9 / 57.5 |
+| Fish | 194.1 / 58.4 | 189.3 / 59.5 |
+| Haul | 224.1 / 54.2 | 217.9 / 57.2 |
+| Walk | 197.0 / 52.3 | 196.2 / 56.9 |
+| Tour | 202.5 / 55.6 | 196.9 / 57.7 |
 
 ## Remaining differences from the reference
 
@@ -167,7 +192,6 @@ window wouldn't hold 1080p) 64 to 74 average, lowest 1% low 31.0, in the gallery
 - Never run on a Steam Deck or on Linux: only this Mac.
 - Story text still describes the old map: Rui's "The stall with the lanterns, west end." and others. Left for Toby.
 - The mooring names changed (Fuel Landing, The Lookout, Raft Garden) but their Japanese under them is still the old one.
-- Rui can be hailed from only a narrow strip of water by tower B: the jetty and the Neon Canal ring have A on either side.
 - The crane bridge and the ladder into the water are scenery.
 - Godot prints leak warnings as it quits.
 

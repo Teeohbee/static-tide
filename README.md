@@ -89,6 +89,7 @@ Decisions and why: [docs/adr/](docs/adr/).
     tests/run.sh                            # all tests, headless
     godot --headless --path . -s res://tools/reel_balance.gd    # how hard each fish is to land
     godot --headless --path . -s res://tools/campaign_balance.gd    # whole campaigns by the rules: nights to finish, nights wasted
+    godot --headless --path . res://tools/ward_audit.tscn    # the ward checked for floaters, gaps, tight water and crowded prompts
     godot --headless --fixed-fps 60 --path . res://tools/ward_campaign.tscn -- --skip=13    # the campaign played through the ward with pressed buttons, here from night 14; about a minute for all of it
 
 Screenshots without a controller (uses a virtual display; needs a Vulkan driver):
