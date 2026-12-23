@@ -90,3 +90,6 @@ The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics bod
   payphone, jukebox, clock. Phase 4 dresses the other places from it.
 - Rui stands on a duckboard behind the shop counter, 26 cm up, so she can be seen over it. Walk maps are unchanged.
 - A model's `stance` holds a pose over its idle clip and gives way to gestures; Rui's keeps the ladle up.
+- Frame time after the slice, Deck preset at 1280x800, average / 1% low fps, mean of the runs (three before, two after):
+  sail 76.2 / 48.8 to 75.8 / 51.2; fish 68.9 / 45.2 to 70.1 / 47.4; haul 84.6 / 55.1 to 84.2 / 55.3; walk 75.8 / 54.2 to
+  73.0 / 50.1; tour 76.3 / 50.4 to 75.9 / 51.0. Peak video memory is the same, 401.8 MB. Measured on a Mac, not a Deck.
