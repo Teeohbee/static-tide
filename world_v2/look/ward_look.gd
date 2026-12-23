@@ -30,6 +30,11 @@ var lines_on_the_lens := false  # Water lines and rain drawn on the picture, as 
 var state: WardHour
 var indoors := false
 var mist := 0.0  # Fog on top of the hour's own
+var clear_air := 1.0  # Times the hour's own fog
+var sky := WeatherLook.OVERCAST
+var slant := 0.0  # How far the wind leans the rain
+var streak_length := 0.35
+var broken_signs := false
 var flash := 0.0
 var lamps_lit := 0  # How many the light was last worked out from
 var lamps_held := -1.0  # The share of lamps lit, when something other than the hour says so
@@ -116,8 +121,9 @@ func _process(delta: float) -> void:
 	_place_mirror()
 
 func _apply() -> void:
-	state = WardHour.indoors() if indoors else WardHour.at(hour, rain)
-	state.fog_density += mist if not indoors else 0.0
+	state = WardHour.indoors() if indoors else WardHour.at(hour, rain, sky)
+	if not indoors:
+		state.fog_density = state.fog_density * clear_air + mist
 	if lamps_held >= 0.0:
 		state.lamps = lamps_held
 	if flash > 0.0 and not indoors:
@@ -128,6 +134,7 @@ func _apply() -> void:
 	_set_global(&"ward_light_down", _with(state.light_down, state.day))
 	_set_global(&"ward_zenith", _with(state.zenith, state.lamps))
 	_set_global(&"ward_horizon", _with(state.horizon, state.city))
+	_set_global(&"ward_broken_signs", 1.0 if broken_signs else 0.0)
 	var sun := state.towards_sun
 	_set_global(&"ward_sun", Vector4(sun.x, sun.y, sun.z, state.adverts))
 	_tug_lamp_now = _tug_lamp()
@@ -261,6 +268,7 @@ func uniforms_for(data: RenderData, size: Vector2i) -> RID:
 	_append(numbers, state.shallow, 1.0 if lines_on_the_lens else 0.0)
 	var lamp := _tug_lamp_now
 	numbers.append_array([lamp.x, lamp.y, lamp.z, lamp.w])
+	numbers.append_array([slant, sky.clouds, sky.stars, streak_length])
 	var rd := RenderingServer.get_rendering_device()
 	var bytes := numbers.to_byte_array()
 	var key := data.get_render_scene_buffers().get_instance_id()

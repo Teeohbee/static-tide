@@ -26,6 +26,7 @@ const NIGHT := [[4.8, 1.0], [6.25, 0.35], [7.5, 0.0], [17.2, 0.0], [19.25, 0.55]
 const SUN := [[0.0, 1.0], [3.7, 1.0], [4.7, 0.0], [5.6, 0.75], [7.5, 1.0], [17.5, 1.0], [19.4, 0.85], [20.4, 0.0], [21.4, 1.0], [24.0, 1.0]]
 const SUNRISE := 4.7
 const SUNSET := 20.4
+const DUSK := 19.25
 const MOON := Vector3(0.38, 0.6, 0.52)
 
 var zenith: Color
@@ -45,10 +46,11 @@ var night := 0.0
 var day := 0.0
 var towards_sun := Vector3.UP
 
-static func at(hour: float, rain_amount: float) -> WardHour:
+static func at(hour: float, rain_amount: float, sky := WeatherLook.OVERCAST) -> WardHour:
 	var h := fposmod(hour, 24.0)
 	var state := WardHour.new()
 	state._mix_colours(h, rain_amount)
+	state._wear(sky, h)
 	state.rain = rain_amount
 	state.night = curve(NIGHT, h)
 	state.lamps = minf(1.0, curve(LAMPS, h) + 0.24 * rain_amount * (1.0 - state.night))
@@ -126,6 +128,21 @@ func _mix_colours(h: float, r: float) -> void:
 	deep = mixed.call(DEEP) * (1.0 - 0.15 * r)
 	shallow = (mixed.call(SHALLOW) as Color).lerp(grey, 0.35 * r)
 	fog_density = lerpf(FOG_DENSITY[p], FOG_DENSITY[q], f) + 0.0022 * r
+
+# What the day's weather (WeatherLook.sky) does to the hour's colours
+func _wear(sky: Dictionary, h: float) -> void:
+	var by_day: float = sky.day_amount * curve(DAY, h)
+	zenith = zenith.lerp(sky.day_zenith, by_day)
+	horizon = horizon.lerp(sky.day_horizon, by_day)
+	var glow: float = sky.dusk_amount * smoothstep(sky.dusk_hours, 0.0, absf(h - DUSK))
+	zenith = zenith.lerp(sky.dusk_zenith, glow)
+	horizon = horizon.lerp(sky.dusk_horizon, glow)
+	fog = fog.lerp(sky.dusk_horizon, 0.5 * glow)
+	shallow = shallow.lerp(sky.dusk_horizon, 0.4 * glow)
+	sunlight = (sunlight * float(sky.sun)).lerp(sky.dusk_sun, glow)
+	zenith = zenith.lerp(horizon, sky.haze)
+	for colour: StringName in [&"zenith", &"horizon", &"light_up", &"light_down", &"shallow", &"fog"]:
+		set(colour, (get(colour) as Color) * (sky.cast as Color))
 
 static func _mean(c: Color) -> float:
 	return (c.r + c.g + c.b) / 3.0

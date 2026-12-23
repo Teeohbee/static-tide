@@ -616,6 +616,10 @@ ward_time={
 "type": "float",
 "value": 12.0
 }
+ward_broken_signs={
+"type": "float",
+"value": 0.0
+}
 ward_sunlight={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

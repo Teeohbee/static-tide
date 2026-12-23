@@ -144,6 +144,16 @@ float beams(vec3 d) {
 	return s * uCity;
 }
 
+float stars(vec3 d) {
+	vec2 q = vec2(atan(d.x, -d.z), asin(clamp(d.y, -1.0, 1.0))) * 48.0;
+	vec2 cell = floor(q);
+	float h = hash(cell);
+	vec2 at = vec2(hash(cell + 11.0), hash(cell + 23.0)) * 0.7 + 0.15;
+	float size = mix(0.05, 0.12, fract(h * 57.0));
+	float twinkle = 0.75 + 0.25 * sin(uT * (0.8 + h) + h * 90.0);
+	return step(0.80, h) * falling(size, size * 0.4, length(fract(q) - at)) * twinkle * smoothstep(0.06, 0.32, d.y);
+}
+
 vec3 sky(vec3 d) {
 	float y = d.y;
 	vec3 zenith = ward.zenith.rgb;
@@ -151,7 +161,8 @@ vec3 sky(vec3 d) {
 	vec3 c = mix(horizon, zenith, clamp(floor(clamp(y + 0.02, 0.0, 0.8) * 10.0) / 7.0, 0.0, 1.0) * 0.55 + 0.45 * smoothstep(-0.02, 0.62, y));
 	vec2 q = vec2(atan(d.x, -d.z) * 1.4, y * 2.4);
 	float n = nz(q * 0.23 + vec2(uT * 0.0006, 0.18)).r * 0.72 + nz(q * 0.8 + vec2(uT * 0.0012, 0.0)).r * 0.28;
-	float m = n - 0.575 + 0.10 * falling(0.5, 0.0, abs(y - 0.38)) + 0.16 * uRain;
+	float m = n - 0.575 + 0.10 * falling(0.5, 0.0, abs(y - 0.38)) + 0.16 * uRain - 0.22 * (1.0 - ward.weather.y);
+	c += vec3(0.85, 0.88, 0.80) * stars(d) * ward.weather.z * uNight;
 	vec3 cloud = min(mix(vec3(1.0), horizon, 0.42) * (ward.light_up.rgb + ward.sunlight.rgb * 0.7), vec3(1.0)) * vec3(0.97, 0.94, 0.88);
 	c = mix(c, cloud, step(0.0, m) * mix(0.80, 0.45, uNight));
 	c = mix(c, mix(ward.light_down.rgb * 0.62, horizon * 0.72, 0.4), falling(0.006, 0.002, abs(m)) * 0.6);

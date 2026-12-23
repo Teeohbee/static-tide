@@ -17,8 +17,8 @@ layout(set = 0, binding = 1) uniform sampler2D colour_map;
 layout(set = 0, binding = 2) uniform sampler2D glow_map;
 
 float streaks(vec2 q, float scale, float speed, float width) {
-	q.x += q.y * 0.10;
-	vec2 g = q * vec2(1.0, 0.07) * scale;
+	q.x += q.y * (0.08 + ward.weather.x);
+	vec2 g = q * vec2(1.0, 0.0245 / ward.weather.w) * scale;
 	g.y += uT * speed + hash(vec2(floor(g.x), 3.0)) * 7.0;
 	float h = hash(floor(g));
 	vec2 f = fract(g);

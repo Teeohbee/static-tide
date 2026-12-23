@@ -319,7 +319,7 @@ func _run_dusk_wave(delta: float) -> void:
 	if _dusk_time < 0.0:
 		return
 	_dusk_time += delta
-	look.lamps_held = _dusk_time / DuskWave.SECONDS * WardHour.at(look.hour, look.rain).lamps
+	look.lamps_held = _dusk_time / DuskWave.SECONDS * WardHour.at(look.hour, look.rain, look.sky).lamps
 	if _dusk_time > DuskWave.SECONDS:
 		_dusk_time = -1.0
 		look.lamps_held = -1.0
@@ -329,11 +329,16 @@ func _apply_weather() -> void:
 	_weather_day = GameState.day
 	apply_weather_look(GameState.weather())
 
-# How a weather looks and sounds: rain, fog, the tug's bob
+# How a weather looks and sounds: sky, rain, wind, fog, signs, the tug's bob
 func apply_weather_look(w: String) -> void:
 	var weather: Dictionary = WeatherLook.LOOKS[w]
 	look.rain = Calendar.RAIN[w]
 	look.mist = maxf(float(weather.fog) - 1.0, 0.0) * MIST
+	look.clear_air = minf(weather.fog, 1.0)
+	look.sky = WeatherLook.sky(w)
+	look.slant = WeatherLook.slant(weather.wind)
+	look.streak_length = weather.streak_length
+	look.broken_signs = weather.broken_signs
 	Ambience.set_weather(w)
 	barge.bob_scale = weather.bob
 	_storm = w == "storm"

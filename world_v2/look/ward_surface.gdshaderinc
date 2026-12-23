@@ -3,6 +3,7 @@
 // five and what kind of thing it is, for the ink (ward_picture.glsl).
 
 global uniform float ward_time;
+global uniform float ward_broken_signs;  // 1 in a storm
 global uniform vec4 ward_sunlight;   // a: rain
 global uniform vec4 ward_light_up;   // a: night
 global uniform vec4 ward_light_down; // a: day
@@ -202,6 +203,9 @@ bool is_lamp(vec3 c, int r, vec2 uv, vec3 to_eye, out vec3 e) {
 		float d = 0.0;
 		if (m < 0.79) {
 			d = lamp_on(m / 0.78);
+			float f = nz(vec2(ward_time * 0.09, m * 5.3)).b;
+			float g = nz(vec2(ward_time * 0.03 + m * 2.0, m)).r;
+			d *= mix(1.0, 0.15, ward_broken_signs * step(0.52, g) * step(0.45, f));
 		} else if (m < 0.93) {
 			d = lamp_on((m - 0.80) / 0.12);
 			float f = nz(vec2(ward_time * 0.13, m * 3.7)).b;

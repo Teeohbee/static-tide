@@ -1,40 +1,44 @@
 class_name WeatherLook
-# What each of Calendar.WEATHERS looks like: how many rain streaks (0 to 1) and how long, the fog (times the
-# ward's own), the wind that slants the rain, how the signs flicker, how much the barge bobs and its sky (SKIES).
-# A storm also brings lightning (Ambience's ThunderClock).
+# What each of Calendar.WEATHERS looks like: how long the rain's streaks are, the fog (times the ward's own), the wind
+# that slants the rain, whether the signs stutter, how much the barge bobs and its sky (SKIES).
+# How hard it rains is Calendar.RAIN. A storm also brings lightning (Ambience's ThunderClock).
 
 const FALL_SPEED := 22.0
 
 const LOOKS := {
-	"drizzle": {"streaks": 0.4, "streak_length": 0.35, "fog": 1.0, "wind": Vector3(0.5, 0, 0.2),
-		"flicker": NeonSign.Flicker.HUM, "bob": 1.0},
-	"downpour": {"streaks": 1.0, "streak_length": 0.7, "fog": 1.15, "wind": Vector3(1.4, 0, 0.5),
-		"flicker": NeonSign.Flicker.HUM, "bob": 1.3},
-	"fog": {"streaks": 0.08, "streak_length": 0.3, "fog": 3.6, "wind": Vector3(0.2, 0, 0.1),
-		"flicker": NeonSign.Flicker.HUM, "bob": 0.7},
-	"storm": {"streaks": 1.0, "streak_length": 0.9, "fog": 1.3, "wind": Vector3(7.0, 0, 2.5),
-		"flicker": NeonSign.Flicker.BROKEN, "bob": 2.4},
-	"clear": {"streaks": 0.0, "streak_length": 0.3, "fog": 0.45, "wind": Vector3(0.3, 0, 0.1),
-		"flicker": NeonSign.Flicker.HUM, "bob": 0.8},
-	"sunset": {"streaks": 0.0, "streak_length": 0.3, "fog": 0.6, "wind": Vector3(0.4, 0, 0.15),
-		"flicker": NeonSign.Flicker.HUM, "bob": 0.85},
+	"drizzle": {"streak_length": 0.35, "fog": 1.0, "wind": Vector3(0.5, 0, 0.2), "broken_signs": false, "bob": 1.0},
+	"downpour": {"streak_length": 0.5, "fog": 1.15, "wind": Vector3(1.4, 0, 0.5), "broken_signs": false, "bob": 1.3},
+	"fog": {"streak_length": 0.3, "fog": 3.6, "wind": Vector3(0.2, 0, 0.1), "broken_signs": false, "bob": 0.7},
+	"storm": {"streak_length": 0.6, "fog": 1.3, "wind": Vector3(8.0, 0, 2.5), "broken_signs": true, "bob": 2.4},
+	"clear": {"streak_length": 0.3, "fog": 0.45, "wind": Vector3(0.3, 0, 0.1), "broken_signs": false, "bob": 0.8},
+	"sunset": {"streak_length": 0.3, "fog": 0.6, "wind": Vector3(0.4, 0, 0.15), "broken_signs": false, "bob": 0.85},
 }
 
-# The sky and light by day, at dusk and at night: the day's zenith and horizon, the dusk tint and how long dusk
-# lasts (hours either side), the sun by day, the ambient light by day, cloud cover (1 is the low neon-lit deck) and
-# how many stars and how much moon show through at night
-const OVERCAST := {"zenith": Color(0.34, 0.39, 0.46), "horizon": Color(0.55, 0.57, 0.6), "dusk": Color(0.5, 0.25, 0.35),
-	"dusk_amount": 0.4, "dusk_hours": 1.5, "sun": Color(0.85, 0.88, 0.95), "sun_energy": 1.1, "dusk_sun": Color(0.85, 0.88, 0.95),
-	"ambient": Color(0.55, 0.6, 0.66), "clouds": 1.0, "stars": 0.0}
+# What a weather does to the hour's own colours (WardHour): cloud cover, stars at night, how strong the sun is, a colour
+# cast over sky and light, how far the sky fades into its horizon, the sky by day and how much of it shows, then the
+# same for dusk with how long it lasts (hours either side). SKIES holds only what differs from OVERCAST.
+const OVERCAST := {"clouds": 1.0, "stars": 0.0, "sun": 1.0, "cast": Color(1, 1, 1), "haze": 0.0,
+	"day_zenith": Color("a59a80"), "day_horizon": Color("dcc79c"), "day_amount": 0.0,
+	"dusk_zenith": Color("46304a"), "dusk_horizon": Color("d07a3a"), "dusk_sun": Color(0.44, 0.21, 0.05),
+	"dusk_amount": 0.0, "dusk_hours": 1.5}
 const SKIES := {
-	"drizzle": OVERCAST, "downpour": OVERCAST, "fog": OVERCAST, "storm": OVERCAST,
-	"clear": {"zenith": Color(0.16, 0.36, 0.66), "horizon": Color(0.62, 0.72, 0.82), "dusk": Color(0.85, 0.45, 0.3),
-		"dusk_amount": 0.5, "dusk_hours": 1.5, "sun": Color(1.0, 0.96, 0.88), "sun_energy": 1.6, "dusk_sun": Color(1.0, 0.8, 0.6),
-		"ambient": Color(0.6, 0.67, 0.78), "clouds": 0.25, "stars": 1.0},
-	"sunset": {"zenith": Color(0.22, 0.36, 0.6), "horizon": Color(0.7, 0.66, 0.6), "dusk": Color(1.0, 0.55, 0.22),
-		"dusk_amount": 1.0, "dusk_hours": 2.5, "sun": Color(1.0, 0.92, 0.78), "sun_energy": 1.4, "dusk_sun": Color(1.0, 0.69, 0.35),
-		"ambient": Color(0.62, 0.62, 0.66), "clouds": 0.5, "stars": 0.7},
+	"drizzle": {},
+	"downpour": {"cast": Color(0.80, 0.86, 0.90)},
+	"fog": {"haze": 0.85, "cast": Color(0.98, 1.0, 0.98), "sun": 0.35},
+	"storm": {"cast": Color(0.62, 0.58, 0.78), "sun": 0.3},
+	"clear": {"clouds": 0.3, "stars": 1.0, "sun": 1.35, "day_zenith": Color("4f93a3"), "day_horizon": Color("d9d8b4"),
+		"day_amount": 0.85},
+	"sunset": {"clouds": 0.6, "stars": 0.5, "sun": 1.15, "cast": Color(1.06, 0.98, 0.86), "dusk_zenith": Color("a5483f"),
+		"dusk_horizon": Color("ffa62e"), "dusk_sun": Color(0.72, 0.36, 0.06), "dusk_amount": 1.0, "dusk_hours": 2.5},
 }
+
+static func sky(weather: String) -> Dictionary:
+	return OVERCAST.merged(SKIES[weather], true)
 
 static func fall_velocity(wind: Vector3) -> Vector3:
 	return Vector3(wind.x, -FALL_SPEED, wind.z)
+
+# How far the rain's streaks lean: metres across for each metre down
+static func slant(wind: Vector3) -> float:
+	var falling := fall_velocity(wind)
+	return -falling.x / falling.y

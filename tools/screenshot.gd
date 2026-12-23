@@ -6,8 +6,8 @@ extends Node
 # those. --only=foot (or --set=foot) takes only the on-foot pictures: the jetty, Rui's door, inside her shop,
 # Hex's, a local. --set=fish takes only fishing from the bow, one still per beat. --set=sail
 # drives the barge down the main canal on the stick: opening the throttle, at top speed, turning hard, coasting,
-# then into a tower. --set=weather takes the main canal from the barge under a drizzle, a clear sky and an
-# amber sky, each at midday, dusk and night. --set=rest takes going to sleep at night and waking in the morning.
+# then into a tower. --set=weather takes the main canal and the open water from the barge under all six weathers, each at midday, dusk
+# and night. --set=rest takes going to sleep at night and waking in the morning.
 # --set=open takes a new game's cold open and Rui's hail. --set=hints takes each first-time hint card.
 # --set=ending takes Rui's last words, the shrine koi and the credits. --set=beats takes the finale held on the seawall and the push-in on Rui as she hears it.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
@@ -570,15 +570,16 @@ func _fish_shots(ward: Ward) -> void:
 func _weather_shots(ward: Ward) -> void:
 	ward._start_game(true)
 	ward.hud.toast("", 0.0)
-	ward.barge.position = WardPlaces.BARGE_START
-	ward.barge.heading = 0.0
-	ward.snap_camera()
-	for w: String in ["drizzle", "clear", "sunset"]:
-		for h: float in [13.0, 18.5, 23.0]:
-			GameState.hour = h
-			ward._apply_time_of_day(true)
-			ward.apply_weather_look(w)
-			await _shot("weather_%s_%04.1f" % [w, h], 60)
+	for view: Array in [["canal", WardPlaces.BARGE_START], ["open", Vector3(-33, 0, 8)]]:
+		ward.barge.position = view[1]
+		ward.barge.heading = 0.0
+		ward.snap_camera()
+		for w: String in Calendar.WEATHERS:
+			for h: float in [13.0, 18.5, 23.0]:
+				GameState.hour = h
+				ward._apply_time_of_day(true)
+				ward.apply_weather_look(w)
+				await _shot("weather_%s_%s_%04.1f" % [view[0], w, h], 40)
 
 # A new game's cold open: the drift with the log half typed, then Rui's hail at dusk
 func _open_shots(ward: Ward) -> void:
