@@ -77,6 +77,8 @@ The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics bod
   default. The ward is recoloured and relit, not replaced. In phase 2, soften the brightest lines up close, move the dark
   ones from navy to brown, and record it in an ADR beside 0011.
 - **The player (Toby, 2026-12-23):** NeonAngler, with a mustard jacket and teal scarf. No cap, and no rebuild of the raincoat.
+- **Rui's arm (Toby, 2026-12-23):** TrawlerBoss keeps the mechanical arm, with a ladle locked into the wrist in place of the
+  hook. It has to read as a ladle at a glance: an open, hollow bowl set at an angle to a long handle, not a ball on a stick.
 - The ward draws itself (ADR 0011): Godot's lights, fog and `WorldEnvironment` do nothing there. The restyle happens in
   `world_v2/look/` and `world_v2/kit/`, then a re-bake.
 - Tried in a scratch copy: the eight under a print-reading version of `ward_thing.gdshader`. Prints, facets, lamps and
