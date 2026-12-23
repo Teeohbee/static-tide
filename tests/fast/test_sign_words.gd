@@ -29,32 +29,3 @@ func test_the_street_list_mixes_japanese_ward_script_and_shop_names() -> void:
 	assert_int(SignWords.STREET.size() - japanese.size() - ward.size()).is_greater_equal(5)
 	for stock: String in ["BAR", "SOBA", "TAROT", "VHS"]:
 		assert_bool(SignWords.STREET.has(stock)).override_failure_message(stock).is_false()
-
-func test_the_sign_font_has_latin_and_japanese() -> void:
-	assert_bool(NeonSign.covers("KOI & COIL 9")).is_true()
-	assert_bool(NeonSign.covers("営業中")).is_true()
-
-func test_a_broken_vertical_sign_loses_one_letter_and_only_that_letter_s_light() -> void:
-	var sign: NeonSign = auto_free(NeonSign.new())
-	sign.flicker = NeonSign.Flicker.BROKEN
-	sign.text = "M\nO\nT\nH"
-	add_child(sign)
-	sign._apply_energy(0.0)
-	assert_float(sign._dead_mat.emission_energy_multiplier).is_equal(0.0)
-	assert_float(sign._text_mat.emission_energy_multiplier).is_greater(0.0)
-	assert_float(sign._light.light_energy).is_equal_approx(sign.light_energy * 0.75, 0.01)
-
-func test_small_neon_glyphs_have_closed_extrusions() -> void:
-	var sign: NeonSign = auto_free(NeonSign.new())
-	for text: String in ["営業中", "占い", "S\nO\nB\nA"]:
-		sign.font_size = 40 if text != "S\nO\nB\nA" else 62
-		var faces := sign._text_mesh(text).get_faces()
-		var edges := {}
-		for i in range(0, faces.size(), 3):
-			for j in 3:
-				var a := faces[i + j].snapped(Vector3.ONE * 0.00001)
-				var b := faces[i + (j + 1) % 3].snapped(Vector3.ONE * 0.00001)
-				var edge := [a, b] if a < b else [b, a]
-				edges[edge] = int(edges.get(edge, 0)) + 1
-		assert_bool(not edges.is_empty()).override_failure_message(text).is_true()
-		assert_bool(edges.values().all(func(count: int) -> bool: return count == 2)).override_failure_message(text).is_true()

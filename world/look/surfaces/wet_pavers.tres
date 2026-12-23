@@ -1,9 +1,0 @@
-[gd_resource type="ShaderMaterial" format=3]
-
-[ext_resource type="Shader" path="res://world/look/surfaces/wet_ground.gdshader" id="1_m25u4"]
-
-[resource]
-render_priority = 0
-shader = ExtResource("1_m25u4")
-shader_parameter/wet_roughness = 0.18
-shader_parameter/puddle_coverage = 0.55
