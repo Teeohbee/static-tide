@@ -57,7 +57,7 @@ func test_running_the_barge_into_a_quay_bumps_the_hull() -> void:
 	ward.barge.heading = 0.0
 	Audio.clear_cue_history()
 	for frame in 600:
-		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
+		Helmsman.sail(ward.barge, Vector2(0, -1), 1.0 / 60.0)
 		if "hull_bump" in Audio.cue_history:
 			break
 	assert_array(Audio.cue_history).contains(["hull_bump"])
@@ -66,10 +66,10 @@ func test_nudging_along_a_quay_does_not_keep_bumping() -> void:
 	ward._start_game(true)
 	ward.barge.position = Vector3(30, 0, -46)
 	for frame in 600:
-		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
+		Helmsman.sail(ward.barge, Vector2(0, -1), 1.0 / 60.0)
 	Audio.clear_cue_history()
 	for frame in 120:
-		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
+		Helmsman.sail(ward.barge, Vector2(0, -1), 1.0 / 60.0)
 	assert_array(Audio.cue_history).not_contains(["hull_bump"])
 
 func test_the_shop_door_sounds_going_in_and_out() -> void:

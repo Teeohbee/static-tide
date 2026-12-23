@@ -13,7 +13,7 @@ func before_test() -> void:
 
 func _sail_for(stick: Vector2, seconds: float) -> void:
 	for frame in roundi(seconds / STEP):
-		barge.drive(stick, STEP)
+		Helmsman.sail(barge, stick, STEP)
 		barge._process(STEP)
 
 func test_under_way_the_stern_trails_a_wake() -> void:

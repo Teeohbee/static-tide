@@ -1,12 +1,11 @@
 class_name Barge
 extends Node3D
-# Your home on the water: a stubby old tug with a wheelhouse, some pot plants and a lantern. It steers like a boat toward
-# where the stick points (relative to the camera; BargeMotion has the rules) and bobs on the rain-chopped water.
+# Your home on the water: a stubby old tug with a wheelhouse, some pot plants and a lantern. Throttle and
+# rudder drive it (BargeMotion has the rules) and it bobs on the rain-chopped water.
 # It also carries the fisher, the rod, the line and the float.
 
 const MAX_SPEED := 7.0  # With the starter outboard; engine upgrades raise max_speed and accel
 const ACCEL := 5.0
-const DRAG := BargeMotion.DRAG
 
 signal bumped(impact: float, at: Vector3)  # Run into a quay hard enough to hear: impact is 0 to 1 of top speed
 
@@ -17,7 +16,6 @@ var accel := ACCEL
 var velocity := Vector3.ZERO
 var hull_shape := BargeHull.new()  # What it runs into, and how it comes off it
 var can_move := true
-var simple_steering := false  # The Simple steering setting: the old drift instead of boat handling (BargeMotion)
 var heading := 0.0  # Radians about Y; 0 faces -z (north)
 var bob_time := 0.0
 var bob_scale := 1.0  # The weather's swell: more in a storm
@@ -218,12 +216,12 @@ func _light_the_float(delta: float) -> void:
 		var glint := maxf(0.0, sin(_light_time * 1.3)) ** 24.0  # A brief flare every five seconds or so
 		_float_lens.emission_energy_multiplier = 1.5 + glint * 10.0
 
-# move: the stick, x right and y down, already relative to the camera's view (-z is up the screen)
-func drive(move: Vector2, delta: float) -> void:
+# rudder is -1 left to 1 right, throttle -1 astern to 1 ahead
+func drive(rudder: float, throttle: float, delta: float) -> void:
 	if not can_move:
-		move = Vector2.ZERO
-	var motion := BargeMotion.simple(velocity, heading, move, max_speed, accel, delta) if simple_steering \
-		else BargeMotion.boat(velocity, heading, hull_shape.guided(move, position), max_speed, accel, delta, hull_shape.is_touching)
+		rudder = 0.0
+		throttle = 0.0
+	var motion := BargeMotion.boat(velocity, heading, rudder, throttle, max_speed, accel, delta)
 	var speed_was := velocity.dot(forward())
 	var heading_was := heading
 	_yaw_rate = angle_difference(heading, motion.heading) / delta if delta > 0.0 else 0.0
@@ -231,7 +229,7 @@ func drive(move: Vector2, delta: float) -> void:
 	heading = motion.heading
 	var next := position + velocity * delta
 	if next != position or not is_equal_approx(heading, heading_was):
-		var settled := hull_shape.settle(position, next, heading_was, heading, velocity, move, delta)
+		var settled := hull_shape.settle(next, heading, velocity, delta)
 		_knock(-velocity.dot(settled.wall), settled.wall)
 		position = settled.position
 		heading = settled.heading

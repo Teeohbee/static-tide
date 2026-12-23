@@ -1,6 +1,6 @@
 class_name RoamMode
 extends WardMode
-# Sailing the barge: the stick steers, the HUD names where you are, and act does the one thing TargetPicker has settled
+# Sailing the barge: the triggers are the throttle and the stick the rudder, the HUD names where you are, and act does the one thing TargetPicker has settled
 # on (step ashore, talk, fish from the bow). X opens the cabin, Y the ship log, and pause the pause menu.
 
 const TERMINAL_SPEED := 0.5  # Slower than this (m/s) the barge is near enough stopped to step aft to the terminal
@@ -17,8 +17,7 @@ var last_phase := Clock.Phase.DUSK  # So dusk is announced as it falls, not at t
 func process(delta: float, input: WardInput) -> void:
 	after_talk_left = maxf(after_talk_left - delta, 0.0)
 	GameState.advance_time(delta)
-	# The stick steers relative to the camera, which follows the barge: up goes forward, left turns left
-	ward.barge.drive(input.stick().rotated(-ward.camera_rig.yaw), delta)
+	ward.barge.drive(input.rudder(), input.throttle(), delta)
 	var phase := GameState.phase()
 	_announce_dusk(phase)
 	var target := picker.choose(ward.barge.position, ward.barge.heading, _offers(phase))

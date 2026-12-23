@@ -2,7 +2,7 @@ class_name GameSettings
 extends RefCounted
 # The player's settings, kept in their own file outside the save so a new game keeps them: music, effects and
 # ambience volumes, the quality preset, the retro filter, the terminal's CRT, how hard the pad rumbles and the
-# assists (easy reel, simple steering, brisk walk, spot outlines). The ward loads them at start and applies them (Ward.apply_settings);
+# assists (easy reel, brisk walk, spot outlines). The ward loads them at start and applies them (Ward.apply_settings);
 # SettingsMenu steps them and saves.
 
 const DEFAULT_PATH := "user://settings.cfg"
@@ -41,7 +41,6 @@ var ink_on_people := false
 var crt := 1
 var rumble := RUMBLE_NORMAL
 var easy_reel := false  # The line never snaps, and a fish's tell shows for longer
-var simple_steering := false  # The barge drifts where the stick points instead of steering like a boat
 var brisk_walk := false  # On foot at the old 3.4 m/s instead of 2.2
 var spot_outlines := false  # A ring of light round each fishing spot, as well as its landmark
 var text_size := 0
@@ -69,7 +68,6 @@ static func load_from(settings_path: String) -> GameSettings:
 	settings.ink_on_people = bool(file.get_value("display", "ink_on_people", false))
 	settings.crt = clampi(int(file.get_value("display", "crt", 1)), 0, CRT_SCAN_ALPHAS.size() - 1)
 	settings.easy_reel = bool(file.get_value("controls", "easy_reel", false))
-	settings.simple_steering = bool(file.get_value("controls", "simple_steering", false))
 	settings.brisk_walk = bool(file.get_value("controls", "brisk_walk", false))
 	settings.rumble = clampi(int(file.get_value("controls", "rumble", RUMBLE_NORMAL)), 0, RUMBLE_NAMES.size() - 1)
 	settings.reel_toggle = bool(file.get_value("controls", "reel_toggle", false))
@@ -95,7 +93,6 @@ func save() -> void:
 	file.set_value("display", "crt", crt)
 	file.set_value("controls", "rumble", rumble)
 	file.set_value("controls", "easy_reel", easy_reel)
-	file.set_value("controls", "simple_steering", simple_steering)
 	file.set_value("controls", "brisk_walk", brisk_walk)
 	file.set_value("controls", "reel_toggle", reel_toggle)
 	file.set_value("controls", "bindings", bindings)

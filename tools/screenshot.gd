@@ -622,13 +622,13 @@ func _sail_shots(ward: Ward) -> void:
 	ward.barge.heading = 0.0
 	ward.snap_camera()
 	await _shot("sail_start", 30)
-	Input.action_press("move_up")
+	Input.action_press("throttle")
 	await _shot("sail_throttle", 25)
 	await _shot("sail_top_speed", 90)
 	Input.action_press("move_left")
 	await _shot("sail_turn", 30)
 	Input.action_release("move_left")
-	Input.action_release("move_up")
+	Input.action_release("throttle")
 	await _shot("sail_coast", 30)
 	ward.barge.position = Vector3(12, 0, 9)
 	ward.barge.heading = 0.0

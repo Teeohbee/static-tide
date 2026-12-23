@@ -28,6 +28,15 @@ func with_buffered(presses: Array[String]) -> WardInput:
 func stick() -> Vector2:
 	return shaped(Input.get_vector("move_left", "move_right", "move_up", "move_down", STICK_DEADZONE))
 
+# -1 left to 1 right
+func rudder() -> float:
+	var push := Input.get_action_raw_strength("move_right") - Input.get_action_raw_strength("move_left")
+	return shaped(Vector2(signf(push) * inverse_lerp(STICK_DEADZONE, 1.0, maxf(absf(push), STICK_DEADZONE)), 0)).x
+
+# -1 astern to 1 ahead
+func throttle() -> float:
+	return Input.get_axis("astern", "throttle")
+
 # The response curve: a small push gives a small, fine movement, full tilt is still full, and the direction stays
 static func shaped(raw: Vector2) -> Vector2:
 	var tilt := minf(raw.length(), 1.0)

@@ -246,3 +246,24 @@ func test_the_stick_curve_keeps_the_direction() -> void:
 
 func test_the_stick_curve_never_goes_past_full() -> void:
 	assert_float(WardInput.shaped(Vector2(1, 1)).length()).is_equal_approx(1.0, 0.0001)
+
+func test_the_triggers_are_the_throttle_and_the_stick_the_rudder() -> void:
+	ward._start_game(true)
+	var from := ward.barge.position
+	Input.action_press("throttle")
+	for frame in 60:
+		_process_mode(WardInput.new())
+	Input.action_release("throttle")
+	assert_float((ward.barge.position - from).dot(ward.barge.forward())).is_greater(1.0)
+	ward.barge.velocity = Vector3.ZERO
+	from = ward.barge.position
+	Input.action_press("astern")
+	for frame in 60:
+		_process_mode(WardInput.new())
+	Input.action_release("astern")
+	assert_float((ward.barge.position - from).dot(ward.barge.forward())).is_less(-0.5)
+	var heading := ward.barge.heading
+	Input.action_press("move_left")
+	_process_mode(WardInput.new())
+	Input.action_release("move_left")
+	assert_float(angle_difference(heading, ward.barge.heading)).is_greater(0.0)

@@ -58,8 +58,6 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 			rows.append({"id": "text_speed", "text": "Text speed", "value": GameSettings.TEXT_SPEED_NAMES[settings.text_speed]})
 			rows.append({"id": "easy_reel", "text": "Easy reel", "value": _on(settings.easy_reel),
 				"desc": "The line never snaps, and you get longer to see a fish's run coming."})
-			rows.append({"id": "simple_steering", "text": "Simple steering", "value": _on(settings.simple_steering),
-				"desc": "The barge drifts straight where you point instead of steering like a boat."})
 			rows.append({"id": "brisk_walk", "text": "Brisk walk", "value": _on(settings.brisk_walk),
 				"desc": "Walk the quays at a quicker pace."})
 			rows.append({"id": "spot_outlines", "text": "Spot outlines", "value": _on(settings.spot_outlines),
@@ -94,8 +92,6 @@ func choose(id: String) -> void:
 			settings.frame_cap = GameSettings.next_step(settings.frame_cap, GameSettings.FRAME_CAPS.size(), GameSettings.FRAME_CAP_AUTO)
 		"easy_reel":
 			settings.easy_reel = not settings.easy_reel
-		"simple_steering":
-			settings.simple_steering = not settings.simple_steering
 		"brisk_walk":
 			settings.brisk_walk = not settings.brisk_walk
 		"spot_outlines":
