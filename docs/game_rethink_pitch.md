@@ -2,10 +2,10 @@
 
 Status: review and pitch only, nothing built. 2026-12-23, against `5ab01d9`. Spoils the current story.
 
-**In short:** the game is two good halves that never need each other. In simulation, a player who never fishes by day finishes the story in the same 17.4 nights as one who fishes every day. The recommended fix is direction 1, **Leave It**: the wrecks you lift at night are the homes of the fish you catch by day, so every lift tells a story and changes the water.
+**In short:** the game is two good halves that never need each other. In simulation, a player who never fishes by day finishes the story in the same 17.4 nights as one who fishes every day. The recommended fix is direction 4, **Day Thirteen**: machines under the ward still keep appointments for people who never came back, and the fish keep time with them. You learn a machine's beat by day, hear who it was for by night, and decide whether it can stop.
 
 - [Part 1: evaluation](#part-1-evaluation)
-- [Part 2: three directions](#part-2-three-directions)
+- [Part 2: four directions](#part-2-four-directions)
 - [Comparison, recommendation and prototype](#comparison)
 
 ---
@@ -96,7 +96,7 @@ Set the current plot aside and look at the stills:
 - **The bright city is close, and not looking.** A wall, a crowd, a big wheel, and adverts saying "Wear the evening" and "Pour another sunrise".
 - **You're small and domestic.** One figure in flares, on a tug with a pot plant on the roof.
 
-That suggests a story about **keeping, mending and letting go**. It doesn't suggest a conspiracy. The mood is a Sunday evening in a place that should have closed.
+That suggests a story about **keeping, mending and letting go**. It doesn't suggest a villain. The mood is a Sunday evening in a place that should have closed.
 
 ## Keep, rework, cut
 
@@ -121,9 +121,9 @@ That suggests a story about **keeping, mending and letting go**. It doesn't sugg
 
 ---
 
-# Part 2: three directions
+# Part 2: four directions
 
-Shared by all three:
+Shared by all four:
 
 - **Day lasts until you end it. Night lasts until you tie up and sleep.** There's no countdown and nothing expires.
 - **Losing a fish costs the bait on the hook.** Nothing else.
@@ -384,45 +384,202 @@ As direction 1, with less placement and more patience: a loose wrist cast, a sof
 | **Effort** | 5 to 6 months, much of it writing and staging |
 | **Biggest risk** | It's a content game. Once a guest's lines run out, so does the reason to invite them |
 
+## Direction 4: Day Thirteen
+
+> The machines under the ward are still keeping appointments for people who were told they'd be back in two weeks, and somebody makes sure the two weeks never end.
+
+**Core idea: routine.** Everything in the water keeps time with a machine. You learn its beat, then decide whether to let it stop.
+
+### What it takes from Deadcast
+
+| Deadcast has | This keeps | This leaves behind |
+|---|---|---|
+| A salvage drone "still carrying its last job order" | Machines doing small jobs faithfully, for nobody | Drones as enemies |
+| Block 14C, forty years alone, "still tries to manage tenants" | A building that still looks after its residents | The feral AI |
+| Unit 2214's morning reminder, on a loop, until "something has been added to the schedule" | **The hook**, almost as it stands | - |
+| Marta selling your position: "they never asked about you. only about where you were" | A voice you like who hasn't told you everything | The debt, the threats, the double-cross |
+| Axiom | A cover-up | Axiom. No megacorp, no villain, nobody hunting you |
+
+Its rule stays too: **nothing supernatural.** These are recordings and timers. They only seem to be waiting for someone.
+
+### Story
+
+**You** read meters. The ward's old landlord, Saltlight Homes, was wound up years ago, and you've been sent to take the last readings before the account is closed. You were born here. You left at six, with a bag packed for a fortnight.
+
+**You fish here** because the machines are under water, and the fish show you which are still running.
+
+**In the water** is a neighbourhood on standby. When the water rose, everyone was told: *fourteen days, bring essentials.* So nobody said goodbye, and nobody switched anything off. Lifts still call at drowned floors. A laundry still announces that your wash is ready.
+
+**The question:** every machine you bring up says today is day thirteen. Who keeps setting it back?
+
+### The cover-up
+
+It's small, dull and entirely believable. If residents weren't home **by day fourteen**, the landlord had to rehouse them. It already knew nobody was going back. So one evening somebody was told to hold the date "until Monday". Monday came, and nobody told them to stop.
+
+The company has gone. The people who gave the order are dead or retired. No one is hiding anything any more. It's just a job that was never cancelled.
+
+**The turn:** the lie is what keeps the ward alive. While it's day thirteen, the system believes the residents are coming home, so it runs the pumps and the lights. On day fourteen it will accept that they aren't, and stand down. The thing that wronged everyone is now looking after those who stayed.
+
+### Characters
+
+| Who | Wants | Effect on play |
+|---|---|---|
+| **Ilse** (Marta's portrait, radio only), the night desk. She was 22 when she was told to hold the date | Someone else to know how it's done | Talks to you on the night radio. Always knows where you're moored, and that starts to matter. She's the one setting it back |
+| **Dov** (Hex's model), keeps the pumps going | A ward that runs without the old system | Turns parts into abilities for the tug, and into power the ward owns itself |
+| **Sanna** (Yuki's model), stayed behind | To unpack | Still has her fortnight bag by the door. Knows whose voice is whose, so your recordings mean something to her |
+
+### How the story is told
+
+- **Catches** tell you what a machine does. Fish by a heater are fat and slow; fish by a door chime scatter on the hour.
+- **Salvage** is a machine with one recording, ten to twenty seconds, shown as text over sound. By day you hear it muffled, through the line. At night you hear all of it.
+- **The log** is a rota: what runs, when, and for whom. Names slowly replace flat numbers.
+- **Conversations** are Ilse at night and the quay by day. Neither tells you what the other is thinking.
+
+A few recordings, to show the tone:
+
+> **Lift, Block C.** "Fourth floor. Doors opening. Mind the step, Mr Aldous." *(Doors.)* "Take your time."
+
+> **Laundry, basement.** "Machine six has finished. Machine six has finished. Someone has kindly folded machine six."
+
+> **School gate.** "Eleven children not yet collected. Staff will wait."
+> *(Below it, in the log, in Sanna's hand: they were all collected. I was one. Nobody told the gate.)*
+
+> **Flat 2214.** "Good morning. It's day thirteen. Swimming today, bring a towel."
+
+2214 was yours. The next time you pass, it has changed: *"Good morning. It's day thirteen. Somebody's home."*
+
+Nothing uncanny did that. Ilse saw your meter key come online.
+
+### One day and night
+
+The Sunken Arcade, in the rain. Every few seconds the drowned cabinet runs its little tune, the water flushes pink, and small fish flare in answer. You cast into the dark part of the beat. A guppy takes on the bright one. You reel in the gaps, and it's almost a duet.
+
+Three catches in, the rota has a line: *cabinet, runs all day, last player still has credit.* You could go and hear the rest.
+
+You light the lamp. Ilse says good evening, and that the arcade's quiet tonight. You hadn't said where you were. The cabinet comes up slowly, still playing, shuddering on every loop, so you lift between them. On deck, the tune stops and there's a voice from the attract mode, a child's, recorded over the top: "Dad, it's still my go. Don't let anyone have my go."
+
+You can finish the game. It has one life left. If you lose, the cabinet says thank you, and goes dark for the first time in thirty years. Or you can lower it back, still running.
+
+In the morning you'll know which you did by looking at the water.
+
+### Why each half needs the other
+
+| | Story | Mechanics |
+|---|---|---|
+| **Night needs day** | By day a machine is a noise in the water. The fish tell you what it's for | You can only lift a machine whose beat you've learnt, because you lift between its beats |
+| **Day needs night** | At night you find out who it was for | Clocking a machine off, or leaving it on, changes the beat of that water, and so which fish come and how they move |
+
+### Why the switch matters without a timer
+
+It is always day thirteen. **"No clock" stops being a menu decision and becomes the plot.** The HUD says DAY 13 every morning, and at first you'll take it for a bug.
+
+Lighting the lamp asks: **do I want to know who this was for?** Once you've heard it, you have to decide whether it gets to stop. You can stay in the not-knowing as long as you like. So has everyone else here.
+
+### Casting and reeling
+
+| Beat | Input | Feel |
+|---|---|---|
+| **Listen** | Nothing | The machine's beat shows in the water's light, the sound and a soft rumble. Any one is enough |
+| **Cast** | Left stick aims, squeeze RT, release | Near the machine the beat is strong and the fish are bold. Further out it's faint, and shyer fish keep to the edges |
+| **Take** | Lift the left stick back | Each species takes at its own point in the beat |
+| **Play it** | RT by how far you squeeze, left stick leans | Fish pull on the beat and rest between. Give, gain, give, gain |
+
+The rhythm is **in the world, not on a meter**. The depth is that species use the same beat differently: on it, off it, or every third time. Miss it and the fish takes some line. Only long slack loses it, and that costs your bait.
+
+### How hauling feels different
+
+Fishing joins a rhythm. Hauling **waits for one to pass**. Two triggers, one per winch line, as in Leave It, but the load is still working. It shudders on its beat, so you hold still, then lift in the gap. Machines slow as they come up, and the last few feet are nearly silent.
+
+Then you do its last job: press the lift button, sign for the parcel, take the final go. It's a single small action, and it's what the night is for.
+
+### Three fish
+
+| Fish | Behaviour | What it says |
+|---|---|---|
+| **Sluice Bream** | Holds dead still, nose to the pump, and moves only when it breathes out. Reel on the breath. If you've switched the pump off, it has turned to face the sea | You can lean on something so long you forget it's there |
+| **Smog Lanternfish** | Rises when a stairwell light comes on for nobody. Take it while the light lasts, or wait for the next | The light was for someone. It does good anyway |
+| **Pixel Guppy** | Flashes the cabinet's own pattern back at it. Copy the pattern on the trigger and the shoal follows the first one in | It learnt its manners from a game |
+
+### Goals
+
+- **Tonight:** learn one beat, hear one recording, decide.
+- **The next few:** finish a building's rota. Give Dov enough to run one more street without the old system.
+- **The whole game:** find who's holding the date, and why.
+
+### Ending
+
+Ilse is tired. She has set the date back every night for thirty years, first because she was told to, then because she worked out what would happen if she didn't. She asks you to do it tonight.
+
+- **Set it back.** It's day thirteen. Good morning. You're the night desk now.
+- **Let it turn.** One by one the machines say what they've been saving for day fourteen: *welcome home.* Then they stand down. For a while the ward is properly dark. Then the windows you and Dov have wired come on, unevenly, a street at a time.
+
+Credits either way. Neither is a trick, and neither is punished.
+
+**Afterwards** the rota is yours. Any machine can be switched on or off, so you set the ward's rhythm, and with it who comes to the boat. If you let it turn, the HUD says DAY 14, then 15. Nothing depends on the number. It's just nice to see it move.
+
+### Shop and log
+
+- **Dov** trades machine parts for abilities: a quieter hull, a lamp the night fish trust, a second winch line. No percentages.
+- **Rui's stall** (renamed or not) trades fish for bait and gossip.
+- **The log is the rota.** Gaps in it are the to-do list, and a finished page reads like a street you used to live on.
+
+### Cost
+
+| | |
+|---|---|
+| **Reuses** | The six spots and their marks, several of which are already powered machines. Night rig, terminal, relay calls, Marta's portrait, the signs' flicker, `FishRises`, haptics, the code-made sound kit. The arcade's own scene text already says "a cabinet still plays its attract loop" |
+| **Needs** | A new fishing session driven by a beat, the two-line haul, on and off states for about 12 machines, 12 recordings and a one-press last job for each, a new story |
+| **New art** | A few machines not in the kit: a lift panel, a washing machine, a school gate box. On and off looks for each |
+| **Sound** | Voices as text over a processed murmur, as the relay does now. Recorded actors would be lovely and aren't needed |
+| **Effort** | 3 to 5 months, a rough guess like the others |
+| **Biggest risk** | Sentiment. Twelve sad machines in a row becomes a formula, so at least a third should be funny, petty or boring. The second risk is that reeling to a beat feels like a rhythm game, with right and wrong notes |
+
 ---
 
 # Comparison
 
-| | 1. Leave It | 2. Sign-Off | 3. A Place Laid |
-|---|---|---|---|
-| Core | Tending a place | Listening | Company |
-| Fixes casting and reeling | Strongly: placement and phrase | Strongly, if you can feel it | Partly |
-| Fixes fish behaviour | **Strongest:** home explains habit | Strong, but through one sense | Good, less connected |
-| Fixes goals | Strong: spots, log, six marks | Strong mystery, thinner middle | Strong with people, weak alone |
-| Day and night depend on each other | **Changes the world both ways** | Unlocks both ways | Mostly day feeds night |
-| Suits what's drawn | Very well | Well | Very well |
-| Works after the ending | **Yes: rearranging is a system** | Somewhat | Only with more writing |
-| New art | Some | Least | Most |
-| Effort | **3 to 4 months** | 4 to 5 | 5 to 6 |
+| | 1. Leave It | 2. Sign-Off | 3. A Place Laid | 4. Day Thirteen |
+|---|---|---|---|---|
+| Core | Tending a place | Listening | Company | Routine |
+| Fixes casting and reeling | Strongly: placement and phrase | Strongly, if you can feel it | Partly | **Strongest:** the rhythm is in the water, so you can see, hear or feel it |
+| Fixes fish behaviour | **Strongest:** home explains habit | Strong, but through one sense | Good, less connected | Strong: each species uses the beat its own way |
+| Fixes goals | Strong: spots, log, six marks | Strong mystery, thinner middle | Strong with people, weak alone | Strong: a rota to fill and a question to answer |
+| Day and night depend on each other | **Changes the world both ways** | Unlocks both ways | Mostly day feeds night | **Changes the world both ways** |
+| "No clock" | A rule | A rule | A rule | **The plot** |
+| Suits what's drawn | Very well | Well | Very well | Very well: 1974, still switched on |
+| Works after the ending | **Yes: move the wrecks** | Somewhat | Only with more writing | Yes: set the rota |
+| New art | Some | Least | Most | Some |
+| Effort | **3 to 4 months** | 4 to 5 | 5 to 6 | 3 to 5 |
 
-## Recommendation: Leave It
+## Recommendation: Day Thirteen
 
-- **It repairs your three weakest areas with one rule:** a fish lives in a thing. That gives fish their behaviour, casting its target, and the log its purpose.
-- **It gives day and night a real relationship.** Each changes the other, and you can see it.
-- **Its depth comes from rearranging what you have.** Twelve objects and 21 fish can combine. Twelve guests can't.
-- **Your game is halfway there.** The crab already lives in the claw machine. The data just doesn't know it.
+This replaces my first recommendation, Leave It, which is now the runner-up.
 
-Borrow one thing from Sign-Off: the pulse you reel between. Don't merge in any more than that.
+- **Its rhythm has a source.** Leave It asks you to find a fish's phrase. Here you can see the light pulse and hear the pump, so the skill makes sense before anyone explains it.
+- **It turns your fixed decision into the mystery.** The player ends the day themselves, in a place where the date has been stopped.
+- **The cover-up is fresh because it's over.** There's nobody to defeat. The question is what to do with a lie that turned out to be useful.
+- **It costs about the same.** Switching a machine off is simpler to build than moving a wreck anywhere on the map.
+
+What it gives up is Leave It's strongest single idea, choosing whether to take a creature's home. If the beat turns out to feel like a rhythm game, go back to Leave It: the aimed cast, the lift and the changed water all carry over.
+
+One caution: it sits closer to today's story than the others, which also has a flood, a landlord-like company and machines on duty. Drop Axiom, the floodgate order and TIDEWARDEN completely, or it will read as a revision rather than a new start.
 
 ## The smallest prototype
 
-**One spot, one wreck, three fish, one lift.** The Sunken Arcade, on a throwaway branch, with no story, shop or saves.
+**One spot, one machine, two fish, one lift.** The Sunken Arcade, on a throwaway branch, with no story, shop or saves.
 
-1. **The reel first, alone.** Aimed cast, no tension bar, and two fish that need opposite hands: Crane Crab (stop pulling) and Token Tetra (reel softly). If this isn't good, stop here: nothing else in the pitch rescues it.
-2. **One two-trigger lift** of the arcade cabinet, about a minute.
-3. **The same spot afterwards:** crab and tetras gone, visibly different water, Pixel Guppies in.
+1. **The reel first, alone.** The cabinet loops every few seconds in light, sound and rumble. Aimed cast, no tension bar, and two fish that use the beat differently: Pixel Guppy (with it) and Crane Crab (grips on the beat, so gain only between). If this isn't good, stop here: nothing else in the pitch rescues it.
+2. **One two-trigger lift** of the cabinet, about a minute, moving between its shudders.
+3. **One recording and one choice:** clock it off, or lower it back.
+4. **The same spot afterwards:** if it's off, no pink light, no beat, and the guppies move differently.
 
 Play it for twenty minutes on the TV with a pad. It passes if:
 
-- You can tell the crab from the tetras **with your eyes shut**.
+- You find the beat **without being told there is one**.
+- It still works with the sound off, and again with rumble off.
 - You cast again when you had no reason to.
-- You **hesitated before lifting**. This is the most important one. If you didn't, the core idea has failed, whatever else works.
+- You **hesitated before clocking it off**. This is the most important one. If you didn't, the core idea has failed, whatever else works.
 
-If only the lift is dull, shorten it to ten seconds and keep the direction. The lift can be brief. The change it makes can't be.
+**Longer hauls have already been tried in this game and didn't add much.** If only the lift is dull, shorten it to ten seconds and keep the direction.
 
 My guess is two or three weekends, most of it on step 1.
