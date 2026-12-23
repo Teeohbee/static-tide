@@ -95,7 +95,6 @@ func _ready() -> void:
 func _build() -> void:
 	hull = Node3D.new()
 	add_child(hull)
-	var b := WardBuilder.new(self)
 	_build_boat()
 	# The fisher on the fishing platform at the bow
 	fisher = Node3D.new()
@@ -114,11 +113,11 @@ func _build() -> void:
 	rod_mount.add_child(rod)
 	var segs: Dictionary = fisher_figure.get_meta("segments")
 	_torso_rest = FigurePose.in_figure(fisher_figure, segs.torso)
-	b.cylinder(rod, 0.025, 2.6, Vector3(0, 1.3, 0), WardBuilder.flat_material(Color(0.1, 0.1, 0.1), 0.4, 0.6))
+	PartKit.cylinder(rod, 0.025, 2.6, Vector3(0, 1.3, 0), PartKit.flat_material(Color(0.1, 0.1, 0.1), 0.4, 0.6))
 	rod_tip = Node3D.new()
 	rod_tip.position = Vector3(0, 2.6, 0)
 	rod.add_child(rod_tip)
-	b.sphere(rod_tip, 0.04, Vector3.ZERO, WardBuilder.glow_material(Color(0.3, 1.0, 0.9), WardBuilder.EMISSION_SIGN))
+	PartKit.sphere(rod_tip, 0.04, Vector3.ZERO, PartKit.glow_material(Color(0.3, 1.0, 0.9), PartKit.EMISSION_SIGN))
 	# The float and line live in world space, not on the barge
 	# Its look comes from the rod's tier (_dress_float)
 	bobber = MeshInstance3D.new()
@@ -167,34 +166,33 @@ func _dress_float(level: int) -> void:
 	_float_light = null
 	_float_lens = null
 	float_kind = FLOAT_KINDS[clampi(level, 0, FLOAT_KINDS.size() - 1)]
-	var b := WardBuilder.new(bobber)
 	match float_kind:
 		"quill":
-			b.sphere(bobber, 0.1, Vector3(0, -0.02, 0), WardBuilder.glow_material(Color(0.95, 0.92, 0.85), WardBuilder.EMISSION_FILL))
-			b.cylinder(bobber, 0.05, 0.22, Vector3(0, 0.12, 0), WardBuilder.glow_material(Color(1.0, 0.3, 0.5), WardBuilder.EMISSION_SIGN))
+			PartKit.sphere(bobber, 0.1, Vector3(0, -0.02, 0), PartKit.glow_material(Color(0.95, 0.92, 0.85), PartKit.EMISSION_FILL))
+			PartKit.cylinder(bobber, 0.05, 0.22, Vector3(0, 0.12, 0), PartKit.glow_material(Color(1.0, 0.3, 0.5), PartKit.EMISSION_SIGN))
 		"bite_light":
-			b.cylinder(bobber, 0.06, 0.26, Vector3(0, 0.02, 0), WardBuilder.glow_material(Color(0.95, 0.92, 0.85), WardBuilder.EMISSION_FILL))
-			b.cylinder(bobber, 0.065, 0.06, Vector3(0, -0.12, 0), WardBuilder.flat_material(Color(0.08, 0.08, 0.1), 0.4, 0.0))
-			_float_light = _float_bulb(b, Vector3(0, 0.2, 0))
+			PartKit.cylinder(bobber, 0.06, 0.26, Vector3(0, 0.02, 0), PartKit.glow_material(Color(0.95, 0.92, 0.85), PartKit.EMISSION_FILL))
+			PartKit.cylinder(bobber, 0.065, 0.06, Vector3(0, -0.12, 0), PartKit.flat_material(Color(0.08, 0.08, 0.1), 0.4, 0.0))
+			_float_light = _float_bulb(Vector3(0, 0.2, 0))
 		"camera":
-			var pod := b.sphere(bobber, 0.13, Vector3.ZERO, WardBuilder.flat_material(Color(0.06, 0.06, 0.08), 0.3, 0.6))
+			var pod := PartKit.sphere(bobber, 0.13, Vector3.ZERO, PartKit.flat_material(Color(0.06, 0.06, 0.08), 0.3, 0.6))
 			pod.scale = Vector3(1.0, 0.8, 1.0)
 			_float_lens = StandardMaterial3D.new()
 			_float_lens.albedo_color = Color(0.2, 0.9, 1.0)
 			_float_lens.emission_enabled = true
 			_float_lens.emission = Color(0.2, 0.9, 1.0)
 			_float_lens.emission_energy_multiplier = 1.5
-			var lens := b.cylinder(bobber, 0.055, 0.03, Vector3(0, 0.02, 0.115), _float_lens)
+			var lens := PartKit.cylinder(bobber, 0.055, 0.03, Vector3(0, 0.02, 0.115), _float_lens)
 			lens.rotation.x = PI * 0.5
-			b.cylinder(bobber, 0.012, 0.16, Vector3(0, 0.17, 0), WardBuilder.flat_material(Color(0.1, 0.1, 0.12), 0.4, 0.6))
-			_float_light = _float_bulb(b, Vector3(0, 0.27, 0))
+			PartKit.cylinder(bobber, 0.012, 0.16, Vector3(0, 0.17, 0), PartKit.flat_material(Color(0.1, 0.1, 0.12), 0.4, 0.6))
+			_float_light = _float_bulb(Vector3(0, 0.27, 0))
 
-func _float_bulb(b: WardBuilder, at: Vector3) -> StandardMaterial3D:
+func _float_bulb(at: Vector3) -> StandardMaterial3D:
 	var light := StandardMaterial3D.new()
 	light.albedo_color = Color(1.0, 0.2, 0.3)
 	light.emission_enabled = true
 	light.emission = Color(1.0, 0.2, 0.3)
-	b.sphere(bobber, 0.035, at, light)
+	PartKit.sphere(bobber, 0.035, at, light)
 	return light
 
 # The line by the reel's tier: a plain grey thread, then a faint amber, then a teal that glows
@@ -593,7 +591,7 @@ func mount_terminal(screen_texture: Texture2D) -> void:
 	var bezel_box := BoxMesh.new()
 	bezel_box.size = Vector3(0.58, 0.39, 0.05)
 	bezel.mesh = bezel_box
-	bezel.material_override = WardBuilder.flat_material(Color(0.08, 0.09, 0.1), 0.6)
+	bezel.material_override = PartKit.flat_material(Color(0.08, 0.09, 0.1), 0.6)
 	bezel.position = AFT_TERMINAL
 	hull.add_child(bezel)
 	terminal_screen = MeshInstance3D.new()

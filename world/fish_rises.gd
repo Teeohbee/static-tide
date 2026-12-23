@@ -147,12 +147,12 @@ static func _back() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_color(Color(0.3, 0.39, 0.45))
-	st.append_from(DistrictKit.ball(0.5, 8), 0, DistrictKit.at(Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 0.32, 0.26)))
+	st.append_from(PartKit.ball(0.5, 8), 0, PartKit.at(Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 0.32, 0.26)))
 	for fin: Array in [[Vector3(-0.02, 0.18, 0), Vector3(0.22, 0.2, 0.03)], [Vector3(-0.52, 0.03, 0), Vector3(0.16, 0.34, 0.03)]]:
 		var blade := PrismMesh.new()
 		blade.left_to_right = 0.1
 		blade.size = fin[1]
-		st.append_from(blade, 0, DistrictKit.at(fin[0]))
+		st.append_from(blade, 0, PartKit.at(fin[0]))
 	_back_mesh = st.commit()
 	_back_mesh.surface_set_material(0, _back_material)
 	return _back_mesh

@@ -58,7 +58,7 @@ func _outline() -> MeshInstance3D:
 	var ring := MeshInstance3D.new()
 	ring.name = "Outline"
 	ring.mesh = torus
-	ring.material_override = WardBuilder.glow_material(WardBuilder.NEON.cyan, WardBuilder.EMISSION_ACCENT)
+	ring.material_override = PartKit.glow_material(Color(0.2, 0.95, 1.0), PartKit.EMISSION_ACCENT)
 	ring.position.y = 0.05
 	ring.visible = false
 	return ring

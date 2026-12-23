@@ -24,7 +24,7 @@ func _init(shore_ward: Ward) -> void:
 	gangplank = MeshInstance3D.new()
 	gangplank.name = "Gangplank"
 	gangplank.mesh = BoxMesh.new()
-	gangplank.material_override = WardBuilder.flat_material(Color(0.24, 0.16, 0.1), 0.85)
+	gangplank.material_override = PartKit.flat_material(Color(0.24, 0.16, 0.1), 0.85)
 	gangplank.top_level = true
 	gangplank.visible = false
 	ward.add_child(gangplank)
