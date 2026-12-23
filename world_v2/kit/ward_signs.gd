@@ -72,9 +72,8 @@ static func _fix(b: WardKit) -> void:
 		b.box(Vector3(x + 0.46, 10.1, z - 0.1), Vector3(0.08, 0.36, 0.08), "steel", Role.METAL))
 
 static func _soup(b: WardKit) -> void:
-	var p := WardPlan.face_b(10.6)
-	var x := p.x - 2.9
-	var z := p.y + 1.6
+	var x := WardPlan.SOUP_SIGN.x
+	var z := WardPlan.SOUP_SIGN.z
 	var bowl: Array[Vector3] = []
 	for i in 9:
 		var a := PI * (1.0 + i / 8.0)

@@ -181,3 +181,27 @@ func test_a_short_menu_after_a_long_one_is_its_own_size() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_float(menu.size.y).is_less(tall - 200.0)
+
+func test_nobody_talks_to_pell_behind_the_ramen_sign() -> void:
+	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
+	add_child(ward)
+	ward._start_game(true)
+	ward.shore.go("jetty")
+	var map := ward.builder.walk_map
+	var pell: Vector3 = ward.walking.talker_spots()["courier"]
+	map.near_y = pell.y
+	var stood := 0
+	for out: float in [1.0, 1.5, 1.9]:
+		for i: int in 24:
+			var at := pell + Vector3.BACK.rotated(Vector3.UP, TAU * i / 24.0) * out
+			if not map.can_stand(Vector2(at.x, at.z)):
+				continue
+			stood += 1
+			ward.walker.place(map, at, 0.0)
+			ward.camera_rig.talk_focus = pell
+			var eye := ward.camera_rig.target(CameraRig.Shot.TALK).origin
+			var head := pell + Vector3(0, 1.3, 0)
+			var seen_past := Geometry3D.get_closest_point_to_segment(WardPlan.SOUP_SIGN, eye, head)
+			assert_float(seen_past.distance_to(WardPlan.SOUP_SIGN)).override_failure_message("%s from %s" % [at, eye]).is_greater(0.75)
+			assert_float(eye.distance_to(head)).is_less(5.0)
+	assert_int(stood).is_greater(2)

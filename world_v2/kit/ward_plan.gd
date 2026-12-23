@@ -15,6 +15,7 @@ const GALLERY_OUT := 2.3
 const GALLERY_WIDTH := 1.35
 const GALLERY_A_Y := 2.0
 const GALLERY_B_Y := 5.0
+static var SOUP_SIGN := Vector3(face_b(10.6).x - 2.9, 6.8, face_b(10.6).y + 1.6)  # The ramen bowl in neon
 const GALLERY_A_FROM := 1.4
 const GALLERY_A_TO := 13.9
 const GALLERY_B_FROM := 0.6

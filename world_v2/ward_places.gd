@@ -127,6 +127,10 @@ const ROUTES := {
 	"washline cut": {"main": false, "by": [Vector2(0.9, -10), Vector2(-0.2, -15.0), Vector2(-2.4, -17.4), Vector2(-6.6, -17.7), Vector2(-9.6, -19.1), Vector2(-12.0, -20.0), Vector2(-13.5, -21.9), Vector2(-14.4, -24.0), Vector2(-13.6, -28)]},
 }
 const BUOY_RADIUS := 0.6
+# Signs hung at head height over a gallery, which a conversation mustn't be seen through: middle, radius
+static var HANGING_SIGNS := [
+	[WardPlan.SOUP_SIGN, 0.8],
+]
 
 # --- On the water ---
 

@@ -263,7 +263,8 @@ func _talk_target() -> Transform3D:
 				return Transform3D(Basis.looking_at(focus - eye), eye)
 	return _walk_target()
 
-# Where the talk shot would like to stand, best first: side on from either side, then over either shoulder
+# Where the talk shot would like to stand, best first: side on from either side, then over either shoulder, then from past
+# the speaker
 static func talk_eyes(middle: Vector3, head: Vector3, along: Vector3) -> Array[Vector3]:
 	var across := along.cross(Vector3.UP).normalized()
 	var eyes: Array[Vector3] = []
@@ -271,6 +272,8 @@ static func talk_eyes(middle: Vector3, head: Vector3, along: Vector3) -> Array[V
 		eyes.append(middle + across * side * 3.4 + Vector3(0, 0.6, 0) - along * 1.2)
 	for side: float in [1.0, -1.0]:
 		eyes.append(head - along * 2.2 + across * side * 0.9 + Vector3(0, 0.45, 0))
+	for side: float in [1.0, -1.0]:
+		eyes.append(middle + across * side * 3.4 + Vector3(0, 0.6, 0) + along * 1.2)
 	return eyes
 
 # Someone behind a counter is seen from out over the rail, past the fisher's shoulder
@@ -282,6 +285,9 @@ static func stall_eyes(head: Vector3, along: Vector3) -> Array[Vector3]:
 func sees_both(eye: Vector3, speaker: Vector3, fisher_head: Vector3) -> bool:
 	if _distance_to_segment(fisher_head, eye, speaker) < FISHER_CLEARANCE:
 		return false
+	for sign: Array in WardPlaces.HANGING_SIGNS:
+		if [speaker, fisher_head].any(func(head: Vector3) -> bool: return _distance_to_segment(sign[0], eye, head) < sign[1]):
+			return false
 	var mine := [Vector2(speaker.x, speaker.z), Vector2(fisher_head.x, fisher_head.z)]
 	for circle: Array in walk_map.circles_near(walker.position.y):
 		if mine.any(func(p: Vector2) -> bool: return p.distance_to(circle[0]) <= circle[1] + 0.05):
