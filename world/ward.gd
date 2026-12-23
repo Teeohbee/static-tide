@@ -637,13 +637,13 @@ func locals_to_hail() -> Array:
 	return WardPlaces.LOCALS.filter(func(local: String) -> bool: return local != "rui" or not shore.rui_in_shop)
 
 # Puts the marker and the one prompt on what A will do
-func show_target(target: Dictionary, among: TargetPicker) -> void:
+func show_target(target: Dictionary, among: TargetPicker, others := []) -> void:
 	var at: Vector3 = target.get("light", target.at)
 	target_marker.point_at(at, target.get("tall", TargetMarker.ABOVE_HEAD), target.get("wide", 0.55))
 	var prompts := [["A", target.text]]
 	if among.in_reach.size() > 1:
 		prompts.append(["LB", "Next"])
-	hud.set_prompts(prompts)
+	hud.set_prompts(prompts + others)
 
 func _metres_off(p: Vector3) -> float:
 	return Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z))
