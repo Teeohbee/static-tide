@@ -124,6 +124,5 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 | `world/` | The game in the ward: `ward.gd` runs it, `camera_rig.gd` points the camera, `menus/` has one object per menu, `modes/` one controller per mode. The barge and what its upgrades look like, walking ashore, and the fish as faceted models. `ward_builder.gd`, `outer_ward.gd`, `district_kit.gd` and `rui_shop.gd` are the old world: don't extend them |
 | `world/look/` | The old world's look: don't extend it or match it |
 | `assets/kenney/` | Steam Deck input glyphs (in use), and the old world's CC0 model kits (don't use them for new work) |
-| `lookdev/` | The old look's test scene, no longer a guide |
 | `ui/` | HUD, dialogue, menus, the ship log (`ship_log_view.gd` and its jobs, records and fish pages); `InputGlyphs` (pad or keyboard: Steam Deck glyphs or keycaps in `PromptBar`, and the cursor hides on a pad) |
 | `tests/fast/`, `tests/slow/` | gdUnit4 suites; the slow ones play the landing targets and the whole campaign |

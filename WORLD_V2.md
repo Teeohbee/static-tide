@@ -199,9 +199,7 @@ window wouldn't hold 1080p) 64 to 74 average, lowest 1% low 31.0, in the gallery
 
 ## Old files
 
-Nothing has been deleted. **Safe to remove now**, with its test (`test_probe_clock`):
-
-- `world/spot_landmarks.gd`, `world/probe_clock.gd`
+What nothing used is gone: `lookdev/`, `spot_landmarks.gd`, `probe_clock.gd` and `terminal_screen_material.gdshader`.
 
 **Keep.** The ward loads `world/look/environment/grade_post.gdshader` at every start.
 
