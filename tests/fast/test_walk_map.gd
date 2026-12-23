@@ -31,14 +31,15 @@ func test_walking_into_a_wall_slides_along_it() -> void:
 	assert_float(p.x).is_equal_approx(5.5, 0.001)
 	assert_float(p.y).is_equal_approx(1.6, 0.001)
 
-func test_every_mooring_and_door_is_somewhere_to_stand() -> void:
-	var builder := WardBuilder.new(auto_free(Node3D.new()))
-	builder.build()
-	for dock: String in WardBuilder.DOCKS:
-		var step: Vector3 = WardBuilder.DOCKS[dock].step
-		assert_bool(builder.walk_map.can_stand(Vector2(step.x, step.z))).override_failure_message(dock).is_true()
-		assert_bool(WardBuilder.in_water(WardBuilder.DOCKS[dock].barge)).override_failure_message(dock).is_true()
-	var door := WardBuilder.RUI_DOOR + Vector3(0, 0, 1.2)
-	assert_bool(builder.walk_map.can_stand(Vector2(door.x, door.z))).is_true()
-	var inside := RuiShop.at(RuiShop.DOOR)
-	assert_bool(builder.shop.map.can_stand(Vector2(inside.x, inside.z))).is_true()
+func test_every_mooring_and_both_sides_of_ruis_door_are_somewhere_to_stand() -> void:
+	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
+	add_child(ward)
+	ward._start_game(true)
+	var can_stand := func() -> bool: return ward.walker.map.can_stand(Vector2(ward.walker.position.x, ward.walker.position.z), Walker.RADIUS)
+	for dock: String in WardPlaces.DOCKS:
+		ward.shore.go(dock)
+		assert_bool(can_stand.call()).override_failure_message(dock).is_true()
+	ward.shore.enter_shop()
+	assert_bool(can_stand.call()).override_failure_message("inside the shop door").is_true()
+	ward.shore.leave_shop()
+	assert_bool(can_stand.call()).override_failure_message("outside the shop door").is_true()
