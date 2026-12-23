@@ -40,10 +40,10 @@ var rod_mount: Node3D  # Carries the rod with the fisher's chest as it leans and
 var fisher_figure: Node3D  # The segmented figure at the rod, posed beat by beat (poses)
 var poses := FishingPoses.new()
 var _torso_rest := Transform3D.IDENTITY
-var _grips := {}  # Each hand's place on the rod, in the rod's own space
-const ELBOW_HINTS := {"l": Vector3(-0.5, -0.2, 0.7), "r": Vector3(0.5, -0.2, 0.7)}  # FigureKit's, out and back
-const ROD_BUILT_AT := Vector3(0.22, 0.98, -0.3)  # Where the fishing figure's hands were built round it...
-const ROD_HELD_AT := Vector3(0.12, 0.98, -0.3)  # ...and where it's held, nearer the middle so the arms have slack
+const ELBOW_HINTS := {"l": Vector3(-0.5, -0.2, 0.7), "r": Vector3(0.5, -0.2, 0.7)}  # Out and back
+const ROD_HELD_AT := Vector3(0.08, 1.0, -0.23)
+const GRIPS := {"l": Vector3(0, 0.18, 0), "r": Vector3(0, 0.02, 0)}  # Each hand's place on the rod, in the rod's own space
+const FEET_APART := {"thigh_l": Vector3(0.14, 0, -0.1), "shin_l": Vector3(-0.1, 0, 0), "thigh_r": Vector3(-0.12, 0, 0.1), "shin_r": Vector3(-0.1, 0, 0)}
 var _rod_tween: Tween  # The whip, so a new beat can cut it short
 var _flight_from := Vector3.ZERO
 var _flight_seconds := 0.0
@@ -97,25 +97,23 @@ func _build() -> void:
 	add_child(hull)
 	var b := WardBuilder.new(self)
 	_build_boat()
-	# The fisher (FigureKit), in a mustard raincoat with the hood up, on the fishing platform at the bow
+	# The fisher on the fishing platform at the bow
 	fisher = Node3D.new()
 	fisher.position = BOW_DECK
 	hull.add_child(fisher)
-	fisher_figure = FigureKit.make(FisherFigure.spec(FigureKit.Pose.FISH))
+	fisher_figure = HarbourCast.fisher()
+	HarbourFigure.rig_of(fisher_figure).still = 1.0
+	HarbourFigure.rig_of(fisher_figure).stance = FEET_APART
 	fisher.add_child(fisher_figure)
 	# The rod, angled out over the bow
 	rod_mount = Node3D.new()
 	fisher.add_child(rod_mount)
 	rod = Node3D.new()
-	rod.position = ROD_BUILT_AT  # In the fisher's hands
+	rod.position = ROD_HELD_AT
 	rod.rotation.x = ROD_REST
 	rod_mount.add_child(rod)
 	var segs: Dictionary = fisher_figure.get_meta("segments")
 	_torso_rest = FigurePose.in_figure(fisher_figure, segs.torso)
-	for side: String in ["l", "r"]:
-		var forearm: Node3D = segs["forearm_" + side]
-		_grips[side] = rod.transform.affine_inverse() * (FigurePose.in_figure(fisher_figure, forearm) * (forearm.get_meta("tip") as Vector3))
-	rod.position = ROD_HELD_AT
 	b.cylinder(rod, 0.025, 2.6, Vector3(0, 1.3, 0), WardBuilder.flat_material(Color(0.1, 0.1, 0.1), 0.4, 0.6))
 	rod_tip = Node3D.new()
 	rod_tip.position = Vector3(0, 2.6, 0)
@@ -285,12 +283,20 @@ func _pose_the_fisher(delta: float) -> void:
 	var segs: Dictionary = fisher_figure.get_meta("segments")
 	rod_mount.transform = FigurePose.in_figure(fisher_figure, segs.torso) * _torso_rest.affine_inverse()
 	for side: String in ["l", "r"]:
-		FigurePose.reach(fisher_figure, side, grip_point(side), ELBOW_HINTS[side])
+		HarbourFigure.grip(fisher_figure, side, grip_point(side), _bar_axis(side), ELBOW_HINTS[side])
+	dressing.turn_reel(poses.crank)
 
-# Where a hand is meant to be on the rod, in the fisher's space: the right one on the reel's handle
+# Where a hand is meant to be on the rod, in the fisher's space: the right one goes to the reel's handle in the fight
 func grip_point(side: String) -> Vector3:
-	var grip: Vector3 = _grips[side] + (poses.crank_offset() if side == "r" else Vector3.ZERO)
+	var grip: Vector3 = GRIPS[side]
+	if side == "r":
+		grip = grip.lerp(BargeDressing.REEL_HANDLE, poses.cranking) + poses.crank_offset()
 	return rod_mount.transform * rod.transform * grip
+
+# Which way what a hand holds runs: along the rod, or across it on the reel's handle
+func _bar_axis(side: String) -> Vector3:
+	var along := Vector3.UP.slerp(Vector3.LEFT, poses.cranking) if side == "r" else Vector3.UP
+	return (rod_mount.transform * rod.transform).basis * along
 
 func forward() -> Vector3:
 	return Vector3(-sin(heading), 0, -cos(heading))

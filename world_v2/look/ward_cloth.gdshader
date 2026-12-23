@@ -5,6 +5,7 @@ render_mode unshaded, fog_disabled, cull_disabled;
 
 uniform sampler2D fabric : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform vec3 glow : source_color = vec3(0.0);
+#include "res://assets/harbour_cast/dye.gdshaderinc"
 
 const int FIRST_PERSON = 1960;
 const vec3 KEY = vec3(0.504, 0.655, 0.605);
@@ -32,7 +33,7 @@ void fragment() {
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
 		ALBEDO = packed_colour(vec3(0.0), FIRST_PERSON);
 	} else {
-		vec3 c = display(COLOR.rgb) * texture(fabric, UV).rgb;
+		vec3 c = dyed(display(COLOR.rgb) * texture(fabric, UV).rgb);
 		vec3 lit = ward_colour(c, n, PERSON, in_sun(n, FRAGCOORD.xy));
 		lit = lit * (0.66 + 0.62 * max(dot(n, KEY), 0.0)) + c * vec3(0.08, 0.06, 0.03);
 		ALBEDO = packed_colour(glowing ? display(glow) * 1.2 : lit, FIRST_PERSON);

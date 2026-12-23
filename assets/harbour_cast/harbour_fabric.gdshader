@@ -7,6 +7,7 @@ uniform sampler2D fabric : source_color, filter_linear_mipmap_anisotropic, repea
 uniform vec3 glow : source_color = vec3(0.0);        // unlit colour for lamps, eels and screens
 uniform float gloss : hint_range(0.0, 1.0) = 0.0;    // cloth 0, leather and satin 0.5, metal 1
 uniform float is_skin : hint_range(0.0, 1.0) = 0.0;  // lifts faces out of cast shadow
+#include "dye.gdshaderinc"
 
 group_uniforms look;
 uniform vec3 ambient_tint = vec3(0.45, 0.4625, 0.575);          // cool fill, linear
@@ -43,7 +44,7 @@ void fragment() {
 		lamp = to_linear(lamp);
 		rim_colour = to_linear(rim_colour);
 	}
-	vec3 base = COLOR.rgb * cloth;
+	vec3 base = dye.a > 0.0 ? to_linear(dyed(to_srgb(COLOR.rgb * cloth))) : COLOR.rgb * cloth;
 	bool glowing = dot(glow, vec3(1.0)) > 0.0;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

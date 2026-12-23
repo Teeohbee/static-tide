@@ -1,7 +1,7 @@
 class_name FisherFigure
 extends Node3D
-# The fisher on foot: the same FigureKit figure that fishes from the barge's bow (mustard raincoat, hood up),
-# feet at the origin, facing -z.
+# The fisher on foot: the same model that fishes from the barge's bow (HarbourCast.fisher), feet at the origin,
+# facing -z.
 #
 # Animation hook: animate(stride, phase, speed, delta) is called every frame by the Walker. stride is 0 standing
 # still and 1 at a full walk; phase counts steps, each whole number a foot coming down (even the left, odd the
@@ -16,9 +16,12 @@ const SPEC := {
 	"scarf": Color(0.08, 0.3, 0.32), "lift": 0.06, "head": "fisher",
 }
 const FIDGET := "sky"
+const ARM_AT_EASE := {"upper_arm_r": Vector3(0.05, 0, 0.16), "forearm_r": Vector3(0.3, 0, 0)}
 const LIFT := 0.1  # How high a swinging foot comes up
 const ARM_SWING := 0.35
 const LEAN := 0.08
+const SOFT_KNEE := 0.985  # How much of the leg's length a walking step uses, so the knee never locks
+const CLIP_GONE_BY := 0.5  # The stride by which the walk has taken over from the idle clip
 const SETTLE_SPEED := 0.15  # Below this the feet settle back under the body
 
 var stand: Node3D
@@ -26,6 +29,7 @@ var idle: FigureIdle
 var _segs: Dictionary
 var _pelvis_rest: Vector3
 var _legs := {}
+var _rig: HarbourFigure
 
 static func spec(pose: int) -> Dictionary:
 	var s := SPEC.duplicate()
@@ -33,7 +37,7 @@ static func spec(pose: int) -> Dictionary:
 	return s
 
 func _init() -> void:
-	stand = FigureKit.make(spec(FigureKit.Pose.STAND))
+	stand = HarbourCast.fisher()
 	add_child(stand)
 	_segs = stand.get_meta("segments")
 	_pelvis_rest = _segs.pelvis.position
@@ -47,6 +51,9 @@ func _init() -> void:
 			"reach": Vector2((knee + ankle).y, (knee + ankle).z).length()}
 	idle = FigureIdle.attach(stand, FIDGET)
 	idle.auto = false
+	_rig = HarbourFigure.rig_of(stand)
+	_rig.hush_arm("r")  # The clip holds up a rod this one leaves aboard
+	_rig.stance = ARM_AT_EASE
 
 func animate(stride: float, phase: float, speed := -1.0, delta := 0.0) -> void:
 	if speed < 0.0:
@@ -68,7 +75,7 @@ func animate(stride: float, phase: float, speed := -1.0, delta := 0.0) -> void:
 		var foot: Vector3 = leg.foot + offset * plant
 		feet[side] = foot
 		var dz: float = foot.z - leg.hip.z
-		var reach: float = leg.reach
+		var reach: float = leg.reach * lerpf(1.0, SOFT_KNEE, plant)
 		drop = maxf(drop, leg.hip.y - (foot.y + sqrt(maxf(reach * reach - dz * dz, 0.0))))
 	var swing := cos(fposmod(phase, 2.0) * PI) * w
 	var gait := {
@@ -88,6 +95,7 @@ func animate(stride: float, phase: float, speed := -1.0, delta := 0.0) -> void:
 	var pose := idle.step(delta)
 	for seg: String in pose:
 		gait[seg] = gait.get(seg, Vector3.ZERO) + (pose[seg] as Vector3) * (1.0 - w)
+	_rig.still = smoothstep(0.0, CLIP_GONE_BY, w)
 	FigurePose.apply(stand, gait)
 	_segs.pelvis.position = _pelvis_rest - Vector3(0, drop, 0)
 	_segs.torso.scale.y = lerpf(idle.breath(), 1.0, w)
@@ -100,7 +108,7 @@ static func _solve_leg(knee: Vector3, ankle: Vector3, target: Vector3) -> Vector
 	var a := thigh0.length()
 	var b := shin0.length()
 	var d := Vector2(target.y, target.z)
-	var dist := clampf(d.length(), absf(a - b) + 0.001, a + b - 0.001)
+	var dist := clampf(d.length(), absf(a - b) + 0.000001, a + b - 0.000001)
 	var dir := d.normalized()
 	var bend := acos(clampf((a * a + dist * dist - b * b) / (2.0 * a * dist), -1.0, 1.0))
 	var one := dir.rotated(bend) * a

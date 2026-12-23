@@ -72,7 +72,7 @@ func _make(source: Material) -> ShaderMaterial:
 				return made
 			CLOTH:
 				made.shader = WardLook.CLOTH
-				for setting: StringName in [&"fabric", &"glow"]:
+				for setting: StringName in [&"fabric", &"glow", &"dye"]:
 					made.set_shader_parameter(setting, (source as ShaderMaterial).get_shader_parameter(setting))
 				return made
 		return null

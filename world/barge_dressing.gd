@@ -19,6 +19,11 @@ var _tank_box := AABB()
 var _sonar_light: Node3D
 var _exhausts: Array[MeshInstance3D] = []
 var _time := 0.0
+const REEL_AT := 0.1  # Up the rod from its butt, between the hands
+const KNOB := 0.07
+const REEL_HANDLE := Vector3(0.125, REEL_AT, -FishingPoses.CRANK_RADIUS)  # The middle of its knob, before it turns
+
+var _handle: Node3D
 var rod: Node3D  # The rod (the rod tip's parent), for the reel and the rod's finish
 
 func rebuild(p_levels: Dictionary, p_tank: Array) -> void:
@@ -380,19 +385,32 @@ func _rod_and_reel() -> void:
 		for k in 4:
 			_rod_part(DistrictKit.cyl(0.032, 0.032, 0.03, 8), Vector3(0, 0.8 + k * 0.45, 0), WardBuilder.glow_material(Color(1.0, 0.25, 0.6), WardBuilder.EMISSION_SIGN))
 	var reel_col: Color = [Color(0.4, 0.4, 0.42), Color(0.08, 0.08, 0.09), Color(0.8, 0.82, 0.85)][lv("reel")]
-	var reel := DistrictKit.cyl(0.07, 0.07, 0.06, 10)
-	var mi := _rod_part(reel, Vector3(0.06, 0.35, 0), WardBuilder.flat_material(reel_col, 0.35, 0.7))
-	mi.rotation.z = PI * 0.5
+	_across_rod(DistrictKit.cyl(0.055, 0.055, 0.05, 10), 0.052, WardBuilder.flat_material(reel_col, 0.35, 0.7))
 	if lv("reel") == 0:
-		# Salvaged: a rusted side plate and a bent handle
-		var plate := _rod_part(DistrictKit.cyl(0.05, 0.05, 0.012, 8), Vector3(0.096, 0.35, 0), WardBuilder.flat_material(Color(0.45, 0.2, 0.08), 0.8, 0.3))
-		plate.rotation.z = PI * 0.5
-		var handle := _rod_part(DistrictKit.cyl(0.008, 0.008, 0.08, 5), Vector3(0.11, 0.38, 0.03), WardBuilder.flat_material(Color(0.3, 0.3, 0.32), 0.5, 0.6))
-		handle.rotation.x = 0.9
-	if lv("reel") >= 1:
+		# Salvaged: a rusted side plate
+		_across_rod(DistrictKit.cyl(0.042, 0.042, 0.012, 8), 0.08, WardBuilder.flat_material(Color(0.45, 0.2, 0.08), 0.8, 0.3))
+	else:
 		var ring_col := Color(1.0, 0.6, 0.2) if lv("reel") == 1 else Color(0.3, 0.95, 1.0)
-		var ring := _rod_part(DistrictKit.cyl(0.074, 0.074, 0.015, 10), Vector3(0.095, 0.35, 0), WardBuilder.glow_material(ring_col, WardBuilder.EMISSION_SIGN))
-		ring.rotation.z = PI * 0.5
+		_across_rod(DistrictKit.cyl(0.058, 0.058, 0.012, 10), 0.08, WardBuilder.glow_material(ring_col, WardBuilder.EMISSION_SIGN))
+	_reel_handle()
+
+func _across_rod(mesh: Mesh, out: float, mat: Material) -> void:
+	_rod_part(mesh, Vector3(out, REEL_AT, 0), mat).rotation.z = PI * 0.5
+
+# The crank on the reel's side, turned by turn_reel, with a knob for the right hand
+func _reel_handle() -> void:
+	_handle = Node3D.new()
+	_handle.position = Vector3(REEL_HANDLE.x - KNOB / 2.0, REEL_AT, 0)
+	_handle.set_meta("dressing", true)
+	rod.add_child(_handle)
+	var b := WardBuilder.new(_handle)
+	var steel := WardBuilder.flat_material(Color(0.3, 0.3, 0.32), 0.5, 0.6)
+	b.cylinder(_handle, 0.007, FishingPoses.CRANK_RADIUS, Vector3(0, 0, -FishingPoses.CRANK_RADIUS / 2.0), steel).rotation.x = PI * 0.5
+	b.cylinder(_handle, 0.013, KNOB, Vector3(KNOB / 2.0, 0, -FishingPoses.CRANK_RADIUS), WardBuilder.flat_material(Color(0.32, 0.18, 0.09), 0.6, 0.0)).rotation.z = PI * 0.5
+
+func turn_reel(crank: float) -> void:
+	if is_instance_valid(_handle):
+		_handle.rotation.x = crank
 
 func _rod_part(mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

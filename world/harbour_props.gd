@@ -8,6 +8,8 @@ const STEEL_IN := Color("4d4841")
 const WALNUT := Color("7a4e2d")
 const CREAM := Color("d9c9a3")
 const OXBLOOD := Color("5e1f22")
+const MUSTARD := Color("d59a1f")
+const TEAL := Color("1f8f88")
 const STAIN := Color("a98d62")
 
 const BOWL := 0.078
@@ -85,6 +87,29 @@ static func apron(part: String, top: float, bottom: float, width_top: float, wid
 		for side: float in [-1.0, 1.0]:
 			_quad(st, at.call(0, 0) * Vector3(-side, 1, 1), at.call(1, 0) * Vector3(-side, 1, 1), Vector3(side * 0.085, top + 0.13, out - 0.05), Vector3(side * 0.11, top + 0.13, out - 0.06), CREAM.darkened(0.1))
 	return _finish(st, "Apron" + part)
+
+# A knitted scarf wound twice round the neck, one end down the front. `neck` is the height it sits at.
+static func scarf(colour: Color, neck: float) -> ArrayMesh:
+	const AROUND := 10
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: Array[Vector3] = [Vector3(0.062, 0.05, 0), Vector3(0.088, 0.035, 0), Vector3(0.094, 0.008, 0), Vector3(0.1, -0.02, 0), Vector3(0.085, -0.045, 0)]
+	var at := func(i: int, k: int) -> Vector3:
+		var a := TAU * i / AROUND
+		var r := rings[k].x * (1.0 + (0.05 if i % 2 else 0.0))
+		return Vector3(cos(a) * r, neck + rings[k].y - 0.014 * sin(a), sin(a) * r * 0.92)
+	for i: int in AROUND:
+		for k: int in rings.size() - 1:
+			_quad(st, at.call(i, k), at.call(i + 1, k), at.call(i + 1, k + 1), at.call(i, k + 1), colour.darkened(0.12 if k == 2 else 0.0))
+	const DROPS := 4
+	for k: int in DROPS:
+		var from := float(k) / DROPS
+		var to := float(k + 1) / DROPS
+		_quad(st, _on_tail(neck, from, -1.0), _on_tail(neck, from, 1.0), _on_tail(neck, to, 1.0), _on_tail(neck, to, -1.0), colour.darkened(0.25 if k == DROPS - 1 else 0.06 * (k % 2)))
+	return _finish(st, "Scarf")
+
+static func _on_tail(neck: float, down: float, side: float) -> Vector3:
+	return Vector3(0.045 + 0.01 * down + side * lerpf(0.026, 0.036, down), neck - 0.02 - 0.2 * down, 0.1 + 0.035 * sin(down * PI * 0.8))
 
 static func _tube(st: SurfaceTool, a: Vector3, b: Vector3, r1: float, r2: float, sides: int, colour: Color) -> void:
 	for i: int in sides:

@@ -10,8 +10,7 @@ func before_test() -> void:
 	add_child(barge)
 
 func _tip(side: String) -> Vector3:
-	var forearm: Node3D = barge.fisher_figure.get_meta("segments")["forearm_" + side]
-	return FigurePose.in_figure(barge.fisher_figure, forearm) * (forearm.get_meta("tip") as Vector3)
+	return HarbourFigure.held_at(barge.fisher_figure, side)
 
 func _frames(seconds: float, each := Callable()) -> void:
 	for frame in roundi(seconds / DT):
@@ -35,15 +34,21 @@ func _torso(poses: FishingPoses, seconds: float) -> Vector3:
 		pose = poses.step(DT)
 	return pose.get("torso", Vector3.ZERO)
 
-func test_at_rest_the_hands_keep_the_grip_the_fishing_figure_was_built_with() -> void:
-	var rest := FigureKit.make(FisherFigure.spec(FigureKit.Pose.FISH))
-	var segs: Dictionary = rest.get_meta("segments")
+func test_waiting_both_hands_are_on_the_rod_either_side_of_the_reel() -> void:
 	_frames(0.5)
+	var along := {}
 	for side: String in ["l", "r"]:
-		var forearm: Node3D = segs["forearm_" + side]
-		var built := FigurePose.in_figure(rest, forearm) * (forearm.get_meta("tip") as Vector3)
-		assert_vector(_tip(side) - Barge.ROD_HELD_AT).is_equal_approx(built - Barge.ROD_BUILT_AT, Vector3.ONE * 0.01)
-	rest.free()
+		var on_rod: Vector3 = (barge.rod_mount.transform * barge.rod.transform).affine_inverse() * _tip(side)
+		assert_float(Vector2(on_rod.x, on_rod.z).length()).override_failure_message(side).is_less(0.01)
+		along[side] = on_rod.y
+	assert_float(along.l).is_greater(BargeDressing.REEL_AT)
+	assert_float(along.r).is_less(BargeDressing.REEL_AT)
+
+func test_in_the_fight_the_right_hand_is_on_the_reels_handle() -> void:
+	_frames(1.0, func() -> void: barge.strain(0.4, 0.0, DT, 1.0))
+	var on_rod: Vector3 = (barge.rod_mount.transform * barge.rod.transform).affine_inverse() * _tip("r")
+	var hub := Vector3(BargeDressing.REEL_HANDLE.x, BargeDressing.REEL_AT, 0)
+	assert_float(on_rod.distance_to(hub)).is_equal_approx(FishingPoses.CRANK_RADIUS, 0.01)
 
 func test_the_hands_stay_on_the_rod_through_every_beat() -> void:
 	var beats := {

@@ -1,7 +1,8 @@
 class_name HarbourFigure
 extends SkeletonModifier3D
 # A harbour cast model standing in for a FigureKit figure: same facing, same "segments" for FigurePose and FigureIdle
-# to turn. The model's own idle clip plays underneath, and each segment's turn is laid over it.
+# to turn. The model's own idle clip plays underneath, and each segment's turn is laid over it, unless it's told to be
+# still: then the limbs go exactly where the segments put them, for planted feet and hands on a rod.
 
 const MODELS := "res://assets/harbour_cast/characters/%s.glb"
 const BONES := {
@@ -13,7 +14,18 @@ const TIPS := {"forearm_l": "LeftHand", "forearm_r": "RightHand", "shin_l": "Lef
 const GESTURE_TAKES_OVER := 0.6
 const TURNED := Quaternion(0, 1, 0, 0)  # The models face +Z and figures face -Z
 
+const SIDES := {"l": "Left", "r": "Right"}
+const OPEN := {"Index1": 0.25, "Index2": 0.3, "Fingers1": 0.3, "Fingers2": 0.35}  # How far each joint curls at rest...
+const CLOSED := {"Index1": 1.15, "Index2": 1.5, "Fingers1": 1.25, "Fingers2": 1.6, "Thumb1": 0.5, "Thumb2": 0.8}  # ...and round a bar
+const PALM := Vector2(0.07, 0.022)  # From the wrist to what the hand holds: along the hand, and out of the palm
+
 var stance := {}  # Segment -> how they hold themselves over the clip, as FigurePose turns
+var still := 0.0  # 0 the clip plays under the segments; 1 the segments alone say where the bones are
+var hushed := {}  # Bones the clip never moves
+var _grips := {}  # Side -> the hand's turn in the figure's space, closed round a bar
+var _hips := -1
+var _pelvis_rest := Vector3.ZERO
+var _still_pose: Array[Quaternion] = []  # Every bone's own turn with the limbs hanging straight
 var _segments := {}
 var _order: Array[int] = []  # Driven bones, parents first
 var _segment_of := {}  # Bone -> segment
@@ -50,6 +62,60 @@ static func hold(figure: Node3D, bone: String, mesh: Mesh, material: Material, a
 	attachment.add_child(piece)
 	return piece
 
+# Dyes one of the model's cloths; cream and black in its print stay as they are
+static func dye(figure: Node3D, cloth: String, colour: Color) -> void:
+	for piece: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
+		for i: int in piece.mesh.get_surface_count():
+			var plain := piece.mesh.surface_get_material(i) as ShaderMaterial
+			if plain != null and plain.resource_name.contains("_%s_" % cloth):
+				var dyed: ShaderMaterial = plain.duplicate()
+				dyed.set_shader_parameter(&"dye", Vector4(colour.r, colour.g, colour.b, 1.0))  # A Color would be made linear
+				piece.set_surface_override_material(i, dyed)
+
+static func rig_of(figure: Node3D) -> HarbourFigure:
+	return skeleton_of(figure).get_node("Rig")
+
+# Keeps the clip off one arm, which then hangs where the segments and stance put it
+func hush_arm(side: String) -> void:
+	var skeleton: Skeleton3D = get_parent()
+	for bone: int in skeleton.get_bone_count():
+		var bone_name := skeleton.get_bone_name(bone)
+		if bone_name.begins_with(SIDES[side]) and not (bone_name.contains("Leg") or bone_name.contains("Foot") or bone_name.contains("Toe")):
+			hushed[bone] = true
+
+# Where a hand holds things, in its bone's own space
+static func palm(side: String) -> Vector3:
+	return _fingers(side) * PALM.x + _out_of_palm(side) * PALM.y
+
+static func _fingers(side: String) -> Vector3:
+	return Vector3(1 if side == "l" else -1, -1, 0).normalized()
+
+static func _out_of_palm(side: String) -> Vector3:
+	return Vector3(-1 if side == "l" else 1, -1, 0).normalized()
+
+# Closes a hand round a bar at `point` running along `axis`, thumb toward its far end, both in the figure's space
+static func grip(figure: Node3D, side: String, point: Vector3, axis: Vector3, elbow_hint: Vector3) -> void:
+	var rig := rig_of(figure)
+	var forearm: Node3D = rig._segments["forearm_" + side]
+	var wrist := point
+	for i: int in 3:
+		FigurePose.reach(figure, side, wrist, elbow_hint)
+		var along := FigurePose.in_figure(figure, forearm).basis * Vector3.DOWN
+		rig._grips[side] = _round_bar(side, along, axis.normalized())
+		wrist = point - (rig._grips[side] as Quaternion) * palm(side)
+	FigurePose.reach(figure, side, wrist, elbow_hint)
+
+# Where the hand's hold is now, by the segments
+static func held_at(figure: Node3D, side: String) -> Vector3:
+	var rig := rig_of(figure)
+	var forearm: Node3D = rig._segments["forearm_" + side]
+	return FigurePose.in_figure(figure, forearm) * (forearm.get_meta("tip") as Vector3) + (rig._grips[side] as Quaternion) * palm(side)
+
+static func _round_bar(side: String, along: Vector3, axis: Vector3) -> Quaternion:
+	var fingers := (along - axis * along.dot(axis)).normalized()
+	var was := Basis(_fingers(side), Vector3.BACK, _fingers(side).cross(Vector3.BACK))
+	return (Basis(fingers, axis, fingers.cross(axis)) * was.transposed()).get_rotation_quaternion()
+
 func _add_segments(figure: Node3D, skeleton: Skeleton3D) -> void:
 	for seg: String in FigureKit.SEGMENTS:
 		var parent_name: String = FigureKit.SEGMENTS[seg]
@@ -65,9 +131,39 @@ func _add_segments(figure: Node3D, skeleton: Skeleton3D) -> void:
 		_segments[seg] = node
 		_segment_of[skeleton.find_bone(BONES[seg])] = seg
 	figure.set_meta("segments", _segments)
+	_hips = skeleton.find_bone(BONES.pelvis)
+	_pelvis_rest = (_segments.pelvis as Node3D).position
+	_find_still_pose(skeleton)
 	for bone: int in skeleton.get_bone_count():
 		if _segment_of.has(bone):
 			_order.append(bone)
+
+func _find_still_pose(skeleton: Skeleton3D) -> void:
+	var hanging := {}
+	for bone: int in skeleton.get_bone_count():
+		var parent := skeleton.get_bone_parent(bone)
+		var over: Quaternion = hanging.get(parent, Quaternion.IDENTITY)
+		var bone_name := skeleton.get_bone_name(bone)
+		var turn := over
+		if bone_name.ends_with("UpperArm") or bone_name.ends_with("LowerArm") or bone_name.ends_with("Leg"):
+			var tip := skeleton.find_bone(_next_joint(bone_name))
+			turn = Quaternion(skeleton.get_bone_global_rest(tip).origin - skeleton.get_bone_global_rest(bone).origin, Vector3.DOWN) \
+				if tip >= 0 else over
+		elif bone_name.ends_with("Foot"):
+			turn = Quaternion.IDENTITY
+		hanging[bone] = turn
+		_still_pose.append(over.inverse() * turn * _curl(bone_name, OPEN))
+
+static func _next_joint(bone_name: String) -> String:
+	return bone_name.replace("LowerArm", "Hand").replace("UpperArm", "LowerArm") if bone_name.ends_with("Arm") \
+		else bone_name.replace("LowerLeg", "Foot").replace("UpperLeg", "LowerLeg")
+
+static func _curl(bone_name: String, joints: Dictionary) -> Quaternion:
+	for side: String in SIDES:
+		var joint := bone_name.trim_prefix(SIDES[side])
+		if joint != bone_name and joints.has(joint):
+			return Quaternion(Vector3.BACK, joints[joint] * (-1.0 if side == "l" else 1.0))
+	return Quaternion.IDENTITY
 
 static func _is_limb(seg: String) -> bool:
 	return seg.begins_with("upper_arm") or seg.begins_with("thigh")
@@ -83,6 +179,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var skeleton := get_skeleton()
 	if skeleton == null:
 		return
+	_quieten(skeleton)
 	var turns := {}  # Bone -> how far the segments have turned it from the clip, in the model's space
 	var clip := {}  # Bone -> its orientation in the clip
 	for bone: int in _order:
@@ -95,6 +192,35 @@ func _process_modification_with_delta(_delta: float) -> void:
 		var parent := skeleton.get_bone_parent(bone)
 		var over := skeleton.get_bone_global_pose(parent).basis.get_rotation_quaternion() if parent >= 0 else Quaternion.IDENTITY
 		skeleton.set_bone_pose_rotation(bone, (over.inverse() * turn * (clip[bone] as Quaternion)).normalized())
+
+	if still > 0.0:
+		_level_feet(skeleton, turns[_hips])
+	for side: String in _grips:
+		_close_hand(skeleton, side)
+
+# Eases every bone from the clip to hanging still, and lets the hips down with the pelvis segment
+func _quieten(skeleton: Skeleton3D) -> void:
+	for bone: int in skeleton.get_bone_count():
+		var amount := 1.0 if hushed.has(bone) else still
+		if amount > 0.0:
+			skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone).slerp(_still_pose[bone], amount))
+	var dropped := TURNED.inverse() * ((_segments.pelvis as Node3D).position - _pelvis_rest)
+	skeleton.set_bone_pose_position(_hips, skeleton.get_bone_pose_position(_hips).lerp(skeleton.get_bone_rest(_hips).origin, still) + dropped)
+
+func _level_feet(skeleton: Skeleton3D, hips: Quaternion) -> void:
+	for side: String in SIDES:
+		_face_bone(skeleton, skeleton.find_bone(SIDES[side] + "Foot"), hips, still)
+
+func _close_hand(skeleton: Skeleton3D, side: String) -> void:
+	_face_bone(skeleton, skeleton.find_bone(SIDES[side] + "Hand"), TURNED.inverse() * (_grips[side] as Quaternion), 1.0)
+	for joint: String in CLOSED:
+		var bone_name: String = SIDES[side] + joint
+		skeleton.set_bone_pose_rotation(skeleton.find_bone(bone_name), _curl(bone_name, CLOSED))
+
+# Turns a bone toward an orientation in the model's space
+static func _face_bone(skeleton: Skeleton3D, bone: int, want: Quaternion, amount: float) -> void:
+	var over := skeleton.get_bone_global_pose(skeleton.get_bone_parent(bone)).basis.get_rotation_quaternion()
+	skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone).slerp((over.inverse() * want).normalized(), amount))
 
 # The stance gives way as a gesture takes the arm over
 func _held(seg: String, gesture: Quaternion) -> Quaternion:
