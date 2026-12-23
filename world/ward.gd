@@ -915,7 +915,7 @@ func _start_game(fresh: bool) -> void:
 	elif fresh:
 		hud.toast(NEW_GAME_TOAST, 7.0)
 
-const NEW_GAME_TOAST := "The Saltlight Ward, at dusk. Rain again. Sail to a fishing spot to spend the night, or call on Auntie Rui, up on the gallery under the KEYS sign."
+const NEW_GAME_TOAST := "The Saltlight Ward, at dusk. Rain again. Sail to a fishing spot to spend the night, or call on Auntie Rui, up on the gallery under the RUI'S sign."
 
 # Rui's last line of the hail hands the barge over
 func after_cold_open() -> void:

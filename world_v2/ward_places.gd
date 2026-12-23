@@ -46,7 +46,7 @@ static func on_front_a(u: float, out: float, y: float) -> Vector3:
 const FACING_OUT_A := PI / 2.0 - WardPlan.TURN_A + PI
 const FACING_OUT_B := -(PI / 2.0 - WardPlan.TURN_B) + PI
 
-# Where the two named locals keep shop: Rui behind the counter under the SOUP sign, Hex on the landing by the fuel
+# Where the two named locals keep shop: Rui behind the counter under her own sign, Hex on the landing by the fuel
 static func local(id: String) -> Vector3:
 	return on_front_b(7.5, 0.95, 5.5) if id == "rui" else Vector3(-5.85, LANDING_Y, -3.15)
 
