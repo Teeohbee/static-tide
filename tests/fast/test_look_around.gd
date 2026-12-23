@@ -18,7 +18,7 @@ func before_test() -> void:
 	rig = ward.camera_rig
 
 func after_test() -> void:
-	for action: String in ["look_left", "look_right", "look_up", "look_down"]:
+	for action: String in ["look_left", "look_right", "look_up", "look_down", "move_up"]:
 		Input.action_release(action)
 
 func _hold(action: String, seconds: float) -> void:
@@ -83,3 +83,46 @@ func test_the_stick_is_left_alone_in_a_menu() -> void:
 	ward._set_mode(Ward.Mode.MENU)
 	_hold("look_right", 0.5)
 	assert_float(rig.swing).is_equal(0.0)
+
+func _press_in_the_walk(action: String) -> void:
+	var walking: WalkMode = ward.mode_controllers[Ward.Mode.WALK]
+	walking.process(DT, WardInput.for_frame(false, false).with_buffered([action] as Array[String]))
+
+func test_pressing_the_right_stick_ashore_looks_out_of_the_fishers_eyes_and_back() -> void:
+	ward.shore.go("jetty")
+	ward.snap_camera()
+	_press_in_the_walk("first_person")
+	assert_vector(ward.camera.global_position).is_equal_approx(ward.walker.global_position + CameraRig.EYES, Vector3.ONE * 0.001)
+	assert_bool(ward.walker.body.visible).is_false()
+	_press_in_the_walk("first_person")
+	assert_float(ward.camera.global_position.distance_to(ward.walker.global_position + CameraRig.EYES)).is_greater(1.0)
+	assert_bool(ward.walker.body.visible).is_true()
+
+func test_in_first_person_the_fisher_stands_still_and_faces_where_they_looked_after() -> void:
+	ward.shore.go("jetty")
+	_press_in_the_walk("first_person")
+	var stood := ward.walker.position
+	Input.action_press("move_up")
+	for frame in 30:
+		_press_in_the_walk("")
+		ward.walker._process(DT)
+	assert_vector(ward.walker.position).is_equal(stood)
+	_hold("look_left", 0.5)
+	_press_in_the_walk("")
+	var looked := rig.yaw
+	_press_in_the_walk("back")
+	assert_float(ward.walker.heading).is_equal_approx(looked, 0.001)
+
+func test_leaving_the_walk_ends_first_person() -> void:
+	ward.shore.go("jetty")
+	_press_in_the_walk("first_person")
+	ward.open_menu(PauseMenu.new(ward))
+	assert_bool(ward.walker.body.visible).is_true()
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.WALK)
+
+func test_there_is_no_first_person_in_the_shop() -> void:
+	ward.shore.go("jetty")
+	ward.shore.enter_shop()
+	_press_in_the_walk("first_person")
+	assert_int(ward.camera_shot()).is_equal(CameraRig.Shot.SHOP)
+	ward.shore.leave_shop()

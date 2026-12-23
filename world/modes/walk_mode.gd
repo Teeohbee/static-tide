@@ -2,7 +2,7 @@ class_name WalkMode
 extends WardMode
 # Walking the decks ashore, and inside Rui's shop: the stick walks,
 # holding the reel button jogs, and act does the one thing TargetPicker has settled on (talk, the shop door, the stairs between floors, the gangplank back
-# aboard). Y opens the ship log, pause the pause menu.
+# aboard). Pressing the right stick outside stands still and looks out of the fisher's own eyes until it's pressed again. Y opens the ship log, pause the pause menu.
 
 const AT_THE_COUNTER := 1.8  # Under her awning
 const TALK_RADIUS := 2.0
@@ -10,9 +10,20 @@ const DOOR_RADIUS := 1.4
 const BOARD_RADIUS := 1.6  # How close to the gangplank to step back aboard
 
 var picker := TargetPicker.new()
+var first_person := false
 
 func process(delta: float, input: WardInput) -> void:
 	GameState.advance_time(delta)
+	if input.just_pressed("first_person") and not ward.shore.inside:
+		_set_first_person(not first_person)
+	elif first_person and input.just_pressed("back"):
+		_set_first_person(false)
+	if first_person:
+		ward.walker.heading = ward.camera_rig.yaw
+		ward.hud.set_prompts([["R3", "Stop looking"]])
+		if input.just_pressed("pause"):
+			ward.open_menu(PauseMenu.new(ward))
+		return
 	_walk(delta, input)
 	var target := target_now()
 	if input.just_pressed("next_target") and picker.in_reach.size() > 1:
@@ -20,7 +31,7 @@ func process(delta: float, input: WardInput) -> void:
 		target = picker.next(ward.walker.position)
 	if target.is_empty():
 		ward.target_marker.put_out()
-		ward.hud.set_prompts([["RT", "Jog"], ["Y", "Ship log"]])
+		ward.hud.set_prompts([["RT", "Jog"], ["R3", "Look"], ["Y", "Ship log"]])
 	else:
 		ward.show_target(target, picker)
 	if input.act_pressed and not target.is_empty():
@@ -29,6 +40,19 @@ func process(delta: float, input: WardInput) -> void:
 		ward.open_log()
 	elif input.just_pressed("pause"):
 		ward.open_menu(PauseMenu.new(ward))
+
+func exit() -> void:
+	if first_person:
+		_set_first_person(false)
+
+func _set_first_person(on: bool) -> void:
+	first_person = on
+	Audio.play_cue("ui_move")
+	ward.walker.velocity = Vector3.ZERO
+	ward.walker.body.visible = not on
+	ward.target_marker.put_out()
+	ward.camera_rig.look(Vector2.ZERO, ward.camera_shot(), 0.0)
+	ward.snap_camera()
 
 # The stick walks relative to the camera
 func _walk(delta: float, input: WardInput) -> void:
