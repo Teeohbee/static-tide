@@ -3,10 +3,16 @@ extends RefCounted
 # Who in the ward is played by which harbour model, and what they keep of their own
 
 const LADLE_UP := {"upper_arm_r": Vector3(0.25, 0, 0.12), "forearm_r": Vector3(1.75, 0, -0.1)}
+const PIN_ON_LAPEL := Vector2(0.105, 1.3)
+const PIN_AT := {"courier": Vector2(-0.1, 1.36), "bo": Vector2(0.17, 1.3), "regular": Vector2(0.12, 1.41)}
 
 # By the names the ward knows them by
 static func play(id: String) -> Node3D:
-	return HarbourFigure.gather(_dressed(id))
+	return _finished(_dressed(id), PIN_AT.get(id, PIN_ON_LAPEL))
+
+static func _finished(figure: Node3D, pin_at: Vector2) -> Node3D:
+	HarbourFigure.pin_on(figure, "Chest", HarbourProps.pin(), HarbourProps.material(), pin_at)
+	return HarbourFigure.gather(figure)
 
 static func _dressed(id: String) -> Node3D:
 	match id:
@@ -25,7 +31,7 @@ static func fisher() -> Node3D:
 	_put_away(figure, "FibreRod")
 	HarbourFigure.dye(figure, "jacket", HarbourProps.MUSTARD)
 	HarbourFigure.hold(figure, "Neck", HarbourProps.scarf(HarbourProps.TEAL, 1.455), HarbourProps.material(), Transform3D.IDENTITY)
-	return HarbourFigure.gather(figure)
+	return _finished(figure, PIN_ON_LAPEL)
 
 # Hex: the diver, her green visor pushed up on her brow and what's left of the green in her hair
 static func hex() -> Node3D:
@@ -54,7 +60,7 @@ static func bystander(model: String, look: int) -> Node3D:
 			HarbourFigure.dye(figure, "turtle", HarbourProps.MUSTARD, true)
 			_darken_hair(figure, HarbourProps.GREY_HAIR)
 	HarbourFigure.leave_to_clip(figure, 2.7 * look + 0.4 * model.length())
-	return HarbourFigure.gather(figure)
+	return _finished(figure, PIN_ON_LAPEL)
 
 static func _darken_hair(figure: Node3D, to: Color) -> void:
 	HarbourFigure.repaint(figure, func(bone: String, colour: Color, at: Vector3) -> Color:

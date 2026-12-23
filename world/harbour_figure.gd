@@ -68,6 +68,25 @@ static func hold(figure: Node3D, bone: String, mesh: Mesh, material: Material, a
 	attachment.add_child(piece)
 	return piece
 
+# Fixes something flat to the front of whatever they wear, at a height and distance from the middle
+static func pin_on(figure: Node3D, bone: String, mesh: Mesh, material: Material, at: Vector2) -> MeshInstance3D:
+	var from := Vector3(at.x, at.y, 1.0)
+	var nearest := Vector3(at.x, at.y, -INF)
+	var out := Vector3.BACK
+	for piece: MeshInstance3D in skeleton_of(figure).find_children("*", "MeshInstance3D", true, false):
+		if piece.skin == null:
+			continue
+		var faces := piece.mesh.get_faces()
+		for i: int in range(0, faces.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(from, Vector3.FORWARD, faces[i], faces[i + 1], faces[i + 2])
+			if hit != null and (hit as Vector3).z > nearest.z:
+				nearest = hit
+				out = (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i]).normalized()
+	if is_inf(nearest.z):
+		return null
+	out *= signf(out.z)
+	return hold(figure, bone, mesh, material, Transform3D(Basis.looking_at(-out, Vector3.UP), nearest + out * 0.004))
+
 # Dyes one of the model's cloths. Cream and black in its print stay as they are unless it's dyed `through`.
 static func dye(figure: Node3D, cloth: String, colour: Color, through := false) -> void:
 	for piece: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):

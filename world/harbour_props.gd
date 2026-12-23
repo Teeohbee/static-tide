@@ -211,6 +211,24 @@ static func brimmed_hat() -> ArrayMesh:
 
 # A soup ladle: the handle runs down -y from the wrist, and the bowl on its foot opens
 # backwards (-z): towards you with the arm raised, upwards with it held out
+# The harbour's enamel pin, a low sun over a wave: the one thing everybody in the ward wears
+static func pin() -> ArrayMesh:
+	const ACROSS := 0.032
+	var st := _started()
+	for layer: Array in [[1.0, 0.004, CREAM], [0.82, 0.006, TEAL]]:
+		var rim: Array[Vector3] = []
+		for i: int in 8:
+			rim.append(Vector3(cos(i * TAU / 8.0 + PI / 8.0), sin(i * TAU / 8.0 + PI / 8.0), 0) * ACROSS * float(layer[0]) + Vector3(0, 0, layer[1]))
+		for four: Array in [[0, 1, 2, 3], [0, 3, 4, 7], [4, 5, 6, 7]]:
+			_quad(st, rim[four[3]], rim[four[2]], rim[four[1]], rim[four[0]], layer[2])
+	var face := func(x: float, y: float) -> Vector3: return Vector3(x * ACROSS, y * ACROSS, 0.008)
+	_quad(st, face.call(-0.25, 0.42), face.call(0.25, 0.42), face.call(0.45, 0.0), face.call(-0.45, 0.0), AMBER)
+	for i: int in 4:
+		var x := -0.6 + i * 0.3
+		var up := 0.12 * (i % 2)
+		_quad(st, face.call(x, -0.18 + up), face.call(x + 0.3, -0.06 - up), face.call(x + 0.3, -0.24 - up), face.call(x, -0.36 + up), CREAM)
+	return _finish(st, "Pin")
+
 static func ladle() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

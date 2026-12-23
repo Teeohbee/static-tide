@@ -39,6 +39,19 @@ func test_nobody_costs_more_than_the_model_cast() -> void:
 		var triangles := _triangles(_play(id))
 		assert_int(triangles).override_failure_message("%s: %d" % [id, triangles]).is_between(700, TRIANGLES + 400)
 
+func test_everybody_wears_the_harbour_pin_on_the_front() -> void:
+	var everybody := {"the player": HarbourCast.fisher()}
+	for id: String in EVERYONE:
+		everybody[id] = HarbourCast.play(id)
+	for spot: Array in WardPlaces.bystanders():
+		everybody["%s %d" % [spot[0], spot[1]]] = HarbourCast.bystander(spot[0], spot[1])
+	for who: String in everybody:
+		var figure: Node3D = auto_free(everybody[who])
+		add_child(figure)
+		var pins := figure.find_children("Pin", "MeshInstance3D", true, false)
+		assert_int(pins.size()).override_failure_message(who).is_equal(1)
+		assert_float((pins[0] as Node3D).global_position.z).override_failure_message(who).is_less(-0.05)
+
 func test_what_the_rebuilt_ones_hold_is_in_their_hands() -> void:
 	for held: Array in [["watcher", "r", Vector3(0.056, 1.224, -0.275)], ["yuki", "l", Vector3(-0.081, 0.9785, -0.2565)], ["regular", "l", Vector3(-0.09, 0.94, -0.36)]]:
 		var figure := _play(held[0])
