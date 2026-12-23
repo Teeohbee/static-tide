@@ -66,7 +66,7 @@ func test_the_finale_holds_on_the_seawall_scores_it_and_goes_quiet_for_the_count
 func test_rui_hearing_it_pushes_in_on_her() -> void:
 	GameState.talked_to["rui"] = true
 	GameState.set_flag(Story.JOB_7_TOLD)
-	ward.barge.position = WardBuilder.LOCALS.rui + Vector3(0, 0, 5)
+	ward.barge.position = WardPlaces.local("rui") + Vector3(0, 0, 5)
 	ward.talk_to("rui")
 	await runner.simulate_frames(1)
 	assert_str(ward.story_shot).is_equal("speaker")

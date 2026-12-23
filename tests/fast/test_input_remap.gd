@@ -8,7 +8,7 @@ func after_test() -> void:
 
 func test_every_action_in_the_project_is_on_the_controls_page() -> void:
 	for action: String in ["move_left", "move_right", "move_up", "move_down", "look_left", "look_right", "act", "back", "reel",
-			"rest", "fish_log", "pause"]:
+			"rest", "fish_log", "next_target", "pause"]:
 		assert_bool(InputRemap.ACTIONS.has(action)).override_failure_message(action).is_true()
 
 func test_a_new_key_takes_effect_and_the_old_one_stops() -> void:
@@ -67,7 +67,7 @@ func test_an_action_with_no_pad_button_cant_take_one_another_action_needs() -> v
 	assert_bool(InputRemap.bind_pad("look_left", JOY_BUTTON_A)).is_false()
 	assert_int(InputRemap.pad_button("act")).is_equal(JOY_BUTTON_A)
 	assert_int(InputRemap.pad_button("look_left")).is_equal(-1)
-	assert_bool(InputRemap.bind_pad("look_left", JOY_BUTTON_LEFT_SHOULDER)).is_true()
+	assert_bool(InputRemap.bind_pad("look_left", JOY_BUTTON_LEFT_STICK)).is_true()
 
 func test_a_swap_onto_a_second_key_trades_that_key_only() -> void:
 	InputRemap.bind_key("rest", KEY_ENTER)
@@ -94,3 +94,9 @@ func test_binding_an_action_to_its_own_second_key_keeps_both() -> void:
 func test_a_prompt_for_an_action_moved_off_the_face_buttons_names_its_button() -> void:
 	InputRemap.bind_pad("act", JOY_BUTTON_LEFT_SHOULDER)
 	assert_str(InputGlyphs.pad_label("A")).is_equal("LB")
+
+func test_a_button_saved_before_an_action_took_it_keeps_its_old_job() -> void:
+	InputRemap.apply({"act": [{"pad": JOY_BUTTON_LEFT_SHOULDER}, {"key": KEY_SPACE}]})
+	assert_int(InputRemap.pad_button("act")).is_equal(JOY_BUTTON_LEFT_SHOULDER)
+	assert_int(InputRemap.pad_button("next_target")).is_equal(JOY_BUTTON_A)
+	InputRemap.reset()

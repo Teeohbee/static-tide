@@ -17,7 +17,7 @@ func after_test() -> void:
 # Fishing from the bow at the canal with a fish on the line ten metres out, as if it had just been hooked
 func _hook_a_fish_out_in_the_canal() -> void:
 	ward._start_game(true)
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	ward.start_fishing()
 	var session: FishingSession = ward.active_reel().session
 	session.state = FishingSession.State.REELING
@@ -53,7 +53,7 @@ func test_the_winch_stops_once_the_catch_is_landed() -> void:
 
 func test_running_the_barge_into_a_quay_bumps_the_hull() -> void:
 	ward._start_game(true)
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	ward.barge.heading = 0.0
 	Audio.clear_cue_history()
 	for frame in 600:
@@ -64,7 +64,7 @@ func test_running_the_barge_into_a_quay_bumps_the_hull() -> void:
 
 func test_nudging_along_a_quay_does_not_keep_bumping() -> void:
 	ward._start_game(true)
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = Vector3(30, 0, -46)
 	for frame in 600:
 		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
 	Audio.clear_cue_history()
@@ -162,7 +162,7 @@ func test_the_bed_steps_back_as_a_fish_nears_the_boat() -> void:
 
 func test_the_bed_steps_back_as_a_haul_nears_the_surface() -> void:
 	ward._start_game(true)
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	GameState.start_night("canal")
 	ward.open_terminal("trace")
 	var app := ward.terminal.trace_app

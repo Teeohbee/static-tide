@@ -16,6 +16,7 @@ Godot 4.8 for SteamOS (controller first).
 | Turn the camera (on foot) | Right stick | Q / E |
 | Step ashore / board / go in / talk | A | Space or Enter |
 | Fish / use the terminal / choose | A | Space or Enter |
+| Pick the next thing in reach | LB (L1) | C |
 | Cast | Hold A, let go | Hold Space, let go |
 | Hook | A when the float dips | Space |
 | Reel | Hold RT or R1 (or A) | Hold Shift (or Space) |
@@ -88,6 +89,7 @@ Decisions and why: [docs/adr/](docs/adr/).
     tests/run.sh                            # all tests, headless
     godot --headless --path . -s res://tools/reel_balance.gd    # how hard each fish is to land
     godot --headless --path . -s res://tools/campaign_balance.gd    # whole campaigns by the rules: nights to finish, nights wasted
+    godot --headless --path . res://tools/ward_audit.tscn    # the ward checked for floaters, gaps, tight water and crowded prompts
     godot --headless --fixed-fps 60 --path . res://tools/ward_campaign.tscn -- --skip=13    # the campaign played through the ward with pressed buttons, here from night 14; about a minute for all of it
 
 Screenshots without a controller (uses a virtual display; needs a Vulkan driver):
@@ -118,8 +120,9 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 | `deduce/` | `DeduceBoard`: a job's board, the fill-in lines answered from the bank and checked as a batch (a wrong check says only "one of these is wrong"), with no nodes; boards are in `data/boards/`. `JobBook`: which jobs are open, solved or told, from `data/jobs/`; `WordBank`: the words landed so far |
 | `terminal/` | The barge's terminal, in its own green look (IBM Plex Mono, OFL, licence beside it): `TerminalScreen` draws it in a SubViewport shown on the cabin's aft wall and, while in use, fullscreen through `TerminalView` with the CRT over it; `TerminalStyle` is its palette. `TraceApp` (rules) and `TraceView` (drawing) are the Signal trace app, tonight's dive played on the terminal; `RelayApp` and `RelayView` are RELAY, the calls and texts due; `BoardApp` and `BoardView` are BOARD, the open jobs' boards; the trace's CAM 02 shows the ward's camera on the night rig at the stern. `ReelApp` is the rules for day fishing at a spot; `FishMode` plays it from the bow (ADR 0004) |
 | `story/` | `Story`: what Rui, Hex, Yuki and the dock regulars say as the story moves on, as `StoryBeat`s whose `StoryEffect`s `GameState.apply_story_effects` performs |
-| `world/` | The old world, being replaced by `world_v2/`: don't extend its map, dressing or models. The ward (`ward.gd` runs the game, `camera_rig.gd` points the camera for each kind of shot, `menus/` one object per menu (Rui, Hex, gifts, bait, shops, cabin, tank, pause, settings, remapping), `modes/` one controller per mode (title, cold open, roam, fish, dock, walk, dialogue, hint, menu, log, terminal, credits), `ward_builder.gd` lays out the map and the canals, `outer_ward.gd` builds the Washline Cut, the arcade, the Floodgate and the estuary, `district_kit.gd` dresses it all), the barge and `barge_dressing.gd` (what the upgrades look like), walking ashore (`walk_map.gd` the rules, `walker.gd` the fisher on foot, `fisher_figure.gd` the model and its `animate` hook), the fish as faceted models (`fish_kit.gd`, from each fish's `shape` in `data/fish.json`), and Rui's shop (`rui_shop.gd`) |
-| `world/look/` | The old world's look, being replaced: don't extend it or match it |
+| `world_v2/` | The ward: `kit/` builds its shapes, baked into `parts/`; `look/` draws ink, water, light and weather; `ward_places.gd` says where things are and what the tug can't go through, `ward_decks.gd` where you can walk. `WORLD_V2.md` has the decisions and how to rebuild it |
+| `world/` | The game in the ward: `ward.gd` runs it, `camera_rig.gd` points the camera, `menus/` has one object per menu, `modes/` one controller per mode. The barge and what its upgrades look like, walking ashore, and the fish as faceted models. `ward_builder.gd`, `outer_ward.gd`, `district_kit.gd` and `rui_shop.gd` are the old world: don't extend them |
+| `world/look/` | The old world's look: don't extend it or match it |
 | `assets/kenney/` | Steam Deck input glyphs (in use), and the old world's CC0 model kits (don't use them for new work) |
 | `lookdev/` | The old look's test scene, no longer a guide |
 | `ui/` | HUD, dialogue, menus, the ship log (`ship_log_view.gd` and its jobs, records and fish pages); `InputGlyphs` (pad or keyboard: Steam Deck glyphs or keycaps in `PromptBar`, and the cursor hides on a pad) |

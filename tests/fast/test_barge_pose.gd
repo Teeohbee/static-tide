@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 const TOP := 7.0
 const ACCEL := 5.0
 const STEP := 1.0 / 60.0
-const OPEN_WATER := Vector3(0, 0, 0)
+const OPEN_WATER := Vector3(30, 0, 0)
 
 func _pose(speed: float, yaw_rate: float, surge: float) -> Dictionary:
 	return BargeMotion.pose(speed, yaw_rate, surge, TOP, ACCEL)
@@ -83,7 +83,7 @@ func test_scraping_a_quay_under_throttle_never_pins_the_bow_down() -> void:
 	barge.position = OPEN_WATER
 	barge.bob_scale = 0.0
 	var wall_ahead := OPEN_WATER
-	while WardBuilder.in_water(wall_ahead + Vector3(0, 0, -1)):
+	while WardPlaces.hull_clearance(wall_ahead + Vector3(0, 0, -1), 0.0) > 0.0:
 		wall_ahead.z -= 0.5
 	barge.position = wall_ahead + Vector3(0, 0, 1.5)
 	barge.heading = deg_to_rad(20.0)

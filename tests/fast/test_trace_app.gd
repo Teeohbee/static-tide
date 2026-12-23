@@ -96,7 +96,7 @@ func test_a_record_without_text_reads_as_its_title_and_words() -> void:
 	assert_array(TraceApp.landing_text_lines(landing, POOL[1])).is_equal([String(POOL[1].title).to_upper(), "BELL  SLUICE"])
 
 func test_every_site_has_a_pool_of_records() -> void:
-	for site: String in WardBuilder.SPOTS:
+	for site: String in WardPlaces.SPOTS:
 		var pool := DiveSession.site_pool(site)
 		assert_array(pool).override_failure_message(site).is_not_empty()
 		for record: Dictionary in pool:

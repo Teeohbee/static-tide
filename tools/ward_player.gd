@@ -7,19 +7,17 @@ extends Node
 signal said(line: String)  # Each beat as it's reached
 
 const FPS := 60
-const NEAR_WAYPOINT := 5.0  # Metres: wider than the ion drives turn in at full stick, or it circles for ever
+const NEAR_WAYPOINT := 2.5
 const NEAR_TARGET := 0.6
 const SLOW_FROM := 4.0  # Metres from the target, easing off the stick
-const SAIL_SECONDS := 120.0
-const WALK_SECONDS := 60.0
+const SAIL_SECONDS := 15.0  # Between two turns
+const SAIL_ATTEMPTS := 6
+const WALK_SECONDS := 5.0  # Between two steps of the way
 const PATIENCE := 15.0  # Seconds to wait for anything the game does by itself
 const MOST_PRESSES := 600
 const MOST_ERRANDS := 25  # In one stretch of day or night
 const CHARGE_FRAMES := 35
 const RELAY_ROW := 1  # TerminalScreen.APPS
-const RUI_FROM := Vector3(-48, 0, -4.5)  # Past the Market ring, which has A to itself
-const HEX_FROM := Vector3(31.5, 0, -46)
-const YUKI_WALK := [Vector2(8, 11.2), Vector2(0, 11.2), Vector2(-9.6, 11.2)]
 const RING_OFFSETS := [Vector3.ZERO, Vector3(3, 0, 0), Vector3(0, 0, 3), Vector3(-3, 0, 0), Vector3(0, 0, -3)]
 
 var ward: Ward
@@ -107,6 +105,16 @@ func _offered() -> String:
 			return prompt[1]
 	return ""
 
+# Presses the next-target button until A offers this, as a player with several things in reach would
+func _pick(offer: String) -> bool:
+	for press in TargetPicker.MOST_OFFERS:
+		if _offered() == offer:
+			return true
+		if not ward.hud.prompt_bar.prompts.any(func(prompt: Array) -> bool: return prompt[0] == "LB"):
+			return false
+		await _press("next_target")
+	return _offered() == offer
+
 # Reads through whatever is being said, shown or rolled, until there's something to do
 func _listen() -> void:
 	for press in MOST_PRESSES:
@@ -154,27 +162,6 @@ func _what_a_save_keeps() -> String:
 func _barge_at() -> Vector2:
 	return Vector2(ward.barge.position.x, ward.barge.position.z)
 
-# The way out of the side canal, the cut or the estuary onto the main canal's middle, nearest first
-static func _way_out(p: Vector2) -> Array[Vector2]:
-	if p.x > WardBuilder.SEAWALL_X + 8.0:
-		return [Vector2(100, 0), Vector2(80, 0)]
-	if p.y < -WardBuilder.CANAL_HALF:
-		return [Vector2(27, -10), Vector2(27, 0)]
-	if p.y > WardBuilder.BASIN.position.y:
-		return [Vector2(-17, 54), Vector2(-17, 10), Vector2(-17, 0)]
-	if p.y > WardBuilder.CANAL_HALF:
-		return [Vector2(-17, 10), Vector2(-17, 0)]
-	return []
-
-static func route(from: Vector2, to: Vector2) -> Array[Vector2]:
-	var out := _way_out(from)
-	var back := _way_out(to)
-	back.reverse()
-	if not out.is_empty() and not back.is_empty() and out[-1] == back[0]:
-		return []  # The same water
-	out.append_array(back)
-	return out
-
 func _steer(to: Vector2, near: float, seconds: float, offer := "") -> bool:
 	for frame in int(seconds * FPS):
 		var away := to - _barge_at()
@@ -184,7 +171,7 @@ func _steer(to: Vector2, near: float, seconds: float, offer := "") -> bool:
 		if away.length() < near:
 			_stick(Vector2.ZERO)
 			return offer == ""
-		var tilt := 1.0 if offer == "" else clampf(away.length() / SLOW_FROM, 0.45, 1.0)
+		var tilt := 0.7 if offer == "" else clampf(away.length() / SLOW_FROM, 0.45, 1.0)
 		_stick((away.normalized() * tilt).rotated(ward.camera_rig.yaw))
 		await _frames(1)
 	_stick(Vector2.ZERO)
@@ -198,11 +185,22 @@ func _sail(to: Vector3, offer: String) -> bool:
 		_fail("can't sail from here")
 		return false
 	var target := Vector2(to.x, to.z)
-	for waypoint in route(_barge_at(), target):
+	for attempt in SAIL_ATTEMPTS:
+		if await _sail_round(target):
+			if await _steer(target, NEAR_TARGET, SAIL_SECONDS, offer):
+				return true
+			if _barge_at().distance_to(target) < NEAR_TARGET:
+				return await _pick(offer)
+		_stick(Vector2.DOWN)  # Nose against something: back off and look again
+		await _frames(2 * FPS)
+	_fail("never got to %s for '%s'" % [target, offer])
+	return false
+
+func _sail_round(target: Vector2) -> bool:
+	for waypoint in WardRoute.by_water(_barge_at(), target):
 		if not await _steer(waypoint, NEAR_WAYPOINT, SAIL_SECONDS):
-			_fail("never got to %s on the way to '%s'" % [waypoint, offer])
 			return false
-	return await _steer(target, NEAR_TARGET, SAIL_SECONDS, offer)
+	return true
 
 func _sail_and_act(to: Vector3, offer: String) -> void:
 	if await _sail(to, offer):
@@ -212,7 +210,7 @@ func _sail_and_act(to: Vector3, offer: String) -> void:
 
 func _sail_to_ring(spot: String, offer: String) -> void:
 	for offset: Vector3 in RING_OFFSETS:
-		if await _sail(WardBuilder.SPOTS[spot] + offset, offer):
+		if await _sail(WardPlaces.SPOTS[spot] + offset, offer):
 			await _press("act")
 			return
 		if not _well():
@@ -220,24 +218,38 @@ func _sail_to_ring(spot: String, offer: String) -> void:
 		notes.append("day %d: %s's ring offers '%s' at %s, not '%s'" % [GameState.day, spot, _offered(), offset, offer])
 	_fail("'%s' wasn't offered anywhere in %s's ring" % [offer, spot])
 
-func _walk(points: Array, offer: String) -> void:
-	for point: Vector2 in points:
-		var arrived := false
-		for frame in int(WALK_SECONDS * FPS):
-			if _offered() == offer:
-				_stick(Vector2.ZERO)
-				await _press("act")
+func _hailing(local: String) -> Vector3:
+	return WardRoute.hailing_place(WardPlaces.local(local), Ward.LOCAL_RADIUS, Ward.SPOT_RADIUS)
+
+# Walks there over the decks, taking stairs and ladders on the way, and presses A once it offers this
+func _walk(to: Vector3, reach: float, offer: String) -> void:
+	for step in WardRoute.on_foot(ward.builder.walk_map, ward.walker.position, to, reach):
+		if not step.link.is_empty():
+			_stick(Vector2.ZERO)
+			if not await _until(func() -> bool: return _offered() != "", step.link.text) or not await _pick(step.link.text):
 				return
-			var away := point - Vector2(ward.walker.position.x, ward.walker.position.z)
-			if away.length() < 0.4:
-				arrived = true
-				break
-			_stick((away.normalized() * clampf(away.length(), 0.4, 1.0)).rotated(ward.camera_rig.yaw))
-			await _frames(1)
-		if not arrived:
-			_fail("stuck walking to %s at %s" % [point, ward.walker.position])
+			await _press("act")
+			if not await _until(func() -> bool: return not ward.fx.is_busy() and ward.walker.position.distance_to(step.link.to) < 0.5, "the next floor"):
+				return
+			continue
+		if not await _step_to(Vector2(step.at.x, step.at.z)):
+			_fail("stuck walking to %s at %s" % [step.at, ward.walker.position])
 			return
-	_fail("'%s' wasn't offered on foot" % offer)
+	_stick(Vector2.ZERO)
+	if await _until(func() -> bool: return _offered() != "", "'%s' on foot" % offer):
+		if await _pick(offer):
+			await _press("act")
+		else:
+			_fail("'%s' wasn't offered on foot" % offer)
+
+func _step_to(point: Vector2) -> bool:
+	for frame in int(WALK_SECONDS * FPS):
+		var away := point - Vector2(ward.walker.position.x, ward.walker.position.z)
+		if away.length() < 0.2:
+			return true
+		_stick((away.normalized() * clampf(away.length() * 2.0, 0.4, 1.0)).rotated(ward.camera_rig.yaw))
+		await _frames(1)
+	return false
 
 # --- Menus ---
 
@@ -308,13 +320,13 @@ func _to_buy_at(shop: String) -> String:
 	return ""
 
 func _see_hex() -> void:
-	await _sail_and_act(HEX_FROM, "Talk to Hex")
+	await _sail_and_act(_hailing("hex"), "Talk to Hex")
 	await _listen()
 	await _shop("hex", "work")
 
 func _see_rui() -> void:
 	var ending_was_seen := GameState.flag("ending_seen")
-	await _sail_and_act(RUI_FROM, "Talk to Auntie Rui")
+	await _sail_and_act(_hailing("rui"), "Talk to Auntie Rui")
 	await _listen()
 	if GameState.flag("ending_seen") and not ending_was_seen:
 		_say("the ending, and the credits")
@@ -338,16 +350,15 @@ func _shop(shop: String, row_id: String) -> void:
 	await _leave_menus()
 
 func _see_yuki() -> void:
-	await _sail_and_act(WardBuilder.DOCKS.home.barge, "Step ashore")
+	await _sail_and_act(WardPlaces.DOCKS.jetty.barge, "Step ashore at " + String(WardPlaces.DOCKS.jetty.name))
 	if not _well() or not await _until(func() -> bool: return ward.mode == Ward.Mode.WALK, "the quay"):
 		return
-	await _walk(YUKI_WALK, "Talk to Yuki")
+	await _walk(WardPlaces.passersby().yuki[0], WalkMode.TALK_RADIUS - 0.4, "Talk to Yuki")
 	await _listen()
 	if not _well():
 		return
 	_say("Yuki has her letter")
-	var step: Vector3 = WardBuilder.DOCKS.home.step
-	await _walk([YUKI_WALK[1], YUKI_WALK[0], Vector2(step.x, step.z)], "Board the barge")
+	await _walk(WardPlaces.DOCKS.jetty.step, 0.5, "Board the barge")
 	if _well():
 		await _until(func() -> bool: return ward.mode == Ward.Mode.ROAM, "the deck")
 
@@ -457,7 +468,7 @@ func _spend_the_night(began: int) -> void:
 	var site := brain.tonights_site()
 	var night := {"day": GameState.day, "site": site, "hauls": 0, "clean": 0}
 	if site != "":
-		await _sail_to_ring(site, "Spend the night here")
+		await _sail_to_ring(site, "Spend the night at " + String(FishDb.SPOT_NAMES[site]))
 		if _well() and await _until(func() -> bool: return GameState.night_site == site, "the night"):
 			await _listen()
 		if site == "canal" and GameState.flag("koi_released") and not GameState.caught.has("ghost_koi"):
@@ -508,11 +519,11 @@ func _dive(night: Dictionary) -> void:
 # A different ring each day, so the lot get fished
 func _fish_the_day() -> void:
 	var spot: String = FishDb.SPOTS[GameState.day % FishDb.SPOTS.size()]
-	await _sail_to_ring(spot, "Fish here")
+	await _sail_to_ring(spot, "Fish at " + String(FishDb.SPOT_NAMES[spot]))
 	await _cast_until(fish_a_day, func() -> bool: return GameState.phase() != Clock.Phase.DAY)
 
 func _fish(casts: int, done: Callable) -> void:
-	if _offered() != "Fish here":
+	if _offered() != "Fish at " + String(FishDb.SPOT_NAMES.canal):
 		_fail("the koi can't be fished")
 		return
 	await _press("act")

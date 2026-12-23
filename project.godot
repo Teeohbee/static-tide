@@ -137,6 +137,12 @@ fish_log={
 , Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":3,"pressure":0.0,"pressed":false,"script":null)
 ]
 }
+next_target={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":67,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+, Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":9,"pressure":0.0,"pressed":false,"script":null)
+]
+}
 pause={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194305,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
@@ -149,3 +155,50 @@ pause={
 environment/defaults/default_clear_color=Color(0.02, 0.015, 0.04, 1)
 anti_aliasing/quality/msaa_3d=0
 anti_aliasing/quality/screen_space_aa=1
+
+[shader_globals]
+
+ward_time={
+"type": "float",
+"value": 12.0
+}
+ward_sunlight={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ward_light_up={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ward_light_down={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ward_zenith={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ward_horizon={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ward_sun={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ward_shadow_x={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ward_shadow_y={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ward_shadow_z={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ward_tug_lamp={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

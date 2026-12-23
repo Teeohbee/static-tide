@@ -32,7 +32,7 @@ func _start_new_game() -> void:
 func _fighting_a_fish() -> FishingSession:
 	await _start_new_game()
 	GameState.hour = 12.0
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	ward.barge.velocity = Vector3.ZERO
 	await runner.simulate_frames(1)
 	await _press("act")

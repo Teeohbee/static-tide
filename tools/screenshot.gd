@@ -1,19 +1,16 @@
 extends Node
 # Saves screenshots of the ward for checking the look without a controller.
-#   xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21 [--only=rpg|barge|foot|skyline]
-# Takes one picture each of the title, roaming at the start, the market dock, the storm drain, the Washline Cut,
-# the Sunken Arcade, the Floodgate, the estuary and Upper Halcyon by night and day, and a cast, then the barge with
+#   xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21 [--only=rpg|barge|foot]
+# Takes one picture each of the title, roaming at the start and every fishing spot, the start and the estuary by day, and a cast, then the barge with
 # every upgrade, the cabin and Hex's workshop, then the RPG layer. --only=barge or --only=rpg skips straight to
 # those. --only=foot (or --set=foot) takes only the on-foot pictures: the jetty, Rui's door, inside her shop,
-# Hex's, a local. --set=fish takes only fishing from the bow, one still per beat. --set=probes takes the canal's
-# reflections before and after the hour changes, for checking the reflection probes follow the day. --set=sail
+# Hex's, a local. --set=fish takes only fishing from the bow, one still per beat. --set=sail
 # drives the barge down the main canal on the stick: opening the throttle, at top speed, turning hard, coasting,
-# then into the north quay. --set=weather takes the main canal from the barge under a drizzle, a clear sky and an
+# then into a tower. --set=weather takes the main canal from the barge under a drizzle, a clear sky and an
 # amber sky, each at midday, dusk and night. --set=rest takes going to sleep at night and waking in the morning.
 # --set=open takes a new game's cold open and Rui's hail. --set=hints takes each first-time hint card.
 # --set=ending takes Rui's last words, the shrine koi and the credits. --set=beats takes the finale held on the seawall and the push-in on Rui as she hears it.
 #   --pad shows pad glyphs, as a Steam Deck player sees them, without a pad attached.
-#   --arcade-trial and --arcade-current select a look for matched captures.
 #   --credits=N is the wallet in every shot that doesn't set its own (default 640, a mid-game purse).
 # tools/review_shots.sh takes the look review's three sets (night, day, on foot) in one go, for before/after pairs.
 
@@ -22,7 +19,6 @@ var hour := 21.0
 var only := ""
 var pad := false
 var credits := 640
-var arcade_look := ""
 
 func _ready() -> void:
 	Ward.cold_open = false
@@ -35,10 +31,6 @@ func _ready() -> void:
 			hour = float(arg.trim_prefix("--hour="))
 		elif arg.begins_with("--set="):
 			only = arg.trim_prefix("--set=")
-		elif arg == "--arcade-trial":
-			arcade_look = "trial"
-		elif arg == "--arcade-current":
-			arcade_look = "current"
 		elif arg == "--pad":
 			pad = true
 		elif arg.begins_with("--credits="):
@@ -60,9 +52,7 @@ func _run() -> void:
 	game_state.hour = hour
 	var ward: Ward = load("res://world/ward.tscn").instantiate()
 	add_child(ward)
-	if arcade_look != "":
-		ward.settings.arcade_look = arcade_look == "trial"
-		ward.apply_settings()
+	ward.focus_pause.allowed = func() -> bool: return false
 	if pad:
 		InputGlyphs.set_mode(InputGlyphs.Mode.PAD)
 	if only == "foot":
@@ -79,10 +69,6 @@ func _run() -> void:
 		await _sail_shots(ward)
 		get_tree().quit()
 		return
-	if only == "probes":
-		await _probe_shots(ward)
-		get_tree().quit()
-		return
 	if only == "rpg":
 		ward._start_game(true)
 		GameState.credits = credits
@@ -91,10 +77,6 @@ func _run() -> void:
 		return
 	if only == "weather":
 		await _weather_shots(ward)
-		get_tree().quit()
-		return
-	if only == "skyline":
-		await _skyline_shots(ward)
 		get_tree().quit()
 		return
 	if only == "ending":
@@ -106,7 +88,7 @@ func _run() -> void:
 		GameState.set_flag(Story.JOB_7_TOLD)
 		GameState.set_flag("koi_released")
 		GameState.record_catch("ghost_koi", 2.0)
-		ward.barge.position = WardBuilder.LOCALS.rui + Vector3(0, 0, 5)
+		ward.barge.position = WardRoute.hailing_place(WardPlaces.local("rui"), Ward.LOCAL_RADIUS, Ward.SPOT_RADIUS)
 		ward.talk_to("rui")
 		await _shot("ending_rui", 60)
 		ward.dialogue.text_label.visible_characters = -1
@@ -131,7 +113,7 @@ func _run() -> void:
 		GameState.talked_to["rui"] = true
 		GameState.set_flag(Story.JOB_7_TOLD)
 		ward.shore.go("jetty")
-		ward.walker.place(ward.builder.walk_map, Vector3(-44.2, 0, -9.0), PI / 2)
+		ward.walker.place(ward.builder.walk_map, WardPlaces.on_front_b(7.5, 1.95, WardPlaces.GALLERY_B_Y), -1.2)
 		ward.walking.talk_on_foot("rui")
 		await _shot("beat_rui_push_in_early", 20)
 		await _shot("beat_rui_push_in_late", 200)
@@ -178,27 +160,15 @@ func _run() -> void:
 	ward._start_game(true)
 	GameState.credits = credits
 	game_state.hour = hour
-	ward.barge.heading = PI / 2
 	ward.snap_camera()
-	ward.hud.toast("The Saltlight Ward. Rain again. Auntie Rui's stall is at the west end.", 6.0)
+	ward.hud.toast(Ward.NEW_GAME_TOAST, 6.0)
 	await _shot("roam")
 	ward.hud.toast("", 0.0)  # The roam toast would otherwise hang over every place shot after it
-	ward.barge.position = Vector3(-40, 0, -2)
-	ward.barge.heading = PI / 2
-	ward.snap_camera()
-	await _shot("market")
-	ward.barge.position = Vector3(27, 0, -40)
-	ward.barge.heading = 0
-	ward.snap_camera()
-	await _shot("drain")
-	for spec: Array in [["washline", Vector3(-17, 0, 14), PI], ["arcade", Vector3(-19, 0, 62), PI], ["floodgate", Vector3(64, 0, 1), -PI / 2],
-			["estuary", Vector3(120, 0, 0), -PI / 2]]:
-		ward.barge.position = spec[1]
-		ward.barge.heading = spec[2]
+	for spot: String in WardPlaces.SPOTS:
+		ward.barge.position = WardPlaces.SPOTS[spot]
+		ward.barge.heading = 0.0
 		ward.snap_camera()
-		await _shot(spec[0])
-	ward.barge.position = Vector3(-4, 0, -1.5)
-	ward.barge.heading = PI / 2
+		await _shot(spot)
 	var reel := _open_reel(ward)
 	reel.session.power = 0.6
 	reel.session.cast()
@@ -244,12 +214,12 @@ func _run() -> void:
 	ward.dialogue.visible = false
 	ward._set_mode(Ward.Mode.ROAM)
 	game_state.hour = 13.0
-	ward.barge.position = Vector3(30, 0, 0)
-	ward.barge.heading = PI / 2
+	ward.barge.position = WardPlaces.BARGE_START
+	ward.barge.heading = 0.0
 	ward.snap_camera()
 	await _shot("day")
-	ward.barge.position = Vector3(120, 0, 0)
-	ward.barge.heading = -PI / 2
+	ward.barge.position = WardPlaces.SPOTS.estuary
+	ward.barge.heading = PI / 2
 	ward.snap_camera()
 	await _shot("estuary_day")
 	game_state.hour = hour
@@ -259,34 +229,31 @@ func _run() -> void:
 	await _rpg_shots(ward, game_state)
 	get_tree().quit()
 
-# Walks the fisher somewhere in a straight line, a frame at a time, so the walk animation is mid-stride
-func _walk(ward: Ward, to: Vector2, frames := 600) -> void:
-	for i in frames:
-		var here := Vector2(ward.walker.position.x, ward.walker.position.z)
-		var d := to - here
-		if d.length() < 0.2:
-			return
-		ward.walker.walk(d.normalized(), 1.0 / 60.0)
+func _stand(ward: Ward, at: Vector3, facing: float) -> void:
+	ward.walker.place(ward.builder.walk_map, at, facing)
+	ward.camera_rig.yaw = ward.camera_rig.clear_yaw(facing)
+	ward.snap_camera()
 
 func _foot_shots(ward: Ward) -> void:
 	ward._start_game(true)
 	GameState.credits = credits
 	GameState.hour = hour
+	ward._apply_time_of_day(true)
 	ward.shore.go("jetty")
 	ward.hud.toast("", 0.0)
 	await _shot("foot_jetty")
-	_walk(ward, Vector2(-40.0, -9.3))
-	_walk(ward, Vector2(-42.4, -13.4))  # On the step, inside the door's reach, as a player walking up to it stands
-	ward.walker.heading = 0.0
-	ward.camera_rig.yaw = 0.35
-	ward.snap_camera()
-	ward.walker.velocity = Vector3(0, 0, -3)
+	ward.walking.talk_on_foot("hex")
+	await _shot("foot_hex", 150)
+	ward.dialogue.visible = false
+	ward._resume_free()
+	_stand(ward, WardPlaces.on_the_main_bridge(0.6, 0.0), 0.0)
+	await _shot("foot_bridge")
+	_stand(ward, WardPlaces.on_front_b(10.0, 1.95, WardPlaces.GALLERY_B_Y), WardPlaces.FACING_OUT_B - PI / 2.0)
 	await _shot("foot_rui_door")
 	ward.shore.enter_shop()
-	_walk(ward, Vector2(RuiShop.ORIGIN.x - 0.6, RuiShop.ORIGIN.z + 0.6))
 	ward.snap_camera()
 	await _shot("foot_shop", 60)
-	_walk(ward, Vector2(RuiShop.ORIGIN.x + 0.9, RuiShop.ORIGIN.z - 1.0))
+	ward.walker.place(ward.builder.shop_map, WardShop.at(Vector3(0.9, 0, -1.0)), 0.0)
 	ward.walking.talk_on_foot("rui")
 	ward.snap_camera()
 	await _shot("foot_shop_talk", 150)
@@ -296,23 +263,14 @@ func _foot_shots(ward: Ward) -> void:
 	ward._close_menu()
 	ward.shore.board()
 	ward.shore.go("drain")
-	_walk(ward, Vector2(29.5, -51.3))
-	ward.camera_rig.yaw = 0.3
-	ward.snap_camera()
-	await _shot("foot_hex")
-	ward.shore.board()
-	ward.shore.go("home")
-	_walk(ward, Vector2(6.0, 10.9))
-	ward.camera_rig.yaw = PI * 1.25
-	ward.snap_camera()
 	ward.walking.talk_on_foot("bo")
 	await _shot("foot_local", 150)
 	ward.dialogue.visible = false
 	ward._resume_free()
+	ward.shore.board()
 	GameState.hour = 13.0
-	_walk(ward, Vector2(-6.0, 11.5))
-	ward.camera_rig.yaw = -PI * 0.5
-	ward.snap_camera()
+	ward.shore.go("home")
+	_stand(ward, Vector3(0, WardMore.LOOKOUT_Y, 21.4), 0.0)
 	await _shot("foot_day")
 
 # The ship log part way through: the lead on the HUD, an empty page, jobs open and told, a scrambled record and the
@@ -360,7 +318,7 @@ func _log_shots(ward: Ward) -> void:
 # The barge before and after every upgrade, from the stern quarter and the side, then the cabin and Hex's shop
 func _barge(ward: Ward) -> void:
 	var game_state: Node = GameState
-	ward.barge.position = Vector3(30, 0, 1.5)
+	ward.barge.position = Vector3(20, 0, 12)
 	ward.barge.heading = PI / 2
 	_look_at_barge(ward, Vector3(3.2, 3.6, 5.5))
 	await _shot("barge_stock")
@@ -416,8 +374,8 @@ func _rpg_shots(ward: Ward, game_state: Node) -> void:
 	game_state.talked_to["rui"] = true
 	game_state.add_friendship("rui", 130)
 	ward._apply_time_of_day(true)
-	ward.barge.position = Vector3(-4, 0, -1.5)
-	ward.barge.heading = PI / 2
+	ward.barge.position = WardPlaces.SPOTS.canal
+	ward.barge.heading = 0.0
 	game_state.add_bait("shrimp", 7)
 	game_state.current_bait = "shrimp"
 	var reel := _open_reel(ward)  # Still charging: the bait shows on the power arc's chip
@@ -463,7 +421,7 @@ func _rpg_shots(ward: Ward, game_state: Node) -> void:
 			break
 	game_state.hour = 22.0
 	ward._apply_time_of_day(true)
-	ward.barge.position = Vector3(30, 0, 0)
+	ward.barge.position = WardPlaces.BARGE_START
 	ward.barge.heading = PI / 2
 	ward.snap_camera()
 	await _shot("rpg_fog", 60)
@@ -478,7 +436,7 @@ func _rpg_shots(ward: Ward, game_state: Node) -> void:
 # (sparks off the head, the cable shaking); haul_rig_rising is the grab's lights coming up under the water.
 func _haul_shots(ward: Ward) -> void:
 	GameState.upgrades["winch"] = 1
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	ward.barge.heading = PI / 2
 	ward.barge.velocity = Vector3.ZERO
 	ward.barge.dress(GameState.upgrades, GameState.tank)
@@ -520,7 +478,7 @@ func _haul_shots(ward: Ward) -> void:
 # catch_card_new, catch_card_record, catch_card_repeat). The day or night comes from --hour.
 func _fish_shots(ward: Ward) -> void:
 	GameState.hour = hour
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	ward.barge.heading = PI / 2
 	ward.barge.velocity = Vector3.ZERO
 	ward.hud.toast("", 0.0)
@@ -609,31 +567,11 @@ func _fish_shots(ward: Ward) -> void:
 		ward.ship_log.visible = false
 		ward._set_mode(Ward.Mode.ROAM)
 
-# The canal's reflections at the start hour, then after the clock moves to the other end of the day (21:00 and
-# 13:00 swap). Shot once from each start, probes_after_21 should match probes_start_13 and the other way round,
-# unless the reflection probes kept the light they first captured.
-# Upper Halcyon from the estuary, looking up at its spires: the sun-lamp ring, the billboards and the searchlight,
-# by night and by day
-func _skyline_shots(ward: Ward) -> void:
-	ward._start_game(true)
-	ward.hud.toast("", 0.0)
-	var cam := Camera3D.new()
-	add_child(cam)
-	cam.position = Vector3(150, 30, -20)
-	cam.fov = 60
-	cam.look_at(Vector3(350, 130, -20))
-	cam.make_current()
-	for h: float in [21.0, 13.0]:
-		GameState.hour = h
-		ward._apply_time_of_day(true)
-		await _shot("skyline_%02d" % int(h), 40)
-	cam.queue_free()
-
 func _weather_shots(ward: Ward) -> void:
 	ward._start_game(true)
 	ward.hud.toast("", 0.0)
-	ward.barge.position = Vector3(13, 0, 0)
-	ward.barge.heading = -PI / 2
+	ward.barge.position = WardPlaces.BARGE_START
+	ward.barge.heading = 0.0
 	ward.snap_camera()
 	for w: String in ["drizzle", "clear", "sunset"]:
 		for h: float in [13.0, 18.5, 23.0]:
@@ -641,19 +579,6 @@ func _weather_shots(ward: Ward) -> void:
 			ward._apply_time_of_day(true)
 			ward.apply_weather_look(w)
 			await _shot("weather_%s_%04.1f" % [w, h], 60)
-
-func _probe_shots(ward: Ward) -> void:
-	ward._start_game(true)
-	GameState.hour = hour
-	ward._apply_time_of_day(true)
-	ward.barge.position = Vector3(13, 0, 0)
-	ward.barge.heading = -PI / 2
-	ward.hud.toast("", 0.0)
-	ward.snap_camera()
-	await _shot("probes_start_%02d" % int(hour), 60)
-	GameState.hour = 13.0 if hour >= 18.0 or hour < 6.0 else 21.0
-	ward._apply_time_of_day(true)
-	await _shot("probes_after_%02d" % int(hour), 60)
 
 # A new game's cold open: the drift with the log half typed, then Rui's hail at dusk
 func _open_shots(ward: Ward) -> void:
@@ -673,8 +598,8 @@ func _rest_shots(ward: Ward) -> void:
 	GameState.hour = hour
 	ward._apply_time_of_day(true)
 	ward.hud.toast("", 0.0)
-	ward.barge.position = Vector3(-30, 0, 0)
-	ward.barge.heading = -PI / 2
+	ward.barge.position = Vector3(1.2, 0, 14)
+	ward.barge.heading = 0.0
 	ward.snap_camera()
 	await _shot("rest_before", 30)
 	ward.rest()
@@ -692,8 +617,8 @@ func _sail_shots(ward: Ward) -> void:
 	GameState.hour = hour
 	ward._apply_time_of_day(true)
 	ward.hud.toast("", 0.0)
-	ward.barge.position = Vector3(-30, 0, 0)
-	ward.barge.heading = -PI / 2
+	ward.barge.position = Vector3(1.2, 0, 14)
+	ward.barge.heading = 0.0
 	ward.snap_camera()
 	await _shot("sail_start", 30)
 	Input.action_press("move_up")
@@ -704,7 +629,7 @@ func _sail_shots(ward: Ward) -> void:
 	Input.action_release("move_left")
 	Input.action_release("move_up")
 	await _shot("sail_coast", 30)
-	ward.barge.position = Vector3(-30, 0, -4.5)
+	ward.barge.position = Vector3(12, 0, 9)
 	ward.barge.heading = 0.0
 	ward.barge.velocity = Vector3(0, 0, -6.0)
 	ward.snap_camera()
@@ -712,8 +637,9 @@ func _sail_shots(ward: Ward) -> void:
 
 # Fishing from the bow at the canal (the review's REEL stills, since REEL left the terminal)
 func _open_reel(ward: Ward) -> ReelApp:
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	ward.start_fishing()
+	ward.snap_camera()
 	var fishing: FishMode = ward.mode_controllers[Ward.Mode.FISH]
 	return fishing.reel
 

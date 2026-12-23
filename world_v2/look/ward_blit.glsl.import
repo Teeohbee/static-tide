@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bfrrx1kracvi6"
+path="res://.godot/imported/ward_blit.glsl-f659083190dce75ae934440ecb97ee89.res"
+
+[deps]
+
+source_file="res://world_v2/look/ward_blit.glsl"
+dest_files=["res://.godot/imported/ward_blit.glsl-f659083190dce75ae934440ecb97ee89.res"]
+
+[params]
+

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_7os0a"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/mark_arcade.res" id="2_tjw7e"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_j4d3c"]
+
+[node name="MarkArcade" type="MeshInstance3D" unique_id=479310522]
+material_override = ExtResource("1_7os0a")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("2_tjw7e")
+script = ExtResource("3_j4d3c")
+glows = PackedFloat32Array(1.0371368, 1.1731094, -1.096437, 1, 0.6901961, 0.22745098, 0.62700003, 0.54790145, 1.713257, 2.3194516, -0.96505606, 1, 0.5254902, 0.65882355, 0.4512, 0.03, 1.4573007, 2.351565, -1.1610945, 1, 0.5254902, 0.65882355, 0.4512, 0.03, 1.2013443, 2.3836784, -1.3571329, 1, 0.5254902, 0.65882355, 0.4512, 0.03, 0.94538796, 2.4157917, -1.5531714, 1, 0.5254902, 0.65882355, 0.4512, 0.03, 0.5173345, 2.9784427, -0.12202565, 0.34509805, 0.8784314, 0.6431373, 1.8, 0.8231595)

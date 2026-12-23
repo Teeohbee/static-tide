@@ -42,14 +42,15 @@ static func lines_at(t: float) -> Array:
 		shown.append(text.left(int((t - entry[0]) * CHARS_PER_SECOND)))
 	return shown
 
-# The drift: low along the main canal from the estuary end, looking west up the water
+# The drift: low over the water past the lookout and up between the towers
 static func camera_at(t: float) -> Transform3D:
 	var s := clampf(t / SECONDS, 0.0, 1.0)
-	var eye := Vector3(lerpf(52.0, 4.0, s), lerpf(3.4, 2.2, s) + sin(t * 0.4) * 0.15, sin(t * 0.13) * 1.5)
-	var look := eye + Vector3(-25.0, -1.2, sin(t * 0.09) * 2.0)
+	var eye := Vector3(lerpf(19.0, 2.4, s) + sin(t * 0.13) * 0.5, lerpf(4.2, 2.4, s) + sin(t * 0.4) * 0.15, lerpf(33.0, 7.0, s))
+	var look := eye + Vector3(lerpf(-13.0, -1.5, s) + sin(t * 0.09) * 1.5, lerpf(0.6, 1.6, s), -25.0)
 	return Transform3D(Basis.looking_at(look - eye), eye)
 
 # Rui at her stall, from the water
 static func stall_shot(stall: Vector3) -> Transform3D:
-	var eye := stall + Vector3(4.0, 1.4, 7.5)
-	return Transform3D(Basis.looking_at(stall + Vector3(0, 1.3, 0) - eye), eye)
+	var out := Vector3(-cos(WardPlan.TURN_B), 0, sin(WardPlan.TURN_B))
+	var eye := stall + out * 6.5 + Vector3(0.6, 0.9, 2.6)
+	return Transform3D(Basis.looking_at(stall + Vector3(0, 1.5, 0) - eye), eye)

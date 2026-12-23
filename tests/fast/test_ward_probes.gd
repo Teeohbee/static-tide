@@ -1,7 +1,11 @@
 extends GameSuite
 # The canal's reflection probes are taken again as night falls and day comes, a probe a frame
 
-var ward: Ward
+@warning_ignore("unused_parameter")
+func before(do_skip := true, skip_reason := "The old world's look; the game now runs in world_v2") -> void:
+	pass
+
+var ward: Variant
 
 func before_test() -> void:
 	super()
@@ -12,7 +16,7 @@ func before_test() -> void:
 	await _settle()
 
 func _settle() -> void:
-	for frame in ward.builder.reflection_probes.size() * 2 + 2:
+	for frame: int in ward.builder.reflection_probes.size() * 2 + 2:
 		await get_tree().process_frame
 
 func _turn_to(hour: float) -> void:

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_ofhhm"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/fan.res" id="2_wqsq3"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_w1xv1"]
+
+[node name="Fan" type="MeshInstance3D" unique_id=2026416055]
+material_override = ExtResource("1_ofhhm")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("2_wqsq3")
+script = ExtResource("3_w1xv1")
+glows = PackedFloat32Array()

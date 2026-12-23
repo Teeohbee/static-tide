@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Gold ink reference</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#1b2140;--bg:#fff4dc}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--ink);font:500 15px/1.3 system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+#veil{position:fixed;inset:0;background:var(--ink);opacity:0;pointer-events:none;transition:opacity .35s}
+#veil.on{opacity:1;transition:none}
+#cap{position:fixed;left:12px;top:12px;width:max-content;max-width:calc(100% - 24px);padding:7px 13px;border-radius:10px;background:var(--bg);}
+h1{display:inline;font-size:21px;line-height:1.1;font-weight:600;margin:0 5px 0 0}
+p{margin:0}
+button{font:inherit;font-weight:600;color:inherit;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;background:var(--bg);border-radius:9px;height:42px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#pad{position:fixed;left:10px;right:10px;bottom:12px;max-width:480px;margin:0 auto;display:grid;gap:5px}
+#clockrow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;height:34px;padding:0 13px 0 11px;border-radius:9px;background:var(--bg)}
+#clock{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+#time{-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:0;background:none;touch-action:none}
+#time::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#2c3a78,#f2a98c 10%,#9ad4ea 24%,#7fc4e6 50%,#ff9a66 64%,#6a4a96 70%,#1b2140 80%)}
+#time::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#2c3a78,#f2a98c 10%,#9ad4ea 24%,#7fc4e6 50%,#ff9a66 64%,#6a4a96 70%,#1b2140 80%)}
+#time::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--ink)}
+#time::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--ink)}
+#jumprow{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:12px}
+#jumps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+button:focus-visible,#time:focus-visible{outline:3px solid #ff7a4c;outline-offset:2px}
+@media(min-width:760px){#pad{max-width:660px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#clockrow{height:42px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<canvas id="view" aria-label="A flooded housing ward between three towers, with a tugboat, walkways and neon signs, facing a bright city across the water. Drag to look around."></canvas>
+<div id="veil" class="on"></div>
+<div id="cap"><h1>Gold ink</h1></div>
+<div id="pad"><div id="clockrow"><span id="clock">23:30</span><input id="time" type="range" min="4" max="27.9" step="0.05" value="23.5" aria-label="Time of day"></div>
+<div id="jumprow"><div id="jumps" role="group" aria-label="Jump to a time"></div><button id="rain" type="button" aria-pressed="false">Rain</button></div></div>
+<script type="module" src="engine.js"></script>
+</body></html>

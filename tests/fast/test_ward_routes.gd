@@ -84,15 +84,15 @@ func test_the_title_starts_a_new_game_and_continues_a_saved_one() -> void:
 	assert_bool(ward.title.visible).is_false()
 	assert_bool(ward.hud.visible).is_true()
 	assert_int(GameState.day).is_equal(1)
-	assert_vector(ward.barge.position).is_equal(WardBuilder.BARGE_START)
+	assert_vector(ward.barge.position).is_equal(WardPlaces.BARGE_START)
 	# Sail away, earn something, then save and go to the title from the pause menu
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	GameState.credits = 77
 	await _press("pause")
 	await _choose("title")
 	await _wait_for_cut_to_start_and_finish()
 	assert_int(ward.mode).is_equal(Ward.Mode.TITLE)
-	assert_vector(ward.barge.position).is_equal(WardBuilder.BARGE_START)
+	assert_vector(ward.barge.position).is_equal(WardPlaces.BARGE_START)
 	assert_array(ward.title.options.map(func(option: Dictionary) -> String: return option.id)).is_equal(["continue", "new", "quit"])
 	# Continue loads the save
 	GameState.credits = 0
@@ -198,7 +198,7 @@ func _wait_for_blink() -> void:
 
 func _at_ruis_door() -> void:
 	ward.shore.go("jetty")
-	ward.walker.place(ward.builder.walk_map, WardBuilder.RUI_DOOR + Vector3(0, 0, 0.7), 0.0)
+	ward.walker.place(ward.builder.walk_map, WardPlaces.rui_door(), 0.0)
 
 func test_the_shop_door_blinks_with_a_swell_both_ways() -> void:
 	await _start_new_game()
@@ -208,7 +208,7 @@ func test_the_shop_door_blinks_with_a_swell_both_ways() -> void:
 	assert_array(Audio.cue_history).contains(["swell"])
 	await _wait_for_blink()
 	assert_bool(ward.shore.inside).is_true()
-	ward.walker.place(ward.builder.shop.map, RuiShop.at(RuiShop.DOOR), 0.0)
+	ward.walker.place(ward.builder.shop_map, WardShop.at(WardShop.DOOR), 0.0)
 	await _press("act")
 	await _wait_for_blink()
 	assert_bool(ward.shore.inside).is_false()
@@ -401,14 +401,14 @@ func test_a_day_ends_at_dusk_with_a_night_at_a_spot_free_to_roam_then_sleep() ->
 	await _wait_for_cut_to_start_and_finish()
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
 	# By day a spot is for fishing
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish at Neon Canal"])
 	# The day runs out and dusk holds
 	GameState.advance_time(GameState.SECONDS_PER_HOUR * 20)
 	await await_idle_frame()
 	assert_float(GameState.hour).is_equal(Clock.DUSK_START)
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Spend the night here"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Spend the night at Neon Canal"])
 	# Choosing the spot starts the night there, and the barge stays free
 	await _press("act")
 	await _wait_for_cut_to_start_and_finish()
@@ -490,10 +490,10 @@ func test_the_hud_credits_match_a_shop_menu_at_once() -> void:
 	await runner.simulate_frames(1)
 	assert_int(ward.hud.shown_credits()).is_equal(640)
 
-# Sailing up to the seawall the card names the Floodgate, not the ward you're leaving
-func test_sailing_up_to_the_seawall_names_the_floodgate() -> void:
+# Past the crane the card names the Floodgate, not the ward you're leaving
+func test_sailing_up_the_far_water_names_the_floodgate() -> void:
 	await _start_new_game()
-	ward.barge.position = Vector3(64, 0, 1)
+	ward.barge.position = Vector3(26, 0, -44)
 	await runner.simulate_frames(3)
 	assert_str(ward.hud.place_name).is_equal("The Floodgate")
 	assert_str(ward.hud.place_kana).is_equal(Hud.PLACE_KANA.floodgate)
@@ -618,7 +618,7 @@ func test_hex_takes_a_gift_and_the_gift_menu_backs_out_to_her() -> void:
 
 func test_at_dusk_the_rusty_outboard_cant_hold_a_night_at_the_floodgate() -> void:
 	await _start_new_game()  # A new game opens at dusk
-	ward.barge.position = WardBuilder.SPOTS.floodgate
+	ward.barge.position = WardPlaces.SPOTS.floodgate
 	await await_idle_frame()
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Needs a Rebuilt outboard"])
 	await _press("act")
@@ -628,14 +628,14 @@ func test_at_dusk_the_rusty_outboard_cant_hold_a_night_at_the_floodgate() -> voi
 	# With the engine Hex rebuilds, the barge holds there for the night
 	GameState.upgrades["engine"] = 1
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Spend the night here"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Spend the night at The Floodgate"])
 	await _press("act")
 	await _wait_for_cut_to_start_and_finish()
 	assert_str(GameState.night_site).is_equal("floodgate")
 
 func test_the_first_night_moored_gives_the_dive_hint_and_later_nights_dont() -> void:
 	await _start_new_game()
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	await ward.start_night("canal")
 	assert_str(ward.hint_card.body_label.text).contains("SIGNAL TRACE")
 	await _press("act")
@@ -657,18 +657,18 @@ func test_stepping_back_with_a_new_job_points_to_the_board_once() -> void:
 
 func test_at_night_the_quays_are_open() -> void:
 	await _start_new_game()
-	ward.barge.position = Vector3(27, 0, -44.5)  # The Storm Drain spot, within reach of the Drain Steps mooring
+	ward.barge.position = WardPlaces.DOCKS.drain.barge
 	GameState.start_night("drain")
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Step ashore"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Step ashore at Raft Garden"])
 
 func test_tonights_dive_is_only_at_tonights_site() -> void:
 	await _start_new_game()
 	GameState.start_night("drain")
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	ward.barge.velocity = Vector3.ZERO
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])  # Another spot is for fishing
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish at Neon Canal"])  # Another spot is for fishing
 	ward.open_terminal()
 	await _wait_for_terminal_step(TerminalMode.Step.AT_THE_SCREEN)
 	await _press("act")
@@ -677,7 +677,7 @@ func test_tonights_dive_is_only_at_tonights_site() -> void:
 
 func _moor_for_the_night(site: String) -> void:
 	await _start_new_game()
-	ward.barge.position = WardBuilder.SPOTS[site]
+	ward.barge.position = WardPlaces.SPOTS[site]
 	ward.barge.velocity = Vector3.ZERO
 	GameState.start_night(site)
 	await await_idle_frame()
@@ -694,7 +694,7 @@ func test_the_nights_mooring_can_be_fished_once_its_dive_is_done() -> void:
 	await _moor_for_the_night("canal")
 	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Use the terminal"])
 	await _finish_tonights_dive()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish at Neon Canal"])
 	await _press("act")
 	assert_int(ward.mode).is_equal(Ward.Mode.FISH)
 
@@ -702,7 +702,7 @@ func test_the_koi_can_be_fished_from_the_nights_mooring_with_hauls_left() -> voi
 	await _moor_for_the_night("canal")
 	GameState.set_flag("koi_released")
 	await await_idle_frame()
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish at Neon Canal"])
 	await _press("act")
 	assert_int(ward.mode).is_equal(Ward.Mode.FISH)
 	await _press("back")
@@ -712,7 +712,7 @@ func test_the_koi_can_be_fished_from_the_nights_mooring_with_hauls_left() -> voi
 
 func test_a_night_dive_from_the_terminal_lands_a_record() -> void:
 	await _start_new_game()
-	ward.barge.position = WardBuilder.SPOTS.drain
+	ward.barge.position = WardPlaces.SPOTS.drain
 	ward.barge.velocity = Vector3.ZERO
 	GameState.start_night("drain")
 	await await_idle_frame()
@@ -934,10 +934,10 @@ func test_walk_to_the_terminal_push_in_and_back_out() -> void:
 func test_at_a_fishing_spot_a_fishes_from_the_bow() -> void:
 	await _start_new_game()
 	GameState.hour = 12.0
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	ward.barge.velocity = Vector3.ZERO
 	await runner.simulate_frames(1)
-	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish here"])
+	assert_array(ward.hud.prompt_bar.prompts[0]).is_equal(["A", "Fish at Neon Canal"])
 	await _press("act")
 	assert_int(ward.mode).is_equal(Ward.Mode.FISH)
 	assert_str(ward.active_reel().spot).is_equal("canal")
@@ -1005,7 +1005,7 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	await _settings_tab("DISPLAY")
 	await _choose("quality")
 	assert_str(ward.settings.quality).is_equal(GameSettings.QUALITY_DECK)
-	assert_int(ward.weather.quality).is_equal(NightRainEnvironment.Quality.STEAM_DECK)
+	assert_bool(ward.uses_deck_preset()).is_true()
 	# The retro filter and the terminal's CRT
 	await _choose("retro")
 	assert_bool(ward.retro_filter).is_true()
@@ -1075,7 +1075,7 @@ func test_settings_come_in_four_tabs_that_hold_every_setting() -> void:
 			seen.append(option.id)
 		await _press("move_right")
 	assert_str(ward.menu.sub_label.text).contains("[SOUND]")
-	for id: String in ["music", "voice", "quality", "frame_cap", "arcade_look", "crt", "rumble", "reel_toggle", "text_size", "screen_effects",
+	for id: String in ["music", "voice", "quality", "frame_cap", "ink_on_people", "crt", "rumble", "reel_toggle", "text_size", "screen_effects",
 			"text_speed", "easy_reel", "simple_steering", "brisk_walk", "spot_outlines"]:
 		assert_array(seen).contains([id])
 
@@ -1105,7 +1105,7 @@ func test_every_menu_reads_cleanly_and_leaves_by_back() -> void:
 
 func test_a_first_time_hint_is_a_card_that_holds_the_world_until_dismissed() -> void:
 	await _start_new_game()
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	await ward.start_night("canal")
 	assert_int(ward.mode).is_equal(Ward.Mode.HINT)
 	assert_bool(ward.hint_card.visible).is_true()

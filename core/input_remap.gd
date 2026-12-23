@@ -10,6 +10,7 @@ const ACTIONS := {
 	"reel": "Reel",
 	"rest": "Rest",
 	"fish_log": "Ship log",
+	"next_target": "Next target",
 	"pause": "Pause",
 	"move_up": "Move up",
 	"move_down": "Move down",
@@ -116,6 +117,29 @@ static func apply(saved: Dictionary) -> void:
 	for action: Variant in saved:
 		if ACTIONS.has(action) and saved[action] is Array:
 			_set_events(action, _decode(saved[action]))
+	_settle_clashes(saved)
+
+# A binding saved before an action existed may be on the button that action starts with. The saved one keeps it, and
+# the other takes a button or key the saved one gave up.
+static func _settle_clashes(saved: Dictionary) -> void:
+	for action: String in ACTIONS:
+		if saved.has(action):
+			continue
+		var events := InputMap.action_get_events(action)
+		for i in events.size():
+			var taker := _held_by(saved.keys(), events[i])
+			if taker == "":
+				continue
+			var spare := _defaults(taker).filter(func(event: InputEvent) -> bool:
+				return event.get_class() == events[i].get_class() and _held_by(ACTIONS.keys(), event) == "")
+			events[i] = spare[0] if not spare.is_empty() else null
+		_set_events(action, events.filter(func(event: InputEvent) -> bool: return event != null))
+
+static func _held_by(actions: Array, event: InputEvent) -> String:
+	for action: Variant in actions:
+		if ACTIONS.has(action) and _index_matching(InputMap.action_get_events(action), event) >= 0:
+			return action
+	return ""
 
 static func _encode(events: Array) -> Array:
 	var out := []

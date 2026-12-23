@@ -3,8 +3,8 @@ extends Node3D
 # What tells you a fishing spot from the rest of the water: its landmark, fish rising there, and the outline for
 # anyone who turns that on. The ward advances it each frame.
 
-const SEEN_FROM := 120.0  # The arcade look's fog has closed over them by here
 const MOVES_WITHIN := 70.0
+const SEEN_FROM := 120.0  # The arcade look's fog has closed over them by here
 const AFLOAT := {"canal": {"rock": 0.035, "rate": 0.9}, "estuary": {"rock": 0.09, "rate": 1.2}}
 const OUTLINE_BREATH := 0.06
 
@@ -13,14 +13,16 @@ var rises: FishRises
 var show_outlines := false
 var _time := 0.0
 
-func build(kit: DistrictKit) -> void:
-	for spot: String in WardBuilder.SPOTS:
+func build() -> void:
+	for spot: String in WardPlaces.SPOTS:
 		var marker := Node3D.new()
 		marker.name = "Spot_" + spot
-		marker.position = WardBuilder.SPOTS[spot]
+		marker.position = WardPlaces.SPOTS[spot]
 		add_child(marker)
-		var landmark := SpotLandmarks.make(spot, kit)
-		landmark.position = WardBuilder.LANDMARKS[spot] - WardBuilder.SPOTS[spot]
+		var landmark: Node3D = (load("res://world_v2/parts/baked/mark_%s.tscn" % spot) as PackedScene).instantiate()
+		landmark.name = "Landmark"
+		landmark.position = WardPlaces.LANDMARKS[spot] - WardPlaces.SPOTS[spot]
+		landmark.rotation.y = WardPlaces.LANDMARK_TURNS.get(spot, 0.0)
 		marker.add_child(landmark)
 		marker.add_child(_outline())
 		by_spot[spot] = marker

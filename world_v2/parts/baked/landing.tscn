@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_3jr1c"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/landing.res" id="2_d1n4b"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_meofq"]
+
+[node name="Landing" type="MeshInstance3D" unique_id=1690223776]
+material_override = ExtResource("1_3jr1c")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("2_d1n4b")
+script = ExtResource("3_meofq")
+glows = PackedFloat32Array(3.6, 2.75, 1.3499999, 1, 0.84705883, 0.5411765, 2.4, 0.77482873)

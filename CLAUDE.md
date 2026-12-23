@@ -2,7 +2,7 @@
 
 A cosy cyberpunk fishing RPG for SteamOS in Godot 4.8 (GDScript, Forward+). Read `README.md` first.
 
-World and art direction: the world is being rebuilt from scratch in world_v2/. The source of truth is reference/ward/. Don't use the old environment, assets or docs/archive/ as a guide.
+World and art direction: the world lives in world_v2/ (see WORLD_V2.md). The source of truth is reference/ward/. Don't use the old environment, assets or docs/archive/ as a guide.
 
 ## Working rules
 

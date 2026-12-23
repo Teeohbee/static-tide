@@ -1,16 +1,14 @@
 class_name BargeWake
 extends Node3D
 # What the barge does to the water under way: a ribbon of churned water trailing the stern (WakeTrail), a V of
-# bow wave off the stem, spray off the bow past WakeTrail.SPRAY_FROM, and a ring of ripples round the hull drawn by
-# the canal water shader.
+# bow wave off the stem and spray off the bow past WakeTrail.SPRAY_FROM.
 
 const WATER_Y := 0.035
-const STERN := 2.5  # Metres aft of the barge's origin
-const BOW := -2.2
+const STERN := 4.1  # Metres aft of the barge's origin
+const BOW := -3.9
 const BOW_WAVE_LENGTH := 2.4
 const BOW_WAVE_SPREAD := 0.45  # Radians each arm of the V opens from the keel line
 const FOAM := Color(0.75, 0.9, 1.0)
-const WATER_MATERIAL := DistrictKit.LOOKDEV + "water/canal_water.tres"
 const FOAM_SHADER := preload("res://world/look/water/wake_foam.gdshader")
 
 var trail := WakeTrail.new()
@@ -20,8 +18,6 @@ var _bow_material: StandardMaterial3D
 var _spray: CPUParticles3D
 var _splash: CPUParticles3D
 const SPLASH_FROM := 0.3  # Share of top speed into a wall that throws spray
-var _water: ShaderMaterial
-var _sent := Vector3.INF
 
 func _ready() -> void:
 	_ribbon = ImmediateMesh.new()
@@ -56,7 +52,6 @@ func _ready() -> void:
 	_splash.direction = Vector3.UP
 	_splash.spread = 60.0
 	add_child(_splash)
-	_water = load(WATER_MATERIAL)
 
 func _foam_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -111,7 +106,6 @@ func update(speed_share: float, delta: float) -> void:
 	for arm in _bow_arms:
 		arm.visible = _bow_material.albedo_color.a > 0.01
 	_spray.emitting = WakeTrail.spraying(speed_share)
-	_send_to_water(barge, speed_share)
 
 func _draw_ribbon() -> void:
 	_ribbon.clear_surfaces()
@@ -128,15 +122,3 @@ func _draw_ribbon() -> void:
 		_ribbon.surface_set_uv(Vector2(1, piece.life))
 		_ribbon.surface_add_vertex(piece.right)
 	_ribbon.surface_end()
-
-func _send_to_water(barge: Node3D, speed_share: float) -> void:
-	if _water == null:
-		return
-	var bow := barge.global_transform * Vector3(0, 0, BOW)
-	var hull := Vector3(bow.x, bow.z, speed_share)
-	if not WakeTrail.worth_sending(_sent, hull):
-		return
-	_sent = hull
-	var stern := barge.global_transform * Vector3(0, 0, STERN)
-	_water.set_shader_parameter(&"wake_line", Vector4(bow.x, bow.z, stern.x, stern.z))
-	_water.set_shader_parameter(&"wake_share", speed_share)

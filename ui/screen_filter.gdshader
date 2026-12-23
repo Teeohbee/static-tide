@@ -7,6 +7,7 @@ uniform float fringe = 0.0012;
 uniform float vignette = 0.45;
 uniform float grain = 0.045;
 uniform float scan = 0.035;
+uniform float grade = 1.0;
 uniform float glitch = 0.0;
 
 float rand(vec2 p) {
@@ -30,8 +31,8 @@ void fragment() {
 	col.b = texture(screen, uv - vec2(split, 0.0)).b;
 	// Grade: lift shadows toward teal, warm the highlights
 	float luma = dot(col, vec3(0.299, 0.587, 0.114));
-	col = mix(col, col * vec3(0.92, 1.0, 1.06) + vec3(0.0, 0.008, 0.014), 1.0 - luma);
-	col = mix(col, col * vec3(1.05, 1.0, 0.94), luma);
+	col = mix(col, col * vec3(0.92, 1.0, 1.06) + vec3(0.0, 0.008, 0.014), (1.0 - luma) * grade);
+	col = mix(col, col * vec3(1.05, 1.0, 0.94), luma * grade);
 	// Scanlines
 	col *= 1.0 - scan * (0.5 + 0.5 * sin(SCREEN_UV.y / SCREEN_PIXEL_SIZE.y * 3.14159));
 	// Grain

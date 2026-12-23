@@ -67,13 +67,13 @@ func advance(delta: float, barge_at: Vector3, fishing_at: String, showing: bool)
 	if now == Feeding.STILL:
 		return
 	_wait = _rng.randf_range(PAUSES[now].x, PAUSES[now].y)
-	_rise_at(WardBuilder.SPOTS[spot], barge_at)
+	_rise_at(WardPlaces.SPOTS[spot], barge_at)
 
 func _nearest(barge_at: Vector3) -> String:
 	var nearest := ""
 	var best := WATCHED_FROM
-	for spot: String in WardBuilder.SPOTS:
-		var away: float = barge_at.distance_to(WardBuilder.SPOTS[spot])
+	for spot: String in WardPlaces.SPOTS:
+		var away: float = barge_at.distance_to(WardPlaces.SPOTS[spot])
 		if away < best:
 			best = away
 			nearest = spot
@@ -85,7 +85,7 @@ func _rise_at(centre: Vector3, barge_at: Vector3) -> void:
 		return
 	for attempt in 12:
 		var at := centre + Vector3.FORWARD.rotated(Vector3.UP, _rng.randf() * TAU) * _rng.randf_range(NEAREST, REACH)
-		if at.distance_to(barge_at) <= BARGE_CLEARANCE or not WardBuilder.in_water(at, CLEARANCE):
+		if at.distance_to(barge_at) <= BARGE_CLEARANCE or not WardPlaces.in_water(at, CLEARANCE):
 			continue
 		var rise := _pool[spare]
 		rise.position = at

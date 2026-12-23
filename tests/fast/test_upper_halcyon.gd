@@ -1,7 +1,11 @@
 extends GameSuite
 # Upper Halcyon reads as a city with depth and one shape you'd know, and costs the Deck no lights
 
-var ward: Ward
+@warning_ignore("unused_parameter")
+func before(do_skip := true, skip_reason := "The old world's look; the game now runs in world_v2") -> void:
+	pass
+
+var ward: Variant
 
 func before_test() -> void:
 	super()
@@ -18,13 +22,13 @@ func test_the_towers_stand_in_three_depth_layers() -> void:
 	assert_array(bands.keys()).contains_exactly_in_any_order([0, 1, 2])
 
 func test_it_has_one_landmark_the_story_can_point_at() -> void:
-	var tower := ward.find_child("SunLampTower", true, false) as Node3D
+	var tower: Variant = ward.find_child("SunLampTower", true, false) as Node3D
 	assert_object(tower).is_not_null()
 	assert_float(tower.global_position.x).is_greater(300.0)
 
 func test_it_has_a_searchlight_and_billboards() -> void:
 	assert_object(ward.find_child("Searchlight", true, false)).is_not_null()
-	var boards := ward.find_children("*", "AdvertScreen", true, false).filter(func(s: AdvertScreen) -> bool: return s.global_position.x > 300.0)
+	var boards: Variant = ward.find_children("*", "AdvertScreen", true, false).filter(func(s: AdvertScreen) -> bool: return s.global_position.x > 300.0)
 	assert_int(boards.size()).is_between(1, 2)
 
 func test_it_adds_no_lights() -> void:

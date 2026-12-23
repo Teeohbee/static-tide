@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://me5qroaf6x7c"
+path="res://.godot/imported/ward_lamps.glsl-09fecdf2eebe83c8c173e5f6f6d2946d.res"
+
+[deps]
+
+source_file="res://world_v2/look/ward_lamps.glsl"
+dest_files=["res://.godot/imported/ward_lamps.glsl-09fecdf2eebe83c8c173e5f6f6d2946d.res"]
+
+[params]
+

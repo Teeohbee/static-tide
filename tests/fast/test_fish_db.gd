@@ -108,7 +108,7 @@ func test_the_new_spots_have_their_own_fish() -> void:
 
 func test_every_spot_has_a_place_in_the_ward() -> void:
 	for spot: String in FishDb.SPOTS:
-		assert_bool(WardBuilder.SPOTS.has(spot)).override_failure_message(spot).is_true()
+		assert_bool(WardPlaces.SPOTS.has(spot)).override_failure_message(spot).is_true()
 		assert_bool(FishDb.SPOT_NAMES.has(spot)).override_failure_message(spot).is_true()
 
 func test_everything_on_a_line_is_a_fish() -> void:

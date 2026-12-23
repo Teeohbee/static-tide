@@ -1,27 +1,25 @@
 class_name Ward
 extends Node3D
-# The game: the Saltlight Ward with your barge in it. Builds the district, owns the camera (CameraRig), rain and sky, and
+# The game: the Saltlight Ward with your barge in it. Builds the ward (WardWorld), owns the camera (CameraRig) and the clock's look, and
 # runs the modes: the title, roaming on the barge, fishing from the bow, walking ashore, the terminal, talking, the
 # shop, the ship log and the pause menu.
 
 enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN, CREDITS }
 
 const SPOT_RADIUS := 4.0
-const LOCAL_RADIUS := 7.5
+const LOCAL_RADIUS := 7.0
+const FOV := 56.7  # The reference's lens
 const DART_REACH := 2.5  # Metres a running fish drags the float off to its side
-const WATER_MOTION_ON_DECK := true  # K4's flecks, flotsam and grain on the canal; the probe found them free
 
 var terminal_app_to_open := ""  # The app the next open_terminal() asked for, read by TerminalMode
 var mode := Mode.TITLE
 var mode_controllers: Dictionary = {}  # Ward.Mode -> WardMode (see world/modes/)
 var walking: WalkMode  # The walking mode, which knows who and what is in reach ashore
 var docking: DockMode  # Easing into a mooring and down the gangplank, or back up it
-var builder: WardBuilder
+var builder: WardWorld
+var look: WardLook  # The hour, the weather and the picture they make
 var barge: Barge
 var camera: Camera3D
-var environment: Environment
-var sun: DirectionalLight3D
-var weather: NightRainEnvironment
 var rng := RandomNumberGenerator.new()
 
 var ui: CanvasLayer
@@ -43,11 +41,8 @@ var credits: CreditsRoll
 var remap_capture: RemapCapture
 var focus_pause: FocusPause
 var dim: ColorRect
-var grade: ColorRect  # The colour grade over the 3D world, under the UI; also the optional retro filter
+var grade: ColorRect  # The optional retro filter over the 3D world, under the UI
 var retro_filter := false
-const ARCADE_LOOK := preload("res://world/look/environment/arcade_look.gd")
-var _arcade_environment: Environment
-var _neon_signs: Array[NeonSign] = []
 
 static var settings_path := GameSettings.DEFAULT_PATH  # Tests point it at a scratch file
 static var cold_open := true  # A new game opens on ColdOpen; tests and tools turn it off
@@ -61,17 +56,15 @@ var _rest_shot := 0.0  # Seconds of sailing the rest shot has left: INF while fa
 const REST_FADE_SECONDS := 1.6
 const REST_WAKE_SECONDS := 1.5
 var _buffered: Array[String] = []
-const BUFFERED_ACTIONS: Array[String] = ["back", "pause", "fish_log", "rest"]
+const BUFFERED_ACTIONS: Array[String] = ["back", "pause", "fish_log", "rest", "next_target"]
 var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
 var _last_daylight := -1.0
-var _probe_clock := ProbeClock.new()
 var _last_hour := -1.0
 const FLASH_FRAMES := 2
-const FLASH_ENERGY := 6.0
-var _rain_drop: ShaderMaterial
-var _rain_motion: ParticleProcessMaterial
-var _flash_boost := 0.0
-var _sky_energy := 1.0
+const DUSK_LOOKS_LIKE := 19.25  # The clock waits at 18:00 for a site, in this hour's light
+const DAWN_LOOKS_LIKE := 6.25  # And you wake at 7:00 in this one's
+const NIGHT_LOOKS_LIKE := 21.6
+const MIST := 0.012  # Fog's own thickness, times how much more than usual the weather brings
 var _flash_frames := 0
 var _emitters_by_day: Variant = null
 var _storm := false
@@ -82,40 +75,42 @@ var _story_shot_time := 0.0
 var _story_speaker := ""
 var _koi_on_show := false  # The ending is showing the koi, whatever the hour
 var _dusk_time := -1.0  # Seconds into the dusk wave, or below zero when none is running
-var _dusk_delays: Array = []
 var _daylight := 0.0
-var _sky: Dictionary = WeatherLook.OVERCAST
-var _probe_queue: Array[ReflectionProbe] = []
 var _weather_day := -1  # The day whose weather is showing
-var _night_density := 0.006
-var _base_fog := -1.0
 var _dressed := ""  # The upgrades and tank the barge was last dressed for
 
 var shore: Ashore  # Tied up at a mooring, the fisher on the quay or in Rui's shop
 var walker: Walker
+var target_marker := TargetMarker.new()  # Over whatever A will act on
 
 func _ready() -> void:
 	rng.randomize()
 	settings = GameSettings.load_from(settings_path)
-	_build_environment()
-	builder = WardBuilder.new(self)
+	on_a_deck_screen = OS.get_environment("SteamDeck") == "1" or (DisplayServer.screen_get_size().y <= 800 and not OS.has_feature("editor"))
+	_build_grade()
+	builder = WardWorld.new(self)
 	builder.build()
-	_tune_lights()
+	look = builder.look
 	barge = Barge.new()
 	barge.name = "Barge"
-	barge.position = WardBuilder.BARGE_START
+	barge.position = WardPlaces.BARGE_START
 	barge.bumped.connect(_on_barge_bumped)
 	Ambience.lightning.connect(flash)
 	add_child(barge)
 	shore = Ashore.new(self)
 	walker = shore.walker
 	camera = Camera3D.new()
-	camera.fov = 55
-	camera.far = 700  # Upper Halcyon stands across the estuary, 300 to 400 m east of the ward
+	camera.fov = FOV
+	camera.near = 0.2
+	camera.far = 1600.0
 	add_child(camera)
+	look.follow(camera)
+	look.tug = barge.hull
+	look.movers.assign([barge.hull, walker])
 	camera_rig = CameraRig.new(camera, barge, walker, builder.walk_map)
-	_build_rain()
 	_build_ui()
+	builder.painter.paint_all(self)
+	add_child(target_marker)
 	apply_settings()
 	_build_mode_controllers()
 	GameState.changed.connect(_redress)
@@ -126,28 +121,7 @@ func _ready() -> void:
 
 # --- Scene ---
 
-# Sky, fog, glow, reflections, moonlight and rain come from the look-dev night rain setup. The Environment is
-# copied so the day/night cycle can change it without touching the saved resource.
-func _build_environment() -> void:
-	weather = load("res://world/look/environment/night_rain_environment.tscn").instantiate()
-	# The Deck's own screen is 800 lines tall: give it the lighter preset
-	# Steam sets SteamDeck=1 on the Deck; the screen height catches it running outside Steam
-	on_a_deck_screen = OS.get_environment("SteamDeck") == "1" or (DisplayServer.screen_get_size().y <= 800 and not OS.has_feature("editor"))
-	weather.quality = _chosen_quality()
-	add_child(weather)
-	var world_env: WorldEnvironment = weather.get_node("WorldEnvironment")
-	environment = world_env.environment.duplicate()
-	world_env.environment = environment
-	sun = weather.get_node("Moon")
-	# The graded look: pink and cyan city glow in the clouds
-	var sky: ShaderMaterial = environment.sky.sky_material.duplicate()
-	environment.sky = environment.sky.duplicate()
-	environment.sky.sky_material = sky
-	environment.adjustment_saturation = 1.1
-	_build_grade()
-
-# A full-screen grade over the world, drawn under the UI: deep blacks with teal shadows. The film grain and
-# vignette come from ScreenFx on top. Mode 1 adds the low-res retro filter (270 lines, ordered dither).
+# The low-res retro filter (270 lines, ordered dither), under the UI. Hidden unless the setting is on.
 func _build_grade() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = -1
@@ -159,10 +133,8 @@ func _build_grade() -> void:
 	m.shader = load("res://world/look/environment/grade_post.gdshader")
 	m.set_shader_parameter("pixel_height", 270.0)
 	m.set_shader_parameter("levels", 12.0)
-	m.set_shader_parameter("contrast", 1.08)
-	m.set_shader_parameter("saturation", 1.05)
-	m.set_shader_parameter("highlight_tint", Color(1.0, 0.98, 0.97))
-	m.set_shader_parameter("vignette", 0.0)  # ScreenFx's film filter already vignettes
+	m.set_shader_parameter("mode", 1)
+	m.set_shader_parameter("vignette", 0.0)
 	m.set_shader_parameter("grain", 0.0)
 	grade.material = m
 	layer.add_child(grade)
@@ -171,37 +143,12 @@ func _build_grade() -> void:
 func set_retro_filter(on: bool, remember := true) -> void:
 	retro_filter = on
 	settings.retro_filter = on
-	_apply_retro_grade()
+	grade.visible = on
 	if remember:
 		settings.save()
 
-func _apply_retro_grade() -> void:
-	var arcade_active := camera != null and camera.environment != null
-	(grade.material as ShaderMaterial).set_shader_parameter("mode", 1 if retro_filter and not arcade_active else 0)
-
-func _update_arcade_look() -> void:
-	var weight := 0.0
-	if settings.arcade_look:
-		var player_position := walker.position if shore.is_ashore() else barge.position
-		weight = lerpf(0.45, 1.0, ARCADE_LOOK.strength(player_position))
-	if weight <= 0.0:
-		if camera.environment != null:
-			camera.environment = null
-			builder.outer.arcade_sign_light.light_color = OuterWard.ARCADE_SIGN_COLOR
-			_apply_retro_grade()
-		return
-	if _arcade_environment == null:
-		_arcade_environment = environment.duplicate()
-	ARCADE_LOOK.apply(_arcade_environment, environment, weight, _daylight)
-	builder.outer.arcade_sign_light.light_color = OuterWard.ARCADE_SIGN_COLOR.lerp(Color("#3df0e6"), weight)
-	if camera.environment != _arcade_environment:
-		camera.environment = _arcade_environment
-		_apply_retro_grade()
-
-func _chosen_quality() -> NightRainEnvironment.Quality:
-	if GameSettings.uses_deck_preset(settings.quality, on_a_deck_screen):
-		return NightRainEnvironment.Quality.STEAM_DECK
-	return NightRainEnvironment.Quality.HIGH
+func uses_deck_preset() -> bool:
+	return GameSettings.uses_deck_preset(settings.quality, on_a_deck_screen)
 
 # Puts the settings into effect: volumes, quality (live), the retro filter, the CRT, rumble, text, screen effects, the
 # frame cap and the assists
@@ -214,13 +161,9 @@ func apply_settings() -> void:
 	Audio.let_duck(Audio.STINGS_BUS, settings.effects > 0)
 	_set_bus_volume(Audio.AMBIENT_BUS, GameSettings.volume_offset_db(settings.ambience))
 	Ambience.rain_offset_db = GameSettings.volume_offset_db(settings.ambience)
-	# Setting the quality rebuilds the rain and the fog, so only when it actually changes
-	if weather.quality != _chosen_quality():
-		weather.quality = _chosen_quality()
-		_apply_light_quality()
-		_arcade_environment = null
+	look.light_touch = uses_deck_preset()
+	look.ink_on_people = settings.ink_on_people
 	set_retro_filter(settings.retro_filter, false)
-	_update_arcade_look()
 	terminal_view.crt_material.set_shader_parameter("scan_alpha", GameSettings.CRT_SCAN_ALPHAS[settings.crt])
 	Haptics.strength = settings.rumble
 	ReelApp.easy_reel = settings.easy_reel
@@ -230,6 +173,7 @@ func apply_settings() -> void:
 	InputRemap.apply(settings.bindings)
 	UiKit.text_scale = GameSettings.TEXT_SCALES[settings.text_size]
 	fx.set_effects(settings.screen_effects)
+	_leave_the_picture_alone()
 	title.effects = settings.screen_effects
 	dialogue.chars_per_second = GameSettings.TEXT_SPEEDS[settings.text_speed]
 	if DisplayServer.get_name() != "headless":  # Tests run flat out
@@ -240,20 +184,10 @@ func _set_bus_volume(bus_name: String, volume_db: float) -> void:
 	if bus_index >= 0:
 		AudioServer.set_bus_volume_db(bus_index, volume_db)
 
-func _build_rain() -> void:
-	# The rain follows the camera on its own; the weather node also wets every material it finds. The game camera
-	# rides closer to the drops than the look-dev shots did, so thin the near streaks out and dim them a little.
-	var streaks: GPUParticles3D = weather.get_node("Rain/Streaks")
-	var drop := streaks.draw_pass_1.duplicate() as QuadMesh
-	drop.material = drop.material.duplicate()
-	drop.material.set_shader_parameter("rain_color", Color(0.62, 0.72, 0.88, 0.22))
-	drop.material.set_shader_parameter("near_fade", 4.0)
-	streaks.draw_pass_1 = drop
-	_rain_drop = drop.material
-	_rain_motion = streaks.process_material.duplicate()
-	streaks.process_material = _rain_motion
-	_sky_energy = environment.background_energy_multiplier
-	weather.refresh_materials()
+# The film filter keeps only its glitch on cuts: the ward's picture is finished as it is
+func _leave_the_picture_alone() -> void:
+	for part: String in ["fringe", "grain", "vignette", "scan", "grade"]:
+		(fx.filter.material as ShaderMaterial).set_shader_parameter(part, 0.0)
 
 func _build_ui() -> void:
 	ui = CanvasLayer.new()
@@ -316,6 +250,7 @@ func _build_feed() -> void:
 	feed_camera = Camera3D.new()
 	feed_camera.fov = 50.0
 	feed.add_child(feed_camera)
+	look.draw_through(feed_camera)
 	terminal.trace_view.feed = feed.get_texture()
 
 # The feed renders only while the Signal trace is open, so it costs nothing the rest of the time
@@ -331,185 +266,90 @@ func rig_camera() -> Transform3D:
 	var eye := barge.hull.to_global(barge.rig.head + Vector3(1.6, 0.9, 2.4))
 	return Transform3D(Basis.looking_at(head + Vector3(0, -1.1, 0) - eye), eye)
 
-# Lights far from the camera fade out, so only the street around the barge pays for its lamps and shop lights.
-# The Deck preset also drops the lamps' shadows.
-func _tune_lights() -> void:
-	for l in builder.sign_lights:
-		l.distance_fade_enabled = true
-		l.distance_fade_begin = 35.0
-		l.distance_fade_length = 10.0
-		l.set_meta("casts_shadow_at_high", l.shadow_enabled)
-	_apply_light_quality()
-	for n in find_children("*", "Node3D", true, false):
-		if n is NeonSign:
-			_neon_signs.append(n)
-			var spot: Variant = NeonReflection.water_spot(n.global_position) if NeonReflection.worth_reflecting(n) else null
-			if spot != null:
-				n.reflect_at(spot)
-
-# The Deck preset drops the sign lights' shadows; high puts back the ones that had them
-func _apply_light_quality() -> void:
-	var deck := weather.quality == NightRainEnvironment.Quality.STEAM_DECK
-	(builder.kit.water as ShaderMaterial).set_shader_parameter("motion", WATER_MOTION_ON_DECK or not deck)
-	for l in builder.sign_lights:
-		l.shadow_enabled = l.get_meta("casts_shadow_at_high", false) and not deck
-
 # --- Time of day ---
+
+# The look's hour for the clock's: the clock holds dusk at 18:00 and starts the day at 7:00
+static func look_hour(h: float) -> float:
+	if h < 5.0 or h >= 23.0:
+		return h
+	if h < 7.0:
+		return remap(h, 5.0, 7.0, 5.0, DAWN_LOOKS_LIKE)
+	if h < 10.0:
+		return remap(h, 7.0, 10.0, DAWN_LOOKS_LIKE, 10.0)
+	if h < 16.0:
+		return h
+	if h < 18.0:
+		return remap(h, 16.0, 18.0, 16.0, DUSK_LOOKS_LIKE)
+	if h < 21.0:
+		return remap(h, 18.0, 21.0, DUSK_LOOKS_LIKE, NIGHT_LOOKS_LIKE)
+	return remap(h, 21.0, 23.0, NIGHT_LOOKS_LIKE, 23.0)
 
 func _apply_time_of_day(instant := false) -> void:
 	# 0 at deep night, 1 at midday, eased through dawn and dusk
 	var h := GameState.hour
 	var daylight := clampf(smoothstep(5.0, 8.0, h) - smoothstep(17.5, 20.0, h), 0.0, 1.0)
-	var dusk_hours: float = _sky.dusk_hours
-	var dusk := clampf(1.0 - absf(h - 18.5) / dusk_hours, 0.0, 1.0) + clampf(1.0 - absf(h - 6.5) / dusk_hours, 0.0, 1.0)
-	environment.ambient_light_color = NightLook.AMBIENT.lerp(_sky.ambient, daylight).lerp(Color(0.4, 0.2, 0.3), dusk * 0.3)
-	environment.ambient_light_energy = lerpf(NightLook.AMBIENT_ENERGY, 1.4, daylight)
-	environment.ambient_light_sky_contribution = lerpf(0.4, 0.2, daylight)
-	environment.fog_light_color = NightLook.FOG.lerp(Color(0.45, 0.5, 0.55), daylight)
-	environment.volumetric_fog_emission = NightLook.MIST_EMISSION.lerp(Color(0.12, 0.13, 0.15), daylight)
-	environment.tonemap_exposure = lerpf(NightLook.EXPOSURE, 1.0, daylight)  # A touch brighter than the look-dev at night, so the canal reads from the barge camera
-	sun.light_energy = lerpf(0.22, _sky.sun_energy, daylight) + _flash_boost
 	var is_day := daylight > 0.5
 	if is_day != _emitters_by_day:
 		_emitters_by_day = is_day
 		SoundEmitters.follow_daylight(get_tree(), daylight)
-	sun.light_color = Color(0.55, 0.62, 0.95).lerp((_sky.sun as Color).lerp(_sky.dusk_sun, minf(dusk, 1.0)), daylight)
 	_daylight = daylight
+	look.hour = look_hour(h)
 	if instant:
-		_dusk_time = -1.0  # A jump in the clock ends any wave; the new hour sets the signs
+		_dusk_time = -1.0  # A jump in the clock ends any wave; the new hour sets the lamps
 	elif DuskWave.crossed(_last_hour, h):
 		_start_dusk_wave()
 	_last_hour = h
-	if _probe_clock.needs_recapture(daylight):
-		_retake_probes()
 	if instant or absf(daylight - _last_daylight) > 0.01:
 		_last_daylight = daylight
-		_apply_depth_fog()
 		barge.light_cabin(daylight)
-		var shadows := Color(0.006, 0.012, 0.025).lerp(Color(0.0, 0.012, 0.03), daylight)
-		(grade.material as ShaderMaterial).set_shader_parameter("shadow_tint", shadows)
-		# The sky itself: the day's sky (grey overcast or clear blue), a tinted dusk, the neon-lit clouds or stars at night
-		var sky := environment.sky.sky_material as ShaderMaterial
-		sky.set_shader_parameter("zenith_color", NightLook.ZENITH.lerp(_sky.zenith, daylight))
-		sky.set_shader_parameter("horizon_color", NightLook.HORIZON.lerp(_sky.horizon, daylight).lerp(_sky.dusk, minf(dusk, 1.0) * float(_sky.dusk_amount)))
-		sky.set_shader_parameter("city_glow_color", NightLook.CITY_PINK.lerp(Color(0.9, 0.15, 0.5), daylight))
-		sky.set_shader_parameter("city_glow_color_b", NightLook.CITY_CYAN.lerp(Color(0.1, 0.55, 0.75), daylight))
-		sky.set_shader_parameter("city_glow_energy", lerpf(0.7, 0.12, daylight))
-		sky.set_shader_parameter("cloud_cover", _sky.clouds)
-		sky.set_shader_parameter("stars", float(_sky.stars) * (1.0 - daylight))
-		environment.volumetric_fog_albedo = NightLook.MIST_ALBEDO.lerp(Color(0.85, 0.87, 0.9), daylight)
-		var water := builder.kit.water as ShaderMaterial
-		water.set_shader_parameter("sheen_color", NightLook.WATER_SKY.lerp(_sky.horizon, daylight))
-		water.set_shader_parameter("sheen", 1.15 * (1.0 - daylight))
-		# Signs, windows and glowing bits read as lit at night, and turn down in daylight
-		var lit := lerpf(1.0, 0.3, daylight)
-		if _dusk_time < 0.0:
-			for sign in _neon_signs:
-				sign.dim = DuskWave.sign_dim(daylight, DuskWave.signs_on(h))
-		for m: ShaderMaterial in KenneyKit._mats.values():
-			m.set_shader_parameter("window_energy", 1.2 * lit)
-		var kit := builder.kit
-		(kit.concrete_far as ShaderMaterial).set_shader_parameter("window_energy", 1.4 * lit)
-		kit.glass.set_shader_parameter("energy", lit)
-		kit.shop.set_shader_parameter("energy", 0.9 * lerpf(1.0, 0.6, daylight))
-		kit.glow.set_shader_parameter("energy", lerpf(2.5, 2.0, daylight))
-		builder.outer.skyline_material.set_shader_parameter("day", daylight)
-		builder.outer.far_light_material.set_shader_parameter("day", daylight)
-		builder.outer.silhouette_material.set_shader_parameter("day", daylight)
-		builder.outer.searchlight_material.set_shader_parameter("day", daylight)
-		AdvertScreen.far_material().set_shader_parameter("day", daylight)
-		for l in builder.sign_lights:
-			if not l.has_meta("night_energy"):
-				l.set_meta("night_energy", l.light_energy)
-			l.light_energy = l.get_meta("night_energy") * lerpf(1.0, 0.25, daylight)
 	builder.koi_lights.visible = _koi_on_show or (GameState.flag("koi_released") and GameState.is_night())
 	if instant or _weather_day != GameState.day:
 		_apply_weather()
 
-# 18:00: the signs come on down the canal from Rui's, with a buzz as the first ones catch
+# 18:00: the ward's lamps come on, each at its own moment, with a buzz as the first ones catch
 func _start_dusk_wave() -> void:
 	_dusk_time = 0.0
-	_dusk_delays = DuskWave.delays(_neon_signs.map(func(s: NeonSign) -> Vector3: return s.global_position), shore.rui_stall)
 	Audio.play_cue("neon_buzz")
 
 func dusk_wave_running() -> bool:
 	return _dusk_time >= 0.0
 
 func _run_dusk_wave(delta: float) -> void:
+	look.lamps_held = -1.0
 	if _dusk_time < 0.0:
 		return
 	_dusk_time += delta
-	for i in mini(_neon_signs.size(), _dusk_delays.size()):
-		_neon_signs[i].dim = DuskWave.sign_dim(_daylight, DuskWave.switched(_dusk_time - _dusk_delays[i]))
-	if _dusk_time > DuskWave.SECONDS + DuskWave.SWITCH_SECONDS:
+	look.lamps_held = _dusk_time / DuskWave.SECONDS * WardHour.at(look.hour, look.rain).lamps
+	if _dusk_time > DuskWave.SECONDS:
 		_dusk_time = -1.0
+		look.lamps_held = -1.0
 
-# The probes keep the light they were taken in, so they're taken again when a game starts and when night falls
-# and day comes: setting a probe's update mode again asks for a fresh capture, a probe a frame so no frame pays
-# for all of them, and each keeps its old reflection until the new one lands
-func _retake_probes() -> void:
-	_probe_queue = builder.reflection_probes.duplicate()
-
-func probes_to_retake() -> int:
-	return _probe_queue.size()
-
-func _retake_next_probe() -> void:
-	if not _probe_queue.is_empty():
-		_probe_queue.pop_front().update_mode = ReflectionProbe.UPDATE_ONCE
-
-# Water is at y = 0. Fade the low bank of mist out by day.
-func _apply_depth_fog() -> void:
-	environment.fog_density = lerpf(_night_density, 0.01, _daylight)
-	environment.fog_height = 2.0 * (1.0 - _daylight)
-	environment.fog_height_density = 0.15 * (1.0 - _daylight)
-	environment.fog_aerial_perspective = lerpf(0.55, 0.25, _daylight)
-
-# Today's weather: how hard it rains, and how thick the fog sits on the canal
+# Today's weather: how hard it rains, and how thick the fog sits on the water
 func _apply_weather() -> void:
 	_weather_day = GameState.day
 	apply_weather_look(GameState.weather())
 
-# How a weather looks and sounds: rain, streaks leaning in the wind, fog, the signs' flicker, the barge's bob
+# How a weather looks and sounds: rain, fog, the tug's bob
 func apply_weather_look(w: String) -> void:
-	var look: Dictionary = WeatherLook.LOOKS[w]
-	weather.rain = Calendar.RAIN[w]
-	weather.get_node("Rain").intensity = look.streaks
+	var weather: Dictionary = WeatherLook.LOOKS[w]
+	look.rain = Calendar.RAIN[w]
+	look.mist = maxf(float(weather.fog) - 1.0, 0.0) * MIST
 	Ambience.set_weather(w)
-	if _base_fog < 0.0:
-		_base_fog = environment.volumetric_fog_density
-	environment.volumetric_fog_density = _base_fog * look.fog
-	_night_density = 0.006 * float(look.fog)
-	_apply_depth_fog()
-	var fall := WeatherLook.fall_velocity(look.wind)
-	_rain_drop.set_shader_parameter("fall_velocity", fall)
-	_rain_drop.set_shader_parameter("streak_length", look.streak_length)
-	_rain_motion.direction = fall.normalized()
-	for sign in _neon_signs:
-		if not sign.has_meta("calm_flicker"):
-			sign.set_meta("calm_flicker", sign.flicker)
-		sign.flicker = NeonSign.Flicker.BROKEN if look.flicker == NeonSign.Flicker.BROKEN else sign.get_meta("calm_flicker")
-	barge.bob_scale = look.bob
+	barge.bob_scale = weather.bob
 	_storm = w == "storm"
 	SoundEmitters.mix(get_tree(), Ambience.indoors, _storm)
-	if _sky != WeatherLook.SKIES[w]:
-		_sky = WeatherLook.SKIES[w]
-		_last_daylight = -1.0
-		_weather_day = GameState.day
-		_apply_time_of_day()
 
 # A lightning strike: the sky and the water jump for two frames, brighter the nearer it struck
 func flash(closeness: float) -> void:
 	_flash_frames = FLASH_FRAMES
-	_flash_boost = FLASH_ENERGY * lerpf(0.4, 1.0, closeness)
-	environment.background_energy_multiplier = _sky_energy * lerpf(2.0, 5.0, closeness)
+	look.flash = lerpf(0.4, 1.0, closeness)
 
 func _fade_flash() -> void:
 	if _flash_frames <= 0:
 		return
 	_flash_frames -= 1
 	if _flash_frames == 0:
-		_flash_boost = 0.0
-		environment.background_energy_multiplier = _sky_energy
+		look.flash = 0.0
 
 # --- Camera ---
 
@@ -549,10 +389,8 @@ func _process(delta: float) -> void:
 	_run_story_shot(delta)
 	_apply_time_of_day()
 	shore.place_rui()
-	_retake_next_probe()
 	_run_dusk_wave(delta)
 	_fade_flash()
-	_update_arcade_look()
 	Ambience.on_water = not shore.is_ashore()
 	Ambience.at_terminal = mode == Mode.TERMINAL
 	Ambience.set_music_state(Score.state_for(barge.rig.hauling, Ambience.indoors, Ambience.storming, _daylight, story_music))
@@ -620,6 +458,7 @@ func _stage_shot(shot: String, who: String) -> void:
 			camera.global_transform = StoryStaging.shrine_shot()
 			_release_the_koi()
 	story_shot = shot
+	_clear_the_frame(shot)
 	if shot == "speaker" and speaking_local(who) != null:
 		_story_speaker = who
 	camera_rig.hold = true
@@ -642,6 +481,10 @@ func _run_story_shot(delta: float) -> void:
 	var target := StoryStaging.push_shot(face, facing, _story_shot_time / StoryStaging.PUSH_SECONDS)
 	camera.global_transform = camera.global_transform.interpolate_with(target, 1.0 - exp(-2.0 * delta))
 
+# The tug may be lying right where the koi swim, so it's out of the picture for that shot
+func _clear_the_frame(shot: String) -> void:
+	barge.visible = shot != "shrine"
+
 # The ending's shot: the shrine koi circle in the canal, glowing, and the signs come up in a wave
 func _release_the_koi() -> void:
 	builder.show_koi_fish()
@@ -658,6 +501,7 @@ func _end_staging() -> void:
 	story_shot = ""
 	_story_speaker = ""
 	camera_rig.hold = false
+	_clear_the_frame("")
 	_stage_music("")
 
 func _mouth_the_words(who: String) -> void:
@@ -698,8 +542,8 @@ func _set_mode(new_mode: Mode) -> void:
 	hud.credits_at_once = mode == Mode.MENU
 	if mode != Mode.ROAM:
 		hud.set_prompt("")
+	target_marker.put_out()
 	mode_controllers[mode].enter()
-	_update_arcade_look()
 
 # Sleep in the cabin: the camera finds the cabin, its lamp dims and the rain on the roof rises as the screen fades;
 # the day turns over behind a card naming the new hour, and the same shot wakes on the new light before the
@@ -769,20 +613,26 @@ func show_hint(moment: String) -> bool:
 	return true
 
 func nearest_spot() -> String:
-	for spot: String in WardBuilder.SPOTS:
-		var p: Vector3 = WardBuilder.SPOTS[spot]
-		if Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z)) < SPOT_RADIUS:
+	for spot: String in WardPlaces.SPOTS:
+		if _metres_off(WardPlaces.SPOTS[spot]) < SPOT_RADIUS:
 			return spot
 	return ""
 
-func nearest_local() -> String:
-	for local: String in WardBuilder.LOCALS:
-		if local == "rui" and shore.rui_in_shop:
-			continue
-		var p: Vector3 = WardBuilder.LOCALS[local]
-		if Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z)) < LOCAL_RADIUS:
-			return local
-	return ""
+# Those of Rui and Hex who can be hailed from the water, wherever the barge is
+func locals_to_hail() -> Array:
+	return WardPlaces.LOCALS.filter(func(local: String) -> bool: return local != "rui" or not shore.rui_in_shop)
+
+# Puts the marker and the one prompt on what A will do
+func show_target(target: Dictionary, among: TargetPicker) -> void:
+	var at: Vector3 = target.get("light", target.at)
+	target_marker.point_at(at, target.get("tall", TargetMarker.ABOVE_HEAD), target.get("wide", 0.55))
+	var prompts := [["A", target.text]]
+	if among.in_reach.size() > 1:
+		prompts.append(["LB", "Next"])
+	hud.set_prompts(prompts)
+
+func _metres_off(p: Vector3) -> float:
+	return Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z))
 
 # The casts in play while fishing from the bow, or null
 func active_reel() -> ReelApp:
@@ -795,6 +645,9 @@ const FLOAT_FOLLOW_BITE := 20.0  # Quick enough that a tug isn't smoothed away
 
 func _animate_world(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
+	builder.ward_set.animate(look.time)
+	target_marker.advance(delta)
+	look.tug_lamps = barge.lamp_share()
 	_update_feed()
 	var reel := active_reel()
 	builder.markers.advance(delta, barge.position, reel.spot if reel != null else "", mode != Mode.OPEN, _koi_on_show)
@@ -1036,7 +889,7 @@ func stop_fishing() -> void:
 
 func go_to_title() -> void:
 	shore.reset()
-	barge.position = WardBuilder.BARGE_START
+	barge.position = WardPlaces.BARGE_START
 	barge.velocity = Vector3.ZERO
 	_open_title()
 
@@ -1051,19 +904,18 @@ func _start_game(fresh: bool) -> void:
 	title.visible = false
 	current_menu = null
 	shore.reset()
-	barge.position = WardBuilder.BARGE_START
-	barge.heading = 0.0
+	barge.position = WardPlaces.BARGE_START
+	barge.heading = WardPlaces.BARGE_HEADING
 	barge.can_move = true
 	_set_mode(Mode.ROAM)
 	_apply_time_of_day(true)
 	shore.place_rui(true)
-	_retake_probes()  # They were taken in the title's light
 	if fresh and cold_open:
 		_set_mode(Mode.OPEN)
 	elif fresh:
 		hud.toast(NEW_GAME_TOAST, 7.0)
 
-const NEW_GAME_TOAST := "The Saltlight Ward, at dusk. Rain again. Sail to a fishing spot to spend the night, or call on Auntie Rui at the west end."
+const NEW_GAME_TOAST := "The Saltlight Ward, at dusk. Rain again. Sail to a fishing spot to spend the night, or call on Auntie Rui, up on the gallery under the KEYS sign."
 
 # Rui's last line of the hail hands the barge over
 func after_cold_open() -> void:

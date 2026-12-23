@@ -25,15 +25,15 @@ static func resolve(lines: Array) -> Array:
 static func is_staged(lines: Array) -> bool:
 	return lines.any(func(line: Dictionary) -> bool: return line.has("shot") or line.has("music"))
 
-# Across the canal at the floodgate and the seawall's lit sign, from low on the water
+# Past the tide gauge at the floodgate to the city's wall, from low on the water
 static func seawall_shot() -> Transform3D:
-	var eye := Vector3(52.0, 2.6, 5.0)
-	return Transform3D(Basis.looking_at(Vector3(WardBuilder.SEAWALL_X, 6.5, -1.0) - eye), eye)
+	var eye := Vector3(10.0, 2.6, -40.0)
+	return Transform3D(Basis.looking_at(Vector3(26.0, 11.0, -125.0) - eye), eye)
 
-# The old shrine's gate from the canal, low, with the water in front where the koi circle
+# The old stone lantern from the water, with the koi circling in front
 static func shrine_shot() -> Transform3D:
-	var eye := Vector3(1.5, 5.0, 5.5)
-	return Transform3D(Basis.looking_at(Vector3(-4.0, -0.4, -6.0) - eye), eye)
+	var eye := Vector3(4.6, 4.4, -0.6)
+	return Transform3D(Basis.looking_at(Vector3(-0.6, 0.0, -9.6) - eye), eye)
 
 # On the speaker's face from in front, t from 0 (wide) to 1 (close)
 static func push_shot(face: Vector3, facing: float, t: float) -> Transform3D:

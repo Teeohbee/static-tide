@@ -5,6 +5,7 @@ extends RefCounted
 # Rectangles may overlap; a body fits where its centre and the four points round its edge are all on the floor.
 
 var floor_y := 0.0
+var near_y := 0.0  # The walker's height, for maps with floors over floors
 var areas: Array[Rect2] = []
 var circles: Array = []  # [Vector2 centre, radius]
 var blocks: Array[Rect2] = []
@@ -21,11 +22,18 @@ func add_circle(c: Vector2, radius: float) -> void:
 func add_block(r: Rect2) -> void:
 	blocks.append(r.abs())
 
+# What stands on the floor at this height
+func circles_near(_y: float) -> Array:
+	return circles
+
 func on_floor(p: Vector2) -> bool:
 	for r in areas:
 		if r.has_point(p):
 			return true
 	return false
+
+func floor_at(_p: Vector2) -> float:
+	return floor_y
 
 func can_stand(p: Vector2, radius := 0.3) -> bool:
 	for q: Vector2 in [p, p + Vector2(radius, 0), p - Vector2(radius, 0), p + Vector2(0, radius), p - Vector2(0, radius)]:
