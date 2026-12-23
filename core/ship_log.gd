@@ -151,7 +151,7 @@ static func waters_text(names: Array) -> String:
 # Someone waiting to see you, which comes before any job
 static func _visit() -> Dictionary:
 	if Story.yuki_awaits_the_letter():
-		return {"title": "Yuki's letter", "text": "By the Washline Cut"}
+		return {"title": "Yuki's letter", "text": "On the walkway above the Fuel Landing"}
 	if not JobBook.ready_from("hex", GameState.jobs, GameState.flags).is_empty():
 		return {"title": Story.HEX, "text": "Has something for you"}
 	if Story.rui_awaits_the_finale():

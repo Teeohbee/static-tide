@@ -197,6 +197,7 @@ func test_the_lead_follows_the_whole_story() -> void:
 	assert_str(ShipLog.lead().text).is_equal("Market Dock, Storm Drain")
 	mark_told(["job_1"])
 	assert_str(ShipLog.lead().title).is_equal("Yuki's letter")
+	assert_str(ShipLog.lead().text).contains(WardPlaces.DOCKS.jetty.name)
 	GameState.set_flag(Story.YUKI_READ_THE_LETTER)
 	assert_str(ShipLog.lead().title).is_equal("The relay")
 	mark_told(["job_2", "job_3", "job_4", "job_5", "job_6"])

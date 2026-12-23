@@ -11,7 +11,7 @@
 	],
 	"board": "res://data/boards/job_1.json",
 	"pay": 200,
-	"after": "The letter was meant for Yuki. She walks by the Washline Cut.",
+	"after": "The letter was meant for Yuki. She walks the gallery above the Fuel Landing.",
 	"telling": [
 		{
 			"who": "Hex",
