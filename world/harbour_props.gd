@@ -12,6 +12,7 @@ const MUSTARD := Color("d59a1f")
 const TEAL := Color("1f8f88")
 const HEX_GREEN := Color("4dff80")
 const AMBER := Color("ffb347")
+const TEAL_LIGHT := Color("5fe3d6")
 const RUST := Color("96492a")
 const LEATHER := Color("6b3f22")
 const GREY_HAIR := Color("a8a29a")
@@ -131,6 +132,81 @@ static func radio() -> Dictionary:
 	var dial := _started()
 	_box(dial, at * Transform3D(Basis.IDENTITY, Vector3(0.048, 0.022, 0.024)), Vector3(0.05, 0.026, 0.006), Color.WHITE)
 	return {"case": _finish(st, "Radio"), "dial": _finish(dial, "RadioDial")}
+
+# Big square seventies sunglasses, in the angler's measure
+static func shades() -> ArrayMesh:
+	var st := _started()
+	const TINT := Color("3a2116")
+	const FRAME := Color("c9962e")
+	for side: float in [-1.0, 1.0]:
+		var middle := Vector3(side * 0.034, 1.606, 0.098)
+		var turn := Basis(Vector3.UP, side * 0.32)
+		var rim: Array[Vector2] = [Vector2(-0.029, 0.02), Vector2(0.029, 0.022), Vector2(0.034, -0.002), Vector2(0.022, -0.026), Vector2(-0.018, -0.026), Vector2(-0.03, -0.006)]
+		for i: int in rim.size():
+			var a := Vector3(rim[i].x * side, rim[i].y, 0)
+			var b := Vector3(rim[(i + 1) % rim.size()].x * side, rim[(i + 1) % rim.size()].y, 0)
+			_quad(st, middle + turn * (a * 1.17), middle + turn * (b * 1.17), middle + turn * b, middle + turn * a, FRAME)
+			_quad(st, middle + turn * (a + Vector3(0, 0, 0.002)), middle + turn * (b + Vector3(0, 0, 0.002)), middle + Vector3(0, 0, 0.004), middle + Vector3(0, 0, 0.004), TINT.lightened(0.07 * (i % 2)))
+		_tube(st, middle + turn * Vector3(side * 0.036, 0.008, 0), Vector3(side * 0.088, 1.612, 0.0), 0.004, 0.004, 4, FRAME)
+	_tube(st, Vector3(-0.01, 1.61, 0.106), Vector3(0.01, 1.61, 0.106), 0.004, 0.004, 4, FRAME)
+	return _finish(st, "Shades")
+
+# Binoculars looking down +z, the lenses apart since they glow
+static func binoculars() -> Dictionary:
+	var st := _started()
+	var lenses := _started()
+	for side: float in [-1.0, 1.0]:
+		var x := side * 0.034
+		_tube(st, Vector3(x * 0.85, 0, -0.06), Vector3(x * 0.85, 0, -0.02), 0.018, 0.02, 7, STEEL_IN)
+		_tube(st, Vector3(x * 0.85, 0, -0.02), Vector3(x, 0, 0.02), 0.02, 0.031, 7, Color("2b2420"))
+		_tube(st, Vector3(x, 0, 0.02), Vector3(x, 0, 0.075), 0.031, 0.033, 7, Color("2b2420"))
+		_tube(st, Vector3(x, 0, 0.066), Vector3(x, 0, 0.076), 0.035, 0.035, 7, Color("b18b49"))
+		_tube(lenses, Vector3(x, 0, 0.07), Vector3(x, 0, 0.066), 0.03, 0.0, 7, Color.WHITE)
+	_box(st, Transform3D(Basis.IDENTITY, Vector3(0, 0.008, 0)), Vector3(0.05, 0.02, 0.05), STEEL_IN)
+	return {"body": _finish(st, "Binoculars"), "lenses": _finish(lenses, "BinocularLenses")}
+
+# A tin of koi feed, its lid off
+static func feed_tin() -> ArrayMesh:
+	var st := _started()
+	const R := 0.043
+	_tube(st, Vector3(0, -0.055, 0), Vector3(0, -0.03, 0), R, R, 10, MUSTARD)
+	_tube(st, Vector3(0, -0.03, 0), Vector3(0, 0.03, 0), R, R, 10, TEAL)
+	_tube(st, Vector3(0, 0.03, 0), Vector3(0, 0.055, 0), R, R, 10, MUSTARD)
+	_tube(st, Vector3(0, 0.055, 0), Vector3(0, 0.058, 0), R + 0.003, R + 0.003, 10, STEEL)
+	_tube(st, Vector3(0, 0.044, 0), Vector3(0, 0.046, 0), R, 0.0, 10, RUST.darkened(0.3))
+	_tube(st, Vector3(0, -0.055, 0), Vector3(0, -0.0551, 0), R, 0.0, 10, STEEL)
+	return _finish(st, "FeedTin")
+
+# A bowl of noodles, its side at the origin where the left hand has it
+static func noodle_bowl() -> ArrayMesh:
+	var st := _started()
+	var middle := Vector3(-0.045, 0, 0.045)
+	_tube(st, middle + Vector3(0, -0.045, 0), middle + Vector3(0, -0.03, 0), 0.035, 0.035, 10, OXBLOOD)
+	_tube(st, middle + Vector3(0, -0.03, 0), middle + Vector3(0, 0.02, 0), 0.04, 0.076, 10, CREAM)
+	_tube(st, middle + Vector3(0, 0.02, 0), middle + Vector3(0, 0.035, 0), 0.076, 0.08, 10, OXBLOOD)
+	_tube(st, middle + Vector3(0, 0.026, 0), middle + Vector3(0, 0.034, 0), 0.075, 0.0, 10, MUSTARD.lightened(0.25))
+	return _finish(st, "Bowl")
+
+static func chopsticks() -> ArrayMesh:
+	var st := _started()
+	for side: float in [-1.0, 1.0]:
+		_tube(st, Vector3(side * 0.006, -0.07, 0), Vector3(side * 0.002, 0.15, 0), 0.004, 0.003, 4, WALNUT.lightened(0.25))
+	return _finish(st, "Chopsticks")
+
+# A docker's felt hat with a broad brim, in the angler's measure
+static func brimmed_hat() -> ArrayMesh:
+	const AROUND := 12
+	const FELT := Color("54402c")
+	var st := _started()
+	var rings: Array[Vector3] = [Vector3(0.0, 1.81, 0), Vector3(0.055, 1.832, 0), Vector3(0.09, 1.815, 0), Vector3(0.103, 1.735, 0), Vector3(0.108, 1.7, 0), Vector3(0.19, 1.69, 0), Vector3(0.198, 1.682, 0), Vector3(0.106, 1.69, 0)]
+	var at := func(i: int, k: int) -> Vector3:
+		var a := TAU * i / AROUND
+		var brim := 0.028 * cos(2.0 * a) if k in [5, 6] else 0.0
+		return Vector3(cos(a) * rings[k].x * 0.95, rings[k].y + brim, -0.008 + sin(a) * rings[k].x * 1.16)
+	for i: int in AROUND:
+		for k: int in rings.size() - 1:
+			_quad(st, at.call(i, k), at.call(i + 1, k), at.call(i + 1, k + 1), at.call(i, k + 1), RUST if k == 3 else FELT.darkened(0.1 * (i % 2)))
+	return _finish(st, "Hat")
 
 # A soup ladle: the handle runs down -y from the wrist, and the bowl on its foot opens
 # backwards (-z): towards you with the arm raised, upwards with it held out

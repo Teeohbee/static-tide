@@ -21,8 +21,10 @@ const PALM := Vector2(0.07, 0.022)  # From the wrist to what the hand holds: alo
 
 var stance := {}  # Segment -> how they hold themselves over the clip, as FigurePose turns
 var still := 0.0  # 0 the clip plays under the segments; 1 the segments alone say where the bones are
+var breath := 0.0  # How deep someone with no clip of their own breathes; 1 is easy
 var hushed := {}  # Bones the clip never moves
 var _grips := {}  # Side -> the hand's turn in the figure's space, closed round a bar
+var _time := randf() * 20.0
 var _hips := -1
 var _pelvis_rest := Vector3.ZERO
 var _still_pose: Array[Quaternion] = []  # Every bone's own turn with the limbs hanging straight
@@ -31,9 +33,11 @@ var _order: Array[int] = []  # Driven bones, parents first
 var _segment_of := {}  # Bone -> segment
 
 static func make(model: String) -> Node3D:
+	return rig_up((load(MODELS % model) as PackedScene).instantiate())
+
+static func rig_up(body: Node3D) -> Node3D:
 	var figure := Node3D.new()
 	figure.name = "Figure"
-	var body: Node3D = (load(MODELS % model) as PackedScene).instantiate()
 	body.name = "Model"
 	body.quaternion = TURNED
 	figure.add_child(body)
@@ -135,6 +139,13 @@ static func grip(figure: Node3D, side: String, point: Vector3, axis: Vector3, el
 		wrist = point - (rig._grips[side] as Quaternion) * palm(side)
 	FigurePose.reach(figure, side, wrist, elbow_hint)
 
+# Puts something in a hand that's closed round it: the mesh stands along +y, its middle in the palm
+static func put_in_hand(figure: Node3D, side: String, mesh: Mesh, material: Material, how := Transform3D.IDENTITY) -> MeshInstance3D:
+	var skeleton := skeleton_of(figure)
+	var bone: String = SIDES[side] + "Hand"
+	var upright := Basis(Vector3.RIGHT, PI / 2.0)  # The bar runs along the closed hand's +z
+	return hold(figure, bone, mesh, material, Transform3D(upright, skeleton.get_bone_global_rest(skeleton.find_bone(bone)).origin + palm(side)) * how)
+
 # Where the hand's hold is now, by the segments
 static func held_at(figure: Node3D, side: String) -> Vector3:
 	var rig := rig_of(figure)
@@ -205,11 +216,13 @@ static func _hanging(along: Vector3) -> Vector3:
 static func _rest(skeleton: Skeleton3D, bone: String) -> Vector3:
 	return TURNED * skeleton.get_bone_global_rest(skeleton.find_bone(bone)).origin
 
-func _process_modification_with_delta(_delta: float) -> void:
+func _process_modification_with_delta(delta: float) -> void:
 	var skeleton := get_skeleton()
 	if skeleton == null:
 		return
 	_quieten(skeleton)
+	if breath > 0.0:
+		_breathe(skeleton, delta)
 	var turns := {}  # Bone -> how far the segments have turned it from the clip, in the model's space
 	var clip := {}  # Bone -> its orientation in the clip
 	for bone: int in _order:
@@ -236,6 +249,14 @@ func _quieten(skeleton: Skeleton3D) -> void:
 			skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone).slerp(_still_pose[bone], amount))
 	var dropped := TURNED.inverse() * ((_segments.pelvis as Node3D).position - _pelvis_rest)
 	skeleton.set_bone_pose_position(_hips, skeleton.get_bone_pose_position(_hips).lerp(skeleton.get_bone_rest(_hips).origin, still) + dropped)
+
+func _breathe(skeleton: Skeleton3D, delta: float) -> void:
+	_time += delta
+	var rise := sin(_time * TAU / FigureIdle.BREATH_SECONDS)
+	var chest := skeleton.find_bone("Chest")
+	skeleton.set_bone_pose_rotation(chest, skeleton.get_bone_pose_rotation(chest) * Quaternion(Vector3.RIGHT, -0.02 * breath * rise))
+	var head := skeleton.find_bone("Head")
+	skeleton.set_bone_pose_rotation(head, skeleton.get_bone_pose_rotation(head) * Quaternion.from_euler(Vector3(0.02 * breath * rise, 0.09 * breath * sin(_time * 0.37), 0)))
 
 func _level_feet(skeleton: Skeleton3D, hips: Quaternion) -> void:
 	for side: String in SIDES:

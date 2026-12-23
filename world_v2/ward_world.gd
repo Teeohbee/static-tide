@@ -4,9 +4,6 @@ extends RefCounted
 # what marks the fishing spots, the koi and the sounds that come from places
 
 const FIDGETS := {"rui": "stir", "hex": "visor"}
-const PASSERSBY_COATS := {"courier": Color(0.1, 0.1, 0.14), "watcher": Color(0.2, 0.05, 0.06), "bo": Color(0.15, 0.1, 0.08),
-	"yuki": Color(0.08, 0.14, 0.13)}
-const REGULAR_COAT := Color(0.08, 0.1, 0.12)
 const KOI := 3
 const KOI_REACH := 2.5
 const KOI_GLOW := Color(0.9, 0.95, 1.0)
@@ -45,9 +42,6 @@ func build() -> void:
 	painter = WardPainter.new(look)
 	root.add_child(painter)
 
-func _figure(spec: Dictionary, at: Vector3, facing: float, person_name: String) -> Node3D:
-	return _place(FigureKit.make(spec), at, facing, person_name)
-
 func _place(figure: Node3D, at: Vector3, facing: float, person_name: String) -> Node3D:
 	figure.name = person_name
 	figure.position = at
@@ -62,12 +56,10 @@ func _people() -> void:
 		FigureIdle.attach(locals[id], FIDGETS[id])
 		walk_map.add_person(WardPlaces.local(id))
 	var passersby := WardPlaces.passersby()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2077
 	for id: String in passersby:
-		var spec: Array = passersby[id]
-		_figure(FigureKit.random_spec(rng, spec[2], PASSERSBY_COATS[id], id == "courier"), spec[0], spec[1], id.capitalize())
-		walk_map.add_person(spec[0], 0.3)
+		var spot: Array = passersby[id]
+		_place(HarbourCast.play(id), spot[0], spot[1], id.capitalize())
+		walk_map.add_person(spot[0], 0.3)
 
 func _shop() -> void:
 	shop = (load("res://world_v2/parts/baked/shop.tscn") as PackedScene).instantiate()
@@ -75,9 +67,7 @@ func _shop() -> void:
 	shop.position = WardShop.ORIGIN
 	root.add_child(shop)
 	shop_map = WardShop.floor_map()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 41
-	regular = _figure(FigureKit.random_spec(rng, FigureKit.Pose.SIT, REGULAR_COAT, false), WardShop.at(WardShop.REGULAR + Vector3(0, 0.02, 0.1)), 0.0, "Regular")
+	regular = _place(HarbourCast.play("regular"), WardShop.at(WardShop.REGULAR + Vector3(0, 0.02, 0.0)), 0.0, "Regular")
 
 # Faint glows that circle the lantern at night once the story frees the koi
 func _koi() -> void:

@@ -62,13 +62,13 @@ static func on_the_main_bridge(t: float, aside: float) -> Vector3:
 	var b := WardPlan.on_b(12.2, WardPlan.MAIN_BRIDGE_Y - 0.1, -0.9, 0.3)
 	return WardMesher.along_cable(a, b, 0.28, t) + Vector3(a.z - b.z, 0, b.x - a.x).normalized() * aside
 
-# People who'll stop for a word: where they stand, which way they face, how they stand
+# People who'll stop for a word: where they stand and which way they face
 static func passersby() -> Dictionary:
 	return {
-		"courier": [on_front_b(13.7, 2.6, GALLERY_B_Y), FACING_OUT_B + PI, FigureKit.Pose.STAND],
-		"watcher": [on_the_main_bridge(0.42, -0.42), PI, FigureKit.Pose.LEAN],
-		"bo": [Vector3(-1.9, 0.4, -22.65), PI, FigureKit.Pose.STAND],
-		"yuki": [on_front_a(13.0, 2.6, GALLERY_A_Y), FACING_OUT_A, FigureKit.Pose.LEAN],
+		"courier": [on_front_b(13.7, 2.6, GALLERY_B_Y), FACING_OUT_B + PI],
+		"watcher": [on_the_main_bridge(0.42, -0.42), PI],
+		"bo": [Vector3(-1.9, 0.4, -22.65), PI],
+		"yuki": [on_front_a(13.0, 2.6, GALLERY_A_Y), FACING_OUT_A],
 	}
 
 const REGION_NAMES := {"saltlight": "Saltlight Ward", "washline": "Washline Cut", "floodgate": "The Floodgate",

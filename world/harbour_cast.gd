@@ -11,6 +11,9 @@ static func play(id: String) -> Node3D:
 		"hex": return hex()
 		"courier": return pell()
 		"bo": return bo()
+		"watcher": return HarbourLocals.ines()
+		"yuki": return HarbourLocals.yuki()
+		"regular": return HarbourLocals.sefa()
 	return null
 
 # The player: the angler's jacket dyed mustard, a teal scarf, and the game's own rod in place of the model's
