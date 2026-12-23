@@ -448,7 +448,25 @@ A few recordings, to show the tone:
 
 2214 was yours. The next time you pass, it has changed: *"Good morning. It's day thirteen. Somebody's home."*
 
-Nothing uncanny did that. Ilse saw your meter key come online.
+### Slightly haunting
+
+The unease comes from **being expected**. Nothing chases you or jumps out, and nothing is ever explained on the spot. Each oddity turns out later to have an ordinary cause, and the cause is sadder than a ghost.
+
+| What you notice | What you learn, much later |
+|---|---|
+| You pass the school gate and it says **ten** children not yet collected. It was eleven yesterday | You were the eleventh. Your meter key has your old address on it, and the gate finally ticked you off |
+| Flat 2214 says somebody's home | Ilse saw the key come online, and typed it in herself |
+| One window is lit in a tower nobody lives in. Each night it's a floor nearer to where you've moored | Ilse, putting stairwell lights on so you can find your way back |
+| A lift comes up to the waterline, opens on an empty car, waits, and says "going down?" | It was called thirty years ago. It has only just got there |
+| You clock a machine off, and the fish keep its beat for one more night | It's the only day they've ever known |
+
+That last one is also a rule of play: after a machine stops, you fish one night to a beat that isn't there, with the light and sound gone and only the fish still moving to it.
+
+Three limits keep it *slightly* haunting:
+
+- **One oddity at a time**, never two in a night, and most nights none.
+- **Silence does the work.** The rain and music drop away for a second or two before a recording. No stings.
+- **The ward stays warm.** Soup, washing and gossip in the morning. It only haunts because it's otherwise so homely.
 
 ### One day and night
 
@@ -458,7 +476,7 @@ Three catches in, the rota has a line: *cabinet, runs all day, last player still
 
 You light the lamp. Ilse says good evening, and that the arcade's quiet tonight. You hadn't said where you were. The cabinet comes up slowly, still playing, shuddering on every loop, so you lift between them. On deck, the tune stops and there's a voice from the attract mode, a child's, recorded over the top: "Dad, it's still my go. Don't let anyone have my go."
 
-You can finish the game. It has one life left. If you lose, the cabinet says thank you, and goes dark for the first time in thirty years. Or you can lower it back, still running.
+You can finish the game. It has one life left. If you lose, the cabinet says thank you, and goes dark for the first time in thirty years. The guppies go on flashing. Or you can lower it back, still running.
 
 In the morning you'll know which you did by looking at the water.
 
@@ -530,9 +548,9 @@ Credits either way. Neither is a trick, and neither is punished.
 | **Reuses** | The six spots and their marks, several of which are already powered machines. Night rig, terminal, relay calls, Marta's portrait, the signs' flicker, `FishRises`, haptics, the code-made sound kit. The arcade's own scene text already says "a cabinet still plays its attract loop" |
 | **Needs** | A new fishing session driven by a beat, the two-line haul, on and off states for about 12 machines, 12 recordings and a one-press last job for each, a new story |
 | **New art** | A few machines not in the kit: a lift panel, a washing machine, a school gate box. On and off looks for each |
-| **Sound** | Voices as text over a processed murmur, as the relay does now. Recorded actors would be lovely and aren't needed |
+| **Sound** | Voices as text over a processed murmur, made in code like the rest. Recorded actors would be lovely and aren't needed |
 | **Effort** | 3 to 5 months, a rough guess like the others |
-| **Biggest risk** | Sentiment. Twelve sad machines in a row becomes a formula, so at least a third should be funny, petty or boring. The second risk is that reeling to a beat feels like a rhythm game, with right and wrong notes |
+| **Biggest risk** | Sentiment. Twelve sad machines in a row becomes a formula, so at least a third should be funny, petty or boring. The same goes for the haunting: overused, it turns into a ghost story. The second risk is that reeling to a beat feels like a rhythm game, with right and wrong notes |
 
 ---
 
@@ -547,6 +565,7 @@ Credits either way. Neither is a trick, and neither is punished.
 | Day and night depend on each other | **Changes the world both ways** | Unlocks both ways | Mostly day feeds night | **Changes the world both ways** |
 | "No clock" | A rule | A rule | A rule | **The plot** |
 | Suits what's drawn | Very well | Well | Very well | Very well: 1974, still switched on |
+| Mood | Tender | Wistful | Warm | Homely, slightly haunting |
 | Works after the ending | **Yes: move the wrecks** | Somewhat | Only with more writing | Yes: set the rota |
 | New art | Some | Least | Most | Some |
 | Effort | **3 to 4 months** | 4 to 5 | 5 to 6 | 3 to 5 |
@@ -571,7 +590,7 @@ One caution: it sits closer to today's story than the others, which also has a f
 1. **The reel first, alone.** The cabinet loops every few seconds in light, sound and rumble. Aimed cast, no tension bar, and two fish that use the beat differently: Pixel Guppy (with it) and Crane Crab (grips on the beat, so gain only between). If this isn't good, stop here: nothing else in the pitch rescues it.
 2. **One two-trigger lift** of the cabinet, about a minute, moving between its shudders.
 3. **One recording and one choice:** clock it off, or lower it back.
-4. **The same spot afterwards:** if it's off, no pink light, no beat, and the guppies move differently.
+4. **The same spot afterwards:** if it's off, no pink light and no sound, but the guppies keep the beat for one more night. The next day they've lost it.
 
 Play it for twenty minutes on the TV with a pad. It passes if:
 
