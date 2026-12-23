@@ -1,0 +1,81 @@
+# Harbour cast and the 1974 restyle: progress
+
+Eight new character models replace the old cast, and the ward moves to match them. The city was built in 1974; the tech was
+bolted on later. If context is lost, start here.
+
+## Where things stand
+
+- [x] Phase 1: discovery. No game files changed.
+- [ ] **Waiting for Toby to approve the casting, the look and the slice**
+- [ ] Phase 2: one finished location with one finished character
+- [ ] Phase 3: the rest of the cast
+- [ ] Phase 4: the rest of the world
+- [ ] Phase 5: checks, frame time, style guide
+
+Branch: `feat/harbour-cast`, from `main` at 914cf31.
+
+## The existing cast
+
+(c) is confirmed by the file named; (i) is inferred. All figures are built by `world/figure_kit.gd`; places are in
+`world_v2/ward_places.gd` and `world_v2/ward_world.gd`; portraits in `ui/portrait_kit.gd`; names, colours and voices in
+`ui/ui_kit.gd`. Lines are in `story/story.gd` unless noted.
+
+| Who | Role and manner | Weight | Where | Recognisable by |
+|---|---|---|---|---|
+| The fisher | The player; never named, no gender given (c, `docs/lore.md`) | Lead | Barge bow, all decks, shop | Mustard raincoat, teal knit cap, teal scarf (c, `world/fisher_figure.gd`) |
+| Auntie Rui | Noodle stall, bait and gear; brusque, warm, widow of Mei (c) | Main | Stall by day, shop counter at night | Squat, grey bun, glasses, oxblood coat, cream apron, arms folded (c, `RUI_SPEC` in `world/ward_builder.gd`) |
+| Hex | Fixes gear, reads records; dry; "she" (c); once ran the seawall's firewall (c, `core/locals.gd`), so 50 or older (i) | Main | Fuel Landing | Tall, green fin of hair, glowing green visor, collar up, bag (c, `HEX_SPEC`) |
+| Yuki Sato | Waited for her sister; curt, then kind (c) | Job 1 | Gallery A | Long dark hair, mustard scarf, dark green coat (c, portrait) |
+| Sefa (`regular`) | Dock worker, "he", six at the flood, so about 36 (c, `docs/lore.md`) | Job 2 | Seated in the shop | Brimmed hat, rust coat (c, portrait) |
+| Ines (`watcher`) | Watches the canal every night; Joon's wife (c) | Job 3 | Main bridge | Shades, collar up, oxblood coat (c, portrait) |
+| Pell (`courier`) | Courier, bad knees, good bike (c, `data/relay/static_tide_scripts.json`); no gender given | Job 4 | Gallery B | Rust cap, satchel strap (c, portrait) |
+| Old Bo (`bo`) | Fishes the quay, listens to the tide line; "he" (c) | Job 6 | Raft Garden | Rust beanie, grey temples (c, portrait) |
+| Marta | Finds work for people with boats; dry; about 52 (i) | Job 5 | Relay calls only | Bob, high collar, earpiece (c, portrait) |
+| TIDEWARDEN | The seawall's mind | Finale | Voice only | A diamond mark |
+| Mei, Mira, Joon, Tavita, Venn, Mariana | Named in records only (c, `data/dive_sites.json`) | Backstory | Mei's photograph is a blank frame in the shop | - |
+
+Passers-by are dressed at random in 3D, so Yuki, Sefa, Ines, Pell and Bo don't match their own portraits today. The portraits
+win.
+
+Code that touches the figures: `world/barge.gd`, `fisher_figure.gd`, `figure_idle.gd`, `figure_pose.gd`, `fishing_poses.gd`,
+`walker.gd`, `ashore.gd`, `ward.gd`, `camera_rig.gd`, `modes/walk_mode.gd`, `story/story_staging.gd`; tools `figure_lineup`,
+`head_check`, `screenshot`, `perf_probe`, `ward_player`; tests `test_segmented_figures`, `test_figure_archetypes`,
+`test_figure_faces`, `test_planed_heads`, `test_slim_coats`, `test_ward_wardrobe`, `test_walk_cycle`, `test_fishing_poses`,
+`test_look_and_turn`, `test_dialogue_staging`, `test_portrait_kit`.
+
+## Proposed casting
+
+| Existing | New model | How | Keeps |
+|---|---|---|---|
+| The fisher | NeonAngler | Merge | Mustard jacket, teal scarf; the game's own rod |
+| Auntie Rui | TrawlerBoss | Merge | Cream apron; a ladle in place of the gaff hook |
+| Hex | DeepDiver | Merge | Green visor pushed up on the brow, green streak in the hair |
+| Pell | NetRunner | Merge | Satchel, rust cap clipped to its strap |
+| Old Bo | SwampDrifter | Merge | Grey in the plaits, a transistor radio |
+| Ines | - | Rebuild | Long oxblood coat, collar up, shades |
+| Yuki | - | Rebuild | Long dark hair, mustard scarf, koi feed tin |
+| Sefa | - | Rebuild, seated | Brimmed hat, rust work coat |
+| Marta | - | Portrait only | Bob, high collar, earpiece |
+| New extras | DocksideSoul, DiscoEelHunter, HarbourDetective | NPCs, 2-3 variants each | Silent, no prompts, clear of the walk maps |
+
+## Rigs
+
+| | Old figures | The eight |
+|---|---|---|
+| Build | 11 rigid parts, made in code | One skinned mesh, 34 bones, same names on all; held items on `BoneAttachment3D` |
+| Rest | Arms down (the pose is baked in) | A-pose, arms 45 degrees out, bone rests unrotated |
+| Faces | -Z | +Z |
+| Origin, scale | Feet, metres, about 1.8 m | Feet, metres, 1.71 to 2.11 m with hair |
+| Clips | None: poses are code (`FigurePose`) | `Idle`, 8 s |
+| Triangles | Up to 800 | 1,541 to 1,793, with one to five 1024 px prints each |
+
+The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics body or navmesh.
+
+## Decisions and findings
+
+- The ward draws itself (ADR 0011): Godot's lights, fog and `WorldEnvironment` do nothing there. The restyle happens in
+  `world_v2/look/` and `world_v2/kit/`, then a re-bake.
+- Tried in a scratch copy: the eight under a print-reading version of `ward_thing.gdshader`. Prints, facets, lamps and
+  shadows all work.
+- `harbour_import.gd` fails this project's strict typing (`for i in`), and then every print is lost. Needs `for i: int in`.
+- Frame time has not been measured yet. The baseline comes first in phase 2.
