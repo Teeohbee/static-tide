@@ -7,7 +7,7 @@ extends RefCounted
 const ACTIONS := {
 	"act": "Act / choose",
 	"back": "Back",
-	"reel": "Reel",
+	"reel": "Reel / jog",
 	"throttle": "Throttle",
 	"astern": "Astern",
 	"rest": "Rest",

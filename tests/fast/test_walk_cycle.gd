@@ -85,6 +85,33 @@ func test_the_arms_swing_against_the_legs() -> void:
 	var right_hand := _to_root(_segment(fisher, "forearm_r")) * (_segment(fisher, "forearm_r").get_meta("tip") as Vector3)
 	assert_float(right_hand.z).is_less(left_hand.z - 0.1)
 
+func test_a_jogging_foot_stays_planted_while_it_is_down() -> void:
+	var mover: Node3D = _keep(Node3D.new())
+	var fisher := FisherFigure.new()
+	mover.add_child(fisher)
+	var phase := 0.0
+	var planted := Vector3.INF
+	for frame in 240:
+		mover.position.z -= Walker.JOG_SPEED * DT
+		phase += Walker.JOG_SPEED / Walker.step_length(Walker.JOG_SPEED) * DT
+		fisher.animate(1.0, phase, Walker.JOG_SPEED)
+		var c := fposmod(phase, 2.0)
+		if c < 0.03 or c > FisherFigure.JOG_CONTACT - 0.03:
+			planted = Vector3.INF
+			continue
+		var at := _ankle(fisher, "l")
+		if planted == Vector3.INF:
+			planted = at
+		assert_float(at.distance_to(planted)).is_less(0.02)
+
+func test_a_jog_has_both_feet_off_the_ground_between_steps() -> void:
+	var fisher: FisherFigure = _keep(FisherFigure.new())
+	fisher.animate(0.0, 0.0, 0.0)
+	var ground := _ankle(fisher, "l").y
+	fisher.animate(1.0, 0.75, Walker.JOG_SPEED)
+	for side: String in ["l", "r"]:
+		assert_float(_ankle(fisher, side).y).override_failure_message(side).is_greater(ground + 0.03)
+
 func _everyone() -> Dictionary:
 	var fisher := FisherFigure.new()
 	add_child(auto_free(fisher))

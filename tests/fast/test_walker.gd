@@ -102,3 +102,14 @@ func test_a_brisk_walk_takes_quicker_steps_of_the_same_length() -> void:
 	for frame in 60:
 		walker._process(STEP)
 	assert_int(steps[0]).is_between(4, 6)  # 3.4 m in a second, at 0.68 m a step
+
+func test_holding_the_jog_goes_faster_than_a_brisk_walk_and_letting_go_walks_again() -> void:
+	walker.jogging = true
+	for frame in 60:
+		walker.walk(Vector2(1, 0), 1.0 / 60.0)
+	assert_float(walker.speed()).is_equal_approx(Walker.JOG_SPEED, 0.01)
+	assert_float(Walker.JOG_SPEED).is_greater(Walker.BRISK_SPEED)
+	walker.jogging = false
+	for frame in 30:
+		walker.walk(Vector2(1, 0), 1.0 / 60.0)
+	assert_float(walker.speed()).is_equal_approx(Walker.SPEED, 0.01)

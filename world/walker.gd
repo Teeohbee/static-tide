@@ -8,13 +8,16 @@ signal stepped  # Each footfall, for footsteps or splashes
 
 const SPEED := 2.2  # An unhurried walk at full tilt
 const BRISK_SPEED := 3.4  # The Brisk walk setting
+const JOG_SPEED := 4.6  # The jog button, held
 const SECONDS_TO_PACE := 0.2125  # From standing to full pace, or back, at either pace
 const TURN_SPEED := 10.0
 const RADIUS := 0.3
 const STEP_LENGTH := Vector2(0.3, 0.68)  # Shortest and longest step, metres; the longest is what a leg reaches
+const JOG_STEP := 1.25  # Metres, some of them in the air
 
 var velocity := Vector3.ZERO
 var brisk := false  # The Brisk walk setting
+var jogging := false  # The jog button is held
 var heading := 0.0  # Radians about Y; 0 faces -z, like the barge
 var map: WalkMap
 var figure: Node3D
@@ -59,11 +62,18 @@ func walk(move: Vector2, delta: float) -> void:
 		velocity = Vector3(moved.x, 0, moved.y)
 	position = Vector3(to.x, map.floor_at(to), to.y)
 
-# Longer steps the faster the walk, up to what the legs reach; brisk past that is quicker steps
+# Longer steps the faster the walk, up to what the legs reach; brisk past that is quicker steps, and a jog leaps
 static func step_length(pace: float) -> float:
-	return clampf(0.3 + 0.17 * pace, STEP_LENGTH.x, STEP_LENGTH.y)
+	return lerpf(clampf(0.3 + 0.17 * pace, STEP_LENGTH.x, STEP_LENGTH.y), JOG_STEP, jog_share(pace))
+
+# 0 at any walk, 1 at a full jog
+static func jog_share(pace: float) -> float:
+	return clampf(inverse_lerp(BRISK_SPEED, JOG_SPEED, pace), 0.0, 1.0)
 
 func top_speed() -> float:
+	return JOG_SPEED if jogging else walking_pace()
+
+func walking_pace() -> float:
 	return BRISK_SPEED if brisk else SPEED
 
 func speed() -> float:
@@ -75,7 +85,7 @@ func forward() -> Vector3:
 func _process(delta: float) -> void:
 	rotation.y = heading
 	var s := speed()
-	_stride = lerpf(_stride, clampf(s / top_speed(), 0.0, 1.0), clampf(delta * 10.0, 0.0, 1.0))
+	_stride = lerpf(_stride, clampf(s / walking_pace(), 0.0, 1.0), clampf(delta * 10.0, 0.0, 1.0))
 	var before := floori(phase)
 	phase += s / step_length(s) * delta
 	if floori(phase) != before:
