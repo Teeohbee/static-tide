@@ -1,3 +1,5 @@
+> **Outdated: this describes the old art style and must not be followed.** See the world and art direction note in `CLAUDE.md`.
+
 # Characters follow one planed style, with no drawn features
 
 Status: accepted (2026-12-18)

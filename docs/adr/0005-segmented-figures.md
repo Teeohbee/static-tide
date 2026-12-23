@@ -2,9 +2,9 @@
 
 Status: accepted (2026-12-14)
 
-Figures were solid sculptures: `FigureKit.emit()` bakes a pose into one merged mesh, so the fisher's walk was a two-frame flipbook and the named cast could only snap. They need to walk, turn, gesture and fish. Two ways to move them: a `Skeleton3D` with the mesh skinned to it, or rigid parts parented in a node tree with pivots at the joints, as I'76 does.
+Figures were solid sculptures: `FigureKit.emit()` bakes a pose into one merged mesh, so the fisher's walk was a two-frame flipbook and the named cast could only snap. They need to walk, turn, gesture and fish. Two ways to move them: a `Skeleton3D` with the mesh skinned to it, or rigid parts parented in a node tree with pivots at the joints.
 
-We chose rigid segments. The figures are faceted lofts with flat shading and hard bands of light; skinning would bend the facets at the joints and fight that look, and it needs weights we'd have to generate in code. Rigid parts keep every facet as drawn, are built from the same lofts, and are posed with plain node rotations that tests can read without a running scene.
+We chose rigid segments. Skinning needs weights we'd have to generate in code. Rigid parts are built from the same meshes and are posed with plain node rotations that tests can read without a running scene.
 
 ## Consequences
 
