@@ -1,5 +1,7 @@
 # World v2
 
+Colour, props and people have since moved to 1974: see `docs/harbour-cast.md` and ADR 0012. The rest of this still holds.
+
 The new world, rebuilt from `reference/ward/`. If context is lost: read this, then
 `reference/ward/gold-ink-package/SPEC.md`, then look at its screenshots.
 

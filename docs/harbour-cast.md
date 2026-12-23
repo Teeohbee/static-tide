@@ -7,7 +7,7 @@ bolted on later. If context is lost, start here.
 
 - [x] Phase 1: discovery. No game files changed.
 - [x] Casting, look and slice approved by Toby, 2026-12-23
-- [ ] Phase 2, **in progress**: Rui, her stall and her shop, finished
+- [ ] Phase 2: Rui, her stall and her shop. Built 2026-12-23, **waiting for Toby to approve it**
 - [ ] Phase 3: the rest of the cast
 - [ ] Phase 4: the rest of the world
 - [ ] Phase 5: checks, frame time, style guide
@@ -86,4 +86,7 @@ The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics bod
 - Tried in a scratch copy: the eight under a print-reading version of `ward_thing.gdshader`. Prints, facets, lamps and
   shadows all work.
 - `harbour_import.gd` fails this project's strict typing (`for i in`), and then every print is lost. Needs `for i: int in`.
-- Frame time has not been measured yet. The baseline comes first in phase 2.
+- The period kit is `world_v2/kit/ward_period.gd`: fat lettering, stripes, awning, tins, bowls, tubs, globe lamps, telly,
+  payphone, jukebox, clock. Phase 4 dresses the other places from it.
+- Rui stands on a duckboard behind the shop counter, 26 cm up, so she can be seen over it. Walk maps are unchanged.
+- A model's `stance` holds a pose over its idle clip and gives way to gestures; Rui's keeps the ladle up.

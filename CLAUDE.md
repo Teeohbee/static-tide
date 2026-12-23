@@ -2,7 +2,8 @@
 
 A cosy cyberpunk fishing RPG for SteamOS in Godot 4.8 (GDScript, Forward+). Read `README.md` first.
 
-World and art direction: the world lives in world_v2/ (see WORLD_V2.md). The source of truth is reference/ward/. Don't use the old environment, assets or docs/archive/ as a guide.
+World and art direction: the world lives in world_v2/ (see WORLD_V2.md). reference/ward/ is the
+source of truth for how it is built and drawn; its colours, props and people follow docs/harbour-cast.md and ADR 0012. Don't use the old environment, assets or docs/archive/ as a guide.
 
 ## Working rules
 
