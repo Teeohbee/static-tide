@@ -45,6 +45,14 @@ jobs:
           godot --headless --path . --export-release "Linux" build/StaticTide.x86_64
           test -s build/StaticTide.x86_64
 
+      # An export can finish with scripts missing: only running it shows that
+      - name: Start the exported game
+        run: |
+          timeout 120 build/StaticTide.x86_64 --headless --quit-after 300 > boot.log 2>&1 || { tail -50 boot.log; exit 1; }
+          if grep -E "SCRIPT ERROR|Failed loading resource" boot.log | sort | uniq -c | sort -rn | head -20 | grep .; then
+            exit 1
+          fi
+
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
         env:
