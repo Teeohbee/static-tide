@@ -1,7 +1,7 @@
 class_name WalkMode
 extends WardMode
 # Walking the decks ashore, and inside Rui's shop: the stick walks, the right stick turns the camera outside, and
-# act does the one thing TargetPicker has settled on (talk, the shop door, the stairs between floors, the gangplank back
+# holding the reel button jogs, and act does the one thing TargetPicker has settled on (talk, the shop door, the stairs between floors, the gangplank back
 # aboard). Y opens the ship log, pause the pause menu.
 
 const LOOK_SPEED := 2.4  # Radians a second, turning the camera with the right stick
@@ -21,7 +21,7 @@ func process(delta: float, input: WardInput) -> void:
 		target = picker.next(ward.walker.position)
 	if target.is_empty():
 		ward.target_marker.put_out()
-		ward.hud.set_prompts([["Y", "Ship log"]])
+		ward.hud.set_prompts([["RT", "Jog"], ["Y", "Ship log"]])
 	else:
 		ward.show_target(target, picker)
 	if input.act_pressed and not target.is_empty():
@@ -35,6 +35,7 @@ func process(delta: float, input: WardInput) -> void:
 func _walk_and_look(delta: float, input: WardInput) -> void:
 	var camera_rig := ward.camera_rig
 	var walker := ward.walker
+	walker.jogging = Input.is_action_pressed("reel")
 	walker.walk(input.stick().rotated(-camera_rig.yaw), delta)
 	if ward.shore.inside:
 		return

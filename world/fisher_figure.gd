@@ -6,7 +6,8 @@ extends Node3D
 # Animation hook: animate(stride, phase, speed, delta) is called every frame by the Walker. stride is 0 standing
 # still and 1 at a full walk; phase counts steps, each whole number a foot coming down (even the left, odd the
 # right); speed is metres a second. Each foot is planted for one step while the body passes over it and swings
-# through the next, the legs solved to reach it, so it doesn't slide. Standing, the fisher idles (FigureIdle).
+# through the next, the legs solved to reach it, so it doesn't slide. At a jog a foot is down for half a step and
+# the body is in the air for the rest. Standing, the fisher idles (FigureIdle).
 
 const SPEC := {
 	"archetype": "broad_coat", "build": 0.8,
@@ -20,6 +21,13 @@ const ARM_AT_EASE := {"upper_arm_r": Vector3(0.05, 0, 0.16), "forearm_r": Vector
 const LIFT := 0.1  # How high a swinging foot comes up
 const ARM_SWING := 0.35
 const LEAN := 0.08
+const JOG_CONTACT := 0.5  # The share of a step a jogging foot is down for
+const JOG_LIFT := 0.24
+const JOG_HOP := 0.05
+const JOG_KNEE := 0.95
+const JOG_ARM_SWING := 0.75
+const JOG_ELBOW := 1.4
+const JOG_LEAN := 0.2
 const SOFT_KNEE := 0.985  # How much of the leg's length a walking step uses, so the knee never locks
 const CLIP_GONE_BY := 0.5  # The stride by which the walk has taken over from the idle clip
 const SETTLE_SPEED := 0.15  # Below this the feet settle back under the body
@@ -60,6 +68,11 @@ func animate(stride: float, phase: float, speed := -1.0, delta := 0.0) -> void:
 		speed = stride * Walker.SPEED
 	var w := clampf(stride, 0.0, 1.0)
 	var length := Walker.step_length(speed)
+	var jog := Walker.jog_share(speed)
+	var contact := lerpf(1.0, JOG_CONTACT, jog)
+	var lift := lerpf(LIFT, JOG_LIFT, jog)
+	var airborne := maxf(fposmod(phase, 1.0) - contact, 0.0) / maxf(1.0 - contact, 0.001)
+	var hop := JOG_HOP * sin(airborne * PI) * jog
 	var plant := smoothstep(0.0, SETTLE_SPEED, speed)  # Feet travel with the body, settling only as it stops
 	var feet := {}
 	var drop := 0.0
@@ -67,24 +80,27 @@ func animate(stride: float, phase: float, speed := -1.0, delta := 0.0) -> void:
 		var leg: Dictionary = _legs[side]
 		var c := fposmod(phase - (0.0 if side == "l" else 1.0), 2.0)
 		var offset: Vector3
-		if c < 1.0:
-			offset = Vector3(0, 0, length * (c - 0.5))
+		if c < contact:
+			offset = Vector3(0, 0, length * (c - contact * 0.5))
 		else:
-			var u := c - 1.0
-			offset = Vector3(0, LIFT * sin(u * PI), length * (0.5 - smoothstep(0.0, 1.0, u)))
+			var u := (c - contact) / (2.0 - contact)
+			offset = Vector3(0, lift * sin(u * PI), length * contact * (0.5 - smoothstep(0.0, 1.0, u)))
 		var foot: Vector3 = leg.foot + offset * plant
 		feet[side] = foot
 		var dz: float = foot.z - leg.hip.z
-		var reach: float = leg.reach * lerpf(1.0, SOFT_KNEE, plant)
+		var reach: float = leg.reach * lerpf(1.0, lerpf(SOFT_KNEE, JOG_KNEE, jog), plant)
 		drop = maxf(drop, leg.hip.y - (foot.y + sqrt(maxf(reach * reach - dz * dz, 0.0))))
 	var swing := cos(fposmod(phase, 2.0) * PI) * w
+	var lean := lerpf(LEAN, JOG_LEAN, jog)
+	var arm := lerpf(ARM_SWING, JOG_ARM_SWING, jog)
+	var elbow := lerpf(0.25, JOG_ELBOW, jog)
 	var gait := {
-		"torso": Vector3(-LEAN * w, 0.05 * swing, 0),
-		"head": Vector3(LEAN * 0.7 * w, -0.05 * swing, 0),
-		"upper_arm_l": Vector3(-ARM_SWING * swing, 0, 0),
-		"upper_arm_r": Vector3(ARM_SWING * swing, 0, 0),
-		"forearm_l": Vector3(0.25 * w, 0, 0),
-		"forearm_r": Vector3(0.25 * w, 0, 0),
+		"torso": Vector3(-lean * w, 0.05 * swing, 0),
+		"head": Vector3(lean * 0.7 * w, -0.05 * swing, 0),
+		"upper_arm_l": Vector3(-arm * swing, 0, 0),
+		"upper_arm_r": Vector3(arm * swing, 0, 0),
+		"forearm_l": Vector3(elbow * w, 0, 0),
+		"forearm_r": Vector3(elbow * w, 0, 0),
 	}
 	for side: String in ["l", "r"]:
 		var leg: Dictionary = _legs[side]
@@ -97,7 +113,7 @@ func animate(stride: float, phase: float, speed := -1.0, delta := 0.0) -> void:
 		gait[seg] = gait.get(seg, Vector3.ZERO) + (pose[seg] as Vector3) * (1.0 - w)
 	_rig.still = smoothstep(0.0, CLIP_GONE_BY, w)
 	FigurePose.apply(stand, gait)
-	_segs.pelvis.position = _pelvis_rest - Vector3(0, drop, 0)
+	_segs.pelvis.position = _pelvis_rest - Vector3(0, drop - hop, 0)
 	_segs.torso.scale.y = lerpf(idle.breath(), 1.0, w)
 
 # Thigh and shin turns (about x, from rest) that put the ankle at target, measured from the hip, knee forward.
