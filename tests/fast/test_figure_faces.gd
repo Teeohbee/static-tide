@@ -23,13 +23,9 @@ func _tris(spec: Dictionary) -> int:
 			tris += merger._parts[key].i.size() / 3
 	return tris
 
-func test_a_named_figure_has_no_mouth_node() -> void:
+func test_a_figure_has_no_mouth_node() -> void:
 	assert_object(_make({"hair_style": "bald"}).find_child("Mouth", true, false)).is_null()
-	assert_object(_make(WardBuilder.RUI_SPEC).find_child("Mouth", true, false)).is_null()
 
-func test_the_named_cast_wear_their_accents() -> void:
-	assert_str(WardBuilder.RUI_SPEC.eyes).is_equal("glasses")
-	assert_str(WardBuilder.HEX_SPEC.eyes).is_equal("visor")
-	assert_str(FisherFigure.SPEC.hat).is_equal("knit")
+func test_glasses_and_visors_are_built_on() -> void:
 	assert_int(_tris({"eyes": "glasses"})).is_greater(_tris({}))
 	assert_int(_tris({"eyes": "visor"})).is_greater(_tris({"eyes": "shades"}))

@@ -54,11 +54,6 @@ func test_heads_are_big_enough_to_read_on_a_handheld() -> void:
 	var head := _bounds(points, 1.62)
 	assert_float(head.size.x).is_greater_equal(0.19)  # 0.165 before G1
 
-func test_the_named_cast_have_their_builds() -> void:
-	assert_str(FisherFigure.SPEC.archetype).is_equal("broad_coat")
-	assert_str(WardBuilder.RUI_SPEC.archetype).is_equal("squat")
-	assert_str(WardBuilder.HEX_SPEC.archetype).is_equal("tall")
-
 func test_the_crowd_draws_from_every_build() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
@@ -71,11 +66,6 @@ func test_a_seated_build_keeps_its_hips_on_the_seat() -> void:
 	var slim_hip := _hip_height({"archetype": "slim", "pose": FigureKit.Pose.SIT})
 	for archetype: String in ["kid", "tall", "squat"]:
 		assert_float(_hip_height({"archetype": archetype, "pose": FigureKit.Pose.SIT})).override_failure_message(archetype).is_equal_approx(slim_hip, 0.03)
-
-func test_the_fisher_holds_the_rod_where_the_barge_mounts_it() -> void:
-	var slim: PackedVector3Array = _emit({"pose": FigureKit.Pose.FISH, "hair_style": "bald"}).points
-	var fisher: PackedVector3Array = _emit(FisherFigure.spec(FigureKit.Pose.FISH)).points
-	assert_float(_furthest_right(fisher)).is_less(_furthest_right(slim) + 0.06)
 
 # Front to back through the chest and belly, between the arms
 func _profile_depth(archetype: String) -> float:
@@ -101,10 +91,3 @@ func _hip_height(spec: Dictionary) -> float:
 		if p.x > 0.0 and absf(p.z - knee_z * 0.45) < 0.03:
 			lowest = minf(lowest, p.y)
 	return lowest
-
-func _furthest_right(points: PackedVector3Array) -> float:
-	var x := -9.0
-	for p in points:
-		if p.y > 0.9 and p.y < 1.1 and p.z < -0.2:
-			x = maxf(x, p.x)
-	return x

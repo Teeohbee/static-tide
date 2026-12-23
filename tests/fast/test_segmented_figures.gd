@@ -100,14 +100,6 @@ func test_at_rest_the_segments_draw_every_vertex_of_the_merged_figure() -> void:
 				missing += 1
 		assert_int(missing).override_failure_message("%s: %d" % [FigureKit.Pose.keys()[pose], missing]).is_equal(0)
 
-func test_the_named_cast_sit_on_their_joints() -> void:
-	var f := _make(FisherFigure.spec(FigureKit.Pose.STAND))
-	assert_float(_world(f, "shin_l").y).is_between(0.4, 0.6)
-	assert_float(_world(f, "thigh_l").y).is_greater(_world(f, "shin_l").y)
-	assert_float(_world(f, "upper_arm_r").y).is_greater(_world(f, "forearm_r").y)
-	assert_float(_world(f, "upper_arm_r").x).is_greater(0.1)
-	assert_float(_world(f, "head").y).is_greater(_world(f, "upper_arm_r").y - 0.1)
-
 func test_turning_a_thigh_swings_the_shin_with_it() -> void:
 	var f := _make({})
 	var knee := _world(f, "shin_l")

@@ -130,7 +130,9 @@ func test_they_are_painted_in_what_their_models_wear() -> void:
 
 func test_the_feed_look_keeps_to_its_terminal_colour_whatever_the_palette() -> void:
 	var feed := PortraitKit.commands("rui", PortraitKit.Look.FEED, UiKit.AMBER, RECT, 0.0, false)
-	assert_array(feed.map(func(command: Dictionary) -> Color: return command.colour)).not_contains([WardBuilder.RUI_SPEC.coat])
+	var drawn := feed.map(func(command: Dictionary) -> Color: return command.colour)
+	for worn: Color in PortraitKit.CAST.rui.palette.values():
+		assert_array(drawn).override_failure_message(str(worn)).not_contains([worn])
 
 func test_each_build_of_stranger_has_its_own_silhouette() -> void:
 	var heads := {}
