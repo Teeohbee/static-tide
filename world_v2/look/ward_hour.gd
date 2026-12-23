@@ -3,15 +3,15 @@ extends RefCounted
 # The colour of the ward at an hour and an amount of rain. Colours are display (sRGB) values. Rows run night, dawn,
 # midday, dusk.
 
-const ZENITH := [Color("141a22"), Color("8f8a78"), Color("a59a80"), Color("4a3530")]
-const HORIZON := [Color("4a3223"), Color("e2b888"), Color("dcc79c"), Color("d07a3a")]
+const ZENITH := [Color("10182c"), Color("8f8a78"), Color("a59a80"), Color("46304a")]
+const HORIZON := [Color("46293a"), Color("e2b888"), Color("dcc79c"), Color("d07a3a")]
 const SUNLIGHT := [Color(0.04, 0.05, 0.06), Color(0.40, 0.27, 0.11), Color(0.27, 0.20, 0.09), Color(0.44, 0.21, 0.05)]
 const LIGHT_UP := [Color(0.40, 0.39, 0.40), Color(0.80, 0.70, 0.60), Color(0.95, 0.88, 0.76), Color(0.60, 0.50, 0.46)]
 const LIGHT_DOWN := [Color(0.27, 0.26, 0.28), Color(0.56, 0.48, 0.43), Color(0.70, 0.63, 0.54), Color(0.37, 0.32, 0.33)]
-const DEEP := [Color("0d1614"), Color("25332f"), Color("2a3b36"), Color("1f211c")]
-const SHALLOW := [Color("2a3b36"), Color("8f8a6c"), Color("7d8468"), Color("8a5a38")]
-const FOG := [Color("35281f"), Color("d0aa80"), Color("cbb58c"), Color("a8653a")]
-const FOG_DENSITY := [0.0060, 0.0072, 0.0050, 0.0066]
+const DEEP := [Color("0a1720"), Color("25332f"), Color("2a3b36"), Color("1f211c")]
+const SHALLOW := [Color("24404a"), Color("8f8a6c"), Color("7d8468"), Color("8a5a38")]
+const FOG := [Color("2f2432"), Color("d0aa80"), Color("cbb58c"), Color("a05a48")]
+const FOG_DENSITY := [0.0036, 0.0066, 0.0044, 0.0050]
 
 # [hour, row]
 const STOPS := [[3.8, 0], [6.25, 1], [9.5, 2], [16.0, 2], [19.25, 3], [21.6, 0]]

@@ -115,7 +115,9 @@ vec3 lamplight(vec3 p) {
 }
 
 vec3 show(float y) {
-	return vec3(0.42, 0.24, 0.10) * (0.8 + 0.2 * sin(y * 0.035 - uT * 0.42));
+	float swell = 0.5 + 0.5 * sin(y * 0.035 - uT * 0.42);
+	vec3 c = mix(vec3(0.46, 0.25, 0.11), vec3(0.10, 0.40, 0.50), smoothstep(0.30, 0.85, swell));
+	return mix(c, vec3(0.56, 0.15, 0.44), smoothstep(0.70, 1.0, 0.5 + 0.5 * sin(y * 0.021 - uT * 0.21 + 1.0)) * 0.8);
 }
 
 // The haze over the city that catches its light, and beams that swing together
