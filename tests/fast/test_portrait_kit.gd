@@ -34,13 +34,13 @@ func test_a_portrait_fills_the_rect_it_is_given_and_no_more() -> void:
 		for point: Vector2 in command.points:
 			assert_bool(inside.has_point(point)).override_failure_message(str(point)).is_true()
 
-func test_the_film_look_gives_bone_faces_and_the_feed_look_does_not() -> void:
-	var film := PortraitKit.commands("hex", PortraitKit.Look.FILM, UiKit.GREEN, RECT, 0.0, false)
-	var feed := PortraitKit.commands("hex", PortraitKit.Look.FEED, UiKit.GREEN, RECT, 0.0, false)
-	var film_colours := film.map(func(command: Dictionary) -> Color: return command.colour)
-	var feed_colours := feed.map(func(command: Dictionary) -> Color: return command.colour)
-	assert_array(film_colours).contains([UiKit.BONE])
-	assert_array(feed_colours).not_contains([UiKit.BONE])
+func test_the_film_look_gives_them_their_own_skin_and_the_feed_look_does_not() -> void:
+	for who: String in PortraitKit.CAST:
+		var skin: Color = PortraitKit.CAST[who].palette.skin
+		var film := PortraitKit.commands(who, PortraitKit.Look.FILM, UiKit.GREEN, RECT, 0.0, false)
+		var feed := PortraitKit.commands(who, PortraitKit.Look.FEED, UiKit.GREEN, RECT, 0.0, false)
+		assert_array(film.map(func(command: Dictionary) -> Color: return command.colour)).override_failure_message(who).contains([skin])
+		assert_array(feed.map(func(command: Dictionary) -> Color: return command.colour)).override_failure_message(who).not_contains([skin])
 
 func test_only_the_feed_look_has_scanlines() -> void:
 	var film := PortraitKit.commands("marta", PortraitKit.Look.FILM, UiKit.PINK, RECT, 0.0, false)
@@ -115,16 +115,18 @@ func test_every_person_who_speaks_has_a_face_and_only_the_machine_keeps_a_mark()
 		var speaker_name: String = Story.PASSERBY_NAMES[id]
 		assert_bool(PortraitKit.has_portrait(UiKit.portrait_for(speaker_name))).override_failure_message(speaker_name).is_true()
 
-func test_rui_and_hex_are_painted_in_their_models_colours() -> void:
-	var rui: Dictionary = PortraitKit.CAST.rui.palette
-	assert_that(rui.accent).is_equal(HarbourProps.CREAM)
-	assert_that(rui.scarf).is_equal(HarbourProps.OXBLOOD)
-	var hex: Dictionary = PortraitKit.CAST.hex.palette
-	assert_that(hex.cloth).is_equal(WardBuilder.HEX_SPEC.coat)
-	assert_that(hex.accent).is_equal(WardBuilder.HEX_SPEC.eye_color)
-	assert_that(hex.hair).is_equal(WardBuilder.HEX_SPEC.hair)
-	var film := PortraitKit.commands("rui", PortraitKit.Look.FILM, UiKit.AMBER, RECT, 0.0, false)
-	assert_array(film.map(func(command: Dictionary) -> Color: return command.colour)).contains([rui.cloth, rui.scarf])
+func test_they_are_painted_in_what_their_models_wear() -> void:
+	var worn := {
+		"rui": {"accent": HarbourProps.CREAM, "scarf": HarbourProps.OXBLOOD}, "hex": {"accent": HarbourProps.HEX_GREEN},
+		"yuki": {"cloth": HarbourLocals.BOTTLE, "accent": HarbourProps.MUSTARD}, "ines": {"cloth": HarbourProps.OXBLOOD},
+		"sefa": {"cloth": HarbourProps.RUST}, "bo": {"hair": HarbourProps.GREY_HAIR}, "pell": {"accent": HarbourProps.RUST},
+	}
+	for who: String in worn:
+		var film := PortraitKit.commands(who, PortraitKit.Look.FILM, UiKit.AMBER, RECT, 0.0, false)
+		var colours := film.map(func(command: Dictionary) -> Color: return command.colour)
+		for role: String in worn[who]:
+			assert_that(PortraitKit.CAST[who].palette[role]).override_failure_message("%s %s" % [who, role]).is_equal(worn[who][role])
+			assert_array(colours).override_failure_message("%s %s" % [who, role]).contains([worn[who][role]])
 
 func test_the_feed_look_keeps_to_its_terminal_colour_whatever_the_palette() -> void:
 	var feed := PortraitKit.commands("rui", PortraitKit.Look.FEED, UiKit.AMBER, RECT, 0.0, false)

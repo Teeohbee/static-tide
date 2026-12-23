@@ -46,93 +46,113 @@ const CAST := {
 	},
 	"hex": {
 		"parts": [
-			["cloth", [Vector2(6, 100), Vector2(14, 76), Vector2(34, 66), Vector2(66, 66), Vector2(86, 76), Vector2(94, 100)]],
-			["cloth", [Vector2(32, 72), Vector2(30, 56), Vector2(40, 62), Vector2(60, 62), Vector2(70, 56), Vector2(68, 72)]],  # Collar up
-			["skin", [Vector2(44, 56), Vector2(56, 56), Vector2(57, 68), Vector2(43, 68)]],
-			["skin", [Vector2(37, 28), Vector2(63, 28), Vector2(65, 46), Vector2(59, 58), Vector2(50, 62), Vector2(41, 58), Vector2(35, 46)]],
-			["hair", [Vector2(44, 30), Vector2(42, 14), Vector2(50, 4), Vector2(58, 14), Vector2(56, 30)]],  # Fin
-			["hair", [Vector2(36, 34), Vector2(37, 27), Vector2(63, 27), Vector2(64, 34), Vector2(58, 30), Vector2(42, 30)]],
-			["accent", [Vector2(34, 39), Vector2(66, 39), Vector2(66, 48), Vector2(34, 48)]],  # Visor
-			["feature", {"line": [Vector2(34, 43), Vector2(31, 40)]}],  # Strap
-			["feature", {"line": [Vector2(66, 43), Vector2(69, 40)]}],
-			["cloth", [Vector2(70, 72), Vector2(84, 76), Vector2(86, 100), Vector2(74, 100)]],  # Bag
+			["cloth", [Vector2(6, 100), Vector2(13, 78), Vector2(34, 69), Vector2(66, 69), Vector2(87, 78), Vector2(94, 100)]],
+			["trim", [Vector2(16, 82), Vector2(30, 72), Vector2(70, 72), Vector2(84, 82), Vector2(80, 88), Vector2(20, 88)]],  # Cream yoke
+			["skin", [Vector2(44, 57), Vector2(56, 57), Vector2(57, 71), Vector2(43, 71)]],
+			["metal", [Vector2(31, 74), Vector2(35, 65), Vector2(65, 65), Vector2(69, 74), Vector2(60, 79), Vector2(40, 79)]],  # Helmet ring
+			["skin", [Vector2(37, 28), Vector2(63, 28), Vector2(65, 46), Vector2(59, 59), Vector2(50, 63), Vector2(41, 59), Vector2(35, 46)]],
+			["hair", [Vector2(33, 42), Vector2(33, 26), Vector2(40, 14), Vector2(50, 10), Vector2(60, 14), Vector2(67, 26), Vector2(67, 42), Vector2(63, 34), Vector2(50, 31), Vector2(37, 34)]],
+			["accent", [Vector2(53, 11), Vector2(60, 14), Vector2(64, 21), Vector2(60, 31), Vector2(54, 31)]],  # What's left of the green
+			["metal", [Vector2(31, 31), Vector2(33, 22), Vector2(67, 22), Vector2(69, 31), Vector2(60, 34), Vector2(40, 34)]],  # Visor, pushed up
+			["accent", [Vector2(34, 29.5), Vector2(35, 24.5), Vector2(65, 24.5), Vector2(66, 29.5), Vector2(59, 31.5), Vector2(41, 31.5)]],
 		],
-		"eyes": [Vector2(43, 44), Vector2(57, 44)], "mouth": Vector2(50, 54), "mouth_width": 7.0, "slit_eyes": true,
-		"palette": {"cloth": Color(0.1, 0.12, 0.14), "accent": Color(0.3, 1.0, 0.5), "hair": Color(0.25, 0.85, 0.5)},
+		"eyes": [Vector2(43, 44), Vector2(57, 44)], "mouth": Vector2(50, 54), "mouth_width": 7, "slit_eyes": false,
+		"palette": {"cloth": Color("b5622f"), "trim": HarbourProps.CREAM, "metal": Color("8f897c"), "accent": HarbourProps.HEX_GREEN, "hair": Color("8f887f"), "skin": Color("654232")},
 	},
 	"marta": {
 		"parts": [
-			["cloth", [Vector2(10, 100), Vector2(20, 74), Vector2(38, 68), Vector2(62, 68), Vector2(80, 74), Vector2(90, 100)]],
-			["accent", [Vector2(36, 70), Vector2(40, 54), Vector2(47, 72)]],  # High collar
-			["accent", [Vector2(64, 70), Vector2(60, 54), Vector2(53, 72)]],
-			["skin", [Vector2(45, 58), Vector2(55, 58), Vector2(55, 68), Vector2(45, 68)]],
-			["skin", [Vector2(38, 26), Vector2(62, 26), Vector2(64, 44), Vector2(58, 58), Vector2(50, 62), Vector2(42, 58), Vector2(36, 44)]],
-			["hair", [Vector2(33, 54), Vector2(32, 28), Vector2(42, 17), Vector2(58, 17), Vector2(68, 28), Vector2(67, 54), Vector2(62, 54), Vector2(62, 32), Vector2(50, 25), Vector2(38, 32), Vector2(38, 54)]],
-			["accent", [Vector2(62, 40), Vector2(66, 40), Vector2(66, 45), Vector2(62, 45)]],  # Earpiece
-			["accent", {"line": [Vector2(64, 45), Vector2(59, 53)]}],
+			["cloth", [Vector2(10, 100), Vector2(18, 76), Vector2(37, 69), Vector2(63, 69), Vector2(82, 76), Vector2(90, 100)]],
+			["trim", [Vector2(33, 75), Vector2(35, 55), Vector2(46, 66), Vector2(50, 80)]],  # High collar
+			["trim", [Vector2(67, 75), Vector2(65, 55), Vector2(54, 66), Vector2(50, 80)]],
+			["skin", [Vector2(45, 57), Vector2(55, 57), Vector2(55, 68), Vector2(50, 72), Vector2(45, 68)]],
+			["skin", [Vector2(38, 26), Vector2(62, 26), Vector2(64, 44), Vector2(58, 57), Vector2(50, 61), Vector2(42, 57), Vector2(36, 44)]],
+			["hair", [Vector2(32, 56), Vector2(31, 28), Vector2(40, 16), Vector2(60, 16), Vector2(69, 28), Vector2(68, 56), Vector2(61, 54), Vector2(63, 34), Vector2(52, 26), Vector2(38, 34), Vector2(39, 54)]],  # Bob, parted to one side
+			["metal", [Vector2(63, 38), Vector2(69, 38), Vector2(69, 48), Vector2(63, 48)]],  # Earpiece
+			["accent", {"circle": Vector2(66, 43), "radius": 1.8}],
+			["metal", {"line": [Vector2(65, 48), Vector2(58, 54)]}],
 		],
-		"eyes": [Vector2(44, 42), Vector2(56, 42)], "mouth": Vector2(50, 52), "mouth_width": 6.0, "slit_eyes": true,
+		"eyes": [Vector2(44, 42), Vector2(56, 42)], "mouth": Vector2(50, 52), "mouth_width": 6, "slit_eyes": false,
+		"palette": {"cloth": Color("5a3d4a"), "trim": Color("c9962e"), "metal": Color("4d4841"), "accent": Color("ff7a9c"), "hair": Color("4a2b20"), "skin": Color("a9775a")},
 	},
 	"yuki": {
 		"parts": [
-			["cloth", [Vector2(10, 100), Vector2(18, 76), Vector2(36, 69), Vector2(64, 69), Vector2(82, 76), Vector2(90, 100)]],
-			["skin", [Vector2(45, 58), Vector2(55, 58), Vector2(55, 70), Vector2(45, 70)]],
-			["accent", [Vector2(35, 69), Vector2(65, 69), Vector2(60, 78), Vector2(40, 78)]],  # Scarf
-			["skin", [Vector2(37, 27), Vector2(63, 27), Vector2(65, 45), Vector2(59, 59), Vector2(50, 63), Vector2(41, 59), Vector2(35, 45)]],
-			["hair", [Vector2(32, 66), Vector2(31, 30), Vector2(40, 17), Vector2(60, 17), Vector2(69, 30), Vector2(68, 66), Vector2(63, 66), Vector2(63, 33), Vector2(50, 26), Vector2(37, 33), Vector2(37, 66)]],
+			["hair", [Vector2(27, 96), Vector2(29, 34), Vector2(71, 34), Vector2(73, 96), Vector2(60, 90), Vector2(40, 90)]],  # Down the back
+			["cloth", [Vector2(12, 100), Vector2(20, 79), Vector2(37, 71), Vector2(63, 71), Vector2(80, 79), Vector2(88, 100)]],
+			["trim", [Vector2(44, 74), Vector2(56, 74), Vector2(54, 100), Vector2(46, 100)]],  # Jumper
+			["skin", [Vector2(44, 57), Vector2(56, 57), Vector2(57, 71), Vector2(43, 71)]],
+			["skin", [Vector2(37, 28), Vector2(63, 28), Vector2(65, 46), Vector2(59, 59), Vector2(50, 63), Vector2(41, 59), Vector2(35, 46)]],
+			["accent", [Vector2(34, 68), Vector2(38, 61), Vector2(62, 61), Vector2(66, 68), Vector2(61, 77), Vector2(39, 77)]],  # Scarf
+			["accent", [Vector2(53, 74), Vector2(61, 73), Vector2(63, 95), Vector2(54, 96)]],
+			["hair", [Vector2(29, 72), Vector2(30, 28), Vector2(40, 15), Vector2(60, 15), Vector2(70, 28), Vector2(71, 72), Vector2(65, 72), Vector2(64, 40), Vector2(36, 40), Vector2(35, 72)]],  # Fringe
 		],
-		"eyes": [Vector2(44, 43), Vector2(56, 43)], "mouth": Vector2(50, 53), "mouth_width": 6.0, "slit_eyes": false,
-		"palette": {"cloth": Color(0.08, 0.14, 0.13), "accent": Color(0.5, 0.36, 0.08)},
+		"eyes": [Vector2(43, 46), Vector2(57, 46)], "mouth": Vector2(50, 55), "mouth_width": 6, "slit_eyes": false,
+		"palette": {"cloth": HarbourLocals.BOTTLE, "trim": HarbourProps.CREAM, "accent": HarbourProps.MUSTARD, "hair": HarbourLocals.INK_HAIR, "skin": HarbourLocals.YUKI_SKIN},
 	},
 	"pell": {
 		"parts": [
-			["cloth", [Vector2(8, 100), Vector2(16, 77), Vector2(34, 70), Vector2(66, 70), Vector2(84, 77), Vector2(92, 100)]],
-			["accent", [Vector2(30, 72), Vector2(36, 70), Vector2(76, 100), Vector2(68, 100)]],  # Satchel strap
-			["skin", [Vector2(44, 59), Vector2(56, 59), Vector2(57, 71), Vector2(43, 71)]],
-			["skin", [Vector2(35, 30), Vector2(65, 30), Vector2(66, 47), Vector2(60, 60), Vector2(50, 64), Vector2(40, 60), Vector2(34, 47)]],
-			["hair", [Vector2(34, 38), Vector2(35, 30), Vector2(65, 30), Vector2(66, 38), Vector2(60, 33), Vector2(40, 33)]],
-			["accent", [Vector2(33, 31), Vector2(34, 21), Vector2(44, 14), Vector2(58, 14), Vector2(66, 21), Vector2(67, 31)]],  # Cap
-			["accent", [Vector2(26, 33), Vector2(50, 28), Vector2(50, 33), Vector2(28, 36)]],  # Peak
+			["cloth", [Vector2(8, 100), Vector2(15, 78), Vector2(34, 69), Vector2(66, 69), Vector2(85, 78), Vector2(92, 100)]],
+			["trim", [Vector2(33, 71), Vector2(42, 62), Vector2(50, 78), Vector2(40, 84)]],  # Orange collar
+			["trim", [Vector2(67, 71), Vector2(58, 62), Vector2(50, 78), Vector2(60, 84)]],
+			["skin", [Vector2(44, 58), Vector2(56, 58), Vector2(57, 70), Vector2(50, 77), Vector2(43, 70)]],
+			["strap", [Vector2(62, 72), Vector2(68, 71), Vector2(38, 100), Vector2(30, 100)]],  # Satchel strap
+			["accent", [Vector2(26, 86), Vector2(31, 79), Vector2(41, 80), Vector2(44, 88), Vector2(38, 93), Vector2(28, 93)]],  # Cap, clipped to it
+			["skin", [Vector2(37, 28), Vector2(63, 28), Vector2(65, 46), Vector2(59, 59), Vector2(50, 63), Vector2(41, 59), Vector2(35, 46)]],
+			["hair", [Vector2(32, 34), Vector2(29, 22), Vector2(36, 12), Vector2(46, 9), Vector2(50, 4), Vector2(56, 9), Vector2(66, 13), Vector2(71, 23), Vector2(68, 34), Vector2(50, 30)]],  # Tied up
+			["trim", [Vector2(34, 36), Vector2(35, 30), Vector2(65, 30), Vector2(66, 36), Vector2(50, 34)]],  # Headband
 		],
-		"eyes": [Vector2(43, 45), Vector2(57, 45)], "mouth": Vector2(50, 55), "mouth_width": 7.0, "slit_eyes": false,
-		"palette": {"cloth": Color(0.1, 0.1, 0.14), "accent": Color(0.55, 0.22, 0.1)},
+		"eyes": [Vector2(43, 45), Vector2(57, 45)], "mouth": Vector2(50, 55), "mouth_width": 7, "slit_eyes": false,
+		"palette": {"cloth": Color("6f7a3c"), "trim": Color("ac5a32"), "strap": HarbourProps.LEATHER, "accent": HarbourProps.RUST, "hair": Color("261c1c"), "skin": Color("785138")},
 	},
 	"ines": {
 		"parts": [
-			["cloth", [Vector2(10, 100), Vector2(18, 75), Vector2(36, 68), Vector2(64, 68), Vector2(82, 75), Vector2(90, 100)]],
-			["cloth", [Vector2(33, 74), Vector2(31, 52), Vector2(40, 60), Vector2(60, 60), Vector2(69, 52), Vector2(67, 74)]],  # Collar up
-			["skin", [Vector2(45, 56), Vector2(55, 56), Vector2(55, 66), Vector2(45, 66)]],
-			["skin", [Vector2(38, 26), Vector2(62, 26), Vector2(64, 44), Vector2(58, 56), Vector2(50, 60), Vector2(42, 56), Vector2(36, 44)]],
-			["hair", [Vector2(34, 50), Vector2(33, 26), Vector2(42, 16), Vector2(58, 16), Vector2(67, 26), Vector2(66, 50), Vector2(62, 50), Vector2(62, 30), Vector2(38, 30), Vector2(38, 50)]],
-			["feature", [Vector2(37, 38), Vector2(63, 38), Vector2(62, 45), Vector2(52, 45), Vector2(50, 41), Vector2(48, 45), Vector2(38, 45)]],  # Shades
+			["cloth", [Vector2(10, 100), Vector2(17, 77), Vector2(36, 69), Vector2(64, 69), Vector2(83, 77), Vector2(90, 100)]],
+			["trim", [Vector2(43, 72), Vector2(57, 72), Vector2(55, 100), Vector2(45, 100)]],  # Jumper
+			["skin", [Vector2(45, 56), Vector2(55, 56), Vector2(55, 68), Vector2(50, 74), Vector2(45, 68)]],
+			["skin", [Vector2(38, 27), Vector2(62, 27), Vector2(64, 45), Vector2(58, 58), Vector2(50, 62), Vector2(42, 58), Vector2(36, 45)]],
+			["hair", [Vector2(30, 56), Vector2(31, 27), Vector2(41, 15), Vector2(59, 15), Vector2(69, 27), Vector2(70, 56), Vector2(63, 54), Vector2(63, 36), Vector2(37, 36), Vector2(37, 54)]],
+			["cloth", [Vector2(29, 78), Vector2(28, 52), Vector2(37, 56), Vector2(47, 76), Vector2(42, 82)]],  # Collar up
+			["cloth", [Vector2(71, 78), Vector2(72, 52), Vector2(63, 56), Vector2(53, 76), Vector2(58, 82)]],
+			["accent", [Vector2(35, 38), Vector2(49, 38), Vector2(48, 49), Vector2(39, 49)]],  # Shades
+			["accent", [Vector2(65, 38), Vector2(51, 38), Vector2(52, 49), Vector2(61, 49)]],
+			["shades", [Vector2(37, 40), Vector2(47, 40), Vector2(46, 47), Vector2(40, 47)]],
+			["shades", [Vector2(63, 40), Vector2(53, 40), Vector2(54, 47), Vector2(60, 47)]],
+			["accent", {"line": [Vector2(48, 40), Vector2(52, 40)]}],
 		],
-		"eyes": [Vector2(44, 41), Vector2(56, 41)], "mouth": Vector2(50, 51), "mouth_width": 6.0, "slit_eyes": true,
-		"palette": {"cloth": Color(0.2, 0.05, 0.06)},
+		"eyes": [Vector2(43, 43), Vector2(57, 43)], "mouth": Vector2(50, 54), "mouth_width": 6, "slit_eyes": false,
+		"palette": {"cloth": HarbourProps.OXBLOOD, "trim": HarbourProps.CREAM, "accent": Color("c9962e"), "shades": Color("3a2116"), "hair": HarbourLocals.BROWN_HAIR, "skin": HarbourLocals.INES_SKIN},
 	},
 	"bo": {
 		"parts": [
-			["cloth", [Vector2(8, 100), Vector2(14, 80), Vector2(32, 72), Vector2(68, 72), Vector2(86, 80), Vector2(92, 100)]],
-			["skin", [Vector2(44, 62), Vector2(56, 62), Vector2(57, 74), Vector2(43, 74)]],
-			["skin", [Vector2(34, 32), Vector2(66, 32), Vector2(67, 50), Vector2(61, 63), Vector2(50, 67), Vector2(39, 63), Vector2(33, 50)]],
-			["hair", [Vector2(33, 50), Vector2(33, 38), Vector2(37, 38), Vector2(38, 50)]],  # Grey at the temples
-			["hair", [Vector2(67, 50), Vector2(67, 38), Vector2(63, 38), Vector2(62, 50)]],
-			["accent", [Vector2(32, 36), Vector2(33, 24), Vector2(42, 16), Vector2(58, 16), Vector2(67, 24), Vector2(68, 36)]],  # Beanie
+			["cloth", [Vector2(4, 100), Vector2(12, 80), Vector2(32, 70), Vector2(68, 70), Vector2(88, 80), Vector2(96, 100)]],
+			["trim", [Vector2(12, 82), Vector2(50, 92), Vector2(88, 82), Vector2(90, 87), Vector2(50, 98), Vector2(10, 87)]],  # Poncho stripes
+			["accent", [Vector2(24, 75), Vector2(50, 82), Vector2(76, 75), Vector2(80, 78), Vector2(50, 87), Vector2(20, 78)]],
+			["skin", [Vector2(44, 57), Vector2(56, 57), Vector2(57, 71), Vector2(43, 71)]],
+			["skin", [Vector2(37, 32), Vector2(63, 32), Vector2(65, 48), Vector2(59, 61), Vector2(50, 65), Vector2(41, 61), Vector2(35, 48)]],
+			["hair", [Vector2(30, 36), Vector2(38, 36), Vector2(39, 58), Vector2(36, 90), Vector2(29, 90), Vector2(30, 58)]],  # Plaits, gone grey
+			["hair", [Vector2(70, 36), Vector2(62, 36), Vector2(61, 58), Vector2(64, 90), Vector2(71, 90), Vector2(70, 58)]],
+			["hat", [Vector2(10, 33), Vector2(28, 27), Vector2(72, 27), Vector2(90, 33), Vector2(68, 38), Vector2(32, 38)]],  # Brim
+			["hat", [Vector2(33, 29), Vector2(36, 12), Vector2(46, 8), Vector2(50, 11), Vector2(54, 8), Vector2(64, 12), Vector2(67, 29)]],
+			["accent", [Vector2(33, 29), Vector2(34, 24), Vector2(66, 24), Vector2(67, 29)]],
 		],
-		"eyes": [Vector2(43, 46), Vector2(57, 46)], "mouth": Vector2(50, 61), "mouth_width": 7.0, "slit_eyes": true,
-		"palette": {"cloth": Color(0.15, 0.1, 0.08), "accent": Color(0.35, 0.16, 0.08), "hair": Color(0.55, 0.55, 0.58)},
+		"eyes": [Vector2(43, 47), Vector2(57, 47)], "mouth": Vector2(50, 57), "mouth_width": 7, "slit_eyes": false,
+		"palette": {"cloth": Color("8a7a3c"), "trim": Color("6e2f22"), "accent": HarbourProps.RUST, "hat": Color("564032"), "hair": HarbourProps.GREY_HAIR, "skin": Color("a37755")},
 	},
 	"sefa": {
 		"parts": [
-			["cloth", [Vector2(6, 100), Vector2(14, 77), Vector2(33, 69), Vector2(67, 69), Vector2(86, 77), Vector2(94, 100)]],
-			["skin", [Vector2(44, 58), Vector2(56, 58), Vector2(57, 70), Vector2(43, 70)]],
-			["skin", [Vector2(35, 30), Vector2(65, 30), Vector2(66, 47), Vector2(60, 59), Vector2(50, 63), Vector2(40, 59), Vector2(34, 47)]],
-			["accent", [Vector2(22, 31), Vector2(78, 31), Vector2(74, 26), Vector2(26, 26)]],  # Brim
-			["accent", [Vector2(34, 27), Vector2(36, 14), Vector2(64, 14), Vector2(66, 27)]],  # Crown
-			["hair", [Vector2(34, 40), Vector2(34, 31), Vector2(38, 31), Vector2(38, 42)]],
-			["hair", [Vector2(66, 40), Vector2(66, 31), Vector2(62, 31), Vector2(62, 42)]],
+			["cloth", [Vector2(4, 100), Vector2(12, 78), Vector2(33, 69), Vector2(67, 69), Vector2(88, 78), Vector2(96, 100)]],
+			["trim", [Vector2(40, 70), Vector2(60, 70), Vector2(57, 100), Vector2(43, 100)]],  # Jumper
+			["skin", [Vector2(44, 57), Vector2(56, 57), Vector2(57, 71), Vector2(43, 71)]],
+			["cloth", [Vector2(30, 74), Vector2(35, 62), Vector2(45, 74), Vector2(40, 82)]],  # Collar
+			["cloth", [Vector2(70, 74), Vector2(65, 62), Vector2(55, 74), Vector2(60, 82)]],
+			["skin", [Vector2(35, 30), Vector2(65, 30), Vector2(66, 47), Vector2(60, 60), Vector2(50, 64), Vector2(40, 60), Vector2(34, 47)]],
+			["hair", [Vector2(32, 34), Vector2(37, 34), Vector2(37, 52), Vector2(33, 50)]],
+			["hair", [Vector2(68, 34), Vector2(63, 34), Vector2(63, 52), Vector2(67, 50)]],
+			["hat", [Vector2(16, 33), Vector2(32, 28), Vector2(68, 28), Vector2(84, 33), Vector2(66, 36), Vector2(34, 36)]],  # Brim
+			["hat", [Vector2(34, 30), Vector2(37, 13), Vector2(63, 13), Vector2(66, 30)]],
+			["accent", [Vector2(34, 30), Vector2(35, 25), Vector2(65, 25), Vector2(66, 30)]],
 		],
-		"eyes": [Vector2(43, 44), Vector2(57, 44)], "mouth": Vector2(50, 54), "mouth_width": 7.0, "slit_eyes": false,
-		"palette": {"cloth": Color(0.35, 0.16, 0.08)},
+		"eyes": [Vector2(43, 45), Vector2(57, 45)], "mouth": Vector2(50, 55), "mouth_width": 7, "slit_eyes": false,
+		"palette": {"cloth": HarbourProps.RUST, "trim": Color("c9a24a"), "accent": Color("b5522a"), "hat": Color("54402c"), "hair": HarbourLocals.INK_HAIR, "skin": HarbourLocals.SEFA_SKIN},
 	},
 }
 
