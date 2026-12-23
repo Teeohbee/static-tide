@@ -109,10 +109,11 @@ More decisions, stages 2 and 3:
 |---|---|
 | `world/ward.gd` | Runs the new world and look. Old sky, sun, weather, probes and sign handling gone. The dusk wave brings the lamps up. Reach for hailing a local 7.5 to 9 m. One toast's place words |
 | `world/barge.gd`, `barge_dressing.gd`, `barge_wake.gd` | The reference tug on the same controls; upgrades re-placed on it; hull collision against the new ward |
-| `world/camera_rig.gd` | Shots re-framed for the tug and the decks; keeps out of towers, decks and stalls; a new shot for someone behind a counter |
+| `world/camera_rig.gd` | Shots re-framed for the tug and the decks; keeps out of towers, decks and stalls; fishing shots take the side with a clear view; a new shot for someone behind a counter |
 | `world/walk_map.gd`, `walker.gd` | Height comes from the floor under you; more than one level |
 | `world/modes/walk_mode.gd`, `dock_mode.gd`, `roam_mode.gd`, `world/ashore.gd` | New places; stairs and the ladder |
 | `world/spot_markers.gd`, `fish_rises.gd`, `ward_builder.gd` | New landmarks (`ward_builder.gd`: one call lost its argument) |
+| `tools/screenshot.gd`, `perf_probe.gd`, `ward_player.gd`, `ward_campaign` | Re-placed for the new ward (tools, not gameplay) |
 | `story/cold_open.gd`, `story_staging.gd` | Camera shots only, no words |
 | `core/game_settings.gd`, `world/menus/settings_menu.gd` | "Outlines on people" replaces "Arcade look" |
 | `ui/screen_filter.gdshader` | Its colour grade can be turned off; the ward keeps only the glitch on cuts |
@@ -139,19 +140,27 @@ eight wide pairs and the five lowest-scoring lens views were looked at side by s
   every other night.
 - Every spot, mooring and person can be reached. Every door has a way back. The tug backs out of 40 random corners.
 - Fourteen views were nudged by millimetres to look for overlapping faces: only line edges change.
-- A full day looked at in the game, 05:00 to 23:30.
+- Looked at in the game: a full day from 05:00 to 23:30, all six weathers, every spot at noon and at 23:00, and a save
+  continued in a second run of the game. Continuing a night wakes at dusk, as it always has.
+- Late finds, fixed with tests: a ward opened at night had no lamplight on its walls; the sailing camera could stand on
+  the lookout; the canal's stone lantern could hide the fisher.
 
-Frame time, `tools/perf_probe.tscn`, Deck preset, 1280x800, downpour at night, on the M4 MacBook Air:
+Frame time, `tools/perf_probe.tscn`, Deck preset, 1280x800, downpour at night, on an M4 MacBook Air. Old is one run. New
+is the range over three runs, the last on the final code.
 
-| Leg | Old average / 1% low | New average / 1% low |
-|---|---|---|
-| Sail | 54.2 / 38.8 | 68.3 / 48.0 |
-| Fish | 54.6 / 40.7 | 72.9 / 43.4 |
-| Haul | 61.9 / 57.5 | 74.3 / 49.4 |
-| Walk | 59.2 / 50.5 | 67.9 / 45.2 |
-| Tour | 57.5 / 43.9 | 70.9 / 46.5 |
+| Leg | Old average / 1% low | New average | New 1% low |
+|---|---|---|---|
+| Sail | 54.2 / 38.8 | 68.3 to 70.8 | 40.9 to 54.1 |
+| Fish | 54.6 / 40.7 | 64.7 to 72.9 | 43.4 to 46.9 |
+| Haul | 61.9 / 57.5 | 73.1 to 78.8 | 49.4 to 56.3 |
+| Walk | 59.2 / 50.5 | 66.6 to 68.7 | 43.0 to 47.9 |
+| Tour | 57.5 / 43.9 | 68.8 to 71.2 | 45.8 to 50.8 |
 
-Budget (40 / 33) met. Draw calls 606 to 159, video memory 1,048 to 370 MB. Not measured on a Deck.
+Budget (40 / 33) met. Averages are up on every leg, but the 1% lows for hauling and walking are below the old world's.
+Draw calls 606 to about 159, video memory 1,048 to 370 MB.
+
+Eight fixed worst views, same weather: Deck preset 68 to 85 average, lowest 1% low 43.8. High preset at 2593x1458 (the
+window wouldn't hold 1080p) 64 to 74 average, lowest 1% low 31.0, in the gallery view.
 
 ## Known problems
 
