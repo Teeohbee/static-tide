@@ -199,19 +199,8 @@ window wouldn't hold 1080p) 64 to 74 average, lowest 1% low 31.0, in the gallery
 
 ## Old files
 
-What nothing used is gone: `lookdev/`, `spot_landmarks.gd`, `probe_clock.gd` and `terminal_screen_material.gdshader`.
+The old world is gone: its builders, look, model kits and test suites. The tug's fittings, the rod and float, and the
+night rig take their shapes and materials from `world/part_kit.gd`.
 
-**Keep.** The ward loads `world/look/environment/grade_post.gdshader` at every start.
-
-**Safe once `WardBuilder` and `DistrictKit` go.** The tug's fittings, the night rig and the people's looks still borrow
-their box, material and spec helpers, so move those first. `DistrictKit` also loads the surfaces, canal water and window
-glass below. `tools/figure_lineup.gd`, `fish_lineup.gd` and `head_check.gd` still light themselves with the old night in
-`world/look/environment/`, so check them before removing the rest of that folder:
-
-- `world/look/surfaces/`, `world/look/rain/`, the rest of `world/look/environment/`
-- `world/look/water/canal_water.gdshader` and `.tres`
-- `world/look/props/steam.gdshader`, `window_glass.gdshader`
-- `test_arcade_look`, `test_water_motion`, `test_wet_quays`, `test_ward_probes`
-- `world/ward_builder.gd`, `outer_ward.gd`, `rui_shop.gd`, `district_kit.gd`
-- `world/look/holo/`, `world/look/screens/`, `world/look/skyline/`
-- `test_upper_halcyon`, `test_screens_and_holograms`, `test_ward_signs`, `test_ward_reflections`, `test_neon_reflection`
+Kept: `world/look/environment/grade_post.gdshader`, which the ward loads at every start, and the ward's own script and
+checked sign words (`world/look/neon/ward_script.gd`, `world/sign_words.gd`), which nothing draws yet.
