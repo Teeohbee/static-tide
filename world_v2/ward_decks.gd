@@ -80,6 +80,15 @@ func is_in_a_deck(at: Vector3) -> bool:
 			return true
 	return false
 
+# Whether at is where someone standing on a deck would be
+func is_on_a_deck(at: Vector3) -> bool:
+	const HEADROOM := 2.8
+	for strip in strips:
+		var t := strip.along(Vector2(at.x, at.z))
+		if t >= 0.0 and at.y > strip.height(t) - 0.9 and at.y < strip.height(t) + HEADROOM:
+			return true
+	return false
+
 # The decks run every which way, so a blocked step swings round until it fits
 func slide(p: Vector2, step: Vector2, radius := 0.3) -> Vector2:
 	for turn: float in SLIDES:

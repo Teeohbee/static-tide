@@ -168,6 +168,21 @@ static func wall_clearance(p: Vector3) -> float:
 		nearest = minf(nearest, maxf(beside, above) if above <= 0.0 or beside <= 0.0 else Vector2(maxf(beside, 0.0), above).length())
 	return nearest
 
+# How much room a line of sight has past the walls, the landmarks and the gallery over the water
+static func sight_clearance(from: Vector3, to: Vector3) -> float:
+	const STEPS := 16
+	const LANDMARK_TOP := 4.8
+	var nearest := INF
+	for i in STEPS + 1:
+		var p := from.lerp(to, float(i) / STEPS)
+		nearest = minf(nearest, wall_clearance(p))
+		if p.y > GALLERY_A_Y - 0.4 and p.y < GALLERY_A_Y + 1.2:
+			nearest = minf(nearest, _gallery_distance(0, Vector2(p.x, p.z)))
+		if p.y < LANDMARK_TOP:
+			for spot: String in LANDMARKS:
+				nearest = minf(nearest, Vector2(LANDMARKS[spot].x, LANDMARKS[spot].z).distance_to(Vector2(p.x, p.z)) - LANDMARK_RADIUS)
+	return nearest
+
 # p, moved straight out from a tower it's this side of until there's room between them
 static func off_the_wall(p: Vector3, room: float) -> Vector3:
 	const STEP := 0.05

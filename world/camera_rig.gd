@@ -34,6 +34,11 @@ const LOOK_AHEAD := 3.0  # Metres the sail shot looks ahead of the barge at top 
 const TITLE_DRIFT_SPEED := 0.06
 const REST_EYE := Vector3(-5.4, 2.6, -7.6)  # In the barge's frame
 const REST_LOOK := Vector3(-0.2, 2.3, 0.2)  # The wheelhouse and the lamp on it
+const CAST_EYE := Vector3(-1.5, 3.3, -0.7)  # The fishing shots, from the starboard side
+const FLOAT_EYE := Vector3(1.9, 3.0, -2.6)
+const FIGHT_EYE := Vector3(2.9, 3.9, 0.2)
+const LAND_EYE := Vector3(2.2, 2.5, -5.6)
+const ROOM_TO_SEE := 0.3
 const FISH_EASE := 4.0  # The fishing shots ease as 1 - exp(-k * dt), so they settle the same at any frame rate
 const FLOAT_THIRD := 0.25  # How far right of the float the float shot looks, per metre away: the float sits left
 
@@ -148,7 +153,7 @@ func _title_target() -> Transform3D:
 func _sail_target() -> Transform3D:
 	var turn := Basis(Vector3.UP, yaw)
 	var above := barge.position + Vector3(0, SAIL_OFFSET.y, 0)
-	var eye := pull_in(above, barge.position + turn * SAIL_OFFSET, is_open_above)
+	var eye := pull_in(above, barge.position + turn * SAIL_OFFSET, is_open_astern)
 	var closeness := 1.0 - eye.distance_to(above) / Vector2(SAIL_OFFSET.x, SAIL_OFFSET.z).length()
 	eye.y += closeness * 1.2
 	var ahead := barge.velocity / maxf(barge.max_speed, 0.01) * LOOK_AHEAD
@@ -168,14 +173,18 @@ func _fishing_target() -> Transform3D:
 
 # --- Fishing from the bow ---
 
-# Which side of the barge the fishing shots stand on: starboard, unless only port has open water
+# Which side of the barge the fishing shots stand on: starboard, unless port sees more
 func _open_side() -> float:
-	var turn := Basis(Vector3.UP, barge.heading)
-	var starboard := barge.position + turn * Vector3(3.0, 0, -3.0)
-	var port := barge.position + turn * Vector3(-3.0, 0, -3.0)
-	if not WardPlaces.in_water(starboard, 0.5) and WardPlaces.in_water(port, 0.5):
-		return -1.0
-	return 1.0
+	var starboard := fishing_view(1.0)
+	return -1.0 if starboard < ROOM_TO_SEE and fishing_view(-1.0) > starboard else 1.0
+
+# How much room the fishing shots have from one side: from each one's eye to the fisher
+func fishing_view(side: float) -> float:
+	var fisher := _on_barge(Barge.BOW_DECK + Vector3(0, 1.2, 0))
+	var room := INF
+	for eye: Vector3 in [CAST_EYE, FLOAT_EYE, FIGHT_EYE, LAND_EYE]:
+		room = minf(room, WardPlaces.sight_clearance(_on_barge(eye * Vector3(side, 1, 1)), fisher))
+	return room
 
 # A point on the barge, in its own frame (x to starboard, -z forward), turned with the barge's heading
 func _on_barge(local: Vector3) -> Vector3:
@@ -189,7 +198,7 @@ func _float_at() -> Vector3:
 
 func _fish_cast_target() -> Transform3D:
 	var side := _open_side()
-	var eye := _on_barge(Vector3(-1.5 * side, 3.3, -0.7))  # Over the port shoulder, clear of the wheelhouse
+	var eye := _on_barge(CAST_EYE * Vector3(side, 1, 1))  # Over the port shoulder, clear of the wheelhouse
 	var focus := barge.cast_point(15.0) + Vector3(0, 0.4, 0)
 	return _framed(eye, focus)
 
@@ -201,7 +210,7 @@ func _framed(eye: Vector3, focus: Vector3) -> Transform3D:
 func _fish_float_target() -> Transform3D:
 	var side := _open_side()
 	var float_at := _float_at()
-	var eye := _on_barge(Vector3(1.9 * side, 3.0, -2.6))
+	var eye := _on_barge(FLOAT_EYE * Vector3(side, 1, 1))
 	var toward := float_at - eye
 	var right := toward.cross(Vector3.UP).normalized()
 	var focus := float_at + right * toward.length() * FLOAT_THIRD
@@ -210,13 +219,13 @@ func _fish_float_target() -> Transform3D:
 func _fish_fight_target() -> Transform3D:
 	var side := _open_side()
 	var float_at := _float_at()
-	var eye := _on_barge(Vector3(2.9 * side, 3.9, 0.2))
+	var eye := _on_barge(FIGHT_EYE * Vector3(side, 1, 1))
 	var focus := _on_barge(Barge.BOW_DECK).lerp(float_at, 0.65)
 	return _framed(eye, focus)
 
 func _fish_land_target() -> Transform3D:
 	var side := _open_side()
-	var eye := _on_barge(Vector3(2.2 * side, 2.5, -5.6))
+	var eye := _on_barge(LAND_EYE * Vector3(side, 1, 1))
 	var focus := _on_barge(Barge.BOW_DECK + Vector3(0, 0.9, -0.2))
 	return _framed(eye, focus)
 
@@ -315,6 +324,10 @@ func pull_in(from: Vector3, want: Vector3, open_check := is_open) -> Vector3:
 # Whether the sail camera can be here: clear of the towers and of any deck overhead
 func is_open_above(point: Vector3) -> bool:
 	return WardPlaces.wall_clearance(point) > WALL_CLEARANCE and not _in_a_deck(point)
+
+# The same, and not standing on a deck either
+func is_open_astern(point: Vector3) -> bool:
+	return is_open_above(point) and not (walk_map is WardDecks and (walk_map as WardDecks).is_on_a_deck(point))
 
 # Whether the camera can stand here ashore: not in a person, the moored barge, a deck or a wall
 func is_open(point: Vector3) -> bool:

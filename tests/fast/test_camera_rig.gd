@@ -189,3 +189,34 @@ func test_the_sail_camera_never_ends_up_inside_a_tower_or_a_deck() -> void:
 			rig.yaw = barge.heading
 			var eye := rig.target(CameraRig.Shot.SAIL).origin
 			assert_bool(rig.is_open(eye)).override_failure_message("%s heading %d/8: %s" % [spot, eighth, eye]).is_true()
+
+func test_the_sail_camera_never_stands_on_a_deck() -> void:
+	var decks := WardDecks.of_the_ward()
+	rig.walk_map = decks
+	for x in range(-10, 11, 2):
+		for z in range(6, 34, 2):
+			for eighth in 8:
+				barge.position = Vector3(x, 0, z)
+				barge.heading = eighth * TAU / 8.0
+				if WardPlaces.hull_clearance(barge.position, barge.heading) < 0.0:
+					continue
+				rig.yaw = barge.heading
+				var eye := rig.target(CameraRig.Shot.SAIL).origin
+				assert_bool(decks.is_on_a_deck(eye)).override_failure_message("%s heading %d/8: %s" % [barge.position, eighth, eye]).is_false()
+
+func test_the_fisher_is_never_hidden_by_a_wall_or_a_landmark_when_one_side_is_clear() -> void:
+	const SHOTS := [CameraRig.Shot.FISH_CAST, CameraRig.Shot.FISH_FIGHT, CameraRig.Shot.FISH_LAND]
+	for spot: Vector3 in WardPlaces.SPOTS.values():
+		for around in 8:
+			barge.position = spot + Vector3(2.5, 0, 0).rotated(Vector3.UP, around * TAU / 8.0)
+			for eighth in 8:
+				barge.heading = eighth * TAU / 8.0
+				if WardPlaces.hull_clearance(barge.position, barge.heading) < 0.0:
+					continue
+				if maxf(rig.fishing_view(1.0), rig.fishing_view(-1.0)) < 0.3:
+					continue
+				var bow := barge.position + Basis(Vector3.UP, barge.heading) * (Barge.BOW_DECK + Vector3(0, 1.2, 0))
+				for shot: CameraRig.Shot in SHOTS:
+					var eye := rig.target(shot).origin
+					assert_float(WardPlaces.sight_clearance(eye, bow)).override_failure_message(
+						"%s heading %d/8 shot %d" % [barge.position, eighth, shot]).is_greater(0.0)
