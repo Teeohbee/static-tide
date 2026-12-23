@@ -140,7 +140,7 @@ func _build() -> void:
 	cable_mesh.height = 1.0
 	cable_mesh.radial_segments = 5
 	cable_mesh.rings = 1
-	var cable_material := WardBuilder.flat_material(Color(0.08, 0.08, 0.09), 0.5, 0.6)
+	var cable_material := PartKit.flat_material(Color(0.08, 0.08, 0.09), 0.5, 0.6)
 	for i in CABLE_SEGMENTS:
 		var segment := MeshInstance3D.new()
 		segment.mesh = cable_mesh
@@ -150,13 +150,12 @@ func _build() -> void:
 	# The grab: a squat magnet drum with a lifting eye and two work lights
 	_grab = Node3D.new()
 	add_child(_grab)
-	var b := WardBuilder.new(_grab)
-	b.cylinder(_grab, 0.2, 0.16, Vector3.ZERO, WardBuilder.flat_material(Color(0.12, 0.12, 0.13), 0.4, 0.7))
-	b.cylinder(_grab, 0.21, 0.04, Vector3(0, -0.09, 0), WardBuilder.flat_material(Color(0.7, 0.12, 0.1), 0.5, 0.3))
-	b.cylinder(_grab, 0.03, 0.14, Vector3(0, 0.15, 0), WardBuilder.flat_material(Color(0.25, 0.25, 0.27), 0.4, 0.7))
-	_lamp_material = WardBuilder.glow_material(Color(1.0, 0.85, 0.55), 3.0)
+	PartKit.cylinder(_grab, 0.2, 0.16, Vector3.ZERO, PartKit.flat_material(Color(0.12, 0.12, 0.13), 0.4, 0.7))
+	PartKit.cylinder(_grab, 0.21, 0.04, Vector3(0, -0.09, 0), PartKit.flat_material(Color(0.7, 0.12, 0.1), 0.5, 0.3))
+	PartKit.cylinder(_grab, 0.03, 0.14, Vector3(0, 0.15, 0), PartKit.flat_material(Color(0.25, 0.25, 0.27), 0.4, 0.7))
+	_lamp_material = PartKit.glow_material(Color(1.0, 0.85, 0.55), 3.0)
 	for side: float in [-1.0, 1.0]:
-		b.sphere(_grab, 0.035, Vector3(side * 0.17, -0.02, 0.1), _lamp_material)
+		PartKit.sphere(_grab, 0.035, Vector3(side * 0.17, -0.02, 0.1), _lamp_material)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.85, 0.55)
 	lamp.light_energy = 1.6
