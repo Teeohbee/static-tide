@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/crane_bridge.res" id="2_0h6a7"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_56lcg"]
 
-[node name="CraneBridge" type="MeshInstance3D" unique_id=1555945536]
+[node name="CraneBridge" type="MeshInstance3D" unique_id=948789534]
 material_override = ExtResource("1_jm0hg")
 cast_shadow = 0
 extra_cull_margin = 1.0

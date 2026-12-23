@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/tram.res" id="2_qum1i"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_80eyd"]
 
-[node name="Tram" type="MeshInstance3D" unique_id=680898813]
+[node name="Tram" type="MeshInstance3D" unique_id=139155873]
 layers = 2
 material_override = ExtResource("1_g33qe")
 cast_shadow = 0

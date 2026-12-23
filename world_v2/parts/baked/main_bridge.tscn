@@ -4,10 +4,10 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/main_bridge.res" id="2_vnmyn"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_idqth"]
 
-[node name="MainBridge" type="MeshInstance3D" unique_id=1715570228]
+[node name="MainBridge" type="MeshInstance3D" unique_id=1309668629]
 material_override = ExtResource("1_pwjyw")
 cast_shadow = 0
 extra_cull_margin = 1.0
 mesh = ExtResource("2_vnmyn")
 script = ExtResource("3_idqth")
-glows = PackedFloat32Array()
+glows = PackedFloat32Array(-5.106465, 6.2808, -4.1201267, 0.18431373, 0.8784314, 0.8156863, 0.8, 0.1, 0.22837651, 6.15, -3.5962527, 0.18431373, 0.8784314, 0.8156863, 0.8, 0.1, 5.563218, 6.2208004, -3.0723789, 0.18431373, 0.8784314, 0.8156863, 0.8, 0.1, -5.2022386, 6.2808, -3.1448178, 0.9098039, 0.2901961, 0.5921569, 0.8, 0.1, 0.13260257, 6.15, -2.6209438, 0.9098039, 0.2901961, 0.5921569, 0.8, 0.1, 5.4674444, 6.2208004, -2.09707, 0.9098039, 0.2901961, 0.5921569, 0.8, 0.1)

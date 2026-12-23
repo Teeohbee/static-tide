@@ -113,21 +113,25 @@ static func _towers(b: WardKit) -> void:
 	b.begin_part("tower_a")
 	b.box(Vector3(7.5, 0, -6.5), Vector3(15, 48, 13), "wallA", Role.WALL, EXACT)
 	b.facade(15, -7, 7, 11, PLAN_A, {"lit": ["-2,3", "-3,1", "-5,4", "-2,1"]})
+	b.add_on(_supergraphic_front.bind(b))
 	b.roof(15, 13, 24, 3, {"tanks": [[3, -3, 1.6], [12.4, -2.6, 1.3]], "solar": [[6, -2, 3]], "masts": [[9.8, -1, 5]], "trees": [[13.8, -1.2, 1.6]]})
 	b.pop()
 	b.push(CORNER_A.x - 13.0 * cos(TURN_A), 0, CORNER_A.y - 13.0 * sin(TURN_A), -TURN_A)
 	b.facade(13, -3, 7, 29, {}, {"lit": ["-2,2"]})
+	b.add_on(_supergraphic_end.bind(b, false))
 	b.pop()
 	b.end_part()
 	push_tower_b(b)
 	b.begin_part("tower_b")
 	b.box(Vector3(7.5, -3.75, -6.5), Vector3(15, 40.5, 13), "wallB", Role.WALL, EXACT)
 	b.facade(15, -7, 5, 53, PLAN_B, {"lit": ["-2,1", "-4,2", "-3,3"]})
+	b.add_on(_supergraphic_front.bind(b))
 	b.roof(15, 13, 16.5, 8, {"tanks": [[2.2, -2.4, 1.35], [5.6, -4.6, 1.7]], "solar": [[8.6, -1.6, 2]], "huts": [[11.5, -3, 3.0, 2.6, "sheet2"]],
 		"masts": [[7.2, -1, 4.4], [1, -1, 3]], "trees": [[4, -1.1, 1.5]]})
 	b.pop()
 	b.push(CORNER_B.x + 15.0 * sin(TURN_B), 0, CORNER_B.y + 15.0 * cos(TURN_B), TURN_B)
 	b.facade(13, -3, 5, 67, {}, {"lit": ["-2,1"]})
+	b.add_on(_supergraphic_end.bind(b, true))
 	b.pop()
 	b.end_part()
 	push_tower_c(b)
@@ -138,6 +142,29 @@ static func _towers(b: WardKit) -> void:
 	b.end_part()
 	b.pop()
 
+# Three painted bands that come up out of the water on tower A, run round to the canal, and go down again on tower B
+const SUPERGRAPHIC := ["cloth2", "cloth1", "cloth4"]
+const SUPERGRAPHIC_Y := 14.1
+const SUPERGRAPHIC_BAND := 0.68
+
+static func _supergraphic_front(b: WardKit) -> void:
+	WardPeriod.supergraphic(b, [Vector2(0, SUPERGRAPHIC_Y), Vector2(15, SUPERGRAPHIC_Y)], SUPERGRAPHIC_BAND, SUPERGRAPHIC)
+
+static func _supergraphic_end(b: WardKit, goes_down: bool) -> void:
+	const BEND := 2.6
+	const WIDTH := 13.0
+	const DOWN_AT := 9.75
+	var line := PackedVector2Array([Vector2(DOWN_AT, 1.4)])
+	for i in 13:
+		var a := PI - PI / 2.0 * i / 12.0
+		line.append(Vector2(DOWN_AT + BEND, SUPERGRAPHIC_Y - BEND) + Vector2(cos(a), sin(a)) * BEND)
+	line.append(Vector2(WIDTH, SUPERGRAPHIC_Y))
+	if goes_down:
+		for i in line.size():
+			line[i].x = WIDTH - line[i].x
+		line.reverse()
+	WardPeriod.supergraphic(b, line, SUPERGRAPHIC_BAND, SUPERGRAPHIC)
+
 static func _walkways(b: WardKit) -> void:
 	b.begin_part("main_bridge")
 	var a := main_bridge_start()
@@ -147,6 +174,7 @@ static func _walkways(b: WardKit) -> void:
 	b.add_on(func() -> void:
 		for foot: Vector3 in [a + Vector3(0.35, 0, 0.68), c + Vector3(-1.75, 0, 0.5)]:
 			b.box(foot + Vector3(0, 0.4, 0), Vector3(0.08, 1.2, 0.08), "wood2", Role.WOOD))
+	b.add_on(_bridge_tubes.bind(b, a, c))
 	b.end_part()
 	b.begin_part("high_bridge")
 	a = on_a(12.6, 14.1, 0.5)
@@ -172,6 +200,19 @@ static func _walkways(b: WardKit) -> void:
 	b.walkway(CRANE_BRIDGE[0], CRANE_BRIDGE[1], 1.2, 43, {"sag": 0.35})
 	b.add_on(_crane_bridge_landing.bind(b))
 	b.end_part()
+
+# Bent tube along the main bridge's keel: magenta to the open water, cyan behind
+static func _bridge_tubes(b: WardKit, a: Vector3, c: Vector3) -> void:
+	const PIECES := 10
+	var across := Vector3(a.z - c.z, 0, c.x - a.x).normalized()
+	for side: float in [-1.0, 1.0]:
+		var paint := "npink" if side > 0.0 else "njade"
+		var line: Array[Vector3] = []
+		for i in PIECES + 1:
+			line.append(WardMesher.along_cable(a, c, 0.28, i / float(PIECES)) + across * side * 0.49 - Vector3(0, 1.02, 0))
+		b.neon(line, 0.045, paint, 0.1)
+		for i: int in [2, 5, 8]:
+			b.glow(line[i] - Vector3(0, 0.6, 0), paint, 0.8, 0.1)
 
 static func _gate(side: float, u: float, half: float, starts_at: float) -> Array:
 	return [side, u - half - starts_at, u + half - starts_at]
@@ -260,6 +301,13 @@ static func _bridge_life(b: WardKit) -> void:
 	b.cloth(Vector3(-0.55, y + 1.93, -2.3), 0.95, 1.15, "cloth1")
 	b.end_part()
 
+# What Hex has mended, or nearly: casing, what's on, its light
+const HEX_SCREENS := [
+	[["sheet1", "wave"], ["cloth1", "dead"], ["sheet2", "bars", "ncream"], ["sheet1", "plain", "namber"], ["tank", "wave", "npink"]],
+	[["sheet2", "plain", "njade"], ["tank", "wave", "namber"], ["cloth4", "mark", "npink"], ["cloth1", "wave"], ["rust", "dead"]],
+	[["cloth4", "bars", "ncream"], ["rust", "wave", "njade"], ["sheet1", "dead"], ["sheet2", "wave", "npink"], ["cloth1", "plain", "njade"]],
+]
+
 static func _landing(b: WardKit) -> void:
 	b.push(-5.7, 0, -2.3, -0.05)
 	b.begin_part("landing")
@@ -276,12 +324,15 @@ static func _landing(b: WardKit) -> void:
 	b.box(Vector3(-1, 0.85, -0.7), Vector3(1.2, 0.8, 0.7), "wood", Role.WOOD)
 	b.pillar(Vector3(0.6, 0.48, -0.9), 0.3, 0.3, 0.8, "tank", Role.TANK)
 	b.box(Vector3(1.5, 0.7, -0.8), Vector3(0.7, 0.45, 0.6), "sheet2", Role.WOOD, {"turn_y": 0.3})
-	b.pot(Vector3(2.4, 0.5, -1), 0.8, 2)
+	b.mute(b.pot.bind(Vector3(2.4, 0.5, -1), 0.8, 2))
 	b.lamp(Vector3(3.6, 2.75, 1.35), 0.15, "lamp", 1.6)
 	b.box(Vector3(-0.9, 1.4, -0.7), Vector3(0.4, 0.3, 0.4), "cloth4", Role.TANK)
 	b.add_on(func() -> void:
 		for z: float in [-1.2, 1.2]:
-			b.box(Vector3(0, 0.33, z), Vector3(7.7, 0.14, 0.14), "wood2", Role.WOOD))
+			b.box(Vector3(0, 0.33, z), Vector3(7.7, 0.14, 0.14), "wood2", Role.WOOD)
+		WardPeriod.pump(b, Vector3(2.45, 0.49, -0.95), "sheet1")
+		WardPeriod.harbour_mark(b, Vector3(-1, 0.88, -0.32), 0.24, false)
+		WardPeriod.crt_wall(b, Vector3(0.95, 0, -1.66), 5, 1.25, 0.52, HEX_SCREENS))
 	b.end_part()
 	b.pop()
 	b.begin_part("landing_stair")
@@ -319,8 +370,31 @@ static func _afloat(b: WardKit) -> void:
 	for i in 8:
 		b.plant(Vector3(-1.5 + i % 4, 0.3, -0.6 + (i >> 2) * 1.2), 0.75, i + 20)
 	b.box(Vector3(1.5, 1, 0), Vector3(0.06, 1.7, 0.06), "wood2", Role.WOOD)
+	b.add_on(_grow_tent.bind(b))
 	b.end_part()
 	b.pop()
+
+# Hoops over the raft's plants, with grow lights along them, and something for Bo to watch
+static func _grow_tent(b: WardKit) -> void:
+	const HOOPS := [-1.75, -0.35, 1.05]
+	const HALF := 1.12
+	const TALL := 1.55
+	const FLOOR := 0.27
+	const PIECES := 8
+	for x: float in HOOPS:
+		for i in PIECES:
+			var p := Vector3(x, FLOOR + sin(PI * i / PIECES) * TALL, cos(PI * i / PIECES) * HALF)
+			var q := Vector3(x, FLOOR + sin(PI * (i + 1) / PIECES) * TALL, cos(PI * (i + 1) / PIECES) * HALF)
+			b.tube(p, q, 0.035, 0.035, "cloth1", Role.METAL)
+	for i: int in [2, 4, 6]:
+		var a := PI * i / PIECES
+		var at := Vector3(0, FLOOR + sin(a) * (TALL - 0.05), cos(a) * (HALF - 0.05))
+		b.neon([at + Vector3(HOOPS[0], 0, 0), at + Vector3(HOOPS[2], 0, 0)], 0.05, "npink", 0.05)
+		b.glow(at + Vector3(-0.35, -0.3, 0), "npink", 1.3, 0.05)
+	WardPeriod.stripes(b, Vector3(0, 0.21, 1.33), 3.9, 0.09, ["cloth4", "sheet2", "cloth1"])
+	WardPeriod.telly(b, Vector3(1.68, 0.27, 0.72), 0.4, "sheet2", "njade")
+	for i in 3:
+		WardPeriod.tin(b, Vector3(1.75, 0.27, -0.35 - i * 0.3), 0.1, 0.2, ["cloth4", "sheet1", "cloth2"][i])
 
 static func _drowned_block(b: WardKit) -> void:
 	b.push(0.6, 0, -2, 0.12)
