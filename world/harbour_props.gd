@@ -25,6 +25,7 @@ const HANDLE := 0.36
 static func material() -> ShaderMaterial:
 	var made := ShaderMaterial.new()
 	made.shader = CLOTH
+	made.set_shader_parameter(&"carried", true)
 	return made
 
 static func lamp(colour: Color) -> ShaderMaterial:
