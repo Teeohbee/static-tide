@@ -20,6 +20,7 @@ var painter: WardPainter
 var walk_map: WardDecks
 var shop_map: WalkMap
 var shop: Node3D
+var regular: Node3D  # At the counter in it
 var locals: Dictionary = {}
 var markers: SpotMarkers
 var koi_lights: Node3D
@@ -76,7 +77,7 @@ func _shop() -> void:
 	shop_map = WardShop.floor_map()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
-	_figure(FigureKit.random_spec(rng, FigureKit.Pose.SIT, REGULAR_COAT, false), WardShop.at(WardShop.REGULAR + Vector3(0, 0.02, 0.1)), 0.0, "Regular")
+	regular = _figure(FigureKit.random_spec(rng, FigureKit.Pose.SIT, REGULAR_COAT, false), WardShop.at(WardShop.REGULAR + Vector3(0, 0.02, 0.1)), 0.0, "Regular")
 
 # Faint glows that circle the lantern at night once the story frees the koi
 func _koi() -> void:

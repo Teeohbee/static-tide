@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/skiff.res" id="2_uoyik"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_mxclo"]
 
-[node name="Skiff" type="MeshInstance3D" unique_id=428102203]
+[node name="Skiff" type="MeshInstance3D" unique_id=1244355410]
 material_override = ExtResource("1_tvr53")
 cast_shadow = 0
 extra_cull_margin = 1.0

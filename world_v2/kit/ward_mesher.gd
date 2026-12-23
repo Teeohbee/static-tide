@@ -40,6 +40,14 @@ var _role := 0
 var _random := 0.0
 var _sway := 0.0
 var _thin := false
+var _is_extra := false
+var _is_muted := false
+var _extra_id := FIRST_EXTRA_ID
+var _extra_rng := WardRng.new(9001)
+
+const LAST_ID := 1900
+const FIRST_EXTRA_ID := 1901
+const EXTRA_IDS := 140
 
 func _init(seed_value := 77) -> void:
 	rng = WardRng.new(seed_value)
@@ -77,22 +85,46 @@ func last_random() -> float:
 # Leaves out shapes the reference has and the game doesn't, keeping the sequence in step
 func skip(shapes: int, randoms: int) -> void:
 	for i in shapes:
-		next_id = next_id % 1900 + 1
+		next_id = next_id % LAST_ID + 1
 	for i in randoms:
 		rng.next()
+
+# Adds shapes the reference hasn't got, without moving on the sequence everything after them is made from
+func add_on(build: Callable) -> void:
+	var usual := rng
+	var was_extra := _is_extra
+	var id := next_id
+	rng = _extra_rng
+	_is_extra = true
+	build.call()
+	_is_extra = was_extra
+	rng = usual
+	next_id = id
+
+# Runs through shapes without drawing them, keeping the sequence in step
+func mute(build: Callable) -> void:
+	_is_muted = true
+	build.call()
+	_is_muted = false
 
 # --- Vertices ---
 
 func start(paint: String, role: int, options := {}) -> void:
 	_colour = WardPalette.colour(paint)
 	_role = role
-	next_id = next_id % 1900 + 1
+	if _is_extra:
+		_extra_id = FIRST_EXTRA_ID + (_extra_id - FIRST_EXTRA_ID + 1) % EXTRA_IDS
+		next_id = _extra_id
+	else:
+		next_id = next_id % LAST_ID + 1
 	_random = rng.next()
 	_random = options.get("random", _random)
 	_sway = options.get("sway", 0.0)
 	_thin = not on_the_boat and role == Role.CABLE
 
 func vertex(p: Vector3, n: Vector3, u: float, v: float, du := 1.0, dv := 1.0, sway := _sway) -> int:
+	if _is_muted:
+		return 0
 	var world := frame() * p
 	var facing := (frame().basis * n).normalized()
 	var signed_id := -next_id if _thin else next_id
@@ -108,9 +140,13 @@ func vertex(p: Vector3, n: Vector3, u: float, v: float, du := 1.0, dv := 1.0, sw
 	return _part.points.size() - 1
 
 func quad(a: int, b: int, c: int, d: int) -> void:
+	if _is_muted:
+		return
 	_part.indices.append_array([a, b, c, a, c, d])
 
 func triangle(a: int, b: int, c: int) -> void:
+	if _is_muted:
+		return
 	_part.indices.append_array([a, b, c])
 
 # --- Shapes ---
@@ -160,7 +196,7 @@ func box(at: Vector3, size: Vector3, paint: String, role := Role.WALL, options :
 # Light thrown into the ward's light volume. Nothing under water or over by the city throws any.
 func glow(at: Vector3, paint: String, power: float, comes_on: float) -> void:
 	var world := frame() * at
-	if world.y <= 0.1 or world.z <= -60.0:
+	if _is_muted or world.y <= 0.1 or world.z <= -60.0:
 		return
 	var c := WardPalette.colour(paint)
 	var local := _part.frame.affine_inverse() * world

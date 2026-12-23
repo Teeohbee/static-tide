@@ -29,31 +29,8 @@ func test_the_towers_and_the_city_are_out_of_reach() -> void:
 	for p: Vector3 in [WardPlan.on_a(7, 0) + Vector3(-5, 0, -2), WardPlan.on_b(7, 0) + Vector3(5, 0, -2), Vector3(-11, 0, -44), Vector3(0, 0, -70)]:
 		assert_bool(WardPlaces.in_water(p, 0.0)).override_failure_message(str(p)).is_false()
 
-func _walk_everywhere(map: WardDecks, from: Vector3) -> Array[Vector3]:
-	const STEP := 0.2
-	var seen := {}
-	var found: Array[Vector3] = []
-	var edge: Array[Vector3] = [from]
-	while not edge.is_empty():
-		var at: Vector3 = edge.pop_back()
-		map.near_y = at.y
-		for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			var p := Vector2(at.x, at.z) + way * STEP
-			var key := Vector3i(roundi(p.x / STEP), roundi(p.y / STEP), 0)
-			map.near_y = at.y
-			if not map.can_stand(p, Walker.RADIUS):
-				continue
-			var next := Vector3(p.x, map.floor_at(p), p.y)
-			key.z = roundi(next.y)
-			if not seen.has(key):
-				seen[key] = true
-				found.append(next)
-				edge.append(next)
-		var link := map.link_near(at)
-		if not link.is_empty() and not seen.has(link.to):
-			seen[link.to] = true
-			edge.append(link.to)
-	return found
+func _walk_everywhere(map: WardDecks, from: Vector3) -> Array:
+	return WardRoute.reachable(map, from).values().map(func(cell: Dictionary) -> Vector3: return cell.at)
 
 func test_every_level_can_be_walked_to_from_the_landing() -> void:
 	var map := WardDecks.of_the_ward()

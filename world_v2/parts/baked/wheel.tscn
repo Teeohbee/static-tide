@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/wheel.res" id="2_bli02"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_431we"]
 
-[node name="Wheel" type="MeshInstance3D" unique_id=339375893]
+[node name="Wheel" type="MeshInstance3D" unique_id=57499657]
 layers = 2
 material_override = ExtResource("1_7dtf4")
 cast_shadow = 0

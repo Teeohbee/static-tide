@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/tower_b.res" id="2_fd1ll"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_stt04"]
 
-[node name="TowerB" type="MeshInstance3D" unique_id=225165941]
+[node name="TowerB" type="MeshInstance3D" unique_id=2129752801]
 material_override = ExtResource("1_xo5cj")
 cast_shadow = 0
 extra_cull_margin = 1.0

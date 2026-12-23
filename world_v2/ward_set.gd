@@ -5,6 +5,7 @@ extends Node3D
 const TUG_MOORING := Vector3(0.75, 0, -1.5)
 const TUG_HEADING := -0.5
 const TRAM_TRACK := 300.0
+static var TURBINE := WardPlan.on_b(9.8, 20.4, 1.0)
 
 var tug_adrift := true  # Rocking at the reference's mooring; off once the game steers it
 
@@ -15,7 +16,7 @@ func _ready() -> void:
 	add_child(WardSparks.new())
 	$Boathook.free()
 	($Fan as Node3D).position = Vector3(-3.6, -5.1, 5.4)
-	($Turbine as Node3D).position = WardPlan.on_b(9.8, 20.4, 1.0)
+	($Turbine as Node3D).position = TURBINE
 	($Wheel as Node3D).position = Vector3(21, 29, -138)
 
 # The game sails its own tug: this one goes

@@ -29,6 +29,7 @@ func _init(shore_ward: Ward) -> void:
 	gangplank.visible = false
 	ward.add_child(gangplank)
 	rui_stall = ward.builder.locals.rui.global_position
+	_show_the_shop()
 
 func is_ashore() -> bool:
 	return dock != ""
@@ -90,6 +91,7 @@ func reset() -> void:
 func enter_shop() -> void:
 	Audio.play_cue("door")
 	inside = true
+	_show_the_shop()
 	_set_weather_indoors(true)
 	walker.place(ward.builder.shop_map, WardShop.at(WardShop.DOOR), 0.0)
 	ward.camera_rig.yaw = 0.0
@@ -101,6 +103,7 @@ func enter_shop() -> void:
 func leave_shop() -> void:
 	Audio.play_cue("door")
 	inside = false
+	_show_the_shop()
 	_set_weather_indoors(false)
 	walker.place(ward.builder.walk_map, WardPlaces.on_front_b(10.5, 1.7, WardPlaces.GALLERY_B_Y), WardPlaces.FACING_OUT_B)
 	ward.camera_rig.yaw = ward.camera_rig.clear_yaw(ward.walker.heading)
@@ -112,8 +115,15 @@ func place_rui(force := false) -> void:
 	if in_shop == rui_in_shop and not force:
 		return
 	rui_in_shop = in_shop
+	_show_the_shop()
 	ward.builder.locals.rui.global_position = WardShop.at(WardShop.RUI_SPOT) if in_shop else rui_stall
 	ward.local_idle("rui").face(PI if in_shop else WardPlaces.LOCAL_FACING.rui, true)
+
+# The shop's one room hangs high over the open water, so it and whoever's in it are there only while the fisher is
+func _show_the_shop() -> void:
+	ward.builder.shop.visible = inside
+	ward.builder.regular.visible = inside
+	ward.builder.locals.rui.visible = inside or not rui_in_shop
 
 # Inside, the rain stops falling past the camera and goes quiet on the roof
 func _set_weather_indoors(on: bool) -> void:

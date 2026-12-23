@@ -24,7 +24,7 @@ func test_a_tug_lies_easy_at_every_spot_whichever_way_it_points() -> void:
 	for spot: String in WardPlaces.SPOTS:
 		for quarter in 8:
 			var room := WardPlaces.hull_clearance(WardPlaces.SPOTS[spot], quarter * TAU / 8.0)
-			assert_float(room).override_failure_message("%s, heading %d/8" % [spot, quarter]).is_greater(-1.0)
+			assert_float(room).override_failure_message("%s, heading %d/8" % [spot, quarter]).is_greater(0.0)
 
 func test_the_barge_stops_short_of_the_landmarks() -> void:
 	for spot: String in WardPlaces.LANDMARKS:

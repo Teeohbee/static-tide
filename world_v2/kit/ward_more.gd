@@ -7,9 +7,12 @@ extends RefCounted
 const Role := WardPalette.Role
 const EXACT := {"exact": true}
 const LOOKOUT_Y := 3.35
+const LOOKOUT_FLOAT_Z := 26.2  # Far enough out for its stairs to be stairs and not a ladder
 # Tower, metres along its front, half width, floor
 const DOORSTEPS := [[0, 4.5, 0.6, 2.0], [0, 7.2, 1.0, 8.1], [0, 13.3, 0.9, 14.1], [1, 1.5, 0.6, 5.0], [1, 10.5, 0.6, 5.0], [1, 12.9, 1.1, 8.0],
 	[1, 4.5, 0.8, 14.1]]
+const GALLERY_REACH := WardPlan.GALLERY_OUT - WardPlan.GALLERY_WIDTH * 0.5 + 0.05  # From a door out to its gallery
+const BRIDGE_REACH := [1.95, 1.5]  # Tower A's bridges run out past their doors, tower B's come in beside them
 const LIMIT_BUOYS := 13.0
 
 static func build(b: WardKit) -> void:
@@ -18,6 +21,10 @@ static func build(b: WardKit) -> void:
 	_lookout(b)
 	_raft_float(b)
 	_limit(b)
+	_booms(b)
+	b.begin_part("turbine_mast")
+	b.pillar(WardSet.TURBINE - Vector3(0, 4.0, 0.12), 0.07, 0.05, 4.05, "steel")
+	b.end_part()
 
 # --- The towers' other sides ---
 
@@ -45,6 +52,9 @@ static func _side(b: WardKit, part: String, at: Vector3, turn: float, width: flo
 
 # --- Where people walk ---
 
+static func reach_of(step: Array) -> float:
+	return GALLERY_REACH if step[3] in [WardPlan.GALLERY_A_Y, WardPlan.GALLERY_B_Y] else BRIDGE_REACH[step[0]]
+
 static func _doorsteps(b: WardKit) -> void:
 	b.begin_part("doorsteps")
 	for step: Array in DOORSTEPS:
@@ -52,12 +62,32 @@ static func _doorsteps(b: WardKit) -> void:
 			WardPlan.push_tower_a(b)
 		else:
 			WardPlan.push_tower_b(b)
-		for i in 5:
+		var reach := reach_of(step)
+		var planks := ceili((reach - 0.1) / 0.27)
+		for i in planks:
 			b.box(Vector3(float(step[1]), float(step[3]) - 0.06, 0.24 + i * 0.27), Vector3(float(step[2]) * 2.0, 0.08, 0.24), "wood" if i % 2 else "wood2", Role.WOOD)
-		for side: float in [-0.7, 0.7]:
-			b.tube(Vector3(step[1] + side * step[2], step[3] - 0.7, 0.05), Vector3(step[1] + side * step[2], step[3] - 0.1, 1.2), 0.04, 0.04, "rust")
+		for side: float in [-1.0, 1.0]:
+			var x: float = step[1] + side * step[2]
+			b.tube(Vector3(x - side * 0.2, step[3] - 0.7, 0.0), Vector3(x - side * 0.2, step[3] - 0.1, reach - 0.15), 0.04, 0.04, "rust")
+			b.box(Vector3(x - side * 0.2, step[3] - 0.13, reach * 0.5), Vector3(0.09, 0.09, reach), "wood2", Role.WOOD)
+			for z: float in [0.12, reach - 0.08]:
+				b.box(Vector3(x, step[3] + 0.45, z), Vector3(0.07, 1.15, 0.07), "wood2", Role.METAL)
+			for y: float in [0.5, 0.98]:
+				b.box(Vector3(x, step[3] + y, reach * 0.5), Vector3(0.06, 0.06, reach), "wood" if y > 0.6 else "steel", Role.METAL)
 		b.pop()
+	_front_rails(b)
 	b.end_part()
+
+# Across the front of a doorstep, beside where the main bridge comes in
+static func _front_rails(b: WardKit) -> void:
+	var from := WardPlan.main_bridge_start()
+	var to := WardPlan.main_bridge_end()
+	WardPlan.push_tower_a(b)
+	_rail(b, Vector3(WardPlan.doorway_corner(from, to, 1.35, -1.0, 0).x, from.y, BRIDGE_REACH[0]), Vector3(8.2, from.y, BRIDGE_REACH[0]))
+	b.pop()
+	WardPlan.push_tower_b(b)
+	_rail(b, Vector3(WardPlan.LADDER_U + 0.35, to.y, BRIDGE_REACH[1]), Vector3(14.0, to.y, BRIDGE_REACH[1]))
+	b.pop()
 
 # A stage on piles behind the rail the reference looks out over, with steps down to a float
 static func _lookout(b: WardKit) -> void:
@@ -78,16 +108,18 @@ static func _lookout(b: WardKit) -> void:
 	b.lamp(Vector3(-3, LOOKOUT_Y + 2.6, 23.1), 0.15, "lamp", 1.4)
 	for i in 9:
 		var t := (i + 0.5) / 9.0
-		b.box(Vector3(2.2, lerpf(LOOKOUT_Y - 0.05, 0.5, t), lerpf(23.1, 25.0, t)), Vector3(1.05, 0.07, 0.3), "wood", Role.WOOD)
+		b.box(Vector3(2.2, lerpf(LOOKOUT_Y - 0.05, 0.5, t), lerpf(23.1, LOOKOUT_FLOAT_Z, t)), Vector3(1.05, 0.07, 0.36), "wood", Role.WOOD)
 	for side: float in [1.65, 2.75]:
-		b.tube(Vector3(side, LOOKOUT_Y - 0.15, 23.1), Vector3(side, 0.4, 25.0), 0.06, 0.06, "wood2", Role.WOOD)
-		b.tube(Vector3(side, LOOKOUT_Y + 0.95, 23.1), Vector3(side, 1.45, 25.0), 0.035, 0.035, "steel")
+		b.tube(Vector3(side, LOOKOUT_Y - 0.15, 23.1), Vector3(side, 0.4, LOOKOUT_FLOAT_Z), 0.06, 0.06, "wood2", Role.WOOD)
+		b.tube(Vector3(side, LOOKOUT_Y + 0.95, 23.1), Vector3(side, 1.45, LOOKOUT_FLOAT_Z), 0.035, 0.035, "steel")
+		for post: Array in [[23.1, LOOKOUT_Y - 0.1, LOOKOUT_Y + 1.0], [LOOKOUT_FLOAT_Z - 0.02, 0.45, 1.5]]:
+			b.box(Vector3(side, (post[1] + post[2]) / 2.0, post[0]), Vector3(0.07, post[2] - post[1], 0.07), "wood2", Role.WOOD)
 	for i in 11:
-		b.box(Vector3(-2.75 + i * 0.55, 0.44, 25.0), Vector3(0.5, 0.1, 1.7), "wood" if i % 3 else "wood2", Role.WOOD)
+		b.box(Vector3(-2.75 + i * 0.55, 0.44, LOOKOUT_FLOAT_Z), Vector3(0.5, 0.1, 1.7), "wood" if i % 3 else "wood2", Role.WOOD)
 	for i in 4:
-		b.tube(Vector3(-2.4 + i * 1.6, 0.02, 24.3), Vector3(-2.4 + i * 1.6, 0.02, 25.7), 0.32, 0.32, "tank" if i % 2 else "rust", Role.TANK, {"sides": 9})
+		b.tube(Vector3(-2.4 + i * 1.6, 0.02, LOOKOUT_FLOAT_Z - 0.7), Vector3(-2.4 + i * 1.6, 0.02, LOOKOUT_FLOAT_Z + 0.7), 0.32, 0.32, "tank" if i % 2 else "rust", Role.TANK, {"sides": 9})
 	for x: float in [-2.7, 0.9]:
-		b.pillar(Vector3(x, -7, 24.15), 0.12, 0.11, 8.6, "wood2", Role.WOOD)
+		b.pillar(Vector3(x, -7, LOOKOUT_FLOAT_Z - 0.85), 0.12, 0.11, 8.6, "wood2", Role.WOOD)
 	b.end_part()
 
 static func _rail(b: WardKit, from: Vector3, to: Vector3) -> void:
@@ -100,7 +132,7 @@ static func _rail(b: WardKit, from: Vector3, to: Vector3) -> void:
 		b.tube(at, at + UP, 0.035, 0.035, "wood2", Role.WOOD)
 
 static func _raft_float(b: WardKit) -> void:
-	b.push(-0.24, 0, -20.9, 0.3)
+	b.push(WardPlan.RAFT_FLOAT.x, 0, WardPlan.RAFT_FLOAT.y, WardPlan.RAFT_TURN)
 	b.begin_part("raft_float")
 	for i in 4:
 		b.box(Vector3(-0.78 + i * 0.52, 0.34, 0), Vector3(0.48, 0.1, 2.4), "wood" if i % 2 else "wood2", Role.WOOD)
@@ -110,6 +142,18 @@ static func _raft_float(b: WardKit) -> void:
 	b.lamp(Vector3(0.9, 2.15, -1.25), 0.13, "lamp", 1.0)
 	b.end_part()
 	b.pop()
+
+static func _booms(b: WardKit) -> void:
+	b.begin_part("booms")
+	for boom: Array in WardPlan.BOOMS:
+		var from := Vector3(boom[0].x, 0.08, boom[0].y)
+		var to := Vector3(boom[1].x, 0.08, boom[1].y)
+		var floats := roundi(from.distance_to(to) / 0.55)
+		for i in floats:
+			var at := from.lerp(to, (i + 0.5) / floats)
+			b.ball(at, Vector3(0.24, 0.22, 0.24), "funnel" if i % 2 else "cabin", Role.TANK, {"sides": 8})
+		b.tube(from, to, 0.04, 0.04, "rope", Role.WOOD)
+	b.end_part()
 
 # Buoys round the edge of the map, red one side and green the other
 static func _limit(b: WardKit) -> void:
@@ -191,6 +235,9 @@ static func _tide_gauge(b: WardKit) -> void:
 	b.pillar(Vector3(0, 5.65, 0), 0.4, 0.36, 0.7, "cabin", Role.TANK, {"sides": 8})
 	b.lamp(Vector3(0, 6.7, 0), 0.32, "nred", 2.0)
 	b.pillar(Vector3(0, 6.95, 0), 0.5, 0.05, 0.35, "rust", Role.SHEET, {"sides": 8})
+	for i in 4:
+		var a := i * TAU / 4.0
+		b.tube(Vector3(cos(a) * 0.36, 6.3, sin(a) * 0.36), Vector3(cos(a) * 0.4, 6.98, sin(a) * 0.4), 0.03, 0.03, "rust")
 	b.ladder(Vector3(0, 0.2, -0.4), Vector3(0, 5.6, -0.4))
 
 static func _light_buoy(b: WardKit) -> void:
@@ -203,3 +250,7 @@ static func _light_buoy(b: WardKit) -> void:
 	b.box(Vector3(0, 3.75, 0), Vector3(1.0, 0.1, 1.0), "rust", Role.METAL)
 	b.lamp(Vector3(0, 4.15, 0), 0.34, "ncream", 2.2)
 	b.pillar(Vector3(0, 4.45, 0), 0.5, 0.06, 0.3, "hull", Role.SHEET, {"sides": 8})
+	b.tube(Vector3(0, 2.4, 0), Vector3(0, 3.75, 0), 0.03, 0.03, "steel")
+	for i in 4:
+		var a := i * TAU / 4.0
+		b.tube(Vector3(cos(a) * 0.42, 3.75, sin(a) * 0.42), Vector3(cos(a) * 0.4, 4.5, sin(a) * 0.4), 0.03, 0.03, "hull")

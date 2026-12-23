@@ -188,10 +188,18 @@ func _garden_bay(lit: bool, r: WardRng, seed_value: int, k: int, i: int) -> void
 		pot(Vector3(-0.95 + e * 0.62, 0.1, 1.05), 0.75 + r.next() * 0.35, seed_value + e * 3 + k * 7 + i)
 	plant(Vector3(-1, 0.9, 1.45), 0.7, seed_value + k)
 	plant(Vector3(0.9, -0.5, 1.45), 0.6, seed_value + k + 5)
-	if r.next() < 0.6:
-		tube(Vector3(1.1, 0.1, 0.9), Vector3(1.1, 2.3, 0.9), 0.03, 0.03, "wood", Role.WOOD)
+	add_on(func() -> void: tube(Vector3(0.9, 0.1, 1.38), Vector3(0.9, -0.45, 1.45), 0.03, 0.03, "wood2", Role.WOOD))
+	var has_cane := r.next() < 0.6
+	if has_cane:
+		_cane()
 	if r.next() < 0.7:
 		plant(Vector3(1.1, 1.5, 0.9), 0.8, seed_value + k + 9)
+		if not has_cane:
+			add_on(_cane)
+
+# Something for a climber to climb
+func _cane() -> void:
+	tube(Vector3(1.1, 0.1, 0.9), Vector3(1.1, 2.3, 0.9), 0.03, 0.03, "wood", Role.WOOD)
 
 func _cage_bay(lit: bool, r: WardRng, k: int, i: int) -> void:
 	var depth := 1.3 + r.next() * 0.5
@@ -232,6 +240,10 @@ func _patch_bay(lit: bool, r: WardRng) -> void:
 	box(Vector3(0.2, 2.2, 0.2), Vector3(1.3, 0.7, 0.07), "sheet3", Role.SHEET)
 	if r.next() < 0.7:
 		_pane(Vector3(-0.5, 1.5, 0.18), Vector3(0.7, 0.7, 0.06), lit)
+	add_on(func() -> void:
+		for y: float in [0.75, 1.9]:
+			box(Vector3(0.05, y, 0.06), Vector3(2.3, 0.12, 0.14), "wood2", Role.WOOD)
+		box(Vector3(0.2, 2.3, 0.1), Vector3(1.2, 0.12, 0.2), "wood2", Role.WOOD))
 
 func _door_bay(r: WardRng, k: int, i: int) -> void:
 	box(Vector3(0, 1.15, 0.05), Vector3(1.35, 2.25, 0.2), "frame", Role.WOOD)
@@ -242,6 +254,10 @@ func _door_bay(r: WardRng, k: int, i: int) -> void:
 	pot(Vector3(1, 0.05, 0.45), 0.7, k * 3 + i)
 	lamp(Vector3(0.75, 2.1, 0.4), 0.11)
 	cloth(Vector3(0.28, 2.1, 0.24), 0.5, 1.6, "cloth2", {"sway": 0.4})
+	add_on(func() -> void:
+		tube(Vector3(0.75, 2.2, 0.4), Vector3(0.75, 2.45, 0.4), 0.015, 0.015, "rope")
+		for side: float in [-1.0, 1.0]:
+			tube(Vector3(side * 0.85, 1.95, 0.02), Vector3(side * 0.85, 2.3, 0.85), 0.03, 0.03, "rust"))
 
 func _shop_bay(lit: bool, y: float) -> void:
 	_balcony_slab(2.8, 1.6)
@@ -260,6 +276,18 @@ func _shop_bay(lit: bool, y: float) -> void:
 		_shop_sign()
 	for e in 3:
 		tube(Vector3(-0.2 + e * 0.25, 2.1, 1.7), Vector3(-0.2 + e * 0.25, 1.75, 1.7), 0.05, 0.03, ["cloth2", "leaf1", "cloth4"][e], Role.TANK)
+	add_on(_shop_fixings.bind(y < 20.0))
+
+# The beam the awning rests on, the batten at its back, cords for all that hangs from it and arms for the sign
+func _shop_fixings(has_sign: bool) -> void:
+	box(Vector3(0, 2.27, 1.5), Vector3(2.7, 0.09, 0.09), "wood2", Role.WOOD)
+	box(Vector3(0, 2.63, 0.27), Vector3(2.9, 0.09, 0.5), "wood2", Role.WOOD)
+	for at: Vector3 in [Vector3(-0.7, 2.05, 1.6), Vector3(0.75, 1.98, 1.6), Vector3(-0.2, 2.08, 1.7), Vector3(0.05, 2.08, 1.7), Vector3(0.3, 2.08, 1.7)]:
+		tube(at, Vector3(at.x, 2.27, 1.52), 0.015, 0.015, "rope", Role.METAL)
+	if has_sign:
+		for side: float in [-1.0, 1.0]:
+			tube(Vector3(side, 3.2, 0.0), Vector3(side, 3.2, 1.97), 0.035, 0.035, "steel")
+			tube(Vector3(side, 3.75, 0.0), Vector3(side, 3.22, 1.2), 0.03, 0.03, "steel")
 
 func _shop_sign() -> void:
 	const HEIGHT := 0.62
@@ -285,6 +313,7 @@ func roof(width: float, depth: float, y: float, seed_value: int, options := {}) 
 		for i: int in row[2]:
 			box(Vector3(row[0] + i * 1.5, y + 1.15, row[1]), Vector3(1.35, 0.07, 1.9), "panel", Role.PANEL, {"turn_x": 0.6})
 			box(Vector3(row[0] + i * 1.5, y + 0.55, row[1] - 0.5), Vector3(0.07, 1.1, 0.07), "steel", Role.METAL)
+			add_on(_panel_legs.bind(Vector3(row[0] + i * 1.5, y, row[1])))
 	for hut: Array in options.get("huts", []):
 		var at := Vector3(hut[0], y, hut[1])
 		var w: float = hut[2]
@@ -305,6 +334,11 @@ func roof(width: float, depth: float, y: float, seed_value: int, options := {}) 
 		for i in 4:
 			plant(at + Vector3((r.next() - 0.5) * s, s * (0.9 + r.next() * 0.5), (r.next() - 0.5) * s * 0.6), s * 0.8, seed_value + i)
 
+func _panel_legs(at: Vector3) -> void:
+	for side: float in [-0.5, 0.5]:
+		box(at + Vector3(side, 0.75, -0.5), Vector3(0.07, 1.5, 0.07), "steel", Role.METAL)
+		box(at + Vector3(side, 0.38, 0.6), Vector3(0.07, 0.76, 0.07), "steel", Role.METAL)
+
 func _roof_tank(at: Vector3, s: float, r: WardRng) -> void:
 	for leg: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		box(at + Vector3(leg.x * s * 0.65, s * 0.5, leg.y * s * 0.65), Vector3(0.12, s, 0.12), "rust", Role.METAL)
@@ -317,7 +351,8 @@ func _roof_tank(at: Vector3, s: float, r: WardRng) -> void:
 
 # --- Walkways ---
 
-# A walkway of whatever turned up. options: sag, truss, bare_side (-1 or 1, no rail there), panels (share of bays with a panel)
+# A walkway of whatever turned up. options: sag, truss, bare_side (-1 or 1, no rail there), panels (share of bays with a panel),
+# gates (openings in the rails: [side, from, to] in metres along), closed (which ends have a rail across: 0 the start, 1 the end)
 func walkway(a: Vector3, b: Vector3, width: float, seed_value: int, options := {}) -> void:
 	var r := WardRng.new(seed_value)
 	var length := Vector2(b.x - a.x, b.z - a.z).length()
@@ -343,8 +378,49 @@ func walkway(a: Vector3, b: Vector3, width: float, seed_value: int, options := {
 		var rail := r.next()
 		for side: float in [-1.0, 1.0]:
 			if options.get("bare_side", 0.0) != side:
-				_walkway_rail(rail, side * width * 0.48, bay, options.get("panels", 0.35), r)
+				_rail_with_gates(rail, side, width * 0.48, bay, i * bay, options, r)
+		if i == 0 and 0 in options.get("closed", []):
+			add_on(_end_rail.bind(-bay / 2.0 + 0.04, width))
+		if i == bays - 1 and 1 in options.get("closed", []):
+			add_on(_end_rail.bind(bay / 2.0 - 0.04, width))
 		pop()
+
+func _rail_with_gates(kind: float, side: float, out: float, bay: float, along: float, options: Dictionary, r: WardRng) -> void:
+	const POST := 0.2
+	var stretches := [Vector2(along, along + bay)]
+	for gate: Array in options.get("gates", []):
+		if gate[0] != side:
+			continue
+		var left := []
+		for stretch: Vector2 in stretches:
+			if gate[1] >= stretch.y or gate[2] <= stretch.x:
+				left.append(stretch)
+				continue
+			if gate[1] - stretch.x > POST:
+				left.append(Vector2(stretch.x, gate[1]))
+			if stretch.y - gate[2] > POST:
+				left.append(Vector2(gate[2], stretch.y))
+		stretches = left
+	var whole := func() -> void: _walkway_rail(kind, side * out, bay, options.get("panels", 0.35), r)
+	if stretches == [Vector2(along, along + bay)]:
+		whole.call()
+		return
+	mute(whole)
+	for stretch: Vector2 in stretches:
+		add_on(_short_rail.bind(stretch.x - along - bay / 2.0, stretch.y - along - bay / 2.0, side * out, kind))
+
+# What's left of a rail beside a gate, with a post at each end
+func _short_rail(from: float, to: float, z: float, kind: float) -> void:
+	for x: float in [from + 0.04, to - 0.04]:
+		box(Vector3(x, 0.52, z), Vector3(0.07, 1.05, 0.07), "wood2", Role.METAL)
+	for y: float in [0.55, 1.02]:
+		box(Vector3((from + to) / 2.0, y, z), Vector3(to - from, 0.06, 0.06), "steel" if kind < 0.5 else "wood", Role.METAL)
+
+func _end_rail(x: float, width: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		box(Vector3(x, 0.52, side * width * 0.48), Vector3(0.08, 1.08, 0.08), "wood2", Role.METAL)
+	for y: float in [0.3, 0.66, 1.02]:
+		box(Vector3(x, y, 0), Vector3(0.06, 0.07, width), "wood", Role.METAL)
 
 func _walkway_deck(k: float, bay: float, width: float, r: WardRng) -> void:
 	if k < 0.42:

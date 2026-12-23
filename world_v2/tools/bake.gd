@@ -34,6 +34,8 @@ func _init() -> void:
 	packed.pack(_set_root)
 	print("ward_set.tscn: ", error_string(ResourceSaver.save(packed, "res://world_v2/ward_set.tscn")))
 	_set_root.free()
+	var footprints := WardFootprints.of_decks(WardSolids.of_the_ward(), WardDecks.of_the_ward(false))
+	print("ward_footprints.res: ", error_string(ResourceSaver.save(footprints, WardDecks.FOOTPRINTS, ResourceSaver.FLAG_COMPRESS)))
 	quit()
 
 func _pour(build: Callable, seed_value: int, first_id: int, whole := "", in_the_set := true) -> void:

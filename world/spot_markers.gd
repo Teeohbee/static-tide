@@ -22,6 +22,7 @@ func build() -> void:
 		var landmark: Node3D = (load("res://world_v2/parts/baked/mark_%s.tscn" % spot) as PackedScene).instantiate()
 		landmark.name = "Landmark"
 		landmark.position = WardPlaces.LANDMARKS[spot] - WardPlaces.SPOTS[spot]
+		landmark.rotation.y = WardPlaces.LANDMARK_TURNS.get(spot, 0.0)
 		marker.add_child(landmark)
 		marker.add_child(_outline())
 		by_spot[spot] = marker
