@@ -88,10 +88,14 @@ func _at_a_spot(spot: String, phase: Clock.Phase) -> Dictionary:
 		return {"text": "Use the terminal", "do": ward.open_terminal}  # At tonight's site: the terminal's SIGNAL TRACE
 	return {"text": "Fish at " + place, "do": ward.start_fishing}
 
+# Until the barge is under way
+func _helm_prompts() -> Array:
+	return [] if ward.barge.velocity.length() > 0.3 else [["THROTTLE", "Throttle"], ["ASTERN", "Astern"]]
+
 # The one prompt while there's something to act on, with a way to the next thing when there are more
 func _show_target(target: Dictionary, among: TargetPicker) -> void:
 	if not target.is_empty():
-		ward.show_target(target, among)
+		ward.show_target(target, among, _helm_prompts())
 		return
 	ward.target_marker.put_out()
 	var prompts := []
@@ -99,7 +103,7 @@ func _show_target(target: Dictionary, among: TargetPicker) -> void:
 		prompts.append(["A", "Use the terminal"])  # Nothing else in reach and the barge stopped: step aft to it
 	prompts.append(["X", "Cabin"])
 	prompts.append(["Y", "Ship log"])
-	ward.hud.set_prompts(prompts)
+	ward.hud.set_prompts(prompts + _helm_prompts())
 
 # Names the place as you arrive, and the larger parts of the map as you sail between them
 func _name_where_you_are(target: Dictionary) -> void:
