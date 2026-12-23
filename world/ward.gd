@@ -370,7 +370,7 @@ func camera_shot() -> CameraRig.Shot:
 			return CameraRig.Shot.SHOP
 		if camera_rig.talk_focus != Vector3.INF and mode in [Mode.DIALOGUE, Mode.MENU]:
 			return CameraRig.Shot.TALK
-		return CameraRig.Shot.WALK
+		return CameraRig.Shot.FIRST_PERSON if (mode_controllers[Mode.WALK] as WalkMode).first_person else CameraRig.Shot.WALK
 	if mode == Mode.FISH:
 		return (mode_controllers[Mode.FISH] as FishMode).shot()
 	return CameraRig.Shot.SAIL

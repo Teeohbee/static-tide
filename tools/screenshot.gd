@@ -65,6 +65,10 @@ func _run() -> void:
 		await _fish_shots(ward)
 		get_tree().quit()
 		return
+	if only == "look":
+		await _look_shots(ward)
+		get_tree().quit()
+		return
 	if only == "sail":
 		await _sail_shots(ward)
 		get_tree().quit()
@@ -472,6 +476,31 @@ func _haul_shots(ward: Ward) -> void:
 		await get_tree().process_frame
 	ward.feed.get_texture().get_image().save_png("%s/haul_rig_rising.png" % out_dir)
 	print("saved haul_rig_rising")
+
+# The right stick's work: the sail shot turned round, the quay plain, looking up, at a jog and in first person
+func _look_shots(ward: Ward) -> void:
+	ward._start_game(true)
+	GameState.hour = hour
+	await _shot("look_sail_plain", 150)
+	Input.action_press("look_right")
+	await _shot("look_sail_round", 60)
+	Input.action_release("look_right")
+	ward.shore.go("jetty")
+	ward.snap_camera()
+	await _shot("look_walk_plain", 60)
+	Input.action_press("look_up")
+	await _shot("look_walk_up", 60)
+	Input.action_release("look_up")
+	ward.snap_camera()
+	Input.action_press("reel")
+	Input.action_press("move_up")
+	await _shot("look_jog", 45)
+	Input.action_release("move_up")
+	Input.action_release("reel")
+	await _shot("look_stopped", 30)
+	Input.action_press("first_person")
+	await _shot("look_first_person", 30)
+	Input.action_release("first_person")
 
 # Fishing from the bow at the Neon Canal: one still for each beat's camera shot (fish_cast, fish_flight, fish_wait,
 # fish_wait_tier2, fish_wait_tier3, fish_bite_tier3, fish_bite_light, fish_bite_heavy, fish_bite_rare, fish_fight, fish_run, fish_jump, fish_land,

@@ -10,6 +10,7 @@ enum Shot {
 	SAIL,     # Behind and above the barge, turned with it
 	FISHING,  # Off the side of the barge with open water, watching the line
 	WALK,     # Behind the fisher on the quays, turned by the right stick
+	FIRST_PERSON,  # Out of the fisher's own eyes, stood still on the quays
 	SHOP,     # Inside Rui's shop: a fixed view from the door that pans a little
 	TALK,     # Side on to the fisher and whoever they're talking to on the quay
 	FISH_CAST,   # Low over the fisher's shoulder, looking down the cast line
@@ -59,6 +60,8 @@ const LOOK_SPEED := Vector2(2.4, 1.5)  # Radians a second
 const WALK_TILT := Vector2(-0.35, 0.75)
 const SAIL_TILT := Vector2(-0.22, 0.6)
 const SAIL_PIVOT := Vector3(0, 3.0, 0)
+const FIRST_PERSON_TILT := Vector2(-1.2, 1.1)
+const EYES := Vector3(0, 1.62, 0)
 const LOOK_UP_LIFT := 4.0  # Metres the walk shot's aim rises per radian looked up
 const GLANCE := Vector2(0.35, 0.2)
 const GLANCE_EASE := 6.0
@@ -126,6 +129,9 @@ func look(push: Vector2, shot: Shot, delta: float) -> void:
 			tilt = clampf(tilt - turn.y, WALK_TILT.x, WALK_TILT.y)
 			if push == Vector2.ZERO:
 				_drift_behind_the_fisher(delta)
+		Shot.FIRST_PERSON:
+			yaw -= turn.x
+			tilt = clampf(tilt - turn.y, FIRST_PERSON_TILT.x, FIRST_PERSON_TILT.y)
 		Shot.SAIL:
 			swing = wrapf(swing - turn.x, -PI, PI)
 			tilt = clampf(tilt - turn.y, SAIL_TILT.x, SAIL_TILT.y)
@@ -162,7 +168,7 @@ func update(delta: float, shot: Shot) -> void:
 		yaw = lerp_angle(yaw, barge.heading, 1.0 - exp(-TURN_SPEED * delta))
 	var ease := FISH_EASE if is_fishing(shot) else FOLLOW_SPEED
 	ease = lerpf(HAND_FOLLOW_SPEED, ease, clampf(_since_look / HAND_OFF_SECONDS, 0.0, 1.0))
-	var weight := 1.0 - exp(-ease * delta)
+	var weight := 1.0 if shot == Shot.FIRST_PERSON else 1.0 - exp(-ease * delta)
 	# Take the kick off, ease, then put what's left of it back, so the easing never chases the jolt
 	camera.global_basis = camera.global_basis * Basis(Vector3.RIGHT, -_kicked)
 	camera.global_position -= _shaken
@@ -189,6 +195,8 @@ func _target(shot: Shot) -> Transform3D:
 			return _fishing_target()
 		Shot.WALK:
 			return _walk_target()
+		Shot.FIRST_PERSON:
+			return Transform3D(Basis.from_euler(Vector3(-tilt, yaw, 0)), walker.global_position + EYES)
 		Shot.SHOP:
 			return _shop_target()
 		Shot.TALK:

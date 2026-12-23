@@ -22,6 +22,7 @@ const ACTIONS := {
 	"look_right": "Look right",
 	"look_up": "Look up",
 	"look_down": "Look down",
+	"first_person": "First person",
 }
 const PAD_NAMES := {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "VIEW",
