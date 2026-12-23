@@ -75,8 +75,17 @@ func _stick(tilt: Vector2) -> void:
 	_hold("move_up", tilt.y < -0.05, -tilt.y)
 	_hold("move_down", tilt.y > 0.05, tilt.y)
 
+# The way to go on the water, as rudder and throttle
+func _helm(way: Vector2) -> void:
+	var controls := Helmsman.helm(ward.barge, way)
+	_hold("move_left", controls.x < 0.0, -controls.x)
+	_hold("move_right", controls.x > 0.0, controls.x)
+	_hold("throttle", controls.y > 0.0, controls.y)
+	_hold("astern", controls.y < 0.0, -controls.y)
+
 func _let_go() -> void:
 	_stick(Vector2.ZERO)
+	_helm(Vector2.ZERO)
 	_hold("act", false)
 	_hold("reel", false)
 
@@ -166,15 +175,15 @@ func _steer(to: Vector2, near: float, seconds: float, offer := "") -> bool:
 	for frame in int(seconds * FPS):
 		var away := to - _barge_at()
 		if offer != "" and _offered() == offer and away.length() < Ward.LOCAL_RADIUS:  # Rings on the way offer the same things
-			_stick(Vector2.ZERO)
+			_helm(Vector2.ZERO)
 			return true
 		if away.length() < near:
-			_stick(Vector2.ZERO)
+			_helm(Vector2.ZERO)
 			return offer == ""
 		var tilt := 0.7 if offer == "" else clampf(away.length() / SLOW_FROM, 0.45, 1.0)
-		_stick((away.normalized() * tilt).rotated(ward.camera_rig.yaw))
+		_helm(away.normalized() * tilt)
 		await _frames(1)
-	_stick(Vector2.ZERO)
+	_helm(Vector2.ZERO)
 	return false
 
 # Sails there and stops as soon as A offers this. False if it never does.
@@ -191,8 +200,9 @@ func _sail(to: Vector3, offer: String) -> bool:
 				return true
 			if _barge_at().distance_to(target) < NEAR_TARGET:
 				return await _pick(offer)
-		_stick(Vector2.DOWN)  # Nose against something: back off and look again
+		_hold("astern", true)  # Nose against something: back off and look again
 		await _frames(2 * FPS)
+		_helm(Vector2.ZERO)
 	_fail("never got to %s for '%s'" % [target, offer])
 	return false
 

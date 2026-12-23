@@ -16,7 +16,7 @@ func test_it_opens_on_the_title() -> void:
 func test_the_barge_stays_on_the_water() -> void:
 	ward._start_game(true)
 	for i in 600:
-		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
+		Helmsman.sail(ward.barge, Vector2(0, -1), 1.0 / 60.0)
 	assert_bool(WardPlaces.in_water(ward.barge.position)).is_true()
 
 func test_every_spot_mooring_and_local_can_be_reached_by_tug() -> void:
@@ -31,16 +31,17 @@ func test_every_spot_mooring_and_local_can_be_reached_by_tug() -> void:
 		ward._start_game(true)
 		for waypoint: Vector2 in WardRoute.by_water(start, to):
 			_sail_to(waypoint)
-		_sail_to(to)
+		var near := Ashore.DOCK_RADIUS - 1.0 if WardPlaces.DOCKS.has(target) else 1.0
+		_sail_to(to, near)
 		var away := Vector2(ward.barge.position.x, ward.barge.position.z).distance_to(to)
-		assert_float(away).override_failure_message("%s: %.1f m short" % [target, away]).is_less(Ashore.DOCK_RADIUS if WardPlaces.DOCKS.has(target) else 1.5)
+		assert_float(away).override_failure_message("%s: %.1f m short" % [target, away]).is_less(near + 0.5)
 
-func _sail_to(to: Vector2) -> void:
+func _sail_to(to: Vector2, near := 1.0) -> void:
 	for frame in 1500:
 		var away := to - Vector2(ward.barge.position.x, ward.barge.position.z)
-		if away.length() < 1.0:
+		if away.length() < near:
 			return
-		ward.barge.drive(away.normalized() * clampf(away.length() / 5.0, 0.3, 0.8), 1.0 / 60.0)
+		Helmsman.sail(ward.barge, away.normalized() * clampf(away.length() / 5.0, 0.3, 0.8), 1.0 / 60.0)
 
 func test_the_tug_never_sails_through_anything() -> void:
 	ward._start_game(true)
@@ -49,7 +50,7 @@ func test_the_tug_never_sails_through_anything() -> void:
 	for leg in 60:
 		var stick := Vector2.RIGHT.rotated(rng.randf() * TAU)
 		for frame in 120:
-			ward.barge.drive(stick, 1.0 / 60.0)
+			Helmsman.sail(ward.barge, stick, 1.0 / 60.0)
 			assert_float(WardPlaces.hull_clearance(ward.barge.position, ward.barge.heading)).is_greater(-0.35)
 
 func test_a_tug_driven_into_any_corner_can_back_out() -> void:
@@ -63,13 +64,13 @@ func test_a_tug_driven_into_any_corner_can_back_out() -> void:
 		for push in 4:
 			var stick := Vector2.RIGHT.rotated(rng.randf() * TAU)
 			for frame in 90:
-				ward.barge.drive(stick, 1.0 / 60.0)
+				Helmsman.sail(ward.barge, stick, 1.0 / 60.0)
 		var wedged_at := ward.barge.position
 		var astern := Vector2(sin(ward.barge.heading), cos(ward.barge.heading))
 		var furthest := 0.0
 		for stick: Vector2 in [astern, -astern, astern.orthogonal(), -astern.orthogonal()]:
 			for frame in 120:
-				ward.barge.drive(stick, 1.0 / 60.0)
+				Helmsman.sail(ward.barge, stick, 1.0 / 60.0)
 				furthest = maxf(furthest, ward.barge.position.distance_to(wedged_at))
 		assert_float(furthest).override_failure_message("wedged at %s, heading %.2f" % [wedged_at, ward.barge.heading]).is_greater(1.5)
 
@@ -77,7 +78,7 @@ func test_the_city_stays_out_of_reach() -> void:
 	ward._start_game(true)
 	ward.barge.position = Vector3(26, 0, -50)
 	for frame in 1500:
-		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
+		Helmsman.sail(ward.barge, Vector2(0, -1), 1.0 / 60.0)
 	assert_float(ward.barge.position.z).is_greater(WardPlaces.LIMIT.position.y)
 
 func test_continuing_an_old_save_starts_afloat_where_the_ward_is_open() -> void:
@@ -450,7 +451,7 @@ func test_starting_to_fish_under_way_brings_the_barge_up_short_at_the_spot() -> 
 	ward.barge.velocity = Vector3(Barge.MAX_SPEED, 0, 0)
 	ward.start_fishing()
 	for frame in 120:
-		ward.barge.drive(Vector2.ZERO, 1.0 / 60.0)
+		ward.barge.drive(0.0, 0.0, 1.0 / 60.0)
 	assert_float(ward.barge.position.distance_to(WardPlaces.SPOTS.canal)).is_less(0.01)
 
 func test_rui_keeps_her_stall_by_day_and_dusk_and_her_shop_at_night() -> void:

@@ -108,22 +108,20 @@ func _check_banks() -> void:
 		_say("%s by %.1f m, %s" % [spot.kind, spot.by, spot.what], _flat(spot.at))
 
 func _check_drive() -> void:
-	for simple: bool in [false, true]:
-		for route: String in WardPlaces.ROUTES:
-			for back: bool in [false, true]:
-				var by: Array = WardPlaces.ROUTES[route].by.duplicate()
-				if back:
-					by.reverse()
-				_sail(route + (" back" if back else "") + (", simple steering" if simple else ""), by, simple)
+	for route: String in WardPlaces.ROUTES:
+		for back: bool in [false, true]:
+			var by: Array = WardPlaces.ROUTES[route].by.duplicate()
+			if back:
+				by.reverse()
+			_sail(route + (" back" if back else ""), by)
 
-# A steady hand at the stick: always for the point a little further along the way
-func _sail(route: String, by: Array, simple: bool) -> void:
+# A steady hand at the helm: always for the point a little further along the way
+func _sail(route: String, by: Array) -> void:
 	const FRAMES := 60 * 90
 	const MOST_TOUCHING := 0.1  # Brushing a corner flat out is fine
 	var barge := Barge.new()
 	ward.add_child(barge)
 	barge.bob_scale = 0.0
-	barge.simple_steering = simple
 	barge.position = _flat(by[0])
 	barge.heading = atan2(-(by[1].x - by[0].x), -(by[1].y - by[0].y))
 	var leg := 1
@@ -136,7 +134,7 @@ func _sail(route: String, by: Array, simple: bool) -> void:
 			continue
 		var along: Vector2 = (by[leg] - by[leg - 1]).normalized()
 		var done := clampf((here - by[leg - 1]).dot(along) + LOOK_AHEAD, 0.0, by[leg - 1].distance_to(by[leg]))
-		barge.drive((by[leg - 1] + along * done - here).normalized() * 0.9, STEP)
+		Helmsman.sail(barge, (by[leg - 1] + along * done - here).normalized() * 0.7, STEP)
 		frames += 1
 		touching += int(barge.hull_shape.is_touching)
 	if leg < by.size():

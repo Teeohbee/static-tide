@@ -118,7 +118,7 @@ func _record(leg: String, steer := Callable()) -> void:
 	await get_tree().create_timer(seconds_per_leg / 2.0).timeout
 	_leg = ""
 	_steer = Callable()
-	for action: String in ["move_left", "move_right", "move_up", "move_down"]:
+	for action: String in ["move_left", "move_right", "move_up", "move_down", "throttle", "astern"]:
 		Input.action_release(action)
 
 # Holds the stick toward a direction on the ground, as a player would: the modes turn it by the camera's yaw
@@ -128,6 +128,13 @@ func _push_stick_toward(direction: Vector2) -> void:
 	Input.action_press("move_left", maxf(-stick.x, 0.0))
 	Input.action_press("move_down", maxf(stick.y, 0.0))
 	Input.action_press("move_up", maxf(-stick.y, 0.0))
+
+func _steer_barge_toward(direction: Vector2) -> void:
+	var controls := Helmsman.helm(ward.barge, direction.normalized())
+	Input.action_press("move_right", maxf(controls.x, 0.0))
+	Input.action_press("move_left", maxf(-controls.x, 0.0))
+	Input.action_press("throttle", maxf(controls.y, 0.0))
+	Input.action_press("astern", maxf(-controls.y, 0.0))
 
 func _sail() -> void:
 	ward.barge.position = WardPlaces.BARGE_START
@@ -144,7 +151,7 @@ func _sail() -> void:
 		var here := Vector2(ward.barge.position.x, ward.barge.position.z)
 		if way.size() > 1 and here.distance_to(way[0]) < 3.0:
 			way.pop_front()
-		_push_stick_toward(way[0] - here))
+		_steer_barge_toward(way[0] - here))
 	print("sailed to ", ward.barge.position)
 
 func _fish() -> void:

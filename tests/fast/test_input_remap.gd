@@ -8,7 +8,7 @@ func after_test() -> void:
 
 func test_every_action_in_the_project_is_on_the_controls_page() -> void:
 	for action: String in ["move_left", "move_right", "move_up", "move_down", "look_left", "look_right", "act", "back", "reel",
-			"rest", "fish_log", "next_target", "pause"]:
+			"throttle", "astern", "rest", "fish_log", "next_target", "pause"]:
 		assert_bool(InputRemap.ACTIONS.has(action)).override_failure_message(action).is_true()
 
 func test_a_new_key_takes_effect_and_the_old_one_stops() -> void:
@@ -100,3 +100,9 @@ func test_a_button_saved_before_an_action_took_it_keeps_its_old_job() -> void:
 	assert_int(InputRemap.pad_button("act")).is_equal(JOY_BUTTON_LEFT_SHOULDER)
 	assert_int(InputRemap.pad_button("next_target")).is_equal(JOY_BUTTON_A)
 	InputRemap.reset()
+
+func test_moving_the_dpad_leaves_the_throttle_on_the_keys_it_shares_with_walking() -> void:
+	InputRemap.bind_pad("move_up", JOY_BUTTON_LEFT_STICK)
+	InputRemap.apply(InputRemap.changes())
+	assert_int(InputRemap.key("throttle")).is_equal(KEY_W)
+	assert_int(InputRemap.key("move_up")).is_equal(InputRemap.default_key("move_up"))

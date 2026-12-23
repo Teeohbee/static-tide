@@ -49,7 +49,7 @@ func test_the_hull_banks_as_the_barge_turns() -> void:
 	barge.velocity = Vector3(0, 0, -TOP)
 	barge.bob_scale = 0.0
 	for frame in 30:
-		barge.drive(Vector2(-1, -0.2), STEP)
+		Helmsman.sail(barge, Vector2(-1, -0.2), STEP)
 		barge._process(STEP)
 	assert_float(barge.hull.rotation.z).is_greater(deg_to_rad(0.5))
 
@@ -60,12 +60,12 @@ func test_fishing_settles_the_hull_level() -> void:
 	barge.velocity = Vector3(0, 0, -TOP)
 	barge.bob_scale = 0.0
 	for frame in 30:
-		barge.drive(Vector2(-1, -0.2), STEP)
+		Helmsman.sail(barge, Vector2(-1, -0.2), STEP)
 		barge._process(STEP)
 	barge.velocity = Vector3.ZERO
 	barge.can_move = false
 	for frame in 120:
-		barge.drive(Vector2.ZERO, STEP)
+		barge.drive(0.0, 0.0, STEP)
 		barge._process(STEP)
 	assert_float(absf(barge.hull.rotation.z)).is_less(deg_to_rad(0.1))
 
@@ -88,7 +88,7 @@ func test_scraping_a_quay_under_throttle_never_pins_the_bow_down() -> void:
 	barge.position = wall_ahead + Vector3(0, 0, 1.5)
 	barge.heading = deg_to_rad(20.0)
 	for frame in 90:
-		barge.drive(Vector2(-0.34, -0.94), STEP)
+		Helmsman.sail(barge, Vector2(-0.34, -0.94), STEP)
 		barge._process(STEP)
 		assert_float(barge._pose.pitch).is_greater(-deg_to_rad(0.5))
 
@@ -96,6 +96,6 @@ func test_a_frame_with_no_time_leaves_the_hull_whole() -> void:
 	var barge: Barge = auto_free(Barge.new())
 	add_child(barge)
 	barge.position = OPEN_WATER
-	barge.drive(Vector2(0, -1), 0.0)
+	Helmsman.sail(barge, Vector2(0, -1), 0.0)
 	barge._process(STEP)
 	assert_bool(is_nan(barge.hull.rotation.x) or is_nan(barge.hull.rotation.z)).is_false()

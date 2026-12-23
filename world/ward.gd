@@ -167,7 +167,6 @@ func apply_settings() -> void:
 	terminal_view.crt_material.set_shader_parameter("scan_alpha", GameSettings.CRT_SCAN_ALPHAS[settings.crt])
 	Haptics.strength = settings.rumble
 	ReelApp.easy_reel = settings.easy_reel
-	barge.simple_steering = settings.simple_steering
 	walker.brisk = settings.brisk_walk
 	builder.markers.show_outlines = settings.spot_outlines
 	InputRemap.apply(settings.bindings)
@@ -389,7 +388,7 @@ func _process(delta: float) -> void:
 		mode_controllers[mode].process(delta, input.with_buffered(_buffered))
 		_buffered = []
 		if mode != Mode.ROAM:
-			barge.drive(Vector2.ZERO, delta)
+			barge.drive(0.0, 0.0, delta)
 	_hold_rest_shot(delta)
 	_run_story_shot(delta)
 	_apply_time_of_day()
@@ -576,12 +575,13 @@ func rest() -> void:
 func is_resting() -> bool:
 	return _rest_shot > 0.0
 
-# The waking shot holds a moment of sailing time, until it's over or the stick moves
+# The waking shot holds a moment of sailing time, until it's over or the helm moves
 func _hold_rest_shot(delta: float) -> void:
 	if _rest_shot <= 0.0 or mode != Mode.ROAM or fx.is_busy():  # A hint card holds it, as it holds the clock
 		return
 	_rest_shot -= delta
-	if WardInput.shaped(Input.get_vector("move_left", "move_right", "move_up", "move_down")).length() > 0.1:
+	var input := WardInput.new()
+	if input.stick().length() > 0.1 or input.throttle() != 0.0:
 		_rest_shot = 0.0
 
 func _wake_line(when: String) -> String:

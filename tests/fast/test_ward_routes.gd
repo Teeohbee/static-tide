@@ -1025,8 +1025,6 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	assert_int(ward.fx.effects).is_equal(GameSettings.EFFECTS_REDUCED)
 	await _choose("easy_reel")
 	assert_bool(ReelApp.easy_reel).is_true()
-	await _choose("simple_steering")
-	assert_bool(ward.barge.simple_steering).is_true()
 	await _choose("brisk_walk")
 	assert_bool(ward.walker.brisk).is_true()
 	# All of it is saved for next time
@@ -1039,7 +1037,6 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	assert_int(saved.crt).is_equal(2)
 	assert_int(saved.rumble).is_equal(3)
 	assert_bool(saved.easy_reel).is_true()
-	assert_bool(saved.simple_steering).is_true()
 	assert_bool(saved.brisk_walk).is_true()
 	assert_bool(saved.reel_toggle).is_true()
 	assert_int(saved.text_size).is_equal(1)
@@ -1076,7 +1073,7 @@ func test_settings_come_in_four_tabs_that_hold_every_setting() -> void:
 		await _press("move_right")
 	assert_str(ward.menu.sub_label.text).contains("[SOUND]")
 	for id: String in ["music", "voice", "quality", "frame_cap", "ink_on_people", "crt", "rumble", "reel_toggle", "text_size", "screen_effects",
-			"text_speed", "easy_reel", "simple_steering", "brisk_walk", "spot_outlines"]:
+			"text_speed", "easy_reel", "brisk_walk", "spot_outlines"]:
 		assert_array(seen).contains([id])
 
 

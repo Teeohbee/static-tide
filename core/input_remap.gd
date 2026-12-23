@@ -8,6 +8,8 @@ const ACTIONS := {
 	"act": "Act / choose",
 	"back": "Back",
 	"reel": "Reel",
+	"throttle": "Throttle",
+	"astern": "Astern",
 	"rest": "Rest",
 	"fish_log": "Ship log",
 	"next_target": "Next target",
@@ -120,7 +122,8 @@ static func apply(saved: Dictionary) -> void:
 	_settle_clashes(saved)
 
 # A binding saved before an action existed may be on the button that action starts with. The saved one keeps it, and
-# the other takes a button or key the saved one gave up.
+# the other takes a button or key the saved one gave up. Two that start out sharing one (walking and the throttle) go on
+# sharing it.
 static func _settle_clashes(saved: Dictionary) -> void:
 	for action: String in ACTIONS:
 		if saved.has(action):
@@ -128,7 +131,7 @@ static func _settle_clashes(saved: Dictionary) -> void:
 		var events := InputMap.action_get_events(action)
 		for i in events.size():
 			var taker := _held_by(saved.keys(), events[i])
-			if taker == "":
+			if taker == "" or _index_matching(_defaults(taker), events[i]) >= 0:
 				continue
 			var spare := _defaults(taker).filter(func(event: InputEvent) -> bool:
 				return event.get_class() == events[i].get_class() and _held_by(ACTIONS.keys(), event) == "")

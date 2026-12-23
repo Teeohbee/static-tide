@@ -39,7 +39,7 @@ func test_the_barge_bounces_off_the_quay_it_hits() -> void:
 	barge.position = _near_wall + Vector3(0, 0, 2.0)
 	barge.velocity = Vector3(0, 0, -6.0)
 	for frame in 90:
-		barge.drive(Vector2.ZERO, STEP)
+		barge.drive(0.0, 0.0, STEP)
 	assert_float(barge.velocity.z).is_greater(0.0)
 	assert_bool(WardPlaces.hull_clearance(barge.position, barge.heading) >= 0.0).is_true()
 
@@ -47,7 +47,7 @@ func test_a_hard_hit_knocks_once_scaled_by_its_speed() -> void:
 	barge.position = _near_wall
 	barge.velocity = Vector3(0, 0, -6.0)
 	for frame in 90:
-		barge.drive(Vector2.ZERO, STEP)
+		barge.drive(0.0, 0.0, STEP)
 	assert_int(impacts.size()).is_equal(1)
 	assert_float(impacts[0]).is_equal_approx(6.0 / Barge.MAX_SPEED, 0.05)
 
@@ -55,17 +55,17 @@ func test_a_softer_hit_knocks_softer() -> void:
 	barge.position = _near_wall
 	barge.velocity = Vector3(0, 0, -3.0)
 	for frame in 150:
-		barge.drive(Vector2.ZERO, STEP)
+		barge.drive(0.0, 0.0, STEP)
 	assert_int(impacts.size()).is_equal(1)
 	assert_float(impacts[0]).is_less(0.5)
 
 func test_holding_the_stick_into_the_quay_does_not_keep_knocking() -> void:
 	barge.heading = 0.0
 	for frame in 600:
-		barge.drive(Vector2(0, -1), STEP)
+		Helmsman.sail(barge, Vector2(0, -1), STEP)
 	var knocks_by_then := impacts.size()
 	for frame in 300:
-		barge.drive(Vector2(0, -1), STEP)
+		Helmsman.sail(barge, Vector2(0, -1), STEP)
 	assert_int(knocks_by_then).is_between(1, 3)
 	assert_int(impacts.size()).is_equal(knocks_by_then)
 
@@ -73,7 +73,7 @@ func test_a_creep_into_the_quay_makes_no_sound() -> void:
 	barge.position = _near_wall
 	barge.velocity = Vector3(0, 0, -0.4)
 	for frame in 1200:
-		barge.drive(Vector2.ZERO, STEP)
+		barge.drive(0.0, 0.0, STEP)
 	assert_int(impacts.size()).is_equal(0)
 
 func test_the_camera_shakes_and_settles_within_a_third_of_a_second() -> void:
