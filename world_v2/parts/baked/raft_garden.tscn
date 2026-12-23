@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/raft_garden.res" id="2_ddfde"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_kfju7"]
 
-[node name="RaftGarden" type="MeshInstance3D" unique_id=2000874710]
+[node name="RaftGarden" type="MeshInstance3D" unique_id=1967416982]
 material_override = ExtResource("1_lxkd2")
 cast_shadow = 0
 extra_cull_margin = 1.0

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_depsc"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/doorsteps.res" id="2_nnu21"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_34eig"]
+
+[node name="Doorsteps" type="MeshInstance3D" unique_id=943910949]
+material_override = ExtResource("1_depsc")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("2_nnu21")
+script = ExtResource("3_34eig")
+glows = PackedFloat32Array()

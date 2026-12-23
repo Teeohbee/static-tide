@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/fan.res" id="2_wqsq3"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_w1xv1"]
 
-[node name="Fan" type="MeshInstance3D" unique_id=693224923]
+[node name="Fan" type="MeshInstance3D" unique_id=1225817047]
 material_override = ExtResource("1_ofhhm")
 cast_shadow = 0
 extra_cull_margin = 1.0

@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/lines.res" id="2_pefn8"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_tjnwg"]
 
-[node name="Lines" type="MeshInstance3D" unique_id=1206194248]
+[node name="Lines" type="MeshInstance3D" unique_id=1810006595]
 material_override = ExtResource("1_nxyw5")
 cast_shadow = 0
 extra_cull_margin = 1.0

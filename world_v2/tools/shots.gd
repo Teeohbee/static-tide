@@ -1,6 +1,8 @@
 extends Node3D
 # Stills of the new ward from the reference's own cameras, at its own moment:
 #   godot --path . res://world_v2/tools/shots.tscn -- --out=<folder> [--set=wide|views|all] [--only=<name>,<name>]
+# --game draws the water and rain the way the game does. --eye=<name>:x,y,z,yaw,pitch,hour,rain (any number of times)
+# takes stills from anywhere instead.
 # Then world_v2/tools/compare.sh <folder> puts each beside its reference.
 
 const TIMES := {"1-dawn": 6.25, "2-midday": 12.5, "3-dusk": 19.25, "4-night": 23.5, "midday": 12.5, "dusk": 19.25, "night": 23.5}
@@ -26,11 +28,19 @@ func _ready() -> void:
 	var out := "user://shots"
 	var which := "wide"
 	var only := PackedStringArray()
+	var own := []
+	_look.lines_on_the_lens = true
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
 		elif arg.begins_with("--set="):
 			which = arg.trim_prefix("--set=")
+		elif arg == "--game":
+			_look.lines_on_the_lens = false
+		elif arg.begins_with("--eye="):
+			var words := arg.trim_prefix("--eye=").split(":")
+			var numbers := Array(words[1].split_floats(","))
+			own.append([words[0], numbers[5], numbers[6] > 0.5, numbers.slice(0, 5)])
 		elif arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",")
 	DirAccess.make_dir_recursive_absolute(out)
@@ -59,13 +69,15 @@ func _ready() -> void:
 		for shot: String in VIEW_SHOTS:
 			var words := shot.trim_suffix("-rain").rsplit("-", true, 1)
 			shots.append([shot, words[1], shot.ends_with("-rain"), VIEWS[words[0]]])
+	if not own.is_empty():
+		shots = own
 	for shot: Array in shots:
 		if only.is_empty() or shot[0] in only:
 			await _take(shot, out)
 	get_tree().quit()
 
 func _take(shot: Array, out: String) -> void:
-	_look.hour = TIMES[shot[1]]
+	_look.hour = TIMES[shot[1]] if shot[1] is String else shot[1]
 	_look.rain = 1.0 if shot[2] else 0.0
 	var eye: Array = shot[3]
 	_camera.position = Vector3(eye[0], eye[1], eye[2])

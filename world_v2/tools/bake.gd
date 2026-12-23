@@ -19,6 +19,9 @@ func _init() -> void:
 	_set_root.name = "WardSet"
 	_set_root.set_script(load("res://world_v2/ward_set.gd"))
 	_pour(WardPlan.build, 77, 1)
+	_pour(WardMore.build, 101, 950)
+	for spot: String in WardPlaces.SPOTS:
+		_pour(WardMore.mark.bind(spot), 7, 1500, "mark_" + spot, false)
 	_pour(WardTug.build, 5, 700, "tug")
 	_pour(WardPlan.carriage, 77, 1100, "carriage")
 	_pour(WardPlan.fan, 77, 1150, "fan")
@@ -32,7 +35,7 @@ func _init() -> void:
 	_set_root.free()
 	quit()
 
-func _pour(build: Callable, seed_value: int, first_id: int, whole := "") -> void:
+func _pour(build: Callable, seed_value: int, first_id: int, whole := "", in_the_set := true) -> void:
 	var kit := WardKit.new(seed_value)
 	kit.next_id = first_id
 	kit.on_the_boat = whole == "tug"
@@ -42,9 +45,9 @@ func _pour(build: Callable, seed_value: int, first_id: int, whole := "") -> void
 		if part.points.is_empty():
 			continue
 		var saved := whole if part_name == "loose" else part_name
-		_save_piece(kit, part, saved)
+		_save_piece(kit, part, saved, in_the_set)
 
-func _save_piece(kit: WardKit, part: WardMesher.Part, saved: String) -> void:
+func _save_piece(kit: WardKit, part: WardMesher.Part, saved: String, in_the_set: bool) -> void:
 	var path := PARTS + saved
 	var mesh := kit.mesh_of(part.name)
 	ResourceSaver.save(mesh, path + ".res", ResourceSaver.FLAG_COMPRESS)
@@ -61,7 +64,7 @@ func _save_piece(kit: WardKit, part: WardMesher.Part, saved: String) -> void:
 	packed.pack(piece)
 	ResourceSaver.save(packed, path + ".tscn")
 	piece.free()
-	for i in 3 if saved == "tram" else 1:
+	for i in (3 if saved == "tram" else 1) if in_the_set else 0:
 		var placed: Node3D = (load(path + ".tscn") as PackedScene).instantiate()
 		placed.transform = part.frame
 		if saved == "tram":

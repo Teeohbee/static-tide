@@ -36,7 +36,8 @@ func set_figure(f: Node3D) -> void:
 # Puts the walker down somewhere on a map, standing still
 func place(on: WalkMap, at: Vector3, facing: float) -> void:
 	map = on
-	position = Vector3(at.x, on.floor_y, at.z)
+	map.near_y = at.y
+	position = Vector3(at.x, on.floor_at(Vector2(at.x, at.z)), at.z)
 	heading = facing
 	velocity = Vector3.ZERO
 	rotation.y = heading
@@ -50,12 +51,13 @@ func walk(move: Vector2, delta: float) -> void:
 	velocity = velocity.move_toward(want, pace / SECONDS_TO_PACE * delta)
 	if want.length() > 0.01:  # Any push turns them, so a light one never walks them sideways
 		heading = lerp_angle(heading, atan2(-want.x, -want.z), clampf(TURN_SPEED * delta, 0.0, 1.0))
+	map.near_y = position.y
 	var from := Vector2(position.x, position.z)
 	var to := map.slide(from, Vector2(velocity.x, velocity.z) * delta, RADIUS)
 	if delta > 0.0:
 		var moved := (to - from) / delta
 		velocity = Vector3(moved.x, 0, moved.y)
-	position = Vector3(to.x, map.floor_y, to.y)
+	position = Vector3(to.x, map.floor_at(to), to.y)
 
 # Longer steps the faster the walk, up to what the legs reach; brisk past that is quicker steps
 static func step_length(pace: float) -> float:

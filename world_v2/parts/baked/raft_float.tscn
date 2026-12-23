@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_7fdux"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/raft_float.res" id="2_ilo8s"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_vna01"]
+
+[node name="RaftFloat" type="MeshInstance3D" unique_id=577933407]
+material_override = ExtResource("1_7fdux")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("2_ilo8s")
+script = ExtResource("3_vna01")
+glows = PackedFloat32Array(0.9000001, 2.15, -1.25, 1, 0.84705883, 0.5411765, 1.5, 0.84272504)

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_j5rbc"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/lookout.res" id="2_w7pfg"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_4ffth"]
+
+[node name="Lookout" type="MeshInstance3D" unique_id=1902074864]
+material_override = ExtResource("1_j5rbc")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("2_w7pfg")
+script = ExtResource("3_4ffth")
+glows = PackedFloat32Array(-3, 5.95, 23.1, 1, 0.84705883, 0.5411765, 2.1, 0.0904637)

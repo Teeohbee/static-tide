@@ -313,6 +313,65 @@ float pen(vec3 p, float to_water) {
 		* step(0.60, nz(vec2(p.x * 0.10 / (0.35 + to_water * 0.02) + floor(x) * 0.37, floor(x) * 0.21 + uT * 0.003)).r);
 }
 
+// The water's drawn marks: how much of the reflection shows, how far it is cut sideways, glitter and pen strokes
+struct Marks {
+	float band;
+	float cut;
+	float sway;
+	float glitter;
+	float pen;
+	float row;
+};
+
+Marks marks_on_lens(vec3 at, float to_water, float gap) {
+	float s = log(to_water) * 11.0;
+	float x = s + nz(vec2(at.x * 0.022 / (0.35 + to_water * 0.012) + uT * 0.004, s * 0.03)).r * 3.0;
+	float pair = floor(x * 0.5);
+	Marks m;
+	m.row = floor(x);
+	m.cut = hash(vec2(m.row, 4.0)) - 0.5;
+	m.sway = sin(uT * 0.8 + m.row);
+	m.band = step(gap, fract(x));
+	m.glitter = step(0.90, fract(x * 0.5)) * step(0.62, nz(vec2(at.x * 0.06 / (0.3 + to_water * 0.02) + pair * 0.37, pair * 0.21 + uT * 0.004)).r);
+	m.pen = pen(at, to_water);
+	return m;
+}
+
+// One size of the marks laid on the water itself, for rows `cell` metres apart; `here` thins them out as another size takes over
+Marks marks_in_world(vec2 p, float cell, float here, float gap) {
+	vec2 q = p / cell;
+	vec4 drift = nz(q * vec2(0.020, 0.044) + vec2(uT * 0.004, 0.0));
+	float x = q.y * 0.6 + drift.r * 6.0 + drift.g * 1.5;
+	float pair = floor(x * 0.5);
+	Marks m;
+	m.row = floor(x);
+	m.cut = (hash(vec2(m.row, 4.0)) - 0.5) * here;
+	m.sway = sin(uT * 0.8 + m.row) * here;
+	m.band = step(gap * here, fract(x));
+	m.glitter = step(1.0 - 0.10 * here, fract(x * 0.5)) * step(0.60, nz(vec2(q.x * 0.075 + pair * 0.37, pair * 0.21 + uT * 0.004)).r);
+	float y = q.y * 0.5 + drift.b * 5.0 + drift.r * 1.5;
+	m.pen = falling(0.055 * here, 0.02 * here, abs(fract(y) - 0.5))
+		* step(0.58, nz(vec2(q.x * 0.10 + floor(y) * 0.37, floor(y) * 0.21 + uT * 0.003)).r);
+	return m;
+}
+
+Marks marks_at(vec3 at, float to_water, vec3 rd, float gap) {
+	if (uOnLens > 0.5) {
+		return marks_on_lens(at, to_water, gap);
+	}
+	float size = log2(max(to_water, 1.0) * mix(0.10, 0.035, smoothstep(0.15, 0.9, -rd.y)));
+	float over = smoothstep(0.25, 0.75, fract(size));
+	Marks a = marks_in_world(at.xz, exp2(floor(size)), 1.0 - over, gap);
+	Marks b = marks_in_world(at.xz + 37.0, exp2(floor(size) + 1.0), over, gap);
+	a.band *= b.band;
+	a.cut += b.cut;
+	a.sway += b.sway;
+	a.glitter = max(a.glitter, b.glitter);
+	a.pen = max(a.pen, b.pen);
+	a.row = over < 0.5 ? a.row : b.row;
+	return a;
+}
+
 vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 deep = ward.deep.rgb;
 	vec3 shallow = ward.shallow.rgb;
@@ -330,24 +389,19 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 		c = under * mix(vec3(0.8, 0.95, 0.8), deep * 2.0, 0.25 + 0.03 * below);
 	}
 	c = mix(c, shallow, step(34.0, to_water) * 0.35 + step(70.0, to_water) * 0.30);
-	float s = log(to_water) * 11.0;
-	float x = s + nz(vec2(at.x * 0.022 / (0.35 + to_water * 0.012) + uT * 0.004, s * 0.03)).r * 3.0;
-	float cut = hash(vec2(floor(x), 4.0)) - 0.5;
-	vec4 m = mirrored(u + vec2(cut * 0.022 + 0.010 * sin(uT * 0.8 + floor(x)), n.z * 0.02));
+	Marks w = marks_at(at, to_water, rd, 0.16 + 0.42 * falling(10.0, 7.0, to_water));
+	vec4 m = mirrored(u + vec2(w.cut * 0.022 + 0.010 * w.sway, n.z * 0.02));
 	vec3 back = reflection(m, at, mix(ward.horizon.rgb, ward.zenith.rgb, 0.5) * mix(1.0, 0.7, uNight));
-	float band = step(0.16 + 0.42 * falling(10.0, 7.0, to_water), fract(x));
 	float bright = max(max(back.r, back.g), back.b);
 	float k = mix(0.14, 0.08 + 0.72 * step(0.55, bright), uNight) * step(0.25, m.a)
 		* mix(1.0, step(0.4, spill(at.z)), step(0.75, m.a) * uNight);
-	c = mix(c, back * mix(vec3(0.62, 0.86, 0.88), vec3(1.0), uNight), k * band);
-	c += show(40.0) * uCity * step(0.35, spill(at.z)) * band * step(0.44, nz(vec2(at.x * 0.02 + floor(x) * 0.3, floor(x) * 0.2)).r) * 0.36;
-	float pair = floor(x * 0.5);
-	float glitter = step(0.90, fract(x * 0.5)) * step(0.62, nz(vec2(at.x * 0.06 / (0.3 + to_water * 0.02) + pair * 0.37, pair * 0.21 + uT * 0.004)).r);
-	c = mix(c, mix(shallow, vec3(1.0), 0.45) * (ward.light_up.rgb + ward.sunlight.rgb), glitter * mix(0.35, 0.85, uDay));
+	c = mix(c, back * mix(vec3(0.62, 0.86, 0.88), vec3(1.0), uNight), k * w.band);
+	c += show(40.0) * uCity * step(0.35, spill(at.z)) * w.band * step(0.44, nz(vec2(at.x * 0.02 + w.row * 0.3, w.row * 0.2)).r) * 0.36;
+	c = mix(c, mix(shallow, vec3(1.0), 0.45) * (ward.light_up.rgb + ward.sunlight.rgb), w.glitter * mix(0.35, 0.85, uDay));
 	vec3 g = lamplight(at);
 	float level = max(max(g.r, g.g), g.b) + 1e-4;
 	vec3 stroke = mix(deep * 0.62, mix(vec3(1.0, 0.70, 0.27), g / level, 0.35), step(0.14, level) * (1.0 - uDay));
-	c = mix(c, stroke, pen(at, to_water) * mix(0.70, 0.85, uNight));
+	c = mix(c, stroke, w.pen * mix(0.70, 0.85, uNight));
 	c = mix(c, mix(ward.light_up.rgb * 1.1, back + 0.2, uNight * 0.6), step(0.3, ring) * 0.8);
 	float touching = step(abs(depth_below(u)), 0.16) * step(to_water, 100.0);
 	c = mix(c, mix(vec3(1.0), shallow, 0.2) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight, touching);

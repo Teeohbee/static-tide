@@ -29,7 +29,15 @@ void main() {
 	vec3 glow = textureLod(glow_map, vec2(uv.x, 1.0 - uv.y), 0.0).rgb;
 	vec3 c = to_display(texelFetch(colour_map, ivec2(gl_FragCoord.xy), 0).rgb) + glow * 0.42;
 	vec2 q = uv * ward.size.xy / ward.size.z;
+	float flat_enough = 1.0;
+	if (uOnLens < 0.5) {
+		// Round the horizon and up it, so the streaks stay put as the camera turns and close on the point below it
+		vec3 rd = normalize(mat3(ward.camera) * vec3((uv * 2.0 - 1.0) * ward.lens.xy, -1.0));
+		float level = max(length(rd.xz), 0.05);
+		q = (vec2(atan(rd.x, -rd.z), clamp(rd.y / level, -4.0, 4.0)) + 4.0) * 1000.0;
+		flat_enough = smoothstep(0.12, 0.5, level);
+	}
 	float r = max(streaks(q, 0.055, 2.1, 0.045), streaks(q + 31.0, 0.11, 1.9, 0.055));
-	c = mix(c, mix(ward.light_up.rgb * 0.95, vec3(1.0), 0.18) + glow * 1.3, step(0.35, r) * uRain * 0.50);
+	c = mix(c, mix(ward.light_up.rgb * 0.95, vec3(1.0), 0.18) + glow * 1.3, step(0.35, r) * uRain * 0.50 * flat_enough);
 	out_colour = vec4(to_linear(c / (1.0 + max(c - 0.9, 0.0) * 0.4)), 1.0);
 }

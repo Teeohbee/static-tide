@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_54fqg"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/mark_floodgate.res" id="2_cx4xr"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_q6ihe"]
+
+[node name="MarkFloodgate" type="MeshInstance3D" unique_id=652172511]
+material_override = ExtResource("1_54fqg")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("2_cx4xr")
+script = ExtResource("3_q6ihe")
+glows = PackedFloat32Array(0, 6.7, 0, 1, 0.3529412, 0.28235295, 3, 0.22543833)

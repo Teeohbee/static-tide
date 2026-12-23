@@ -18,6 +18,7 @@ var rain := 0.0
 var time := 12.0
 var clock_running := true
 var ink_on_people := true
+var lines_on_the_lens := false  # Water lines and rain drawn on the picture, as the reference has them, not in the world
 var state: WardHour
 var shared := WardShared.new()
 
@@ -189,7 +190,7 @@ func uniforms_for(data: RenderData, size: Vector2i) -> RID:
 	numbers.append_array([state.towards_sun.x, state.towards_sun.y, state.towards_sun.z, state.adverts])
 	_append(numbers, state.fog, state.fog_density)
 	_append(numbers, state.deep, time)
-	_append(numbers, state.shallow, 0.0)
+	_append(numbers, state.shallow, 1.0 if lines_on_the_lens else 0.0)
 	var rd := RenderingServer.get_rendering_device()
 	var bytes := numbers.to_byte_array()
 	var key := data.get_render_scene_buffers().get_instance_id()
