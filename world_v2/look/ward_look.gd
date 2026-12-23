@@ -30,6 +30,7 @@ var state: WardHour
 var indoors := false
 var mist := 0.0  # Fog on top of the hour's own
 var flash := 0.0
+var lamps_lit := 0  # How many the light was last worked out from
 var lamps_held := -1.0  # The share of lamps lit, when something other than the hour says so
 var movers: Array[Node3D] = []  # What casts a moving shadow
 var tug: Node3D  # Whose lamps move
@@ -75,6 +76,7 @@ func _ready() -> void:
 	_sun_camera.cull_mask = 1
 	dress(SURFACE)
 	_apply()
+	_lamps_moved = true  # The towers aren't in the tree yet
 
 func _exit_tree() -> void:
 	_on_gpu(_free_all)
@@ -132,7 +134,10 @@ func _apply() -> void:
 	if _lamps_moved or absf(state.lamps - _lamps_filled) > 0.004:
 		_lamps_moved = false
 		_lamps_filled = state.lamps
-		_on_gpu(_lamps.fill.bind(shared, _gather_lamps(false), state.lamps))
+		var lamps := _gather_lamps(false)
+		@warning_ignore("integer_division")
+		lamps_lit = lamps.size() / WardLamps.NUMBERS
+		_on_gpu(_lamps.fill.bind(shared, lamps, state.lamps))
 		_tug_lamps_at = Vector3.INF
 	var tug_at := tug.global_position if tug != null else Vector3.ZERO
 	if _tug_lamps_at.distance_to(tug_at) > MOVED:

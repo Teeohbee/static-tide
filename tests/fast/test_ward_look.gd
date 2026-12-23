@@ -31,3 +31,10 @@ func test_stairs_carry_the_fisher_to_the_next_floor() -> void:
 	for frame in 60:
 		await get_tree().process_frame
 	assert_float(ward.walker.position.distance_to(link.to)).is_less(0.1)
+
+func test_a_game_opened_at_night_has_its_lamps_lit() -> void:
+	GameState.hour = 23.0
+	ward._apply_time_of_day(true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(ward.look.lamps_lit).is_greater(20)
