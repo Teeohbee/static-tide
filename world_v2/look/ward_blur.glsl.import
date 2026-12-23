@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dxsy62d08bl2j"
+path="res://.godot/imported/ward_blur.glsl-5ab69ef86121e73444ec352f9fd742f8.res"
+
+[deps]
+
+source_file="res://world_v2/look/ward_blur.glsl"
+dest_files=["res://.godot/imported/ward_blur.glsl-5ab69ef86121e73444ec352f9fd742f8.res"]
+
+[params]
+

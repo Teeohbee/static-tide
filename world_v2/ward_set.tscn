@@ -1,0 +1,342 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world_v2/ward_set.gd" id="1_ftscs"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/tower_a.tscn" id="2_co7an"]
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="3_ekdc1"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/tower_a.res" id="4_rrbcj"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="5_4arqc"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/tower_b.tscn" id="6_0ub42"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/tower_b.res" id="7_gc141"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/tower_c.tscn" id="8_5dqhr"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/tower_c.res" id="9_bki8p"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/main_bridge.tscn" id="10_kff26"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/main_bridge.res" id="11_l8gyy"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/high_bridge.tscn" id="12_hu2pt"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/high_bridge.res" id="13_fk6ye"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/gallery_a.tscn" id="14_dtgsg"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/gallery_a.res" id="15_3khgf"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/gallery_b.tscn" id="16_31ye1"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/gallery_b.res" id="17_2y4oe"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/crane_bridge.tscn" id="18_fluim"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/crane_bridge.res" id="19_ap1wf"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/lines.tscn" id="20_nwt74"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/lines.res" id="21_ebmyr"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/washing_line.tscn" id="22_v33dh"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/washing_line.res" id="23_l6ety"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/landing.tscn" id="24_ejuy6"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/landing.res" id="25_lcaj0"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/landing_stair.tscn" id="26_o3oy8"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/landing_stair.res" id="27_7h8mc"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/skiff.tscn" id="28_wkeqk"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/skiff.res" id="29_xe7vh"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/raft_garden.tscn" id="30_vn8yl"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/raft_garden.res" id="31_eoat7"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/drowned_block.tscn" id="32_u5ein"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/drowned_block.res" id="33_icc81"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/lookout_rail.tscn" id="34_wkrx0"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/lookout_rail.res" id="35_v3aok"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/signs.tscn" id="36_f7jre"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/signs.res" id="37_st3le"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/crane.tscn" id="38_gl7i7"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/crane.res" id="39_k6oa8"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/city_wall.tscn" id="40_axs6o"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/city_wall.res" id="41_mknx7"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/city_towers.tscn" id="42_k1svw"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/city_towers.res" id="43_8xvcs"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/city_front.tscn" id="44_h2gb3"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/city_front.res" id="45_evbca"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/city_crowd.tscn" id="46_1esdc"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/city_crowd.res" id="47_rf8ck"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/tug.tscn" id="48_3tb8f"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/tug.res" id="49_v7v5c"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/boathook.tscn" id="50_prxrc"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/boathook.res" id="51_683v4"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/carriage.tscn" id="52_62opc"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/carriage.res" id="53_tjap0"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/fan.tscn" id="54_r7esq"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/fan.res" id="55_wkdmi"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/turbine.tscn" id="56_v0kau"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/turbine.res" id="57_4tqmk"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/wheel.tscn" id="58_v2wf8"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/wheel.res" id="59_c8h5b"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/tram.tscn" id="60_cyrvf"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/tram.res" id="61_tt0tg"]
+[ext_resource type="PackedScene" path="res://world_v2/parts/baked/airship.tscn" id="62_tw66n"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/airship.res" id="63_uor4n"]
+
+[node name="WardSet" type="Node3D" unique_id=555236315]
+script = ExtResource("1_ftscs")
+
+[node name="TowerA" type="MeshInstance3D" parent="." unique_id=1951477083 instance=ExtResource("2_co7an")]
+transform = Transform3D(0.42258897, 0, 0.90632147, 0, 1, 0, -0.90632147, 0, 0.42258897, -12.3, 0, 1.6)
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("4_rrbcj")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array(1.5, 3.6999998, 0.8500004, 1, 0.6901961, 0.22745098, 0.594, 0.5916296, 4.5, 3.1999998, 0.88000107, 1, 0.6901961, 0.22745098, 0.88, 0.62483734, 5.25, 4.2, 0.39999962, 1, 0.84705883, 0.5411765, 1.5, 0.289483, 10.500001, 3.6, 0.8499994, 1, 0.6901961, 0.22745098, 0.88, 0.6824662, 1.5, 6.55, 0.8500004, 1, 0.6901961, 0.22745098, 0.88, 0.11311819, 0.8000002, 7.05, 1.6000013, 1, 0.84705883, 0.5411765, 2.4, 0.037475754, 2.25, 7, 1.6000004, 1, 0.84705883, 0.5411765, 1.5, 0.6429197, 0.46466637, 8.11, 2.6599998, 1, 0.3529412, 0.28235295, 0.5604, 0.07864919, 0.99786663, 8.11, 2.6599998, 1, 0.3529412, 0.28235295, 0.5604, 0.07864919, 1.5310664, 8.11, 2.6600003, 1, 0.3529412, 0.28235295, 0.5604, 0.07864919, 2.0642667, 8.11, 2.6600008, 1, 0.3529412, 0.28235295, 0.5604, 0.07864919, 2.597467, 8.11, 2.6599994, 1, 0.3529412, 0.28235295, 0.5604, 0.07864919, 13.450001, 6.8199997, 2.3672533, 1, 0.6901961, 0.22745098, 0.7721999, 0.33693102, 1.5, 9.25, 0.8500004, 1, 0.6901961, 0.22745098, 0.88, 0.47297522, 7.500001, 9.200001, 0.8800001, 1, 0.6901961, 0.22745098, 0.88, 0.6424556, 8.25, 10.200001, 0.40000057, 1, 0.84705883, 0.5411765, 1.5, 0.8538308, 10.500001, 9.55, 0.8499994, 1, 0.6901961, 0.22745098, 0.88, 0.5823227, 9.8, 10.05, 1.6000004, 1, 0.84705883, 0.5411765, 2.4, 0.60950947, 11.250001, 10, 1.6000004, 1, 0.84705883, 0.5411765, 1.5, 0.65376896, 9.985467, 11.110001, 2.6600003, 1, 0.6901961, 0.22745098, 0.5604, 0.44489905, 10.518667, 11.110001, 2.6599998, 1, 0.6901961, 0.22745098, 0.5604, 0.44489905, 1.4499998, 12.820001, 2.433464, 1, 0.6901961, 0.22745098, 0.7721999, 0.7858497, 10.450001, 15.820001, 2.3412905, 1, 0.6901961, 0.22745098, 0.7721999, 0.9322212, 13.5, 15.200001, 0.8800001, 1, 0.6901961, 0.22745098, 0.88, 0.33968693, 14.25, 16.2, 0.40000057, 1, 0.84705883, 0.5411765, 1.5, 0.74802005, 4.5, 18.6, 0.8500004, 1, 0.6901961, 0.22745098, 0.79200006, 0.43657088, 13.5, 18.25, 0.8500004, 1, 0.6901961, 0.22745098, 0.88, 0.31946376, 7.5000005, 21.6, 0.8500004, 1, 0.6901961, 0.22745098, 0.79200006, 0.6623398, -0.8499994, 3.6, -11.375001, 1, 0.6901961, 0.22745098, 0.79200006, 0.67748535, -0.8499994, 3.6999998, -4.874999, 1, 0.6901961, 0.22745098, 0.594, 0.9123918, -0.8499999, 3.6, -1.625, 1, 0.6901961, 0.22745098, 0.88, 0.17450213, -0.8499999, 6.6, -1.625, 1, 0.6901961, 0.22745098, 0.88, 0.8718029, -2.2928333, 9.820001, -1.6749983, 1, 0.6901961, 0.22745098, 0.7721999, 0.9167185, -0.8499994, 12.25, -11.375001, 1, 0.6901961, 0.22745098, 0.88, 0.90163636, -0.8499994, 15.6, -11.375001, 1, 0.6901961, 0.22745098, 0.79200006, 0.39060757, -0.8499999, 15.6, -1.625, 1, 0.6901961, 0.22745098, 0.88, 0.9335977, -0.8499994, 18.25, -4.874999, 1, 0.6901961, 0.22745098, 0.88, 0.9721564, -1.5999994, 22.050001, -8.825, 1, 0.84705883, 0.5411765, 2.4, 0.08074986, -1.5999994, 22, -7.374997, 1, 0.84705883, 0.5411765, 1.5, 0.8219509, -1.6000004, 22.050001, -2.3249998, 1, 0.84705883, 0.5411765, 2.4, 0.8361618, -1.5999994, 22, -0.87499905, 1, 0.84705883, 0.5411765, 1.5, 0.23252596)
+
+[node name="TowerB" type="MeshInstance3D" parent="." unique_id=1342524635 instance=ExtResource("6_0ub42")]
+transform = Transform3D(0.3419583, 0, -0.93971515, 0, 1, 0, 0.93971515, 0, 0.3419583, 5.8, 0, -14)
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("7_gc141")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array(1.4499998, 3.82, 2.2376375, 1, 0.6901961, 0.22745098, 0.7721999, 0.58029073, 13.5, 3.6, 0.8500004, 1, 0.6901961, 0.22745098, 0.79200006, 0.67381734, 1.499999, 6.2, 0.87999916, 1, 0.6901961, 0.22745098, 0.88, 0.1557838, 2.249999, 7.2, 0.39999962, 1, 0.84705883, 0.5411765, 1.5, 0.56147337, 7.5, 6.55, 0.8500004, 1, 0.6901961, 0.22745098, 0.88, 0.3328503, 6.7999997, 7.05, 1.6000004, 1, 0.84705883, 0.5411765, 2.4, 0.07201401, 8.249999, 7, 1.6000004, 1, 0.84705883, 0.5411765, 1.5, 0.41532773, 6.725066, 8.11, 2.6600008, 1, 0.5254902, 0.65882355, 0.5604, 0.4333942, 7.2582664, 8.11, 2.6600003, 1, 0.5254902, 0.65882355, 0.33624, 0.4333942, 7.7914658, 8.11, 2.6600008, 1, 0.5254902, 0.65882355, 0.5604, 0.4333942, 8.324666, 8.11, 2.6600003, 1, 0.5254902, 0.65882355, 0.5604, 0.4333942, 10.5, 6.2, 0.88000107, 1, 0.6901961, 0.22745098, 0.88, 0.12574533, 11.25, 7.2, 0.39999962, 1, 0.84705883, 0.5411765, 1.5, 0.1322072, 4.45, 9.820001, 2.2250118, 1, 0.6901961, 0.22745098, 0.7721999, 0.53443086, 7.5, 9.25, 0.8500004, 1, 0.6901961, 0.22745098, 0.88, 0.14971654, 10.5, 9.700001, 0.8500004, 1, 0.6901961, 0.22745098, 0.594, 0.27023402, 13.5, 9.200001, 0.88000107, 1, 0.6901961, 0.22745098, 0.88, 0.8253899, 14.25, 10.200001, 0.39999962, 1, 0.84705883, 0.5411765, 1.5, 0.6205712, 1.5, 12.6, 0.8500004, 1, 0.6901961, 0.22745098, 0.79200006, 0.14467607, 4.5, 12.25, 0.8499994, 1, 0.6901961, 0.22745098, 0.88, 0.06583, 13.5, 12.25, 0.8500004, 1, 0.6901961, 0.22745098, 0.88, 0.801013, 4.499999, 15.200001, 0.87999916, 1, 0.6901961, 0.22745098, 0.88, 0.053404152, 5.2499995, 16.2, 0.39999962, 1, 0.84705883, 0.5411765, 1.5, 0.1629333, 7.5, 15.6, 0.8500004, 1, 0.6901961, 0.22745098, 0.79200006, 0.6033219, 10.5, 15.25, 0.8500004, 1, 0.6901961, 0.22745098, 0.88, 0.8888027, 11.5, 17.8, -1.0099993, 1, 0.6901961, 0.22745098, 0.4455, 0.27528006, 15.85, 3.6, -1.625, 1, 0.6901961, 0.22745098, 0.79200006, 0.7056781, 16.6, 7.05, -0.92499924, 1, 0.84705883, 0.5411765, 2.4, 0.09994489, 16.6, 7, -2.375, 1, 0.84705883, 0.5411765, 1.5, 0.3119633, 17.66, 8.11, -0.8500662, 0.34509805, 0.8784314, 0.6431373, 0.5604, 0.013076602, 17.66, 8.11, -1.3832664, 0.34509805, 0.8784314, 0.6431373, 0.5604, 0.013076602, 17.66, 8.11, -1.9164658, 0.34509805, 0.8784314, 0.6431373, 0.5604, 0.013076602, 17.66, 8.11, -2.449666, 0.34509805, 0.8784314, 0.6431373, 0.5604, 0.013076602, 16.599998, 7.05, -7.424999, 1, 0.84705883, 0.5411765, 2.4, 0.9635121, 16.6, 7, -8.875, 1, 0.84705883, 0.5411765, 1.5, 0.9330192, 17.66, 8.11, -7.350067, 1, 0.3529412, 0.28235295, 0.5604, 0.084004745, 17.66, 8.11, -7.8832664, 1, 0.3529412, 0.28235295, 0.5604, 0.084004745, 17.66, 8.11, -8.416466, 1, 0.3529412, 0.28235295, 0.5604, 0.084004745, 15.85, 9.6, -1.625, 1, 0.6901961, 0.22745098, 0.88, 0.5419094, 15.91, 9.6, -4.374999, 1, 0.6901961, 0.22745098, 0.2695, 0.747393, 16.599998, 10.05, -7.424999, 1, 0.84705883, 0.5411765, 2.4, 0.64682794, 16.6, 10, -8.875, 1, 0.84705883, 0.5411765, 1.5, 0.7246973, 17.66, 11.110001, -7.0896664, 1, 0.6901961, 0.22745098, 0.5604, 0.31904334, 17.66, 11.110001, -7.6228657, 1, 0.6901961, 0.22745098, 0.33624, 0.31904334, 17.66, 11.110001, -8.156067, 1, 0.6901961, 0.22745098, 0.5604, 0.31904334, 17.66, 11.110001, -8.689268, 1, 0.6901961, 0.22745098, 0.5604, 0.31904334, 17.66, 11.110001, -9.2224655, 1, 0.6901961, 0.22745098, 0.5604, 0.31904334, 15.849999, 12.700001, -11.374998, 1, 0.6901961, 0.22745098, 0.594, 0.22813477, 17.273533, 15.820001, -4.824999, 1, 0.6901961, 0.22745098, 0.7721999, 0.12915242, 15.849999, 15.6, -11.374998, 1, 0.6901961, 0.22745098, 0.88, 0.7570566)
+
+[node name="TowerC" type="MeshInstance3D" parent="." unique_id=1564880228 instance=ExtResource("8_5dqhr")]
+transform = Transform3D(0.9780309, 0, 0.2084599, 0, 1, 0, -0.2084599, 0, 0.9780309, -18.2, 0, -37.1)
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("9_bki8p")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array(1.3999996, 3.6999998, 0.8500023, 1, 0.6901961, 0.22745098, 0.594, 0.33960247, 9.800001, 3.6, 0.8500023, 1, 0.6901961, 0.22745098, 0.88, 0.91927224, 12.6, 3.25, 0.8500023, 1, 0.6901961, 0.22745098, 0.88, 0.21950683, 1.3499994, 6.8199997, 2.3188286, 1, 0.6901961, 0.22745098, 0.7721999, 0.795655, 4.2000003, 6.25, 0.8500023, 1, 0.6901961, 0.22745098, 0.88, 0.5547717, 7.000001, 6.25, 0.8499985, 1, 0.6901961, 0.22745098, 0.88, 0.09630405, 9.800001, 6.25, 0.8500023, 1, 0.6901961, 0.22745098, 0.88, 0.4099767, 12.6, 6.6, 0.8500023, 1, 0.6901961, 0.22745098, 0.88, 0.69245857, 0.70000076, 10.05, 1.6000023, 1, 0.84705883, 0.5411765, 2.4, 0.6712445, 2.15, 10, 1.6000023, 1, 0.84705883, 0.5411765, 1.5, 0.44636735, 0.6250677, 11.110001, 2.6599998, 1, 0.5254902, 0.65882355, 0.5604, 0.45021167, 1.1582661, 11.110001, 2.6600037, 1, 0.5254902, 0.65882355, 0.5604, 0.45021167, 1.6914673, 11.110001, 2.6599998, 1, 0.5254902, 0.65882355, 0.5604, 0.45021167, 2.224666, 11.110001, 2.6600037, 1, 0.5254902, 0.65882355, 0.5604, 0.45021167, 4.2000003, 9.6, 0.8500023, 1, 0.6901961, 0.22745098, 0.88, 0.061212398, 6.9500003, 9.820001, 2.3345757, 1, 0.6901961, 0.22745098, 0.7721999, 0.13398358, 12.6, 9.6, 0.8500023, 1, 0.6901961, 0.22745098, 0.88, 0.79235965, 3.6999998, 12.6, 0.9100075, 1, 0.6901961, 0.22745098, 0.2695, 0.51364845, 12.6, 12.55, 0.8500023, 1, 0.6901961, 0.22745098, 0.88, 0.9646028, 11.900001, 13.05, 1.6000023, 1, 0.84705883, 0.5411765, 2.4, 0.5829725, 13.35, 13, 1.6000023, 1, 0.84705883, 0.5411765, 1.5, 0.78014004, 12.085466, 14.110001, 2.6600037, 0.34509805, 0.8784314, 0.6431373, 0.5604, 0.34911034, 12.618667, 14.110001, 2.6600037, 0.34509805, 0.8784314, 0.6431373, 0.5604, 0.34911034, 1.3999996, 15.700001, 0.8500023, 1, 0.6901961, 0.22745098, 0.594, 0.41863203, 7.000001, 15.6, 0.8499985, 1, 0.6901961, 0.22745098, 0.79200006, 0.23646231, 1.3999996, 18.6, 0.8500023, 1, 0.6901961, 0.22745098, 0.88, 0.81915474, 4.2000003, 18.550001, 0.8500023, 1, 0.6901961, 0.22745098, 0.88, 0.5399155, 3.5000005, 19.050001, 1.6000023, 1, 0.84705883, 0.5411765, 2.4, 0.9166731, 4.9500003, 19, 1.6000061, 1, 0.84705883, 0.5411765, 1.5, 0.28679174, 3.1646667, 20.11, 2.6600037, 1, 0.3529412, 0.28235295, 0.5604, 0.41959542, 3.6978664, 20.11, 2.6600037, 1, 0.3529412, 0.28235295, 0.33624, 0.41959542, 4.231066, 20.11, 2.6600037, 1, 0.3529412, 0.28235295, 0.5604, 0.41959542, 4.764266, 20.11, 2.6600037, 1, 0.3529412, 0.28235295, 0.5604, 0.41959542, 5.2974668, 20.11, 2.6599998, 1, 0.3529412, 0.28235295, 0.5604, 0.41959542, 1.3999996, 21.7, 0.8500023, 1, 0.6901961, 0.22745098, 0.594, 0.84259605, 12.6, 21.6, 0.8500023, 1, 0.6901961, 0.22745098, 0.79200006, 0.14786202, 1.3999996, 24.6, 0.8500023, 1, 0.6901961, 0.22745098, 0.88, 0.33711538, 7.000001, 24.25, 0.8499985, 1, 0.6901961, 0.22745098, 0.88, 0.09251178, 9.800001, 24.6, 0.8500023, 1, 0.6901961, 0.22745098, 0.79200006, 0.10874181, 3.000001, 28.2, -4.0099983, 1, 0.6901961, 0.22745098, 0.4455, 0.7704801)
+
+[node name="MainBridge" type="MeshInstance3D" parent="." unique_id=996572967 instance=ExtResource("10_kff26")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("11_l8gyy")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="HighBridge" type="MeshInstance3D" parent="." unique_id=906523720 instance=ExtResource("12_hu2pt")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("13_fk6ye")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="GalleryA" type="MeshInstance3D" parent="." unique_id=1618330559 instance=ExtResource("14_dtgsg")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("15_3khgf")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="GalleryB" type="MeshInstance3D" parent="." unique_id=2021140843 instance=ExtResource("16_31ye1")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("17_2y4oe")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="CraneBridge" type="MeshInstance3D" parent="." unique_id=2060183834 instance=ExtResource("18_fluim")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("19_ap1wf")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Lines" type="MeshInstance3D" parent="." unique_id=1206194248 instance=ExtResource("20_nwt74")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("21_ebmyr")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array(-7.316633, 11.406111, -1.805894, 1, 0.3529412, 0.28235295, 0.75, 0.76543736, -5.8349175, 11.097777, -1.7333416, 1, 0.9019608, 0.72156864, 0.75, 0.89098173, -4.353202, 10.844999, -1.6607891, 0.34509805, 0.8784314, 0.6431373, 0.75, 0.31023413, -2.8714857, 10.647777, -1.5882367, 1, 0.5254902, 0.65882355, 0.75, 0.8851037, -1.3897705, 10.50611, -1.5156842, 1, 0.6901961, 0.22745098, 0.75, 0.6689607, 0.09194565, 10.419999, -1.4431318, 1, 0.3529412, 0.28235295, 0.75, 0.11031491, 1.5736609, 10.389444, -1.3705794, 1, 0.9019608, 0.72156864, 0.75, 0.78498787, 3.055378, 10.414444, -1.2980269, 0.34509805, 0.8784314, 0.6431373, 0.75, 0.83655393, 4.537093, 10.495, -1.2254745, 1, 0.5254902, 0.65882355, 0.75, 0.7829057, 6.0188084, 10.631111, -1.152922, 1, 0.6901961, 0.22745098, 0.75, 0.4409769, 7.5005245, 10.822778, -1.0803696, 1, 0.3529412, 0.28235295, 0.75, 0.77924156, 7.9137955, 10, -5.1873884, 1, 0.84705883, 0.5411765, 1.5, 0.41752794)
+
+[node name="WashingLine" type="MeshInstance3D" parent="." unique_id=1819717501 instance=ExtResource("22_v33dh")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("23_l6ety")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Landing" type="MeshInstance3D" parent="." unique_id=847275442 instance=ExtResource("24_ejuy6")]
+transform = Transform3D(0.99875027, 0, -0.04997917, 0, 1, 0, 0.04997917, 0, 0.99875027, -5.7, 0, -2.3)
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("25_lcaj0")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array(3.1, 2.75, 1.3, 1, 0.84705883, 0.5411765, 2.4, 0.05111358)
+
+[node name="LandingStair" type="MeshInstance3D" parent="." unique_id=1242302505 instance=ExtResource("26_o3oy8")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("27_7h8mc")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Skiff" type="MeshInstance3D" parent="." unique_id=1122588848 instance=ExtResource("28_wkeqk")]
+transform = Transform3D(0.3623577, 0, 0.9320391, 0, 1, 0, -0.9320391, 0, 0.3623577, 6.1, 0, -6.5)
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("29_xe7vh")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="RaftGarden" type="MeshInstance3D" parent="." unique_id=2000874710 instance=ExtResource("30_vn8yl")]
+transform = Transform3D(0.9553365, 0, 0.29552022, 0, 1, 0, -0.29552022, 0, 0.9553365, -3.2, 0, -20)
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("31_eoat7")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="DrownedBlock" type="MeshInstance3D" parent="." unique_id=528577128 instance=ExtResource("32_u5ein")]
+transform = Transform3D(0.99280864, 0, 0.119712204, 0, 1, 0, -0.119712204, 0, 0.99280864, 0.6, 0, -2)
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("33_icc81")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="LookoutRail" type="MeshInstance3D" parent="." unique_id=566480330 instance=ExtResource("34_wkrx0")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("35_v3aok")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Signs" type="MeshInstance3D" parent="." unique_id=586355473 instance=ExtResource("36_f7jre")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("37_st3le")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array(-6.983586, 11.9, -4.1131, 1, 0.3529412, 0.28235295, 0.636, 0.12, -6.983586, 10.955999, -4.1131, 1, 0.3529412, 0.28235295, 0.636, 0.12, -6.983586, 10.011999, -4.1131, 1, 0.3529412, 0.28235295, 0.3816, 0.12, -6.8502526, 13.1, -4.2131, 1, 0.9019608, 0.72156864, 0.5, 0.16, 5.6438246, 12.97, -3.846108, 1, 0.6901961, 0.22745098, 0.6948, 0.2, 5.6438246, 11.860801, -3.846108, 1, 0.6901961, 0.22745098, 0.6948, 0.2, 5.6438246, 10.7516, -3.846108, 1, 0.6901961, 0.22745098, 0.6948, 0.2, 6.524758, 6.8, -1.8390195, 1, 0.5254902, 0.65882355, 1.1, 0.1, -4.7, 3.1299999, -0.29999995, 0.34509805, 0.8784314, 0.6431373, 0.5772, 0.05, -4.1324, 3.1299999, -0.29999995, 0.34509805, 0.8784314, 0.6431373, 0.34632, 0.05, -3.5648, 3.1299999, -0.29999995, 0.34509805, 0.8784314, 0.6431373, 0.5772, 0.05, -2.9972, 3.1299999, -0.29999995, 0.34509805, 0.8784314, 0.6431373, 0.5772, 0.05, 2.3266666, 7.41, -1.42, 0.76862746, 0.9254902, 1, 0.7116, 0.3, 3.2086666, 7.41, -1.42, 0.76862746, 0.9254902, 1, 0.7116, 0.3, 4.090667, 7.41, -1.42, 0.76862746, 0.9254902, 1, 0.7116, 0.3, -5.394415, 6.6, -7.7571216, 0.34509805, 0.8784314, 0.6431373, 0.8, 0.02, 8.062099, 18.6, -6.184051, 0.76862746, 0.9254902, 1, 1.5, 0.08, -6.12743, 23.2, -38.343975, 1, 0.5254902, 0.65882355, 1.14, 0.18, -6.12743, 20.84, -38.343975, 1, 0.5254902, 0.65882355, 1.14, 0.18, -6.12743, 16.12, -38.343975, 1, 0.5254902, 0.65882355, 1.14, 0.18, -6.12743, 13.760001, -38.343975, 1, 0.5254902, 0.65882355, 0.684, 0.18, -9.212773, 3.1, -37.788605, 1, 0.6901961, 0.22745098, 1.224, 0, -2.7, 1.72, -17, 1, 0.3529412, 0.28235295, 1.65, 0.0864993, 6, 1.72, -18.5, 0.34509805, 0.8784314, 0.6431373, 1.65, 0.9315475, 2.6, 1.72, -31, 1, 0.3529412, 0.28235295, 1.65, 0.932461, -8.034517, 4.430617, -1.0864094, 1, 0.6901961, 0.22745098, 0.525, 0.118239634, -7.5368013, 4.3158026, -2.1538546, 1, 0.5254902, 0.65882355, 0.525, 0.8367462, -7.0390854, 4.2355556, -3.2212996, 1, 0.9019608, 0.72156864, 0.525, 0.07752221, -6.5413694, 4.1898766, -4.288745, 0.34509805, 0.8784314, 0.6431373, 0.525, 0.36381114, -6.0436535, 4.178766, -5.35619, 1, 0.3529412, 0.28235295, 0.525, 0.13185084, -5.5459375, 4.2022223, -6.423635, 1, 0.6901961, 0.22745098, 0.525, 0.2501919, -5.0482216, 4.2602468, -7.4910803, 1, 0.5254902, 0.65882355, 0.525, 0.35676742, -4.550506, 4.3528395, -8.558525, 1, 0.9019608, 0.72156864, 0.525, 0.075270474, 4.3346863, 7.310864, -10.5314455, 1, 0.5254902, 0.65882355, 0.525, 0.219957, 4.7564344, 7.181235, -9.372463, 1, 0.6901961, 0.22745098, 0.525, 0.68285614, 5.178183, 7.091111, -8.213482, 0.34509805, 0.8784314, 0.6431373, 0.525, 0.55108964, 5.5999317, 7.040494, -7.0544996, 1, 0.3529412, 0.28235295, 0.525, 0.45682612, 6.02168, 7.0293827, -5.8955173, 1, 0.9019608, 0.72156864, 0.525, 0.80673444, 6.4434285, 7.057778, -4.736535, 1, 0.5254902, 0.65882355, 0.525, 0.60184485, 6.865177, 7.125679, -3.5775528, 1, 0.6901961, 0.22745098, 0.525, 0.6888617, 7.2869253, 7.2330866, -2.4185715, 0.34509805, 0.8784314, 0.6431373, 0.525, 0.7187066)
+
+[node name="Crane" type="MeshInstance3D" parent="." unique_id=444930370 instance=ExtResource("38_gl7i7")]
+transform = Transform3D(0.9314462, -0.12177478, 0.3428978, 0.12963414, 0.9915619, 0, -0.34000438, 0.044451263, 0.9393727, 4.6, 0, -27)
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("39_k6oa8")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array(1.25, 7.3, 2.5600014, 1, 0.6901961, 0.22745098, 0.715, 0.3281208)
+
+[node name="CityWall" type="MeshInstance3D" parent="." unique_id=1528145054 instance=ExtResource("40_axs6o")]
+layers = 2
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("41_mknx7")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="CityTowers" type="MeshInstance3D" parent="." unique_id=1677954058 instance=ExtResource("42_k1svw")]
+layers = 2
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("43_8xvcs")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="CityFront" type="MeshInstance3D" parent="." unique_id=785075583 instance=ExtResource("44_h2gb3")]
+layers = 2
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("45_evbca")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="CityCrowd" type="MeshInstance3D" parent="." unique_id=866041494 instance=ExtResource("46_1esdc")]
+layers = 2
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 6.0
+mesh = ExtResource("47_rf8ck")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Tug" type="MeshInstance3D" parent="." unique_id=503719281 instance=ExtResource("48_3tb8f")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("49_v7v5c")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array(-0.4930035, 2.9193525, 1.575, 1, 0.6901961, 0.22745098, 0.1914, 0.51294166, 0.22655559, 2.894158, 1.575, 1, 0.6901961, 0.22745098, 0.1914, 0.48233148, 0.7862126, 2.8745618, 0.625, 1, 0.6901961, 0.22745098, 0.0198, 0.4398208, 0.7862126, 2.8745618, 1.325, 1, 0.6901961, 0.22745098, 0.0198, 0.2439176, 0.80841213, 3.7943482, 0, 1, 0.84705883, 0.5411765, 3, 0.49733227, 3, 1.75, 0.62, 0.34509805, 0.8784314, 0.6431373, 0.75, 0.18803994, 2.8, 1.75, -0.62, 1, 0.3529412, 0.28235295, 0.75, 0.41262183, -0.93999994, 2.21, 1.5, 1, 0.3529412, 0.28235295, 0.099264, 0.03, -0.5871999, 2.21, 1.5, 1, 0.3529412, 0.28235295, 0.099264, 0.03, -0.23439991, 2.21, 1.5, 1, 0.3529412, 0.28235295, 0.099264, 0.03, 0.11840009, 2.21, 1.5, 1, 0.3529412, 0.28235295, 0.099264, 0.03, 0.4712001, 2.21, 1.5, 1, 0.3529412, 0.28235295, 0.099264, 0.03)
+
+[node name="Boathook" type="MeshInstance3D" parent="." unique_id=1814005401 instance=ExtResource("50_prxrc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.42, 0.92, 0.28)
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("51_683v4")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Carriage" type="MeshInstance3D" parent="." unique_id=1732869748 instance=ExtResource("52_62opc")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("53_tjap0")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array(-1.2, 0.2, 1.4000001, 1, 0.6901961, 0.22745098, 0.123749994, 0.21800648, -0.4, 0.2, 1.4000001, 1, 0.6901961, 0.22745098, 0.123749994, 0.008257802, 0.4, 0.2, 1.4000001, 1, 0.6901961, 0.22745098, 0.123749994, 0.8156253, 1.2, 0.2, 1.4000001, 1, 0.6901961, 0.22745098, 0.123749994, 0.5210741)
+
+[node name="Fan" type="MeshInstance3D" parent="." unique_id=693224923 instance=ExtResource("54_r7esq")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("55_wkdmi")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Turbine" type="MeshInstance3D" parent="." unique_id=573670253 instance=ExtResource("56_v0kau")]
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("57_4tqmk")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Wheel" type="MeshInstance3D" parent="." unique_id=868810351 instance=ExtResource("58_v2wf8")]
+layers = 2
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("59_c8h5b")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Tram1" type="MeshInstance3D" parent="." unique_id=1225326147 instance=ExtResource("60_cyrvf")]
+layers = 2
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("61_tt0tg")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Tram2" type="MeshInstance3D" parent="." unique_id=1391629295 instance=ExtResource("60_cyrvf")]
+layers = 2
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("61_tt0tg")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Tram3" type="MeshInstance3D" parent="." unique_id=976953163 instance=ExtResource("60_cyrvf")]
+layers = 2
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("61_tt0tg")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()
+
+[node name="Airship" type="MeshInstance3D" parent="." unique_id=505468363 instance=ExtResource("62_tw66n")]
+layers = 2
+material_override = ExtResource("3_ekdc1")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("63_uor4n")
+script = ExtResource("5_4arqc")
+glows = PackedFloat32Array()

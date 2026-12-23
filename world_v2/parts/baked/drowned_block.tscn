@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_hc50j"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/drowned_block.res" id="2_nxyot"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_ipad5"]
+
+[node name="DrownedBlock" type="MeshInstance3D" unique_id=528577128]
+material_override = ExtResource("1_hc50j")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("2_nxyot")
+script = ExtResource("3_ipad5")
+glows = PackedFloat32Array()

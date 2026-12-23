@@ -1,0 +1,239 @@
+// How the ward's surfaces take light. Colours are display (sRGB) values throughout. Shared by the ward and its people.
+// Outputs: ALBEDO is the lit colour with six bits of the shape's id in its lowest bits; ROUGHNESS carries the other
+// five and what kind of thing it is, for the ink (ward_picture.glsl).
+
+global uniform float ward_time;
+global uniform vec4 ward_sunlight;   // a: rain
+global uniform vec4 ward_light_up;   // a: night
+global uniform vec4 ward_light_down; // a: day
+global uniform vec4 ward_zenith;     // a: lamps
+global uniform vec4 ward_horizon;    // a: city
+global uniform vec4 ward_sun;        // a: adverts
+global uniform vec4 ward_shadow_x;   // World to shadow map: each row dots with vec4(world, 1)
+global uniform vec4 ward_shadow_y;
+global uniform vec4 ward_shadow_z;
+uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
+uniform sampler2D shadow_map : filter_nearest, repeat_disable;
+uniform sampler2D advert_sheet : filter_linear_mipmap, repeat_disable;
+uniform sampler3D lamp_light : filter_linear, repeat_disable;
+uniform sampler3D lamp_direction : filter_linear, repeat_disable;
+
+const vec3 LIGHT_BOX_AT = vec3(-17.0, -1.0, -44.0);
+const vec3 LIGHT_BOX = vec3(34.0, 25.0, 52.0);
+
+const int WALL = 0;
+const int GLASS = 1;
+const int LIT = 2;
+const int PERSON = 7;
+const int LAMP = 8;
+const int TUG = 10;
+const int CITY = 12;
+const int AD = 16;
+const int STRIP = 17;
+const int CROWD = 18;
+const int WHITE = 19;
+const int NEON = 20;
+const int GARDEN = 21;
+
+const int KIND_SOLID = 0;
+const int KIND_THIN = 1;
+const int KIND_LIT = 2;    // In the city: an advert
+const int KIND_LIGHT = 3;  // In the city: a light strip
+
+varying vec3 v_world;
+varying vec3 v_normal;
+varying flat vec4 v_extra;  // Role, signed id, random, sway
+varying flat vec2 v_size;
+
+vec4 nz(vec2 p) {
+	return texture(noise_map, p);
+}
+
+float hash(vec2 p) {
+	vec3 q = fract(p.xyx * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+bool is_city(int r) {
+	return r == CITY || (r >= AD && r <= WHITE) || r == GARDEN;
+}
+
+float lamp_on(float moment) {
+	return smoothstep(moment * 0.92, moment * 0.92 + 0.07, ward_zenith.a);
+}
+
+vec3 lamplight(vec3 p, out vec3 from) {
+	vec3 q = (p - LIGHT_BOX_AT) / LIGHT_BOX;
+	from = vec3(0.0, 1.0, 0.0);
+	if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, vec3(1.0)))) {
+		return vec3(0.0);
+	}
+	vec3 e = smoothstep(vec3(0.0), vec3(0.04), q) * (1.0 - smoothstep(vec3(0.96), vec3(1.0), q));
+	from = normalize(textureLod(lamp_direction, q, 0.0).xyz + vec3(1e-4));
+	return textureLod(lamp_light, q, 0.0).rgb * e.x * e.y * e.z;
+}
+
+float in_sun(vec3 n, vec2 pixel) {
+	if (v_world.z < -75.0) {
+		return 1.0;
+	}
+	vec4 at = vec4(v_world + n * 0.09, 1.0);
+	vec3 p = vec3(dot(ward_shadow_x, at), dot(ward_shadow_y, at), dot(ward_shadow_z, at));
+	if (any(lessThan(p.xy, vec2(0.0))) || any(greaterThan(p.xy, vec2(1.0)))) {
+		return 1.0;
+	}
+	float lit = 0.0;
+	float a = hash(pixel) * 6.28;
+	mat2 turn = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+	for (int i = 0; i < 6; i++) {
+		float f = float(i) + 0.5;
+		vec2 off = turn * vec2(cos(f * 2.4), sin(f * 2.4)) * sqrt(f / 6.0) * 0.0007;
+		lit += step(p.z - 0.0016, textureLod(shadow_map, p.xy + off, 0.0).r);
+	}
+	return lit / 6.0;
+}
+
+// The city's light show: one slow wave through every building at once
+vec3 show(float y) {
+	float w = 0.5 + 0.5 * sin(y * 0.035 - ward_time * 0.42);
+	vec3 c = mix(vec3(0.30, 0.72, 1.0), vec3(0.62, 0.50, 1.0), smoothstep(0.2, 0.8, w));
+	return mix(c, vec3(1.0, 0.52, 0.86), smoothstep(0.78, 1.0, 0.5 + 0.5 * sin(y * 0.021 - ward_time * 0.21 + 1.0)) * 0.8);
+}
+
+// The adverts turn over together, every six seconds
+vec3 advert(vec2 q, float cell, float distance_away) {
+	float b = ward_time / 6.0;
+	float n = floor(b);
+	float f = fract(b);
+	float a = floor(cell * 8.0);
+	float w = smoothstep(0.0, 0.13, f);
+	float k = mod(a + n + 7.0 + step(1.0 - w, q.y), 8.0);
+	vec2 u = vec2(q.x + 0.012 * sin(ward_time * 0.7), q.y);
+	u = (u - 0.5) * (1.0 - 0.05 * f) + 0.5;
+	vec2 g = (vec2(mod(k, 4.0), 1.0 - floor(k / 4.0)) + clamp(u, 0.01, 0.99)) / vec2(4.0, 2.0);
+	vec3 c = textureLod(advert_sheet, vec2(g.x, 1.0 - g.y), clamp(log2(distance_away / 70.0) + 0.6, 0.0, 4.0)).rgb;
+	float sheen = 1.0 - smoothstep(0.0, 0.10, abs(q.x + q.y * 0.4 - fract(ward_time / 6.0 + 0.35) * 2.2 + 0.4));
+	return c + sheen * 0.16 + (1.0 - smoothstep(0.0, 0.03, abs(q.y - 1.0 + w))) * step(w, 0.999) * 0.8;
+}
+
+vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
+	float city = ward_horizon.a;
+	float day_amount = ward_light_down.a;
+	float l = step(0.08, dot(n, ward_sun.xyz));
+	vec3 day = c * (mix(ward_light_down.rgb, ward_light_up.rgb, n.y * 0.5 + 0.5) + ward_sunlight.rgb * l * 1.1);
+	float up = exp(-max(v_world.y - 9.0, 0.0) / 34.0);
+	if (r == AD) {
+		vec3 a = advert(clamp(uv / v_size, 0.0, 1.0), v_extra.z, distance_away);
+		vec3 by_day = mix(vec3(dot(a, vec3(0.33))), a, 0.72) * 0.42 + 0.55;
+		return n.z > 0.6 ? mix(by_day, a * 1.22, ward_sun.a) * mix(1.0, 0.90, ward_sunlight.a) : day;
+	}
+	if (r == STRIP) {
+		return mix(day * 1.04, show(v_world.y) * 0.85 + vec3(0.52, 0.58, 0.66), city) * (1.0 + 0.12 * sin(ward_time * 2.1) * city);
+	}
+	if (r == CROWD) {
+		return day + c * vec3(0.55, 0.62, 0.78) * city * 0.95;
+	}
+	if (r == WHITE) {
+		return day + city * (vec3(0.10, 0.16, 0.24) + show(v_world.y) * 0.20 * up);
+	}
+	if (r == GARDEN) {
+		return day + city * c * vec3(0.25, 0.62, 0.52) * 0.9;
+	}
+	vec2 q = uv * vec2(0.20, 0.31);
+	float rib = step(0.42, fract(q.y));
+	vec2 i = floor(vec2(q.x + hash(vec2(floor(q.y), v_extra.y)) * 3.0, q.y));
+	float mullion = step(0.06, fract(q.x * 2.0));
+	float h = hash(i + v_extra.y * 0.7);
+	vec3 glass = mix(ward_zenith.rgb * 0.55 + 0.42, c, 0.35) * (ward_light_up.rgb + ward_sunlight.rgb * l);
+	day = mix(day, glass, rib * mullion * 0.42 * (1.0 - city * 0.4));
+	float hh = fract(h * 7.0);
+	vec3 tint = hh < 0.45 ? vec3(0.55, 0.88, 1.0) : hh < 0.74 ? vec3(1.0, 0.96, 0.90) : hh < 0.88 ? vec3(0.82, 0.66, 1.0) : vec3(1.0, 0.62, 0.84);
+	vec3 e = tint * rib * mullion * step(0.30, h) * (0.35 + 0.85 * fract(h * 13.0) * fract(h * 13.0) + 0.30 * step(0.93, h));
+	float gleam = pow(max(1.0 - abs(fract(uv.x / v_size.x + v_extra.z) - 0.5) * 2.6, 0.0), 3.0) * day_amount;
+	day += gleam * ward_sunlight.rgb * 0.55 + 0.05 * day_amount;
+	vec3 wave = show(v_world.y + v_extra.z * 14.0);
+	float led = (1.0 - smoothstep(0.03, 0.10, abs(fract(q.x * 0.5 + 0.25) - 0.5))) * step(0.35, fract(v_extra.z * 5.3));
+	return day * (1.0 - 0.30 * city) + city * (e * 0.80 + wave * (0.16 + 0.46 * up)
+		+ wave * led * (0.30 + 0.45 * pow(0.5 + 0.5 * sin(v_world.y * 0.09 - ward_time * 0.9), 4.0)));
+}
+
+// Panes, bulbs and bent tubes. Each has its own moment of coming on.
+bool is_lamp(vec3 c, int r, vec2 uv, vec3 to_eye, out vec3 e) {
+	float m = v_extra.z;
+	if (r == LIT) {
+		if (v_world.y < 0.0) {
+			e = mix(vec3(1.0, 0.70, 0.32), vec3(0.42, 0.86, 0.70), step(0.5, m)) * (0.72 + 0.35 * nz(uv * 0.2 + m).r);
+			return true;
+		}
+		float o = lamp_on(m);
+		if (o < 0.03) {
+			return false;
+		}
+		float curtain = nz(vec2(uv.x * 0.5 + m, uv.y * 0.05)).r;
+		float who = (1.0 - smoothstep(0.14, 0.18, length((uv - vec2(v_size.x * (0.3 + 0.4 * m), v_size.y * 0.26)) * vec2(1.0, 0.60))))
+			* step(0.70, fract(m * 9.0)) * step(1.0, v_size.x);
+		vec3 w = mix(vec3(1.0, 0.66, 0.27), vec3(1.0, 0.84, 0.50), fract(m * 5.0)) * (0.88 + 0.34 * curtain);
+		e = mix(vec3(0.24, 0.30, 0.40), w * 1.10 * mix(1.0, 0.42, who), o);
+		return true;
+	}
+	if (r == LAMP) {
+		e = mix(c * (ward_light_up.rgb + ward_sunlight.rgb * 0.6) * 0.92, mix(c, vec3(1.0, 0.95, 0.84), 0.35) * 1.55, lamp_on(m));
+		return true;
+	}
+	if (r == NEON) {
+		float d = 0.0;
+		if (m < 0.79) {
+			d = lamp_on(m / 0.78);
+		} else if (m < 0.93) {
+			d = lamp_on((m - 0.80) / 0.12);
+			float f = nz(vec2(ward_time * 0.13, m * 3.7)).b;
+			float g = nz(vec2(ward_time * 0.021 + m, m)).r;
+			d *= mix(1.0, 0.12, step(0.60, g) * step(0.38, f));
+		}
+		vec3 off = mix(c, vec3(1.0), 0.35) * (ward_light_up.rgb + ward_sunlight.rgb * 0.5) * mix(0.86, 0.55, step(0.95, m));
+		float core = pow(abs(dot(normalize(v_normal), to_eye)), 3.0);
+		e = mix(off, mix(c * c * 1.15, mix(c, vec3(1.0, 0.97, 0.92), 0.35), core * 0.75) * 1.65, d);
+		return true;
+	}
+	return false;
+}
+
+vec3 ward_colour(vec3 c, vec3 n, int r, float sun) {
+	float night = ward_light_up.a;
+	float l = step(0.10, dot(n, ward_sun.xyz)) * step(0.5, sun);
+	float f = abs(n.y) > 0.6 ? 1.0 : abs(n.x) > abs(n.z) ? 0.0 : 0.5;
+	vec3 o = c * (mix(ward_light_down.rgb, ward_light_up.rgb, f) + ward_sunlight.rgb * l * 1.1);
+	vec3 from;
+	vec3 g = lamplight(v_world + n * 0.5, from);
+	float level = max(max(g.r, g.g), g.b) + 1e-4;
+	float t = level * (dot(n, from) > -0.25 ? 1.0 : 0.35);
+	vec3 h = mix(vec3(1.0), g / level, 0.75);
+	float a = step(0.20, t) * 0.18 + step(0.46, t) * 0.27 + step(1.0, t) * 0.36;
+	o += c * h * vec3(1.1, 0.95, 0.8) * a * (1.0 - ward_light_down.a);
+	if (r == TUG || r == PERSON) {
+		o += c * c * vec3(0.42, 0.30, 0.24) * night;
+	}
+	return o;
+}
+
+int kind_of(int r, bool thin) {
+	if (r == LIT || r == AD) {
+		return KIND_LIT;
+	}
+	if (r == NEON || r == LAMP || r == STRIP) {
+		return KIND_LIGHT;
+	}
+	return thin ? KIND_THIN : KIND_SOLID;
+}
+
+float packed_kind(int kind, int id) {
+	return float(kind * 32 + (id & 31)) / 127.0;
+}
+
+vec3 packed_colour(vec3 c, int id) {
+	int high = id >> 5;
+	uvec3 bits = uvec3(packHalf2x16(vec2(max(c.r, 0.002), 0.0)), packHalf2x16(vec2(max(c.g, 0.002), 0.0)), packHalf2x16(vec2(max(c.b, 0.002), 0.0)));
+	bits = (bits & uvec3(0xfffcu)) | uvec3(uint(high & 3), uint((high >> 2) & 3), uint((high >> 4) & 3));
+	return vec3(unpackHalf2x16(bits.r).x, unpackHalf2x16(bits.g).x, unpackHalf2x16(bits.b).x);
+}

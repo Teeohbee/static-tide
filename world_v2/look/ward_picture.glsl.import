@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b3nskvtc6ydbt"
+path="res://.godot/imported/ward_picture.glsl-da7c0fd3849b66db8796ef0cec20d197.res"
+
+[deps]
+
+source_file="res://world_v2/look/ward_picture.glsl"
+dest_files=["res://.godot/imported/ward_picture.glsl-da7c0fd3849b66db8796ef0cec20d197.res"]
+
+[params]
+

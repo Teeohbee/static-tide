@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_pwjyw"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/main_bridge.res" id="2_vnmyn"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_idqth"]
+
+[node name="MainBridge" type="MeshInstance3D" unique_id=996572967]
+material_override = ExtResource("1_pwjyw")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("2_vnmyn")
+script = ExtResource("3_idqth")
+glows = PackedFloat32Array()

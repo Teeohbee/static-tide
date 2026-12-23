@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://world_v2/look/ward_surface.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://world_v2/look/ward_noise.res" id="2"]
+[ext_resource type="Texture2D" path="res://world_v2/look/ward_adverts.png" id="3"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/noise_map = ExtResource("2")
+shader_parameter/advert_sheet = ExtResource("3")

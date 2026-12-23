@@ -1,0 +1,210 @@
+class_name WardLook
+extends Node
+# Runs the ward's look: the hour's colours, the lamps, the sun's shadows, the mirror under the water and the
+# passes that draw the picture. Set hour and rain; call follow() with the camera that is on.
+
+const SURFACE := preload("res://world_v2/look/ward_surface.tres")
+const LAMP_GROUP := &"ward_lamps"  # Nodes with a `glows` array (WardPiece)
+const CITY_LAYER := 1 << 1
+const SUN_REACH := 60.0
+const SUN_AT := Vector3(0, 4, -8)
+const SUN_FAR := 70.0
+const SUN_NEAR_CLIP := 1.0
+const SUN_FAR_CLIP := 140.0
+const MIRROR_SCALE := 0.5
+
+var hour := 23.5
+var rain := 0.0
+var time := 12.0
+var clock_running := true
+var ink_on_people := true
+var state: WardHour
+var shared := WardShared.new()
+
+var _picture := WardPicture.new()
+var _finish := WardFinish.new()
+var _lamps := WardLamps.new()
+var _mirror: SubViewport
+var _mirror_camera: Camera3D
+var _sun_view: SubViewport
+var _sun_camera: Camera3D
+var _followed: Camera3D
+var _environment := Environment.new()
+var _uniforms := {}  # View size and camera -> uniform buffer. Render thread only.
+var _lamps_filled := -9.0
+var _lamps_moved := true
+var _sun_drawn := Vector3.ZERO
+
+func _ready() -> void:
+	process_priority = 100  # After whatever moves the camera
+	RenderingServer.call_on_render_thread(shared.make)
+	_picture.look = self
+	_finish.look = self
+	_environment.background_mode = Environment.BG_COLOR
+	_environment.background_color = Color.BLACK
+	_environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_mirror = _helper_view(Vector2i(960, 540), false)
+	_mirror_camera = _mirror.get_child(0)
+	_sun_view = _helper_view(Vector2i(WardShared.SHADOW_SIZE, WardShared.SHADOW_SIZE), true)
+	_sun_camera = _sun_view.get_child(0)
+	_sun_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_sun_camera.size = SUN_REACH
+	_sun_camera.near = SUN_NEAR_CLIP
+	_sun_camera.far = SUN_FAR_CLIP
+	_sun_camera.cull_mask = 1
+	dress(SURFACE)
+	_apply()
+
+func _exit_tree() -> void:
+	RenderingServer.call_on_render_thread(_free_all)
+
+# Gives a ward material the textures every surface reads
+func dress(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"shadow_map", shared.shadow)
+	material.set_shader_parameter(&"lamp_light", shared.lamp_light)
+	material.set_shader_parameter(&"lamp_direction", shared.lamp_direction)
+
+# Draws the ward's picture through this camera, and mirrors it in the water
+func follow(camera: Camera3D) -> void:
+	if camera == _followed:
+		return
+	_followed = camera
+	draw_through(camera)
+
+func draw_through(camera: Camera3D) -> void:
+	var compositor := Compositor.new()
+	compositor.compositor_effects = [_picture, _finish]
+	camera.compositor = compositor
+	camera.environment = _environment
+
+func lamps_moved() -> void:
+	_lamps_moved = true
+
+func _process(delta: float) -> void:
+	if clock_running:
+		time += delta
+	_apply()
+	_place_mirror()
+
+func _apply() -> void:
+	state = WardHour.at(hour, rain)
+	_set_global(&"ward_time", time)
+	_set_global(&"ward_sunlight", _with(state.sunlight, state.rain))
+	_set_global(&"ward_light_up", _with(state.light_up, state.night))
+	_set_global(&"ward_light_down", _with(state.light_down, state.day))
+	_set_global(&"ward_zenith", _with(state.zenith, state.lamps))
+	_set_global(&"ward_horizon", _with(state.horizon, state.city))
+	var sun := state.towards_sun
+	_set_global(&"ward_sun", Vector4(sun.x, sun.y, sun.z, state.adverts))
+	if _lamps_moved or absf(state.lamps - _lamps_filled) > 0.004:
+		_lamps_moved = false
+		_lamps_filled = state.lamps
+		RenderingServer.call_on_render_thread(_lamps.fill.bind(shared, _gather_lamps(), state.lamps))
+	if sun.distance_to(_sun_drawn) > 0.001:
+		_draw_shadows()
+
+func _draw_shadows() -> void:
+	_sun_drawn = state.towards_sun
+	_sun_camera.look_at_from_position(SUN_AT + _sun_drawn * SUN_FAR, SUN_AT)
+	var view := _sun_camera.global_transform.affine_inverse()
+	_set_global(&"ward_shadow_x", _row(view, 0, 1.0 / SUN_REACH, 0.5))
+	_set_global(&"ward_shadow_y", _row(view, 1, -1.0 / SUN_REACH, 0.5))
+	var depth := SUN_FAR_CLIP - SUN_NEAR_CLIP
+	_set_global(&"ward_shadow_z", _row(view, 2, -1.0 / depth, -SUN_NEAR_CLIP / depth))
+	_sun_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+static func _row(view: Transform3D, axis: int, scale: float, offset: float) -> Vector4:
+	return Vector4(view.basis.x[axis] * scale, view.basis.y[axis] * scale, view.basis.z[axis] * scale, view.origin[axis] * scale + offset)
+
+static func _with(c: Color, a: float) -> Vector4:
+	return Vector4(c.r, c.g, c.b, a)
+
+static func _set_global(uniform: StringName, value: Variant) -> void:
+	RenderingServer.global_shader_parameter_set(uniform, value)
+
+func _gather_lamps() -> PackedFloat32Array:
+	var lamps := PackedFloat32Array()
+	for node in get_tree().get_nodes_in_group(LAMP_GROUP):
+		var piece := node as WardPiece
+		var at := piece.global_transform
+		for i in range(0, piece.glows.size(), 8):
+			var p := at * Vector3(piece.glows[i], piece.glows[i + 1], piece.glows[i + 2])
+			lamps.append_array([p.x, p.y, p.z, piece.glows[i + 6], piece.glows[i + 3], piece.glows[i + 4], piece.glows[i + 5], piece.glows[i + 7]])
+	return lamps
+
+func _place_mirror() -> void:
+	if _followed == null or not is_instance_valid(_followed) or not _followed.is_inside_tree():
+		return
+	var size := Vector2i(Vector2(_followed.get_viewport().get_visible_rect().size) * MIRROR_SCALE)
+	var viewport := _followed.get_viewport()
+	if viewport is Window:
+		size = Vector2i(Vector2((viewport as Window).size) * viewport.scaling_3d_scale * MIRROR_SCALE)
+	_mirror.size = size.max(Vector2i(2, 2))
+	_mirror_camera.fov = _followed.fov
+	_mirror_camera.keep_aspect = _followed.keep_aspect
+	_mirror_camera.near = _followed.near
+	_mirror_camera.far = _followed.far
+	_mirror_camera.global_transform = mirrored(_followed.global_transform)
+
+# The camera's reflection in the water, turned back into a right-handed one: its picture comes out upside down
+static func mirrored(camera: Transform3D) -> Transform3D:
+	const FLIP := Vector3(1, -1, 1)
+	var basis := camera.basis.orthonormalized()
+	return Transform3D(Basis(basis.x * FLIP, -basis.y * FLIP, basis.z * FLIP), camera.origin * FLIP)
+
+func _helper_view(size: Vector2i, from_sun: bool) -> SubViewport:
+	var view := SubViewport.new()
+	view.size = size
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED if from_sun else SubViewport.UPDATE_ALWAYS
+	view.msaa_3d = Viewport.MSAA_DISABLED
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	view.positional_shadow_atlas_size = 0
+	var camera := Camera3D.new()
+	var capture := WardCapture.new()
+	capture.shared = shared
+	capture.from_sun = from_sun
+	var compositor := Compositor.new()
+	compositor.compositor_effects = [capture]
+	camera.compositor = compositor
+	camera.environment = _environment
+	view.add_child(camera)
+	add_child(view)
+	camera.current = true
+	return view
+
+# --- Render thread ---
+
+func uniforms_for(data: RenderData, size: Vector2i) -> RID:
+	var scene := data.get_render_scene_data()
+	var camera := scene.get_cam_transform()
+	var projection := scene.get_cam_projection()
+	var b := camera.basis
+	var o := camera.origin
+	var numbers := PackedFloat32Array([b.x.x, b.x.y, b.x.z, 0, b.y.x, b.y.y, b.y.z, 0, b.z.x, b.z.y, b.z.z, 0, o.x, o.y, o.z, 1,
+		1.0 / projection.x.x, absf(1.0 / projection.y.y), projection.z.z, projection.w.z,
+		size.x, size.y, maxf(1.0, size.y / 1080.0), 1.0 if ink_on_people else 0.0])
+	for pair: Array in [[state.sunlight, state.rain], [state.light_up, state.night], [state.light_down, state.day],
+			[state.zenith, state.lamps], [state.horizon, state.city]]:
+		_append(numbers, pair[0], pair[1])
+	numbers.append_array([state.towards_sun.x, state.towards_sun.y, state.towards_sun.z, state.adverts])
+	_append(numbers, state.fog, state.fog_density)
+	_append(numbers, state.deep, time)
+	_append(numbers, state.shallow, 0.0)
+	var rd := RenderingServer.get_rendering_device()
+	var bytes := numbers.to_byte_array()
+	var key := data.get_render_scene_buffers().get_instance_id()
+	if not _uniforms.has(key):
+		_uniforms[key] = rd.uniform_buffer_create(bytes.size())
+	rd.buffer_update(_uniforms[key], 0, bytes.size(), bytes)
+	return _uniforms[key]
+
+static func _append(numbers: PackedFloat32Array, c: Color, a: float) -> void:
+	numbers.append_array([c.r, c.g, c.b, a])
+
+func _free_all() -> void:
+	var rd := RenderingServer.get_rendering_device()
+	for buffer: RID in _uniforms.values():
+		rd.free_rid(buffer)
+	_uniforms.clear()
+	_lamps.free_buffers()
+	shared.free_textures()

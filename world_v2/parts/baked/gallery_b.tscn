@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_01u6s"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/gallery_b.res" id="2_0fl0w"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_hs5ur"]
+
+[node name="GalleryB" type="MeshInstance3D" unique_id=2021140843]
+material_override = ExtResource("1_01u6s")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("2_0fl0w")
+script = ExtResource("3_hs5ur")
+glows = PackedFloat32Array()

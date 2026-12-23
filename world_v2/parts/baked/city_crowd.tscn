@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_0urox"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/city_crowd.res" id="2_g53mn"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_v5lni"]
+
+[node name="CityCrowd" type="MeshInstance3D" unique_id=866041494]
+layers = 2
+material_override = ExtResource("1_0urox")
+cast_shadow = 0
+extra_cull_margin = 6.0
+mesh = ExtResource("2_g53mn")
+script = ExtResource("3_v5lni")
+glows = PackedFloat32Array()

@@ -294,6 +294,10 @@ func lamp(at: Vector3, size := 0.13, paint := "lamp", power := 1.0) -> void:
 # The part's mesh. Its custom channel carries role, signed id, random and sway.
 func mesh_of(part_name: String) -> ArrayMesh:
 	var part: Part = parts[part_name]
+	var extra := PackedByteArray()
+	extra.resize(part.extra.size() * 2)
+	for i in part.extra.size():
+		extra.encode_half(i * 2, part.extra[i])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = part.points
@@ -301,9 +305,22 @@ func mesh_of(part_name: String) -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = part.colours
 	arrays[Mesh.ARRAY_TEX_UV] = part.uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = part.sizes
-	arrays[Mesh.ARRAY_CUSTOM0] = part.extra
-	arrays[Mesh.ARRAY_INDEX] = part.indices
+	arrays[Mesh.ARRAY_CUSTOM0] = extra
+	arrays[Mesh.ARRAY_INDEX] = _facing_out(part)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
-		Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return mesh
+
+# Triangles wound the way Godot expects (clockwise from the front), whichever way the shape was poured
+static func _facing_out(part: Part) -> PackedInt32Array:
+	var turned := part.indices.duplicate()
+	for i in range(0, turned.size(), 3):
+		var a := turned[i]
+		var b := turned[i + 1]
+		var c := turned[i + 2]
+		var face := (part.points[b] - part.points[a]).cross(part.points[c] - part.points[a])
+		if face.dot(part.normals[a] + part.normals[b] + part.normals[c]) > 0.0:
+			turned[i + 1] = c
+			turned[i + 2] = b
+	return turned
