@@ -16,21 +16,21 @@ See the checklist. The last ticked box is the last thing committed.
   - [x] City: towers, adverts, crowd, trams, wheel, airship, fireworks
   - [x] Clock: day curves, lamps coming on, tug, carriage, fan, turbine
   - [x] Side-by-sides: dawn, midday, dusk, night, dry and rain; differences logged
-- [ ] **Stage 2: a real place**
-  - [ ] Backs and sides of the towers, undersides
-  - [ ] Walkways joined up, safe edges, collision on foot and afloat
-  - [ ] Boarding points, open water, a limit short of the city
-  - [ ] Water lines fixed to the world from above (SPEC section 14)
-- [ ] **Stage 3: connect the game**
-  - [ ] Places, docks, spots, characters, shop, sounds
-  - [ ] Tug look on the barge's controls
-  - [ ] Clock, weather, saves
-  - [ ] Characters lit by the ward; outline setting for characters
-- [ ] **Stage 4: test and optimise**
-  - [ ] Performance, worst views
-  - [ ] Playthrough: routes, boat, interactions, save and reload, a full day
-  - [ ] Stage 1 stills repeated
-- [ ] New world is the default; old files listed
+- [x] **Stage 2: a real place**
+  - [x] Backs and sides of the towers, undersides
+  - [x] Walkways joined up, safe edges, collision on foot and afloat
+  - [x] Boarding points, open water, a limit short of the city
+  - [x] Water lines fixed to the world from above (SPEC section 14)
+- [x] **Stage 3: connect the game**
+  - [x] Places, docks, spots, characters, shop, sounds
+  - [x] Tug look on the barge's controls
+  - [x] Clock, weather, saves
+  - [x] Characters lit by the ward; outline setting for characters
+- [x] **Stage 4: test and optimise**
+  - [x] Performance, worst views
+  - [x] Playthrough: routes, boat, interactions, save and reload, a full day
+  - [x] Stage 1 stills repeated
+- [x] New world is the default; old files listed
 
 ## The machine and the renderer
 
@@ -81,8 +81,8 @@ The clock (`core/clock.gd`): day 7 to 18, dusk held at 18:00 until a site is cho
   and rain. The mirror is a half-size viewport under the water, the sun's shadow map a viewport redrawn only when the sun
   or a mover moves, and the lamps' light a 48x32x52 volume filled by a compute shader.
 - **Meshes are baked** from `world_v2/kit/` into reusable scenes, checked against the reference's vertices.
-- **Look clock.** The game holds dusk at 18:00 and wakes you at 7:00. The look reads those as the reference's 19:15 and
-  06:15, so players see the reference's dusk and dawn.
+- **Look clock.** The game holds dusk at 18:00 and wakes you at 7:00. The look reads those as the reference's 19:25 and
+  06:25, so players see the reference's dusk and dawn.
 
 ## How to work on it
 
@@ -92,19 +92,90 @@ The clock (`core/clock.gd`): day 7 to 18, dusk held at 18:00 until a site is cho
   puts each beside its reference. The reference's stills were taken with its clock at 14 s, found by rendering it.
 - `world_v2/tools/check_meshes.gd` compares every vertex with a dump of the reference's.
 
+- `tools/ward_route.gd` finds ways about by water and on foot; `tools/ward_campaign.tscn` plays the whole story with it.
+
+More decisions, stages 2 and 3:
+
+- **Doors are links.** The towers' floors join through indoor stairs and one ladder: A blinks you to the next floor.
+- **No physics bodies.** The game had none. `WardPlaces` says how far any point is from the walls, `WardDecks` where
+  you can stand. The tug's hull is three circles; a wall pushes it and turns it.
+- **`WardPainter`** gives anything added to the ward (tug fittings, people, fish) a material that takes the ward's light
+  and ink. The character files are untouched.
+- **Outlines on people** (Settings, Display) is the one setting for characters. On by default.
+
 ## Gameplay code changed
 
-None yet.
+| File | Change |
+|---|---|
+| `world/ward.gd` | Runs the new world and look. Old sky, sun, weather, probes and sign handling gone. The dusk wave brings the lamps up. Reach for hailing a local 7.5 to 9 m. One toast's place words |
+| `world/barge.gd`, `barge_dressing.gd`, `barge_wake.gd` | The reference tug on the same controls; upgrades re-placed on it; hull collision against the new ward |
+| `world/camera_rig.gd` | Shots re-framed for the tug and the decks; keeps out of towers, decks and stalls; a new shot for someone behind a counter |
+| `world/walk_map.gd`, `walker.gd` | Height comes from the floor under you; more than one level |
+| `world/modes/walk_mode.gd`, `dock_mode.gd`, `roam_mode.gd`, `world/ashore.gd` | New places; stairs and the ladder |
+| `world/spot_markers.gd`, `fish_rises.gd`, `ward_builder.gd` | New landmarks (`ward_builder.gd`: one call lost its argument) |
+| `story/cold_open.gd`, `story_staging.gd` | Camera shots only, no words |
+| `core/game_settings.gd`, `world/menus/settings_menu.gd` | "Outlines on people" replaces "Arcade look" |
+| `ui/screen_filter.gdshader` | Its colour grade can be turned off; the ward keeps only the glitch on cuts |
+| `project.godot` | Shader globals for the look |
+
+Controls, the save format, prices, fish, story text and the reel are unchanged.
 
 ## Remaining differences from the reference
 
-Stage 1, all 23 stills looked at beside their references (25 to 35 dB PSNR, most of it line edges):
+All 23 stills were repeated at the end of stage 4. They score 23 to 31 dB PSNR, within 0.07 dB of stage 2: no drift. The
+eight wide pairs and the five lowest-scoring lens views were looked at side by side at the end.
 
-- The reference's two people are gone, as asked: the game's own go in at stage 3.
+- The reference's two people are gone, as asked. The game's own stand in for them.
+- Stage 2 added things the reference never had: the towers' other sides, the lookout, buoys, mooring posts. They cost up
+  to 8 dB in the lens views and about 1.5 dB in the wide ones.
 - Fireworks: same bursts and beat, different sparks (the reference scatters them at random on every load).
 - Line edges differ by a fraction of a pixel: Godot's FXAA isn't the reference's.
 - Rain streaks start from a slightly different phase.
 
+## Checks at the end
+
+- Every fast and slow test passes. Seven suites about the old look are skipped, with the reason in each.
+- The story plays from title to epilogue by pressed buttons only: 18 nights, 47 catches, with a save, quit and continue
+  every other night.
+- Every spot, mooring and person can be reached. Every door has a way back. The tug backs out of 40 random corners.
+- Fourteen views were nudged by millimetres to look for overlapping faces: only line edges change.
+- A full day looked at in the game, 05:00 to 23:30.
+
+Frame time, `tools/perf_probe.tscn`, Deck preset, 1280x800, downpour at night, on the M4 MacBook Air:
+
+| Leg | Old average / 1% low | New average / 1% low |
+|---|---|---|
+| Sail | 54.2 / 38.8 | 68.3 / 48.0 |
+| Fish | 54.6 / 40.7 | 72.9 / 43.4 |
+| Haul | 61.9 / 57.5 | 74.3 / 49.4 |
+| Walk | 59.2 / 50.5 | 67.9 / 45.2 |
+| Tour | 57.5 / 43.9 | 70.9 / 46.5 |
+
+Budget (40 / 33) met. Draw calls 606 to 159, video memory 1,048 to 370 MB. Not measured on a Deck.
+
 ## Known problems
 
-None logged yet.
+- Never run on a Steam Deck or on Linux: only this Mac.
+- Story text still describes the old map: Rui's "The stall with the lanterns, west end." and others. Left for Toby.
+- The mooring names changed (Fuel Landing, The Lookout, Raft Garden) but their Japanese under them is still the old one.
+- Rui can be hailed from only a narrow strip of water by tower B: the jetty and the Neon Canal ring have A on either side.
+- The crane bridge and the ladder into the water are scenery.
+- Godot prints leak warnings as it quits.
+
+## Old files
+
+Nothing has been deleted. **Safe to remove now**, with their tests (`test_arcade_look`, `test_probe_clock`,
+`test_water_motion`, `test_wet_quays`, `test_ward_probes`) and after checking `tools/figure_lineup.gd`, `fish_lineup.gd`
+and `head_check.gd`, which still light themselves with the old night:
+
+- `world/spot_landmarks.gd`, `world/probe_clock.gd`
+- `world/look/environment/`, `world/look/rain/`, `world/look/surfaces/`
+- `world/look/water/canal_water.gdshader` and `.tres`
+- `world/look/props/steam.gdshader`, `window_glass.gdshader`
+
+**Safe once `WardBuilder` and `DistrictKit` go.** The tug's fittings, the night rig and the people's looks still borrow
+their box, material and spec helpers, so move those first:
+
+- `world/ward_builder.gd`, `outer_ward.gd`, `rui_shop.gd`, `district_kit.gd`
+- `world/look/holo/`, `world/look/screens/`, `world/look/skyline/`
+- `test_upper_halcyon`, `test_screens_and_holograms`, `test_ward_signs`, `test_ward_reflections`, `test_neon_reflection`
