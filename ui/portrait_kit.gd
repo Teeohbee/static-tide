@@ -23,19 +23,26 @@ const LINE_WIDTH := 1.6  # On the grid; scaled with the portrait
 const CAST := {
 	"rui": {
 		"parts": [
-			["cloth", [Vector2(8, 100), Vector2(16, 78), Vector2(34, 70), Vector2(66, 70), Vector2(84, 78), Vector2(92, 100)]],
-			["accent", [Vector2(38, 100), Vector2(40, 76), Vector2(60, 76), Vector2(62, 100)]],  # Apron
-			["skin", [Vector2(44, 60), Vector2(56, 60), Vector2(57, 72), Vector2(43, 72)]],
-			["skin", [Vector2(34, 30), Vector2(66, 30), Vector2(68, 48), Vector2(62, 62), Vector2(50, 67), Vector2(38, 62), Vector2(32, 48)]],
-			["hair", {"circle": Vector2(50, 17), "radius": 9.0}],  # Bun
-			["hair", [Vector2(31, 42), Vector2(32, 26), Vector2(42, 20), Vector2(58, 20), Vector2(68, 26), Vector2(69, 42), Vector2(64, 32), Vector2(36, 32)]],
-			["accent", {"line": [Vector2(55, 8), Vector2(67, 24)]}],  # Hairpin
-			["feature", {"ring": Vector2(42, 46), "radius": 6.0}],  # Glasses
-			["feature", {"ring": Vector2(58, 46), "radius": 6.0}],
-			["feature", {"line": [Vector2(48, 46), Vector2(52, 46)]}],
+			["cloth", [Vector2(4, 100), Vector2(12, 78), Vector2(32, 70), Vector2(68, 70), Vector2(88, 78), Vector2(96, 100)]],
+			["accent", [Vector2(24, 73), Vector2(42, 67), Vector2(46, 100), Vector2(18, 100)]],  # Fleece collar
+			["accent", [Vector2(76, 73), Vector2(58, 67), Vector2(54, 100), Vector2(82, 100)]],
+			["skin", [Vector2(43, 58), Vector2(57, 58), Vector2(57, 72), Vector2(43, 72)]],
+			["scarf", [Vector2(41, 66), Vector2(59, 66), Vector2(56, 76), Vector2(60, 90), Vector2(50, 80), Vector2(41, 88), Vector2(45, 76)]],  # Knot
+			["skin", [Vector2(34, 32), Vector2(66, 32), Vector2(67, 49), Vector2(61, 61), Vector2(50, 66), Vector2(39, 61), Vector2(33, 49)]],
+			["hair", [Vector2(32, 46), Vector2(32, 33), Vector2(50, 27), Vector2(68, 33), Vector2(68, 46), Vector2(62, 36), Vector2(50, 33), Vector2(38, 36)]],
+			["scarf", [Vector2(28, 54), Vector2(28, 28), Vector2(38, 14), Vector2(50, 10), Vector2(62, 14), Vector2(72, 28), Vector2(72, 54), Vector2(67, 34), Vector2(50, 25), Vector2(33, 34)]],  # Headscarf
+			["pattern", {"circle": Vector2(40, 20), "radius": 2.6}],
+			["pattern", {"circle": Vector2(50, 17), "radius": 2.6}],
+			["pattern", {"circle": Vector2(60, 20), "radius": 2.6}],
+			["pattern", {"circle": Vector2(33, 28), "radius": 2.4}],
+			["pattern", {"circle": Vector2(67, 28), "radius": 2.4}],
+			["shades", [Vector2(35, 42), Vector2(48, 42), Vector2(47, 51), Vector2(38, 51)]],
+			["shades", [Vector2(65, 42), Vector2(52, 42), Vector2(53, 51), Vector2(62, 51)]],
+			["feature", {"line": [Vector2(48, 43), Vector2(52, 43)]}],
 		],
 		"eyes": [Vector2(42, 46), Vector2(58, 46)], "mouth": Vector2(50, 57), "mouth_width": 8.0, "slit_eyes": false,
-		"palette": {"cloth": Color(0.42, 0.1, 0.12), "accent": Color(0.82, 0.8, 0.72), "hair": Color(0.7, 0.7, 0.72)},
+		"palette": {"cloth": Color("a9713c"), "accent": Color("d9c9a3"), "hair": Color("8f8a86"), "scarf": Color("5e1f22"),
+			"pattern": Color("c9962e"), "shades": Color("5a3216"), "skin": Color("c79a7c")},
 	},
 	"hex": {
 		"parts": [

@@ -117,15 +117,14 @@ func test_every_person_who_speaks_has_a_face_and_only_the_machine_keeps_a_mark()
 
 func test_rui_and_hex_are_painted_in_their_models_colours() -> void:
 	var rui: Dictionary = PortraitKit.CAST.rui.palette
-	assert_that(rui.cloth).is_equal(WardBuilder.RUI_SPEC.coat)
-	assert_that(rui.accent).is_equal(WardBuilder.RUI_SPEC.apron)
-	assert_that(rui.hair).is_equal(WardBuilder.RUI_SPEC.hair)
+	assert_that(rui.accent).is_equal(HarbourProps.CREAM)
+	assert_that(rui.scarf).is_equal(HarbourProps.OXBLOOD)
 	var hex: Dictionary = PortraitKit.CAST.hex.palette
 	assert_that(hex.cloth).is_equal(WardBuilder.HEX_SPEC.coat)
 	assert_that(hex.accent).is_equal(WardBuilder.HEX_SPEC.eye_color)
 	assert_that(hex.hair).is_equal(WardBuilder.HEX_SPEC.hair)
 	var film := PortraitKit.commands("rui", PortraitKit.Look.FILM, UiKit.AMBER, RECT, 0.0, false)
-	assert_array(film.map(func(command: Dictionary) -> Color: return command.colour)).contains([WardBuilder.RUI_SPEC.coat])
+	assert_array(film.map(func(command: Dictionary) -> Color: return command.colour)).contains([rui.cloth, rui.scarf])
 
 func test_the_feed_look_keeps_to_its_terminal_colour_whatever_the_palette() -> void:
 	var feed := PortraitKit.commands("rui", PortraitKit.Look.FEED, UiKit.AMBER, RECT, 0.0, false)

@@ -10,8 +10,10 @@ const BONES := {
 	"thigh_l": "LeftUpperLeg", "shin_l": "LeftLowerLeg", "thigh_r": "RightUpperLeg", "shin_r": "RightLowerLeg",
 }
 const TIPS := {"forearm_l": "LeftHand", "forearm_r": "RightHand", "shin_l": "LeftFoot", "shin_r": "RightFoot"}
+const GESTURE_TAKES_OVER := 0.6
 const TURNED := Quaternion(0, 1, 0, 0)  # The models face +Z and figures face -Z
 
+var stance := {}  # Segment -> how they hold themselves over the clip, as FigurePose turns
 var _segments := {}
 var _order: Array[int] = []  # Driven bones, parents first
 var _segment_of := {}  # Bone -> segment
@@ -88,11 +90,18 @@ func _process_modification_with_delta(_delta: float) -> void:
 	for bone: int in _order:
 		var carried := _carried(skeleton, bone, turns)
 		var segment: Node3D = _segments[_segment_of[bone]]
-		var turn := carried * (TURNED.inverse() * segment.quaternion * TURNED)
+		var turn := carried * (TURNED.inverse() * segment.quaternion * _held(_segment_of[bone], segment.quaternion) * TURNED)
 		turns[bone] = turn
 		var parent := skeleton.get_bone_parent(bone)
 		var over := skeleton.get_bone_global_pose(parent).basis.get_rotation_quaternion() if parent >= 0 else Quaternion.IDENTITY
 		skeleton.set_bone_pose_rotation(bone, (over.inverse() * turn * (clip[bone] as Quaternion)).normalized())
+
+# The stance gives way as a gesture takes the arm over
+func _held(seg: String, gesture: Quaternion) -> Quaternion:
+	if not stance.has(seg):
+		return Quaternion.IDENTITY
+	var amount := 1.0 - clampf(gesture.get_angle() / GESTURE_TAKES_OVER, 0.0, 1.0)
+	return Quaternion.IDENTITY.slerp(Quaternion.from_euler(stance[seg]), amount)
 
 func _carried(skeleton: Skeleton3D, bone: int, turns: Dictionary) -> Quaternion:
 	var parent := skeleton.get_bone_parent(bone)

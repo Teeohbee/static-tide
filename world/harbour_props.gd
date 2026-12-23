@@ -4,7 +4,7 @@ extends RefCounted
 
 const CLOTH := preload("res://assets/harbour_cast/harbour_fabric.gdshader")
 const STEEL := Color("a39c8e")
-const STEEL_IN := Color("6f6a62")
+const STEEL_IN := Color("4d4841")
 const WALNUT := Color("7a4e2d")
 const CREAM := Color("d9c9a3")
 const OXBLOOD := Color("5e1f22")
@@ -12,14 +12,15 @@ const STAIN := Color("a98d62")
 
 const BOWL := 0.078
 const BOWL_DEEP := 0.06
-const HANDLE := 0.30
+const HANDLE := 0.36
 
 static func material() -> ShaderMaterial:
 	var made := ShaderMaterial.new()
 	made.shader = CLOTH
 	return made
 
-# A soup ladle: the handle runs down -y from the wrist, and an open bowl faces forward (+z) and up from its foot
+# A soup ladle: the handle runs down -y from the wrist, and the bowl on its foot opens
+# backwards (-z): towards you with the arm raised, upwards with it held out
 static func ladle() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -27,7 +28,7 @@ static func ladle() -> ArrayMesh:
 	_tube(st, Vector3(0, -0.05, 0), Vector3(0, -0.13, 0), 0.016, 0.014, 6, WALNUT)
 	_tube(st, Vector3(0, -0.13, 0), Vector3(0, -HANDLE, 0), 0.008, 0.008, 5, STEEL)
 	var rim := Vector3(0, -HANDLE, 0)
-	var tip := Basis(Vector3.RIGHT, 0.5)
+	var tip := Basis(Vector3.UP, PI - 0.5) * Basis(Vector3.RIGHT, 1.75)
 	var middle := rim + tip * Vector3(0, 0, BOWL)
 	const AROUND := 12
 	const DOWN := 4
@@ -68,16 +69,21 @@ static func apron(part: String, top: float, bottom: float, width_top: float, wid
 			var colour := CREAM
 			if k == ROWS - 1:
 				colour = OXBLOOD if part == "Skirt" else CREAM
+			elif part == "Bib" and k == 0:
+				colour = OXBLOOD
 			elif part == "Skirt" and k == ROWS - 2:
-				colour = CREAM.lerp(STAIN, 0.55 if i % 3 else 0.25)
-			elif (i * 5 + k * 3) % 11 == 0:
-				colour = CREAM.lerp(STAIN, 0.4)
+				colour = CREAM.lerp(STAIN, 0.35 if i % 3 else 0.2)
+			elif (i * 5 + k * 3) % 13 == 0:
+				colour = CREAM.lerp(STAIN, 0.18)
 			_quad(st, at.call(i, k), at.call(i + 1, k), at.call(i + 1, k + 1), at.call(i, k + 1), colour)
 	if part == "Skirt":
 		var pocket: Array[Vector3] = []
 		for corner: Vector2 in [Vector2(-0.085, 0.0), Vector2(0.085, 0.0), Vector2(0.075, -0.12), Vector2(-0.075, -0.12)]:
 			pocket.append(Vector3(corner.x, lerpf(top, bottom, 0.28) + corner.y, out + 0.04))
-		_quad(st, pocket[0], pocket[1], pocket[2], pocket[3], CREAM.darkened(0.12))
+		_quad(st, pocket[0], pocket[1], pocket[2], pocket[3], CREAM.darkened(0.06))
+	else:
+		for side: float in [-1.0, 1.0]:
+			_quad(st, at.call(0, 0) * Vector3(-side, 1, 1), at.call(1, 0) * Vector3(-side, 1, 1), Vector3(side * 0.085, top + 0.13, out - 0.05), Vector3(side * 0.11, top + 0.13, out - 0.06), CREAM.darkened(0.1))
 	return _finish(st, "Apron" + part)
 
 static func _tube(st: SurfaceTool, a: Vector3, b: Vector3, r1: float, r2: float, sides: int, colour: Color) -> void:

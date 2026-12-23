@@ -28,7 +28,7 @@ func _settle() -> void:
 
 func test_it_has_every_segment_the_poses_move() -> void:
 	var segs: Dictionary = figure.get_meta("segments")
-	assert_array(segs.keys()).contains(FigureKit.make(WardBuilder.RUI_SPEC).get_meta("segments").keys())
+	assert_array(segs.keys()).contains(FigureKit.SEGMENTS.keys())
 	assert_bool(segs.forearm_l.has_meta("tip")).is_true()
 	assert_bool(segs.shin_r.has_meta("tip")).is_true()
 
