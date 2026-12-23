@@ -5,6 +5,7 @@ extends RefCounted
 
 const Role := WardPalette.Role
 const EXACT := {"exact": true}
+const JOINED := {"exact": true, "joined": true}
 const STRIPES := ["cloth4", "sheet2", "cloth2"]  # Mustard, burnt orange, oxblood
 
 # Letters like blown-up balloons, over a darker shadow of themselves. `at` is the middle of the word's foot
@@ -90,11 +91,11 @@ static func telly(b: WardKit, at: Vector3, size: float, paint := "sheet2", scree
 	var deep := size * 0.8
 	var middle := at + Vector3(0, size * 0.46, 0)
 	b.box(middle, Vector3(size, size * 0.62, deep), paint, Role.TANK, EXACT)
-	b.box(middle, Vector3(size * 0.8, size * 0.84, deep), paint, Role.TANK, EXACT)
+	b.box(middle, Vector3(size * 0.8, size * 0.84, deep), paint, Role.TANK, JOINED)
 	for x: float in [-1.0, 1.0]:
 		for y: float in [-1.0, 1.0]:
 			var corner := middle + Vector3(x * size * 0.4, y * size * 0.31, 0)
-			b.tube(corner - Vector3(0, 0, deep / 2.0), corner + Vector3(0, 0, deep / 2.0), size * 0.11, size * 0.11, paint, Role.TANK, {"sides": 10, "exact": true})
+			b.tube(corner - Vector3(0, 0, deep / 2.0), corner + Vector3(0, 0, deep / 2.0), size * 0.11, size * 0.11, paint, Role.TANK, {"sides": 10, "exact": true, "joined": true})
 	b.box(middle + Vector3(-size * 0.08, 0, deep * 0.5), Vector3(size * 0.62, size * 0.52, 0.02), "nboard", Role.TANK, EXACT)
 	b.box(middle + Vector3(-size * 0.08, 0, deep * 0.52), Vector3(size * 0.52, size * 0.42, 0.02), screen, Role.LAMP, {"exact": true, "random": 0.1})
 	b.glow(middle + Vector3(0, 0, deep), screen, size * 0.5, 0.1)

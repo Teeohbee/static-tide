@@ -299,11 +299,12 @@ func _rui_bay(lit: bool, y: float) -> void:
 			WardPeriod.tin(self, Vector3(0.6 + e * 0.17, 1.44, 0.27), 0.065, 0.16, ["cloth4", "sheet1", "cloth2", "cloth4"][e])
 		box(Vector3(0, 0.6, 1.45), Vector3(2.3, 0.95, 0.35), "wood", Role.WOOD, EXACT)
 		for side: float in [-1.0, 1.0]:
-			pillar(Vector3(side * 1.15, 0.125, 1.45), 0.175, 0.175, 0.95, "wood", Role.WOOD, {"sides": 14, "exact": true})
+			pillar(Vector3(side * 1.15, 0.125, 1.45), 0.175, 0.175, 0.95, "wood", Role.WOOD, {"sides": 14, "exact": true, "joined": true})
 		WardPeriod.stripes(self, Vector3(0, 0.78, FRONT + 0.006), 2.3, 0.16)
 		box(Vector3(0, 1.1, 1.45), Vector3(2.3, 0.08, 0.6), "frame", Role.WOOD, EXACT)
 		for side: float in [-1.0, 1.0]:
-			pillar(Vector3(side * 1.15, 1.06, 1.45), 0.3, 0.3, 0.08, "frame", Role.WOOD, {"sides": 16, "exact": true})
+			pillar(Vector3(side * 1.15, 1.06, 1.45), 0.3, 0.3, 0.08, "frame", Role.WOOD, {"sides": 16, "exact": true, "joined": true})
+		for side: float in [-1.0, 1.0]:
 			box(Vector3(side * 1.3, 1.3, 1.5), Vector3(0.07, 2.3, 0.07), "wood2", Role.WOOD)
 			tube(Vector3(side * 1.3, 2.2, 1.5), Vector3(side * 1.3, 2.16, 2.03), 0.025, 0.025, "funnel", Role.METAL)
 		WardPeriod.tin_stack(self, Vector3(-0.98, TOP, 1.42), 3, ["cloth2", "cloth4", "sheet1"])
@@ -322,7 +323,8 @@ func _rui_sign() -> void:
 	box(AT, Vector3(2.0, 0.84, 0.08), "wood2", Role.WOOD, EXACT)
 	for side: float in [-1.0, 1.0]:
 		var end := AT + Vector3(side, 0, 0)
-		tube(end - Vector3(0, 0, 0.04), end + Vector3(0, 0, 0.04), 0.42, 0.42, "wood2", Role.WOOD, {"sides": 20, "exact": true})
+		tube(end - Vector3(0, 0, 0.04), end + Vector3(0, 0, 0.04), 0.42, 0.42, "wood2", Role.WOOD, {"sides": 20, "exact": true, "joined": true})
+	for side: float in [-1.0, 1.0]:
 		tube(Vector3(side, 3.2, 0.0), Vector3(side, 3.2, 1.97), 0.035, 0.035, "steel")
 		tube(Vector3(side, 3.75, 0.0), Vector3(side, 3.22, 1.2), 0.03, 0.03, "steel")
 	WardPeriod.lettering(self, "RUI'S", AT + Vector3(0, -0.13, 0.12), 0.44, "ncream", "cloth2")

@@ -14,6 +14,7 @@ const DOOR := Vector3(0, 0, 2.9)
 const RUI_SPOT := Vector3(0.9, 0.26, -2.55)  # On the duckboard behind her counter
 const REGULAR := Vector3(-2.1, 0, -1.05)
 const COUNTER_Z := -1.9
+const COUNTER_REACH := 0.53  # From its middle to the front of its padding
 const CAMERA := Vector3(0.0, 3.0, 6.2)
 const LANTERN := Vector3(0, 2.5, -0.6)
 const STOOLS := [-2.1, -0.6, 0.4, 1.5]
@@ -83,12 +84,13 @@ static func _lino(b: WardKit) -> void:
 static func _counter(b: WardKit) -> void:
 	const Z := COUNTER_Z
 	b.box(Vector3(-0.3, 0.5, Z), Vector3(6.3, 1.0, 0.75), "sheet2", Role.WOOD, EXACT)
+	for side: float in [-1.0, 1.0]:
+		b.pillar(Vector3(-0.3 + side * 3.15, 0, Z), 0.375, 0.375, 1.0, "sheet2", Role.WOOD, {"sides": 18, "exact": true, "joined": true})
 	b.box(Vector3(-0.3, 1.03, Z), Vector3(6.3, 0.08, 0.95), "frame", Role.WOOD, EXACT)
 	for side: float in [-1.0, 1.0]:
-		b.pillar(Vector3(-0.3 + side * 3.15, 0, Z), 0.375, 0.375, 1.0, "sheet2", Role.WOOD, {"sides": 18, "exact": true})
-		b.pillar(Vector3(-0.3 + side * 3.15, 0.99, Z), 0.475, 0.475, 0.08, "frame", Role.WOOD, {"sides": 18, "exact": true})
+		b.pillar(Vector3(-0.3 + side * 3.15, 0.99, Z), 0.475, 0.475, 0.08, "frame", Role.WOOD, {"sides": 18, "exact": true, "joined": true})
 	for i in 15:
-		b.pillar(Vector3(-3.24 + i * 0.42, 0.2, Z + 0.33), 0.2, 0.2, 0.68, "sheet2" if i % 2 else "tarp2", Role.CLOTH, {"sides": 12, "exact": true})
+		b.pillar(Vector3(-3.24 + i * 0.42, 0.2, Z + COUNTER_REACH - 0.2), 0.2, 0.2, 0.68, "sheet2" if i % 2 else "tarp2", Role.CLOTH, {"sides": 12, "exact": true})
 	b.tube(Vector3(-3.4, 0.16, Z + 0.5), Vector3(2.8, 0.16, Z + 0.5), 0.025, 0.025, "steel", Role.METAL)
 	b.pillar(Vector3(2.2, 1.07, Z - 0.05), 0.38, 0.36, 0.48, "steel", Role.METAL, {"sides": 12})
 	b.pillar(Vector3(2.2, 1.5, Z - 0.05), 0.33, 0.33, 0.06, "tarp2", Role.TANK, {"sides": 12})
@@ -127,7 +129,7 @@ static func _shelves(b: WardKit) -> void:
 				WardPeriod.tin(b, Vector3(x, y + 0.025, Z), 0.085, 0.2, JARS[(k * 3 + row) % 4], "cloth1" if k % 2 else "tarp2")
 	b.box(Vector3(-0.4, 2.5, Z - 0.1), Vector3(4.6, 0.5, 0.08), "nboard", Role.WOOD, EXACT)
 	for side: float in [-1.0, 1.0]:
-		b.tube(Vector3(-0.4 + side * 2.3, 2.5, Z - 0.14), Vector3(-0.4 + side * 2.3, 2.5, Z - 0.06), 0.25, 0.25, "nboard", Role.WOOD, {"sides": 16, "exact": true})
+		b.tube(Vector3(-0.4 + side * 2.3, 2.5, Z - 0.14), Vector3(-0.4 + side * 2.3, 2.5, Z - 0.06), 0.25, 0.25, "nboard", Role.WOOD, {"sides": 16, "exact": true, "joined": true})
 	WardPeriod.lettering(b, "BAIT", Vector3(-1.95, 2.36, Z), 0.28, "namber", "cloth2", Role.LAMP, 0.02)
 	WardPeriod.lettering(b, "NOODLES", Vector3(0.45, 2.36, Z), 0.28, "ncream", "cloth2", Role.LAMP, 0.02)
 

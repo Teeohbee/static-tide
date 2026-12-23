@@ -8,7 +8,7 @@ const SEFA_SKIN := Color("7d4f35")
 const INK_HAIR := Color("241c20")
 const BROWN_HAIR := Color("33261f")
 const BOTTLE := Color("2f4a38")
-const SEFA_SITS := 0.6  # His hips above the floor, on the stool
+const SEFA_SITS := Vector3(0, 0.6, 0.05)  # His hips on the stool, back far enough for his knees to clear the counter
 const DENIM := Color("3d5468")
 
 # Ines: a long oxblood coat, collar up, shades day and night, and binoculars for the canal
@@ -81,8 +81,8 @@ static func sefa() -> Node3D:
 	cut.hair(INK_HAIR, 1.52, 1.69, 0.0, 0.9)
 	var figure := cut.sew("Sefa")
 	_wear(figure, "Head", HarbourProps.brimmed_hat(), cut.tall)
-	_stand(figure, {"torso": Vector3(-0.2, 0, 0), "head": Vector3(0.05, -0.1, 0), "thigh_l": Vector3(1.42, 0.12, 0), "shin_l": Vector3(-1.3, 0, 0), "thigh_r": Vector3(1.42, -0.12, 0), "shin_r": Vector3(-1.55, 0, 0)})
-	(figure.get_meta("segments").pelvis as Node3D).position.y = SEFA_SITS
+	_stand(figure, {"torso": Vector3(-0.2, 0, 0), "head": Vector3(0.05, -0.1, 0), "thigh_l": Vector3(1.42, 0.75, 0), "shin_l": Vector3(-1.45, 0, 0), "thigh_r": Vector3(1.42, -0.75, 0), "shin_r": Vector3(-1.55, 0, 0)})
+	(figure.get_meta("segments").pelvis as Node3D).position = SEFA_SITS
 	HarbourFigure.grip(figure, "l", Vector3(-0.09, 0.94, -0.36), Vector3(0, 1, 0), Vector3(-0.8, -0.5, 0.2))
 	HarbourFigure.grip(figure, "r", Vector3(0.1, 1.03, -0.34), Vector3(-0.5, -0.8, -0.3), Vector3(0.8, -0.4, 0.2))
 	HarbourFigure.put_in_hand(figure, "l", HarbourProps.noodle_bowl(), HarbourProps.material())

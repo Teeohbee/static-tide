@@ -29,6 +29,7 @@ var parts := {}
 var rng: WardRng
 var on_the_boat := false  # Nothing on the boat counts as thin
 var next_id := 1
+var _drawn_id := 1  # The shape being drawn: next_id, or the one before when joined to it
 var log_vertices := false  # Keeps every vertex in the order it was made, for checking against the reference
 var logged := PackedFloat32Array()
 
@@ -94,12 +95,14 @@ func add_on(build: Callable) -> void:
 	var usual := rng
 	var was_extra := _is_extra
 	var id := next_id
+	var drawn := _drawn_id
 	rng = _extra_rng
 	_is_extra = true
 	build.call()
 	_is_extra = was_extra
 	rng = usual
 	next_id = id
+	_drawn_id = drawn
 
 # Runs through shapes without drawing them, keeping the sequence in step
 func mute(build: Callable) -> void:
@@ -109,6 +112,7 @@ func mute(build: Callable) -> void:
 
 # --- Vertices ---
 
+# options.joined draws no ink between this shape and the last, for pieces that make one thing
 func start(paint: String, role: int, options := {}) -> void:
 	_colour = WardPalette.colour(paint)
 	_role = role
@@ -117,8 +121,10 @@ func start(paint: String, role: int, options := {}) -> void:
 		next_id = _extra_id
 	else:
 		next_id = next_id % LAST_ID + 1
-	_random = rng.next()
-	_random = options.get("random", _random)
+	var random := rng.next()
+	if not options.get("joined", false):
+		_drawn_id = next_id
+		_random = options.get("random", random)
 	_sway = options.get("sway", 0.0)
 	_thin = not on_the_boat and role == Role.CABLE
 
@@ -127,7 +133,7 @@ func vertex(p: Vector3, n: Vector3, u: float, v: float, du := 1.0, dv := 1.0, sw
 		return 0
 	var world := frame() * p
 	var facing := (frame().basis * n).normalized()
-	var signed_id := -next_id if _thin else next_id
+	var signed_id := -_drawn_id if _thin else _drawn_id
 	if log_vertices:
 		logged.append_array([world.x, world.y, world.z, facing.x, facing.y, facing.z, _colour.r, _colour.g, _colour.b, _role,
 			signed_id, _random, sway, u, v, du, dv])
