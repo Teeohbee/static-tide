@@ -27,6 +27,8 @@ source of truth for how it is built and drawn; its colours, props and people fol
   `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run ...`; it's slow (about three minutes).
 - **Deck budget:** the Deck preset holds 40 fps average and 33 fps 1% low at 800p (`tools/perf_probe.tscn`). A PR
   that adds per-frame cost runs the probe on main and on the branch and puts both numbers in its body.
+- **Dev notes** (F1, `tools/dev_notes/`) never ship: the export excludes the folder, so game code loads it by path under
+  `OS.has_feature("editor")` and never names its classes. `/devnotes` works through the notes.
 - **Releases** are `v*` tags; CI publishes the Linux build. Ask before tagging.
 - **UI style** lives in `ui/ui_kit.gd`: bone-white type on near black, one hot red (alerts and rewards only), amber and teal for light;
   hard cut-corner panels (`CutPanelStyle`), never rounded. DISPLAY for titles, BODY to read, MONO for numbers.

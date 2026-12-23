@@ -96,6 +96,10 @@ Decisions and why: [docs/adr/](docs/adr/).
     godot --headless --path . res://tools/ward_audit.tscn    # the ward checked for floaters, gaps, tight water and crowded prompts
     godot --headless --fixed-fps 60 --path . res://tools/ward_campaign.tscn -- --skip=13    # the campaign played through the ward with pressed buttons, here from night 14; about a minute for all of it
 
+Dev notes: in a game run from source, F1 (fn+F1 on a Mac) holds the game, takes its picture and asks what's wrong. Enter
+sends, Escape cancels. The note lands in `.devnotes/`, which isn't committed; `/devnotes` in Claude Code, in the same checkout,
+fixes each new one in its own commit. Exported builds leave it out (`tools/dev_notes/`).
+
 Screenshots without a controller (uses a virtual display; needs a Vulkan driver):
 
     xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21
