@@ -45,7 +45,7 @@ const PLAN_A := {
 }
 const PLAN_B := {
 	"1,0": "cage", "1,1": "garden", "1,2": "win", "1,3": "cage", "1,4": "wash",
-	"2,0": "door", "2,1": "win", "2,2": "shop", "2,3": "door", "2,4": "garden",
+	"2,0": "door", "2,1": "win", "2,2": "rui", "2,3": "door", "2,4": "garden",
 	"3,0": "garden", "3,1": "cage", "3,2": "garden", "3,3": "tank", "3,4": "door",
 	"4,0": "wash", "4,1": "garden", "4,2": "cage", "4,3": "cage", "4,4": "garden",
 	"5,0": "cage", "5,1": "door", "5,2": "wash", "5,3": "garden",

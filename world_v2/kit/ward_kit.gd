@@ -105,7 +105,7 @@ func facade(width: float, lowest: int, highest: int, seed_value: int, plan := {}
 				_drowned_window(key in options.get("lit", []), q < 0.3)
 			else:
 				var kind: String = plan.get(key, _bay_kind(q))
-				var lit: bool = plan.get(key, "") == "shop" or r.next() < float(options.get("glow", 0.42))
+				var lit: bool = plan.get(key, "") in ["shop", "rui"] or r.next() < float(options.get("glow", 0.42))
 				_bay(kind, lit, r, seed_value, k, i, y)
 			pop()
 	for i in range(1, bays):
@@ -148,6 +148,7 @@ func _bay(kind: String, lit: bool, r: WardRng, seed_value: int, k: int, i: int, 
 		"patch": _patch_bay(lit, r)
 		"door": _door_bay(r, k, i)
 		"shop": _shop_bay(lit, y)
+		"rui": _rui_bay(lit, y)
 
 func _window(lit: bool, height := 1.3, width := 1.4, y := 1.5) -> void:
 	box(Vector3(0, y, 0.04), Vector3(width + 0.28, height + 0.28, 0.16), "frame", Role.WOOD)
@@ -261,6 +262,9 @@ func _door_bay(r: WardRng, k: int, i: int) -> void:
 
 func _shop_bay(lit: bool, y: float) -> void:
 	_balcony_slab(2.8, 1.6)
+	_shop_front(lit, y)
+
+func _shop_front(lit: bool, y: float) -> void:
 	_window(lit, 1.7, 2.0, 1.45)
 	box(Vector3(0, 0.6, 1.45), Vector3(2.6, 0.95, 0.35), "wood", Role.WOOD)
 	box(Vector3(0, 1.1, 1.45), Vector3(2.7, 0.08, 0.6), "wood2", Role.WOOD)
@@ -277,6 +281,52 @@ func _shop_bay(lit: bool, y: float) -> void:
 	for e in 3:
 		tube(Vector3(-0.2 + e * 0.25, 2.1, 1.7), Vector3(-0.2 + e * 0.25, 1.75, 1.7), 0.05, 0.03, ["cloth2", "leaf1", "cloth4"][e], Role.TANK)
 	add_on(_shop_fixings.bind(y < 20.0))
+
+# Auntie Rui's stall. She stands behind the middle of the counter, so nothing hangs or is stacked in front of her
+func _rui_bay(lit: bool, y: float) -> void:
+	const TOP := 1.14
+	const FRONT := 1.625
+	_balcony_slab(2.8, 1.6)
+	mute(_shop_front.bind(lit, y))
+	add_on(func() -> void:
+		box(Vector3(0, 1.3, 0.09), Vector3(2.5, 2.3, 0.1), "wood", Role.WOOD, EXACT)
+		for e in 9:
+			box(Vector3(-1.2 + e * 0.3, 1.3, 0.15), Vector3(0.03, 2.3, 0.03), "wood2", Role.WOOD, EXACT)
+		WardPeriod.stripes(self, Vector3(0, 1.98, 0.18), 2.5, 0.13)
+		_pane(Vector3(-0.86, 1.4, 0.17), Vector3(0.5, 0.62, 0.05), true)
+		box(Vector3(0.85, 1.42, 0.27), Vector3(0.7, 0.04, 0.26), "wood2", Role.WOOD, EXACT)
+		for e in 4:
+			WardPeriod.tin(self, Vector3(0.6 + e * 0.17, 1.44, 0.27), 0.065, 0.16, ["cloth4", "sheet1", "cloth2", "cloth4"][e])
+		box(Vector3(0, 0.6, 1.45), Vector3(2.3, 0.95, 0.35), "wood", Role.WOOD, EXACT)
+		for side: float in [-1.0, 1.0]:
+			pillar(Vector3(side * 1.15, 0.125, 1.45), 0.175, 0.175, 0.95, "wood", Role.WOOD, {"sides": 14, "exact": true})
+		WardPeriod.stripes(self, Vector3(0, 0.78, FRONT + 0.006), 2.3, 0.16)
+		box(Vector3(0, 1.1, 1.45), Vector3(2.3, 0.08, 0.6), "frame", Role.WOOD, EXACT)
+		for side: float in [-1.0, 1.0]:
+			pillar(Vector3(side * 1.15, 1.06, 1.45), 0.3, 0.3, 0.08, "frame", Role.WOOD, {"sides": 16, "exact": true})
+			box(Vector3(side * 1.3, 1.3, 1.5), Vector3(0.07, 2.3, 0.07), "wood2", Role.WOOD)
+			tube(Vector3(side * 1.3, 2.2, 1.5), Vector3(side * 1.3, 2.16, 2.03), 0.025, 0.025, "funnel", Role.METAL)
+		WardPeriod.tin_stack(self, Vector3(-0.98, TOP, 1.42), 3, ["cloth2", "cloth4", "sheet1"])
+		WardPeriod.bowls(self, Vector3(-0.52, TOP, 1.5), 4)
+		WardPeriod.tub(self, Vector3(0.52, TOP, 1.5), 0.11, "sheet1")
+		WardPeriod.telly(self, Vector3(0.95, TOP, 1.42), 0.34)
+		WardPeriod.awning(self, Vector3(0, 2.7, 0.35), 2.9, 1.72, 0.52)
+		box(Vector3(0, 2.63, 0.27), Vector3(2.9, 0.09, 0.5), "wood2", Role.WOOD)
+		box(Vector3(0, 2.27, 1.5), Vector3(2.7, 0.09, 0.09), "wood2", Role.WOOD)
+		WardPeriod.globe(self, Vector3(-0.82, 1.98, 1.5), 0.12, 2.27, "lamp", 0.7)
+		WardPeriod.globe(self, Vector3(0.82, 1.98, 1.5), 0.12, 2.27, "lamp", 0.7)
+		_rui_sign())
+
+func _rui_sign() -> void:
+	const AT := Vector3(0, 3.02, 1.98)
+	box(AT, Vector3(2.0, 0.84, 0.08), "wood2", Role.WOOD, EXACT)
+	for side: float in [-1.0, 1.0]:
+		var end := AT + Vector3(side, 0, 0)
+		tube(end - Vector3(0, 0, 0.04), end + Vector3(0, 0, 0.04), 0.42, 0.42, "wood2", Role.WOOD, {"sides": 20, "exact": true})
+		tube(Vector3(side, 3.2, 0.0), Vector3(side, 3.2, 1.97), 0.035, 0.035, "steel")
+		tube(Vector3(side, 3.75, 0.0), Vector3(side, 3.22, 1.2), 0.03, 0.03, "steel")
+	WardPeriod.lettering(self, "RUI'S", AT + Vector3(0, -0.13, 0.12), 0.44, "ncream", "cloth2")
+	WardPeriod.lettering(self, "NOODLES", AT + Vector3(0, -0.36, 0.09), 0.17, "namber", "nboard")
 
 # The beam the awning rests on, the batten at its back, cords for all that hangs from it and arms for the sign
 func _shop_fixings(has_sign: bool) -> void:

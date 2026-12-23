@@ -4,10 +4,10 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/carriage.res" id="2_em84q"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_7uchr"]
 
-[node name="Carriage" type="MeshInstance3D" unique_id=1170436497]
+[node name="Carriage" type="MeshInstance3D" unique_id=511435163]
 material_override = ExtResource("1_v1jhj")
 cast_shadow = 0
 extra_cull_margin = 1.0
 mesh = ExtResource("2_em84q")
 script = ExtResource("3_7uchr")
-glows = PackedFloat32Array(-1.2, 0.2, 1.4000001, 1, 0.6901961, 0.22745098, 0.123749994, 0.21800648, -0.4, 0.2, 1.4000001, 1, 0.6901961, 0.22745098, 0.123749994, 0.008257802, 0.4, 0.2, 1.4000001, 1, 0.6901961, 0.22745098, 0.123749994, 0.8156253, 1.2, 0.2, 1.4000001, 1, 0.6901961, 0.22745098, 0.123749994, 0.5210741)
+glows = PackedFloat32Array(-1.2, 0.2, 1.4000001, 1, 0.6509804, 0.23529412, 0.123749994, 0.21800648, -0.4, 0.2, 1.4000001, 1, 0.6509804, 0.23529412, 0.123749994, 0.008257802, 0.4, 0.2, 1.4000001, 1, 0.6509804, 0.23529412, 0.123749994, 0.8156253, 1.2, 0.2, 1.4000001, 1, 0.6509804, 0.23529412, 0.123749994, 0.5210741)
