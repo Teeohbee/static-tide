@@ -1,7 +1,7 @@
 class_name FigureKit
 extends RefCounted
 # People, built as low-poly sculptures: every part is a short loft of 3 to 8 sided rings, flat-shaded, so heads
-# are closed meshes of flat planes (ADR 0006), coats narrow octagonal columns and limbs angular prisms. The figure
+# are closed meshes of flat planes, coats narrow octagonal columns and limbs angular prisms. The figure
 # shader (world/shaders/figure.gdshader) lights each plane flat under a brush grain, so they read as painted.
 #
 # A figure is described by a spec Dictionary (see DEFAULTS) and built facing -Z with its feet at the origin,

@@ -43,7 +43,7 @@ Godot 4.8 for SteamOS (controller first).
   rests and it tires, and comes in fast. Let go too long and it slips away. Easy reel (settings) never snaps.
 - **Heavy fish** (Cablejaw Pike, Rustback Catfish, Rivet Sturgeon, Old Halcyon) snap the starter reel. Rui sells the carbon-weave reel for
   250 credits.
-- **Ashore.** Tie the barge up at a mooring (the Market Jetty, the Home Mooring or the Drain Steps)
+- **Ashore.** Tie the barge up at a mooring (Fuel Landing, The Lookout or Raft Garden)
   and walk the quays. Go into Auntie Rui's shop, talk to Rui (at her stall until night, then at her counter), Hex at her workshop, and the locals who stop for a word on the way. Walk back to the
   gangplank to board.
 - **Upgrades** (`data/upgrades.json`). Rui's stall sells reels, rods and coolers; Hex's workshop does the engine,

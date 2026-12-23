@@ -1,22 +1,13 @@
-# Harbour cast and the 1974 restyle: progress
+# Harbour cast and the 1974 restyle
 
-Eight new character models replace the old cast, and the ward moves to match them. The city was built in 1974; the tech was
-bolted on later. If context is lost, start here.
+Done and merged to `main` on 2026-12-23. Eight character models replaced the old cast, and the ward was restyled to match
+them: the city was built in 1974; the tech was bolted on later. This is the record of who plays whom, how they're made and
+what was decided. The rules to follow are in the [style guide](style-guide.md) and ADRs 0012 and 0013.
 
-## Where things stand
+## The cast before
 
-- [x] Phase 1: discovery. No game files changed.
-- [x] Casting, look and slice approved by Toby, 2026-12-23
-- [x] Phase 2: Rui, her stall and her shop. Approved by Toby, 2026-12-23
-- [x] Phase 3: the rest of the cast, 2026-12-23
-- [x] Phase 4: the rest of the ward, 2026-12-23
-- [x] Phase 5: checks, frame time, [style guide](style-guide.md), 2026-12-23
-
-Branch: `feat/harbour-cast`, from `main` at 914cf31.
-
-## The existing cast
-
-(c) is confirmed by the file named; (i) is inferred. All figures are built by `world/figure_kit.gd`; places are in
+How everyone was before the restyle, and what each had to keep. (c) is confirmed by the file named; (i) is inferred. All of
+these figures were built by `world/figure_kit.gd`; places are in
 `world_v2/ward_places.gd` and `world_v2/ward_world.gd`; portraits in `ui/portrait_kit.gd`; names, colours and voices in
 `ui/ui_kit.gd`. Lines are in `story/story.gd` unless noted.
 
@@ -34,8 +25,8 @@ Branch: `feat/harbour-cast`, from `main` at 914cf31.
 | TIDEWARDEN | The seawall's mind | Finale | Voice only | A diamond mark |
 | Mei, Mira, Joon, Tavita, Venn, Mariana | Named in records only (c, `data/dive_sites.json`) | Backstory | Mei's photograph is a blank frame in the shop | - |
 
-Passers-by are dressed at random in 3D, so Yuki, Sefa, Ines, Pell and Bo don't match their own portraits today. The portraits
-win.
+Passers-by were dressed at random in 3D, so Yuki, Sefa, Ines, Pell and Bo didn't match their portraits. The new models follow the
+portraits.
 
 Code that touches the figures: `world/barge.gd`, `fisher_figure.gd`, `figure_idle.gd`, `figure_pose.gd`, `fishing_poses.gd`,
 `walker.gd`, `ashore.gd`, `ward.gd`, `camera_rig.gd`, `modes/walk_mode.gd`, `story/story_staging.gd`; tools `figure_lineup`,
@@ -43,9 +34,9 @@ Code that touches the figures: `world/barge.gd`, `fisher_figure.gd`, `figure_idl
 `test_figure_faces`, `test_planed_heads`, `test_slim_coats`, `test_ward_wardrobe`, `test_walk_cycle`, `test_fishing_poses`,
 `test_look_and_turn`, `test_dialogue_staging`, `test_portrait_kit`.
 
-## Proposed casting
+## Casting
 
-| Existing | New model | How | Keeps |
+| Who | Model | How | Keeps |
 |---|---|---|---|
 | The fisher | NeonAngler | Merge | Mustard jacket, teal scarf; the game's own rod |
 | Auntie Rui | TrawlerBoss | Merge | Cream apron; a ladle in place of the gaff hook |
@@ -79,29 +70,24 @@ Code that touches the figures: `world/barge.gd`, `fisher_figure.gd`, `figure_idl
 | Clips | None: poses are code (`FigurePose`) | `Idle`, 8 s |
 | Triangles | Up to 800 | 1,541 to 1,793, with one to five 1024 px prints each |
 
-The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics body or navmesh.
+The cast brought the project's first `Skeleton3D` and `AnimationPlayer`. There is still no `AnimationTree`, physics body or navmesh.
 
 ## Decisions and findings
 
-- **Outlines (Toby, 2026-12-23):** the world keeps its ink; the characters lose theirs. "Outlines on people" goes off by
-  default. The ward is recoloured and relit, not replaced. In phase 2, soften the brightest lines up close, move the dark
-  ones from navy to brown, and record it in an ADR beside 0011.
+- **Outlines (Toby, 2026-12-23):** the world keeps its ink; the characters lose theirs. "Outlines on people" is off by
+  default. The ward was recoloured and relit, not replaced (ADR 0012).
 - **The player (Toby, 2026-12-23):** NeonAngler, with a mustard jacket and teal scarf. No cap, and no rebuild of the raincoat.
 - **Rui's arm (Toby, 2026-12-23):** TrawlerBoss keeps the mechanical arm, with a ladle locked into the wrist in place of the
   hook. It has to read as a ladle at a glance: an open, hollow bowl set at an angle to a long handle, not a ball on a stick.
-- **Phase 2 (Toby, 2026-12-23):** casting and palette approved. The slice is Rui, her stall and her shop; the player stays as the
-  old fisher until phase 3.
-- **Balance (Toby, 2026-12-23):** the 70s look is good, but the rest of the ward goes closer to 50/50 with cyberpunk, up from
+- **Phase 2 (Toby, 2026-12-23):** casting and palette approved on a first slice: Rui, her stall and her shop.
+- **Balance (Toby, 2026-12-23):** the 70s look is good, but the rest of the ward went closer to 50/50 with cyberpunk, up from
   the brief's 70/30. Rui's stall and shop were approved at the old balance. ADR 0013 records how.
 - The ward draws itself (ADR 0011): Godot's lights, fog and `WorldEnvironment` do nothing there. The restyle happens in
   `world_v2/look/` and `world_v2/kit/`, then a re-bake.
-- Tried in a scratch copy: the eight under a print-reading version of `ward_thing.gdshader`. Prints, facets, lamps and
-  shadows all work.
-- `harbour_import.gd` fails this project's strict typing (`for i in`), and then every print is lost. Needs `for i: int in`.
 - The period kit is `world_v2/kit/ward_period.gd`: fat lettering, stripes, awning, tins, bowls, tubs, globe lamps, telly,
   payphone, jukebox, clock. Phase 4 added monitors, a fuel pump, painted bands (`ribbon`, `supergraphic`)
   and the harbour mark. What marks each fishing spot is in `world_v2/kit/ward_marks.gd`.
-- Rui stands on a duckboard behind the shop counter, 26 cm up, so she can be seen over it. Walk maps are unchanged.
+- Rui stands on a duckboard behind the shop counter, 26 cm up, so she can be seen over it. Walk maps didn't change.
 - A model's `stance` holds a pose over its idle clip and gives way to gestures; Rui's keeps the ladle up.
 - **Feet and hands (phase 3):** `HarbourFigure.still` fades the model's idle clip out, so the limbs go exactly where the segments
   put them. The walk uses it for planted feet and the barge for hands on the rod. `HarbourFigure.grip` closes a hand round a bar.

@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-# Coats are a narrow column with two lapel planes (ADR 0006): shoulders only a little wider than the hips
+# Coats are a narrow column with two lapel planes: shoulders only a little wider than the hips
 
 var _figures: Array[Node3D] = []
 

@@ -8,7 +8,7 @@ uniform float rim_strength = 0.8;
 uniform float ambient_lift = 0.12;   // A little self light so faces don't go to pure black
 instance uniform float lift = 0.0;   // Extra self light, so the fisher still reads from behind at night
 instance uniform float sway = 0.0;   // 1 on merged crowds: each person sways a little about their feet
-uniform bool planed = true;          // People (ADR 0006): plain Lambert under a brush grain, colours linear. Off for the fish
+uniform bool planed = true;          // People: plain Lambert under a brush grain, colours linear. Off for the fish
 uniform float sway_floor = 0.7;      // The quays' height, where feet stay put
 uniform float sway_reach = 0.025;    // Metres the top of a head drifts
 

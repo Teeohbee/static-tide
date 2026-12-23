@@ -2,11 +2,11 @@ class_name PortraitKit
 extends RefCounted
 # The regulars' portraits, made in code. Each one is a few shapes on a 100 x 100 grid (polygons, circles, lines),
 # turned into draw commands for one of two looks:
-#   FILM: bone face, ink hair, the speaker's colour on clothes and one accent. The dialogue box, in the world's
+#   FILM: their own skin, hair and clothes, in the colours their model wears. The dialogue box, in the world's
 #         film-title look.
 #   FEED: three tones of one terminal colour with scanlines, like a call coming in. The relay, in the terminal's look.
 # The same shapes serve both, so a regular looks like themselves on either side of the boundary. Faces are cut into
-# flat planes like the figures' heads (ADR 0006), with nothing drawn on them; a speaking head nods. Commands are plain
+# flat planes like the figures' heads, with nothing drawn on them; a speaking head nods. Commands are plain
 # dictionaries so tests can read them; draw() is the only part that touches a canvas.
 
 enum Look { FILM, FEED }

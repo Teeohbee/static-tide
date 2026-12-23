@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 # The regulars' portraits are shapes on a 100 x 100 grid, turned into draw commands for one of two looks: FILM for
-# the dialogue box (bone faces, the film-title look) and FEED for a call on the relay (tones of one terminal colour
+# the dialogue box (their own colours, the film-title look) and FEED for a call on the relay (tones of one terminal colour
 # with scanlines). Faces are flat planes with nothing drawn on them, and a speaking head nods.
 
 const RECT := Rect2(10, 20, 132, 132)

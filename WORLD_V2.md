@@ -103,7 +103,7 @@ More decisions, stages 2 and 3:
   you can stand. The tug's hull is one rounded shape; it slides along walls.
 - **`WardPainter`** gives anything added to the ward (tug fittings, people, fish) a material that takes the ward's light
   and ink. The character files are untouched.
-- **Outlines on people** (Settings, Display) is the one setting for characters. On by default.
+- **Outlines on people** (Settings, Display) is the one setting for characters. Off by default since ADR 0012.
 
 ## Gameplay code changed
 
