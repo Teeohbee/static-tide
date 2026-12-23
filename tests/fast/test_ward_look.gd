@@ -9,14 +9,14 @@ func before_test() -> void:
 	add_child(ward)
 	ward._start_game(true)
 
-func test_people_can_be_left_out_of_the_outlines_and_the_choice_is_kept() -> void:
-	assert_bool(ward.look.ink_on_people).is_true()
+func test_people_have_no_outlines_until_asked_for_and_the_choice_is_kept() -> void:
+	assert_bool(ward.look.ink_on_people).is_false()
 	var page := SettingsMenu.new(ward)
 	page.group = SettingsMenu.Group.DISPLAY
 	ward.open_menu(page)
 	page.choose("ink_on_people")
-	assert_bool(ward.look.ink_on_people).is_false()
-	assert_bool(GameSettings.load_from(Ward.settings_path).ink_on_people).is_false()
+	assert_bool(ward.look.ink_on_people).is_true()
+	assert_bool(GameSettings.load_from(Ward.settings_path).ink_on_people).is_true()
 
 func test_held_dusk_and_waking_look_like_the_references_dusk_and_dawn() -> void:
 	assert_float(Ward.look_hour(18.0)).is_equal_approx(19.4, 0.2)

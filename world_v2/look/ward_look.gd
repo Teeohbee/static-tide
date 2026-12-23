@@ -25,7 +25,7 @@ var hour := 23.5
 var rain := 0.0
 var time := 12.0
 var clock_running := true
-var ink_on_people := true
+var ink_on_people := false
 var lines_on_the_lens := false  # Water lines and rain drawn on the picture, as the reference has them, not in the world
 var state: WardHour
 var indoors := false

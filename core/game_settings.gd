@@ -37,7 +37,7 @@ var voice := VOLUME_STEPS
 var quality := QUALITY_AUTO
 var retro_filter := false
 var arcade_look := true  # The old world's, kept so its key survives
-var ink_on_people := true
+var ink_on_people := false
 var crt := 1
 var rumble := RUMBLE_NORMAL
 var easy_reel := false  # The line never snaps, and a fish's tell shows for longer
@@ -66,7 +66,7 @@ static func load_from(settings_path: String) -> GameSettings:
 		settings.quality = QUALITY_AUTO
 	settings.retro_filter = bool(file.get_value("display", "retro_filter", false))  # The key from before this menu
 	settings.arcade_look = bool(file.get_value("display", "arcade_trial", not settings.retro_filter))  # Its key from the trial
-	settings.ink_on_people = bool(file.get_value("display", "ink_on_people", true))
+	settings.ink_on_people = bool(file.get_value("display", "ink_on_people", false))
 	settings.crt = clampi(int(file.get_value("display", "crt", 1)), 0, CRT_SCAN_ALPHAS.size() - 1)
 	settings.easy_reel = bool(file.get_value("controls", "easy_reel", false))
 	settings.simple_steering = bool(file.get_value("controls", "simple_steering", false))
