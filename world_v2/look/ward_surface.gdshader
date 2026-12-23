@@ -25,12 +25,13 @@ void vertex() {
 
 void fragment() {
 	// The mirror's camera hangs under the water, and must not see what is down there with it
-	if (CAMERA_POSITION_WORLD.y < 0.0 && v_world.y < -0.02) {
+	bool in_mirror = CAMERA_POSITION_WORLD.y < 0.0;
+	if (in_mirror && v_world.y < -0.02) {
 		discard;
 	}
 	vec3 n = normalize(v_normal);
 	vec3 to_eye = normalize(CAMERA_POSITION_WORLD - v_world);
-	if (dot(n, to_eye) < 0.0) {
+	if (!in_mirror && dot(n, to_eye) < 0.0) {
 		n = -n;
 	}
 	int r = int(v_extra.x + 0.5);
