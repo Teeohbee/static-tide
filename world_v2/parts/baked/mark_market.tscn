@@ -4,10 +4,10 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/mark_market.res" id="2_6ye2k"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_6fmyv"]
 
-[node name="MarkMarket" type="MeshInstance3D" unique_id=1297432965]
+[node name="MarkMarket" type="MeshInstance3D" unique_id=1175839252]
 material_override = ExtResource("1_pe54n")
 cast_shadow = 0
 extra_cull_margin = 1.0
 mesh = ExtResource("2_6ye2k")
 script = ExtResource("3_6fmyv")
-glows = PackedFloat32Array(0, 3.8, 0, 0.18431373, 0.8784314, 0.8156863, 2.1, 0.08810624)
+glows = PackedFloat32Array(-1.25, 4.35, -0.7, 0.18431373, 0.8784314, 0.8156863, 2.1, 0.25219783, 1.25, 4.35, -0.7, 1, 0.6509804, 0.23529412, 2.1, 0.82737434, -0.8538, 2.3214, -0.20000002, 1, 0.8784314, 0.65882355, 0.228, 0.3, -0.5154, 2.3214, -0.20000002, 1, 0.8784314, 0.65882355, 0.228, 0.3, -0.17699999, 2.3214, -0.20000002, 1, 0.8784314, 0.65882355, 0.228, 0.3, 0.16139999, 2.3214, -0.20000002, 1, 0.8784314, 0.65882355, 0.228, 0.3, 0.4998, 2.3214, -0.20000002, 1, 0.8784314, 0.65882355, 0.228, 0.3, 0.83820003, 2.3214, -0.20000002, 1, 0.8784314, 0.65882355, 0.228, 0.3, 0.685, 1.505, 0.78, 0.9098039, 0.2901961, 0.5921569, 0.275, 0.05)

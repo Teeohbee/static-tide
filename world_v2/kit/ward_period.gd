@@ -147,3 +147,99 @@ static func clock(b: WardKit, at: Vector3, size: float) -> void:
 	b.tube(at + Vector3(0, 0, 0.06), at + Vector3(0, 0, 0.07), size * 0.38, size * 0.38, "frame", Role.TANK, {"sides": 16, "exact": true})
 	b.box(at + Vector3(0, size * 0.12, 0.08), Vector3(0.015, size * 0.26, 0.01), "nboard", Role.TANK, EXACT)
 	b.box(at + Vector3(size * 0.08, 0, 0.08), Vector3(size * 0.18, 0.015, 0.01), "nboard", Role.TANK, EXACT)
+
+# A flat band of paint along a line of points, `aside` from it. z is how far it stands off the wall
+static func ribbon(b: WardKit, line: PackedVector2Array, width: float, paint: String, z: float, aside := 0.0, role := Role.WALL, comes_on := 0.1) -> void:
+	b.start(paint, role, {"random": comes_on})
+	var last := -1
+	for i in line.size():
+		var before := (line[i] - line[maxi(i - 1, 0)]).normalized()
+		var after := (line[mini(i + 1, line.size() - 1)] - line[i]).normalized()
+		var way := (before + after).normalized()
+		var across := way.orthogonal() / maxf(way.dot(after if i == 0 else before), 0.5)
+		var pair := -1
+		for side: float in [-0.5, 0.5]:
+			var p := line[i] + across * (aside + side * width)
+			var index := b.vertex(Vector3(p.x, p.y, z), Vector3.BACK, p.x, p.y)
+			pair = index if pair < 0 else pair
+		if last >= 0:
+			b.quad(last, last + 1, pair + 1, pair)
+		last = pair
+
+# Three bands side by side along a line
+static func supergraphic(b: WardKit, line: PackedVector2Array, band: float, paints: Array) -> void:
+	for i in paints.size():
+		ribbon(b, line, band * 0.94, paints[i], 0.018, (i - (paints.size() - 1) / 2.0) * band)
+
+# The mark everybody wears as a pin: a low sun over a wave
+static func harbour_mark(b: WardKit, at: Vector3, size: float, is_lit: bool) -> void:
+	b.tube(at - Vector3(0, 0, 0.03), at, size, size, "nboard" if is_lit else "cloth1", Role.TANK, {"sides": 18, "exact": true})
+	var sun := PackedVector2Array()
+	var wave := PackedVector2Array()
+	for i in 13:
+		var a := PI * i / 12.0
+		sun.append(Vector2(at.x + cos(a) * size * 0.25, at.y + sin(a) * size * 0.25))
+		wave.append(Vector2(at.x + (i / 6.0 - 1.0) * size * 0.72, at.y - size * 0.3 + sin(i * TAU / 6.0) * size * 0.1))
+	var role := Role.LAMP if is_lit else Role.TANK
+	ribbon(b, sun, size * 0.5, "namber" if is_lit else "sheet2", at.z + 0.008, 0.0, role, 0.02)
+	ribbon(b, wave, size * 0.17, "njade" if is_lit else "tarp1", at.z + 0.012, 0.0, role, 0.02)
+
+# A deep old monitor, its front at +z. showing: wave, bars, mark, plain or dead
+static func crt(b: WardKit, at: Vector3, size: float, paint: String, showing: String, light := "njade") -> void:
+	var deep := size * 0.72
+	var middle := at + Vector3(0, size * 0.42, 0)
+	var face := middle + Vector3(-size * 0.07, 0, deep / 2.0)
+	b.box(middle, Vector3(size, size * 0.84, deep), paint, Role.TANK, EXACT)
+	b.box(face, Vector3(size * 0.78, size * 0.68, 0.03), "nboard", Role.TANK, EXACT)
+	for i in 2:
+		var knob := middle + Vector3(size * 0.41, size * (0.2 - i * 0.18), deep / 2.0)
+		b.tube(knob, knob + Vector3(0, 0, 0.03), size * 0.045, size * 0.045, "frame", Role.TANK, {"sides": 7, "exact": true})
+	var screen := Vector3(size * 0.66, size * 0.54, 0.02)
+	match showing:
+		"wave":
+			b.box(face + Vector3(0, 0, 0.015), screen, "16322f", Role.LAMP, {"exact": true, "random": 0.03})
+			var trace := PackedVector2Array()
+			for i in 17:
+				var x := i / 8.0 - 1.0
+				trace.append(Vector2(face.x + x * size * 0.29, face.y + sin(x * 7.0) * size * 0.17 * (1.0 - x * x * 0.7)))
+			ribbon(b, trace, size * 0.045, light, face.z + 0.032, 0.0, Role.LAMP, 0.03)
+		"bars":
+			for i in 5:
+				b.box(face + Vector3((i - 2) * size * 0.13, 0, 0.015), Vector3(size * 0.13, size * 0.54, 0.02), ["ncream", "namber", "njade", "npink", "nred"][i], Role.LAMP,
+					{"exact": true, "random": 0.05})
+		"mark":
+			b.box(face + Vector3(0, 0, 0.015), screen, "2b1f3d", Role.LAMP, {"exact": true, "random": 0.03})
+			harbour_mark(b, face + Vector3(0, 0, 0.04), size * 0.24, true)
+		"plain":
+			b.box(face + Vector3(0, 0, 0.015), screen, light, Role.LAMP, {"exact": true, "random": 0.06})
+	if showing != "dead":
+		b.glow(face + Vector3(0, 0, size), light, size * 0.55, 0.05)
+
+# Old monitors on a rack that stands in the water behind a deck, `at` the middle of its foot
+static func crt_wall(b: WardKit, at: Vector3, columns: int, foot: float, size: float, rows: Array) -> void:
+	var step := size * 1.08
+	var shelf := size * 0.84 + 0.1
+	var wide := columns * step + 0.12
+	for side: float in [-1.0, 1.0]:
+		b.box(at + Vector3(side * (wide / 2.0 + 0.04), (foot + rows.size() * shelf - 1.0) / 2.0, 0), Vector3(0.09, foot + rows.size() * shelf + 1.2, 0.16), "wood2", Role.WOOD, EXACT)
+	for row in rows.size() + 1:
+		b.box(at + Vector3(0, foot + row * shelf - 0.035, 0), Vector3(wide, 0.07, size * 0.7), "wood2", Role.WOOD, EXACT)
+	for row in rows.size():
+		for i in columns:
+			var kind: Array = rows[row][i]
+			crt(b, at + Vector3((i - (columns - 1) / 2.0) * step, foot + row * shelf, 0), size, kind[0], kind[1], kind[2] if kind.size() > 2 else "njade")
+
+# A fuel pump with a lit globe on its head
+static func pump(b: WardKit, at: Vector3, paint: String) -> void:
+	b.box(at + Vector3(0, 0.06, 0), Vector3(0.62, 0.12, 0.46), "frame", Role.TANK, EXACT)
+	b.box(at + Vector3(0, 0.72, 0), Vector3(0.54, 1.2, 0.38), paint, Role.TANK, EXACT)
+	b.tube(at + Vector3(0, 1.32, -0.19), at + Vector3(0, 1.32, 0.19), 0.27, 0.27, paint, Role.TANK, {"sides": 16, "exact": true})
+	b.box(at + Vector3(0, 1.14, 0.2), Vector3(0.4, 0.26, 0.04), "nboard", Role.TANK, EXACT)
+	for i in 3:
+		b.box(at + Vector3(-0.11 + i * 0.11, 1.14, 0.225), Vector3(0.07, 0.14, 0.02), "namber", Role.LAMP, {"exact": true, "random": 0.03})
+	stripes(b, at + Vector3(0, 0.84, 0.2), 0.54, 0.1, ["cloth1", "cloth4", "sheet2"])
+	b.tube(at + Vector3(0.29, 0.95, 0.05), at + Vector3(0.36, 0.35, 0.1), 0.03, 0.03, "rubber", Role.TANK)
+	b.tube(at + Vector3(0.36, 0.35, 0.1), at + Vector3(0.3, 0.75, 0.16), 0.03, 0.03, "rubber", Role.TANK)
+	b.pillar(at + Vector3(0, 1.56, 0), 0.09, 0.09, 0.1, "steel")
+	b.ball(at + Vector3(0, 1.8, 0), Vector3(0.21, 0.21, 0.14), "ncream", Role.LAMP, {"sides": 12, "random": 0.04})
+	b.glow(at + Vector3(0, 1.8, 0.35), "ncream", 0.9, 0.04)

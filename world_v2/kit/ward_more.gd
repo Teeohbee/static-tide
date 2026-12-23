@@ -1,8 +1,7 @@
 class_name WardMore
 extends RefCounted
 # What the ward needs to be walked and sailed that the reference, seen from one place, never had: the towers' other
-# sides, a deck under the lookout's rail, doorsteps, the raft's float, what marks each fishing spot, Rui's shop and
-# the buoys at the edge of the map
+# sides, a deck under the lookout's rail, doorsteps, the raft's float and the buoys at the edge of the map
 
 const Role := WardPalette.Role
 const EXACT := {"exact": true}
@@ -168,93 +167,3 @@ static func _limit(b: WardKit) -> void:
 			var p := from.lerp(to, float(i) / count)
 			WardSigns.channel_buoy(b, Vector3(p.x, 0, p.y), "nred" if side in [0, 1] else "njade")
 	b.end_part()
-
-# --- What marks each fishing spot, about its foot at the waterline ---
-
-static func mark(b: WardKit, spot: String) -> void:
-	match spot:
-		"canal": _stone_lantern(b)
-		"market": _net_floats(b)
-		"drain": _outfall(b)
-		"arcade": _cabinet(b)
-		"floodgate": _tide_gauge(b)
-		"estuary": _light_buoy(b)
-
-static func _stone_lantern(b: WardKit) -> void:
-	b.pillar(Vector3(0, -4, 0), 0.42, 0.36, 4.5, "slab", Role.WALL, {"sides": 8})
-	b.pillar(Vector3(0, 0.5, 0), 0.22, 0.18, 1.0, "tarp3", Role.WALL, {"sides": 8})
-	b.box(Vector3(0, 1.58, 0), Vector3(0.8, 0.16, 0.8), "slab")
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		b.box(Vector3(corner.x * 0.28, 1.95, corner.y * 0.28), Vector3(0.1, 0.6, 0.1), "tarp3")
-	b.lamp(Vector3(0, 1.95, 0), 0.22, "namber", 1.6)
-	b.pillar(Vector3(0, 2.25, 0), 0.75, 0.12, 0.42, "sheet2", Role.SHEET, {"sides": 4})
-	b.ball(Vector3(0, 2.78, 0), Vector3.ONE * 0.12, "funnel", Role.METAL, {"sides": 6})
-	b.cable(Vector3(-0.42, 1.5, 0.42), Vector3(0.42, 1.5, 0.42), 0.12, 0.03, "rope", 6)
-	for x: float in [-0.2, 0.2]:
-		b.cloth(Vector3(x, 1.4, 0.43), 0.16, 0.34, "cloth1", {"sway": 0.6})
-
-static func _net_floats(b: WardKit) -> void:
-	b.pillar(Vector3(0, -6, 0), 0.17, 0.15, 9.6, "wood2", Role.WOOD)
-	b.pillar(Vector3(1.5, -6, 0.3), 0.14, 0.13, 7.6, "wood", Role.WOOD)
-	b.cable(Vector3(0, 3.2, 0), Vector3(1.5, 1.5, 0.3), 0.3, 0.03, "rope", 9)
-	for i in range(1, 7):
-		var at := WardMesher.along_cable(Vector3(0, 3.2, 0), Vector3(1.5, 1.5, 0.3), 0.3, i / 7.0)
-		b.ball(at - Vector3(0, 0.2, 0), Vector3.ONE * 0.18, ["sheet3", "cloth1", "sheet2"][i % 3], Role.TANK, {"sides": 7})
-	b.box(Vector3(-0.1, 2.2, 0.22), Vector3(1.0, 0.7, 0.08), "nboard", Role.WOOD)
-	b.neon([Vector3(-0.45, 2.2, 0.3), Vector3(-0.2, 2.4, 0.3), Vector3(0.12, 2.2, 0.3), Vector3(0.3, 2.38, 0.3), Vector3(0.3, 2.02, 0.3),
-		Vector3(0.12, 2.2, 0.3), Vector3(-0.2, 2.0, 0.3), Vector3(-0.45, 2.2, 0.3)], 0.035, "npink", 0.04)
-	b.lamp(Vector3(0, 3.8, 0), 0.2, "njade", 1.4)
-
-static func _outfall(b: WardKit) -> void:
-	for x: float in [-1.1, 1.1]:
-		b.box(Vector3(x, 0.2, 0), Vector3(0.28, 5.0, 0.28), "rust", Role.METAL)
-	b.box(Vector3(0, 2.75, 0), Vector3(2.7, 0.4, 0.5), "sheet3", Role.METAL)
-	for i in 8:
-		b.tube(Vector3(-0.85 + i * 0.245, -1.5, 0), Vector3(-0.85 + i * 0.245, 2.5, 0), 0.05, 0.05, "steel")
-	b.box(Vector3(0.3, 0.12, 0.45), Vector3(1.1, 0.16, 0.3), "wood", Role.WOOD, {"turn_y": 0.4})
-	b.ball(Vector3(-0.5, 0.05, 0.5), Vector3(0.2, 0.16, 0.2), "cloth2", Role.TANK, {"sides": 6})
-	b.pillar(Vector3(1.1, 2.9, 0), 0.06, 0.05, 1.2, "steel")
-	b.lamp(Vector3(1.1, 4.2, 0), 0.2, "namber", 1.5)
-	b.add_on(func() -> void:
-		b.box(Vector3(0, 0.3, -1.05), Vector3(2.3, 2.6, 1.7), "slab", Role.WALL)
-		b.box(Vector3(0, 1.66, -1.05), Vector3(2.5, 0.14, 1.75), "slab", Role.WALL))
-
-static func _cabinet(b: WardKit) -> void:
-	b.push(0, -0.4, 0, 2.5, 0.12, 0.1)
-	b.box(Vector3(0, 1.0, 0), Vector3(1.5, 3.4, 1.1), "cabin2", Role.SHEET)
-	b.box(Vector3(0, 1.75, 0.57), Vector3(1.2, 0.95, 0.06), "lit", Role.LIT, EXACT)
-	b.box(Vector3(0, 1.05, 0.75), Vector3(1.45, 0.16, 0.55), "sheet2", Role.SHEET)
-	b.box(Vector3(0, 2.95, 0.15), Vector3(1.7, 0.62, 1.3), "nboard", Role.WOOD)
-	b.neon_text("PLAY", Vector3(-0.62, 2.8, 0.86), 0.36, "npink", {"slick": true, "comes_on": 0.03, "gap": 0.9})
-	b.lamp(Vector3(0, 3.42, 0), 0.17, "njade", 1.2)
-	b.pop()
-
-static func _tide_gauge(b: WardKit) -> void:
-	b.pillar(Vector3(0, -8, 0), 0.6, 0.5, 8.5, "slab", Role.WALL, {"sides": 8})
-	for i in 9:
-		b.box(Vector3(0, 0.8 + i * 0.55, 0), Vector3(0.5, 0.55, 0.5), "sheet2" if i % 2 else "tank2", Role.SHEET)
-	for i in 4:
-		b.box(Vector3(0, 1.4 + i, 0.3), Vector3(0.9, 0.1, 0.06), "steel", Role.METAL)
-	b.box(Vector3(0, 5.6, 0), Vector3(1.5, 0.14, 1.5), "rust", Role.METAL)
-	b.pillar(Vector3(0, 5.65, 0), 0.4, 0.36, 0.7, "cabin", Role.TANK, {"sides": 8})
-	b.lamp(Vector3(0, 6.7, 0), 0.32, "nred", 2.0)
-	b.pillar(Vector3(0, 6.95, 0), 0.5, 0.05, 0.35, "rust", Role.SHEET, {"sides": 8})
-	for i in 4:
-		var a := i * TAU / 4.0
-		b.tube(Vector3(cos(a) * 0.36, 6.3, sin(a) * 0.36), Vector3(cos(a) * 0.4, 6.98, sin(a) * 0.4), 0.03, 0.03, "rust")
-	b.ladder(Vector3(0, 0.2, -0.4), Vector3(0, 5.6, -0.4))
-
-static func _light_buoy(b: WardKit) -> void:
-	b.pillar(Vector3(0, -0.6, 0), 1.1, 1.0, 1.1, "hull", Role.TANK, {"sides": 12})
-	b.pillar(Vector3(0, 0.5, 0), 1.12, 1.08, 0.14, "cabin", Role.TANK, {"sides": 12})
-	for i in 4:
-		var a := i * TAU / 4.0 + 0.4
-		b.tube(Vector3(cos(a) * 0.8, 0.6, sin(a) * 0.8), Vector3(cos(a) * 0.3, 3.7, sin(a) * 0.3), 0.07, 0.07, "hull")
-	b.ball(Vector3(0, 2.1, 0), Vector3(0.34, 0.4, 0.34), "funnel", Role.METAL, {"sides": 8})
-	b.box(Vector3(0, 3.75, 0), Vector3(1.0, 0.1, 1.0), "rust", Role.METAL)
-	b.lamp(Vector3(0, 4.15, 0), 0.34, "ncream", 2.2)
-	b.pillar(Vector3(0, 4.45, 0), 0.5, 0.06, 0.3, "hull", Role.SHEET, {"sides": 8})
-	b.tube(Vector3(0, 2.4, 0), Vector3(0, 3.75, 0), 0.03, 0.03, "steel")
-	for i in 4:
-		var a := i * TAU / 4.0
-		b.tube(Vector3(cos(a) * 0.42, 3.75, sin(a) * 0.42), Vector3(cos(a) * 0.4, 4.5, sin(a) * 0.4), 0.03, 0.03, "hull")

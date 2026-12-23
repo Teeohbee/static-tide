@@ -4,10 +4,10 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/mark_drain.res" id="2_chq82"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_j5o7p"]
 
-[node name="MarkDrain" type="MeshInstance3D" unique_id=145575019]
+[node name="MarkDrain" type="MeshInstance3D" unique_id=1245119629]
 material_override = ExtResource("1_852au")
 cast_shadow = 0
 extra_cull_margin = 1.0
 mesh = ExtResource("2_chq82")
 script = ExtResource("3_j5o7p")
-glows = PackedFloat32Array(1.1, 4.2, 0, 1, 0.6509804, 0.23529412, 2.25, 0.81354225)
+glows = PackedFloat32Array(0, 0.62, 0.63, 0.43529412, 0.8901961, 0.627451, 2.2, 0.03, 1.1, 4.2, 0, 1, 0.6509804, 0.23529412, 2.25, 0.46866262)

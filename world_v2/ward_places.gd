@@ -22,7 +22,7 @@ const LANDMARKS := {
 	"estuary": Vector3(42.6, 0, -35.0),
 }
 const LANDMARK_ROOM := {"canal": 0.95, "market": 2.0, "drain": 0.9, "arcade": 1.6, "floodgate": 0.9, "estuary": 1.6}  # Each one's size, round its foot
-const LANDMARK_TURNS := {"drain": PI - WardPlan.TURN_A}  # The outfall backs onto tower A
+const LANDMARK_TURNS := {"drain": PI - WardPlan.TURN_A, "market": -PI / 2.0, "arcade": 1.3, "floodgate": -0.98, "estuary": -0.88}  # Faces the boat; the outfall backs onto tower A
 
 # Where the tug ties up, and where the gangplank comes down
 const DOCKS := {

@@ -4,10 +4,10 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/mark_estuary.res" id="2_vy5mn"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_2s41c"]
 
-[node name="MarkEstuary" type="MeshInstance3D" unique_id=1522504777]
+[node name="MarkEstuary" type="MeshInstance3D" unique_id=619567661]
 material_override = ExtResource("1_he771")
 cast_shadow = 0
 extra_cull_margin = 1.0
 mesh = ExtResource("2_vy5mn")
 script = ExtResource("3_2s41c")
-glows = PackedFloat32Array(0, 4.15, 0, 1, 0.8784314, 0.65882355, 3.3, 0.62438065)
+glows = PackedFloat32Array(0, 4.18, 0, 1, 0.6509804, 0.23529412, 3.9, 0.29324734)
