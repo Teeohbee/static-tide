@@ -1,7 +1,0 @@
-[gd_resource type="ShaderMaterial" format=3]
-
-[ext_resource type="Shader" path="res://world/look/surfaces/building_facade.gdshader" id="1_a7hej"]
-
-[resource]
-render_priority = 0
-shader = ExtResource("1_a7hej")

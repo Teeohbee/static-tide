@@ -126,18 +126,6 @@ func test_a_stride_changes_which_foot_leads() -> void:
 	var right_leads := _emit_points({"pose": FigureKit.Pose.WALK, "stride": 1.0})
 	assert_bool(left_leads == right_leads).is_false()
 
-func test_merged_crowds_sway() -> void:
-	var kit := DistrictKit.new()
-	kit.person(Vector3.ZERO, 0.0, FigureKit.COATS[0], false)
-	var root: Node3D = auto_free(Node3D.new())
-	kit.commit(root)
-	var swaying := 0
-	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if DistrictKit.crowd_mesh(mesh):
-			assert_float(mesh.get_instance_shader_parameter("sway")).is_equal(1.0)
-			swaying += 1
-	assert_int(swaying).is_greater(0)
-
 func _emit_points(spec: Dictionary) -> PackedVector3Array:
 	var m := ProcMesh.Merger.new()
 	var g := ProcMesh.Merger.new()

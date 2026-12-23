@@ -6,7 +6,7 @@ extends Node
 # Full-resolution 3D at 4K is about eight times the Deck's pixels, so the 3D is drawn at no more than 1440 lines and
 # scaled up with FSR, which Forward+ supports and which keeps the neon edges sharper than a plain bilinear stretch.
 # UI is 2D and isn't affected. On the Deck the scale is 1.0 and nothing is rescaled, so this stacks with the Deck quality preset (fewer
-# shadows and lighter fog, see Ward._tune_lights and NightRainEnvironment) without changing it. Ported from
+# shadows and lighter fog) without changing it. Ported from
 # Deadcast's DisplayScaling.
 
 const MAXIMUM_3D_RENDER_HEIGHT := 1440
