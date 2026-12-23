@@ -1,11 +1,13 @@
-extends GdUnitTestSuite
-# The fisher walks with planted feet, stepping on each footfall; the named cast breathe, shift their weight and fidget
+extends GameSuite
+# The fisher walks with planted feet, stepping on each footfall; everybody breathes, and the
+# named cast shift their weight and fidget
 
 const DT := 1.0 / 120.0
 
 var _nodes: Array[Node] = []
 
 func after_test() -> void:
+	super()
 	for n in _nodes:
 		n.free()
 	_nodes.clear()
@@ -83,33 +85,72 @@ func test_the_arms_swing_against_the_legs() -> void:
 	var right_hand := _to_root(_segment(fisher, "forearm_r")) * (_segment(fisher, "forearm_r").get_meta("tip") as Vector3)
 	assert_float(right_hand.z).is_less(left_hand.z - 0.1)
 
-func test_standing_figures_breathe_and_shift_their_weight() -> void:
-	var figure: Node3D = _keep(FigureKit.make({}))
-	var idle := FigureIdle.attach(figure, "", 1)
-	var torso := _segment(figure, "torso")
-	var scales := []
-	var sway := 0.0
-	for frame in 1200:
-		idle._process(0.01)
-		scales.append(torso.scale.y)
-		sway = maxf(sway, absf(torso.rotation.z))
-	assert_float(scales.max() - 1.0).is_between(0.004, 0.0101)
-	assert_float(1.0 - scales.min()).is_between(0.004, 0.0101)
-	assert_float(sway).is_greater(0.01)
+func _everyone() -> Dictionary:
+	var fisher := FisherFigure.new()
+	add_child(auto_free(fisher))
+	var people := {"the fisher": HarbourActor.new(fisher.stand)}
+	for id: String in ["rui", "hex", "courier", "watcher", "bo", "yuki", "regular"]:
+		var figure: Node3D = auto_free(HarbourCast.play(id))
+		add_child(figure)
+		people[id] = HarbourActor.new(figure)
+	return people
 
-func test_each_of_the_named_cast_has_a_fidget_that_comes_back_to_rest() -> void:
-	for fidget: String in ["sky", "visor", "wipe"]:
-		var figure: Node3D = _keep(FigureKit.make({}))
-		var idle := FigureIdle.attach(figure, fidget, 2)
-		var moved := 0.0
-		for frame in 3000:
-			idle._process(0.01)
-			moved = maxf(moved, _segment(figure, "head").quaternion.get_angle() + _segment(figure, "upper_arm_r").quaternion.get_angle())
-		assert_float(moved).override_failure_message(fidget).is_greater(0.3)
-		var clip: Dictionary = FigureIdle.FIDGETS[fidget]
-		assert_dict(FigurePose.sample(clip, clip["length"])).override_failure_message(fidget).is_empty()
+func test_everybody_breathes_where_they_stand() -> void:
+	var people := _everyone()
+	var paths := {}
+	for who: String in people:
+		await (people[who] as HarbourActor).mark()
+		paths[who] = AABB((people[who] as HarbourActor).at("Head").origin, Vector3.ZERO)
+	await (people.rui as HarbourActor).run(4.0, func() -> void:
+		for who: String in people:
+			paths[who] = (paths[who] as AABB).expand((people[who] as HarbourActor).at("Head").origin))
+	for who: String in paths:
+		assert_float((paths[who] as AABB).size.length()).override_failure_message("%s %s" % [who, paths[who]]).is_between(0.005, 0.06)
 
-func test_the_cast_pick_their_fidgets() -> void:
-	assert_str(FisherFigure.FIDGET).is_equal("sky")
-	assert_str(WardBuilder.FIDGETS.rui).is_equal("wipe")
-	assert_str(WardBuilder.FIDGETS.hex).is_equal("visor")
+func test_rui_and_hex_shift_their_weight() -> void:
+	for id: String in WardPlaces.LOCALS:
+		var local := await HarbourActor.local(self, id)
+		local.idle.fidget = {}
+		var roll := [0.0, 0.0]
+		await local.run(16.0, func() -> void:
+			var lean := local.turned("Chest").z
+			roll[0] = minf(roll[0], lean)
+			roll[1] = maxf(roll[1], lean))
+		assert_float(roll[1] - roll[0]).override_failure_message("%s %s" % [id, roll]).is_greater(0.04)
+
+func test_in_the_ward_rui_stirs_and_hex_reaches_for_the_visor_then_both_come_back_to_rest() -> void:
+	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
+	add_child(ward)
+	ward._start_game(true)
+	var rui := HarbourActor.new(ward.builder.locals.rui)
+	var hex := HarbourActor.new(ward.builder.locals.hex)
+	await rui.mark()
+	await hex.mark()
+	for local: HarbourActor in [rui, hex]:
+		local.idle._fidget_at = 0.0
+	var seen := {"ladle out": 0, "at the visor": INF}
+	await rui.run(3.0, func() -> void:
+		var ladle := rui.moved("RightHand")
+		if ladle.z < -0.1 and ladle.y < -0.08:
+			seen["ladle out"] += 1
+		seen["at the visor"] = minf(seen["at the visor"], hex.at("RightHand").origin.distance_to(hex.at("Head").origin)))
+	assert_int(seen["ladle out"]).override_failure_message(str(seen)).is_greater(90)
+	assert_float(seen["at the visor"]).override_failure_message(str(seen)).is_less(0.35)
+	await rui.run(2.0)
+	for local: HarbourActor in [rui, hex]:
+		assert_float(local.moved("RightHand").length()).is_less(0.05)
+
+func test_standing_about_the_fisher_looks_up_at_the_sky_and_back() -> void:
+	var fisher := FisherFigure.new()
+	add_child(auto_free(fisher))
+	var body := HarbourActor.new(fisher.stand)
+	await body.mark()
+	fisher.idle._fidget_at = 0.0
+	var up := [0.0]
+	var stand := func() -> void:
+		fisher.animate(0.0, 0.0, 0.0, 1.0 / 60.0)
+		up[0] = maxf(up[0], body.turned("Head").x)
+	await body.run(3.0, stand)
+	assert_float(up[0]).is_greater(0.3)
+	await body.run(0.5, stand)
+	assert_float(body.turned("Head").x).is_equal_approx(0.0, 0.1)

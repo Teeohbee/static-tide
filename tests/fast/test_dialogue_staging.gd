@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends GameSuite
 # Talking on foot: the shot sees both of them clear of props and never through the fisher; speakers gesture and
 # nod on each word; a menu sits beside them rather than over them
 
@@ -12,6 +12,7 @@ var walk_map: WalkMap
 var rig: CameraRig
 
 func before_test() -> void:
+	super()
 	camera = auto_free(Camera3D.new())
 	add_child(camera)
 	barge = auto_free(Barge.new())
@@ -75,32 +76,46 @@ func test_a_line_that_names_its_gesture_gets_it_and_the_rest_are_picked_by_their
 	assert_int(seen.size()).is_equal(FigureIdle.GESTURES.size())
 
 func test_a_gesture_plays_and_comes_back_to_rest() -> void:
-	var rui: Node3D = auto_free(FigureKit.make(WardBuilder.RUI_SPEC))
-	add_child(rui)
-	var idle := FigureIdle.attach(rui, "")
-	idle.gesture("point")
-	var arm: Node3D = rui.get_meta("segments").upper_arm_r
-	var furthest := 0.0
-	for frame in roundi(0.6 / DT):
-		idle._process(DT)
-		furthest = maxf(furthest, arm.rotation.x)
-	assert_float(furthest).is_greater(1.0)
-	for frame in roundi(1.0 / DT):
-		idle._process(DT)
-	assert_float(arm.rotation.x).is_equal_approx(0.0, 0.01)
+	for id: String in WardPlaces.LOCALS:
+		var local := await HarbourActor.local(self, id)
+		local.idle.gesture("point")
+		var furthest := [0.0]
+		await local.run(0.6, func() -> void: furthest[0] = maxf(furthest[0], local.swung("RightUpperArm")))
+		assert_float(furthest[0]).override_failure_message("%s: %.2f" % [id, furthest[0]]).is_greater(0.9)
+		await local.run(1.0)
+		assert_float(local.swung("RightUpperArm")).override_failure_message(id).is_less(0.1)
 
 func test_each_voice_blip_nods_the_head_and_it_settles() -> void:
-	var rui: Node3D = auto_free(FigureKit.make(WardBuilder.RUI_SPEC))
-	add_child(rui)
-	var idle := FigureIdle.attach(rui, "")
-	var head: Node3D = rui.get_meta("segments").head
-	idle.speak()
-	var dipped := 0.0
-	for frame in roundi(1.0 / DT):
-		idle._process(DT)
-		dipped = maxf(dipped, absf(head.rotation.x))
-	assert_float(dipped).is_greater(0.03)
-	assert_float(head.rotation.x).is_equal_approx(0.0, 0.001)
+	for id: String in WardPlaces.LOCALS:
+		var local := await HarbourActor.local(self, id)
+		local.idle.speak()
+		var dipped := [0.0]
+		await local.run(1.0, func() -> void: dipped[0] = minf(dipped[0], local.turned("Head").x))
+		assert_float(dipped[0]).override_failure_message(id).is_less(-0.03)
+		assert_float(local.turned("Head").x).override_failure_message(id).is_equal_approx(0.0, 0.02)
+
+func test_in_the_ward_whoever_has_the_line_gestures_and_nods_and_the_other_does_not() -> void:
+	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
+	add_child(ward)
+	ward._start_game(true)
+	var cast := {"Auntie Rui": HarbourActor.new(ward.builder.locals.rui), "Hex": HarbourActor.new(ward.builder.locals.hex)}
+	for who: String in cast:
+		var other: HarbourActor = cast["Hex" if who == "Auntie Rui" else "Auntie Rui"]
+		var speaker: HarbourActor = cast[who]
+		await speaker.mark()
+		await other.mark()
+		ward.play_dialogue([{"who": who, "text": "Over there.", "gesture": "point"}], ward._resume_free)
+		var most := {"arm": 0.0, "nod": 0.0, "other arm": 0.0, "other nod": 0.0}
+		await speaker.run(1.0, func() -> void:
+			most["arm"] = maxf(most["arm"], speaker.swung("RightUpperArm"))
+			most["nod"] = minf(most["nod"], speaker.turned("Head").x)
+			most["other arm"] = maxf(most["other arm"], other.swung("RightUpperArm"))
+			most["other nod"] = minf(most["other nod"], other.turned("Head").x))
+		assert_float(most["arm"]).override_failure_message("%s %s" % [who, most]).is_greater(0.9)
+		assert_float(most["nod"]).override_failure_message("%s %s" % [who, most]).is_less(-0.04)
+		assert_float(most["other arm"]).override_failure_message("%s %s" % [who, most]).is_less(0.1)
+		assert_float(most["other nod"]).override_failure_message("%s %s" % [who, most]).is_greater(-0.02)
+		await speaker.run(1.0)
 
 func test_the_dialogue_box_says_when_each_line_starts_and_when_it_voices() -> void:
 	var box: DialogueBox = auto_free(DialogueBox.new())
@@ -135,35 +150,31 @@ func test_in_the_shop_a_menu_beside_rui_moves_her_to_the_left_of_the_shot() -> v
 	var beside := rig.target(CameraRig.Shot.SHOP)
 	assert_float((beside.affine_inverse() * rui).x).is_less((centred.affine_inverse() * rui).x - 0.5)
 
-func _rui_idle() -> FigureIdle:
-	var rui: Node3D = auto_free(FigureKit.make(WardBuilder.RUI_SPEC))
-	add_child(rui)
-	return FigureIdle.attach(rui, "")
-
-func _biggest_jump(idle: FigureIdle, seconds: float, seg: String) -> float:
-	var node: Node3D = idle.figure.get_meta("segments")[seg]
-	var was := node.quaternion
-	var jump := 0.0
-	for frame in roundi(seconds / DT):
-		idle._process(DT)
-		jump = maxf(jump, node.quaternion.angle_to(was))
-		was = node.quaternion
-	return jump
+# The most the right arm turns in any one frame
+func _biggest_jump(local: HarbourActor, seconds: float) -> float:
+	var last := [local.at("RightUpperArm").basis.get_rotation_quaternion(), 0.0]
+	await local.run(seconds, func() -> void:
+		var now := local.at("RightUpperArm").basis.get_rotation_quaternion()
+		last[1] = maxf(last[1], now.angle_to(last[0]))
+		last[0] = now)
+	return last[1]
 
 func test_a_line_cut_short_fades_its_gesture_out_rather_than_snapping_the_arm_to_rest() -> void:
-	var idle := _rui_idle()
-	idle.gesture("point")
-	_biggest_jump(idle, 0.5, "upper_arm_r")
-	idle.gesture("shrug")
-	assert_float(_biggest_jump(idle, 0.5, "upper_arm_r")).is_less(0.15)
+	for id: String in WardPlaces.LOCALS:
+		var local := await HarbourActor.local(self, id)
+		local.idle.gesture("point")
+		await local.run(0.5)
+		local.idle.gesture("shrug")
+		assert_float(await _biggest_jump(local, 0.5)).override_failure_message(id).is_less(0.15)
 
 func test_a_gesture_during_a_fidget_adds_to_it_rather_than_wiping_it() -> void:
-	var idle := _rui_idle()
-	idle.fidget = FigureIdle.FIDGETS.visor
-	idle._fidget_at = 0.0
-	_biggest_jump(idle, 0.8, "upper_arm_r")
-	idle.gesture("open_hand")
-	assert_float(_biggest_jump(idle, 0.3, "upper_arm_r")).is_less(0.15)
+	for id: String in WardPlaces.LOCALS:
+		var local := await HarbourActor.local(self, id)
+		local.idle._fidget_at = 0.0
+		await local.run(0.8)
+		assert_float(local.swung("RightUpperArm")).override_failure_message(id).is_greater(0.2)
+		local.idle.gesture("open_hand")
+		assert_float(await _biggest_jump(local, 0.3)).override_failure_message(id).is_less(0.15)
 
 func test_a_short_menu_after_a_long_one_is_its_own_size() -> void:
 	var menu: ChoiceMenu = auto_free(ChoiceMenu.new())
