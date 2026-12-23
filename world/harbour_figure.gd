@@ -11,6 +11,7 @@ const BONES := {
 	"thigh_l": "LeftUpperLeg", "shin_l": "LeftLowerLeg", "thigh_r": "RightUpperLeg", "shin_r": "RightLowerLeg",
 }
 const TIPS := {"forearm_l": "LeftHand", "forearm_r": "RightHand", "shin_l": "LeftFoot", "shin_r": "RightFoot"}
+const SMALL_THINGS_SEEN := 40.0  # Metres; past it, what people hold and wear is a pixel or two
 const GESTURE_TAKES_OVER := 0.6
 const TURNED := Quaternion(0, 1, 0, 0)  # The models face +Z and figures face -Z
 
@@ -62,6 +63,7 @@ static func hold(figure: Node3D, bone: String, mesh: Mesh, material: Material, a
 	piece.name = mesh.resource_name
 	piece.mesh = mesh
 	piece.material_override = material
+	piece.visibility_range_end = SMALL_THINGS_SEEN
 	piece.transform = skeleton.get_bone_global_rest(skeleton.find_bone(bone)).affine_inverse() * at
 	attachment.add_child(piece)
 	return piece
@@ -105,6 +107,35 @@ static func _main_bone(tool: MeshDataTool, vertex: int, skin: Skin, skeleton: Sk
 	var bind := tool.get_vertex_bones(vertex)[best]
 	var named := skin.get_bind_name(bind)
 	return String(named) if named != &"" else skeleton.get_bone_name(skin.get_bind_bone(bind))
+
+# Pours a body's plain surfaces into one, since the ward draws leather, metal and skin alike; prints, lamps and glass
+# stay apart. Do it last: cloths can't be told apart by name afterwards.
+static func gather(figure: Node3D) -> Node3D:
+	for piece: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
+		var plain: Array[int] = []
+		for i: int in piece.mesh.get_surface_count():
+			if _is_plain(piece.get_active_material(i)):
+				plain.append(i)
+		if plain.size() < 2:
+			continue
+		var gathered := ArrayMesh.new()
+		var tool := SurfaceTool.new()
+		for i: int in plain:
+			tool.append_from(piece.mesh, i, Transform3D.IDENTITY)
+		tool.commit(gathered)
+		gathered.surface_set_material(0, piece.get_active_material(plain[0]))
+		for i: int in piece.mesh.get_surface_count():
+			if not i in plain:
+				gathered.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, piece.mesh.surface_get_arrays(i))
+				gathered.surface_set_material(gathered.get_surface_count() - 1, piece.get_active_material(i))
+		for i: int in piece.get_surface_override_material_count():
+			piece.set_surface_override_material(i, null)
+		piece.mesh = gathered
+	return figure
+
+static func _is_plain(material: Material) -> bool:
+	var cloth := material as ShaderMaterial
+	return cloth != null and ["fabric", "glow", "dye"].all(func(setting: String) -> bool: return cloth.get_shader_parameter(setting) == null)
 
 # For someone who only ever plays their clip: the rig stands aside, and they start partway in so no two move together
 static func leave_to_clip(figure: Node3D, starting: float) -> void:

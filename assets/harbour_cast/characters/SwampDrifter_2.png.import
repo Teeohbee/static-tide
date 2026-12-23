@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fryeffw7qllk"
-path="res://.godot/imported/SwampDrifter_2.png-f5ef0ab363a8a4049ec5b4ce2a0b3f45.ctex"
+path.bptc="res://.godot/imported/SwampDrifter_2.png-f5ef0ab363a8a4049ec5b4ce2a0b3f45.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ad9709f940a61b1b564d3bb2da3ab5e1"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/harbour_cast/characters/SwampDrifter_2.png"
-dest_files=["res://.godot/imported/SwampDrifter_2.png-f5ef0ab363a8a4049ec5b4ce2a0b3f45.ctex"]
+dest_files=["res://.godot/imported/SwampDrifter_2.png-f5ef0ab363a8a4049ec5b4ce2a0b3f45.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

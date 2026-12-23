@@ -6,6 +6,9 @@ const LADLE_UP := {"upper_arm_r": Vector3(0.25, 0, 0.12), "forearm_r": Vector3(1
 
 # By the names the ward knows them by
 static func play(id: String) -> Node3D:
+	return HarbourFigure.gather(_dressed(id))
+
+static func _dressed(id: String) -> Node3D:
 	match id:
 		"rui": return rui()
 		"hex": return hex()
@@ -14,7 +17,7 @@ static func play(id: String) -> Node3D:
 		"watcher": return HarbourLocals.ines()
 		"yuki": return HarbourLocals.yuki()
 		"regular": return HarbourLocals.sefa()
-	return null
+	return Node3D.new()
 
 # The player: the angler's jacket dyed mustard, a teal scarf, and the game's own rod in place of the model's
 static func fisher() -> Node3D:
@@ -22,7 +25,7 @@ static func fisher() -> Node3D:
 	_put_away(figure, "FibreRod")
 	HarbourFigure.dye(figure, "jacket", HarbourProps.MUSTARD)
 	HarbourFigure.hold(figure, "Neck", HarbourProps.scarf(HarbourProps.TEAL, 1.455), HarbourProps.material(), Transform3D.IDENTITY)
-	return figure
+	return HarbourFigure.gather(figure)
 
 # Hex: the diver, her green visor pushed up on her brow and what's left of the green in her hair
 static func hex() -> Node3D:
@@ -51,7 +54,7 @@ static func bystander(model: String, look: int) -> Node3D:
 			HarbourFigure.dye(figure, "turtle", HarbourProps.MUSTARD, true)
 			_darken_hair(figure, HarbourProps.GREY_HAIR)
 	HarbourFigure.leave_to_clip(figure, 2.7 * look + 0.4 * model.length())
-	return figure
+	return HarbourFigure.gather(figure)
 
 static func _darken_hair(figure: Node3D, to: Color) -> void:
 	HarbourFigure.repaint(figure, func(bone: String, colour: Color, at: Vector3) -> Color:

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjxesm1v7fwgn"
-path="res://.godot/imported/TrawlerBoss_4.png-2b15d5d8cf88edfbc47af1eaddb22fcf.ctex"
+path.bptc="res://.godot/imported/TrawlerBoss_4.png-2b15d5d8cf88edfbc47af1eaddb22fcf.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "29ff015d57081ddc04c47ffba8fa6f8e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/harbour_cast/characters/TrawlerBoss_4.png"
-dest_files=["res://.godot/imported/TrawlerBoss_4.png-2b15d5d8cf88edfbc47af1eaddb22fcf.ctex"]
+dest_files=["res://.godot/imported/TrawlerBoss_4.png-2b15d5d8cf88edfbc47af1eaddb22fcf.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
