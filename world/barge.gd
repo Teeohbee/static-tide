@@ -11,11 +11,11 @@ const DRAG := BargeMotion.DRAG
 signal bumped(impact: float, at: Vector3)  # Run into a quay hard enough to hear: impact is 0 to 1 of top speed
 
 const BUMP_SPEED := 1.2  # Metres a second into a wall that make a knock
-const SHOVE := 1.5  # Metres a second a hull already touching something is eased off it
 
 var max_speed := MAX_SPEED
 var accel := ACCEL
 var velocity := Vector3.ZERO
+var hull_shape := BargeHull.new()  # What it runs into, and how it comes off it
 var can_move := true
 var simple_steering := false  # The Simple steering setting: the old drift instead of boat handling (BargeMotion)
 var heading := 0.0  # Radians about Y; 0 faces -z (north)
@@ -227,52 +227,29 @@ func drive(move: Vector2, delta: float) -> void:
 	if not can_move:
 		move = Vector2.ZERO
 	var motion := BargeMotion.simple(velocity, heading, move, max_speed, accel, delta) if simple_steering \
-		else BargeMotion.boat(velocity, heading, move, max_speed, accel, delta)
+		else BargeMotion.boat(velocity, heading, hull_shape.guided(move, position), max_speed, accel, delta, hull_shape.is_touching)
 	var speed_was := velocity.dot(forward())
 	var heading_was := heading
 	_yaw_rate = angle_difference(heading, motion.heading) / delta if delta > 0.0 else 0.0
 	velocity = motion.velocity
 	heading = motion.heading
 	var next := position + velocity * delta
-	# Stay on the water: pushed out of whatever the hull runs into, sliding along it
 	if next != position or not is_equal_approx(heading, heading_was):
-		if WardPlaces.hull_clearance(next, heading) < 0.0:
-			next = _off_the_wall(next, delta)
-	position = Vector3(next.x, 0, next.z)
+		var settled := hull_shape.settle(position, next, heading_was, heading, velocity, move, delta)
+		_knock(-velocity.dot(settled.wall), settled.wall)
+		position = settled.position
+		heading = settled.heading
+		velocity = settled.velocity
 	_surge = (velocity.dot(forward()) - speed_was) / delta if delta > 0.0 else 0.0
 
-const TURNING_WEIGHT := 5.0  # How much a shove on the bow moves the tug rather than turns it
-
-func _off_the_wall(next: Vector3, delta: float) -> Vector3:
-	var wall_normal := WardPlaces.hull_way_out(next, heading)
-	var most := velocity.length() * delta + SHOVE * delta
-	for attempt in 4:
-		for along: float in WardPlaces.HULL:
-			next = _ease_out(next, along, most)
-		if WardPlaces.hull_clearance(next, heading) >= 0.0:
-			break
-	var impact := -velocity.dot(wall_normal)
-	velocity = BargeMotion.bounce(velocity, wall_normal)
-	if impact > BUMP_SPEED:
-		var at := position - wall_normal * WardPlaces.HULL_RADIUS
-		var share := clampf(impact / max_speed, 0.0, 1.0)
-		if wake != null:
-			wake.splash(at, share)
-		bumped.emit(share, at)
-	return next
-
-# One part of the hull, eased out of whatever it's in: some by sliding the tug, some by turning it
-func _ease_out(at: Vector3, along: float, most: float) -> Vector3:
-	var ahead := Vector2(-sin(heading), -cos(heading))
-	var part := Vector2(at.x, at.z) + ahead * along
-	var depth := WardPlaces.HULL_RADIUS - WardPlaces.clearance(part)
-	if depth <= 0.0:
-		return at
-	var out := WardPlaces.way_out(part)
-	var lever := along * Vector2(ahead.y, -ahead.x).dot(out)
-	var share := minf(depth, most) / (1.0 + lever * lever / TURNING_WEIGHT)
-	heading += lever / TURNING_WEIGHT * share
-	return at + Vector3(out.x, 0, out.y) * share
+func _knock(impact: float, wall: Vector3) -> void:
+	if impact <= BUMP_SPEED:
+		return
+	var at := position - wall * WardPlaces.HULL_RADIUS
+	var share := clampf(impact / max_speed, 0.0, 1.0)
+	if wake != null:
+		wake.splash(at, share)
+	bumped.emit(share, at)
 
 func _process(delta: float) -> void:
 	var speed := velocity.dot(forward())

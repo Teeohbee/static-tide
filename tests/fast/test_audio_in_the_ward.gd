@@ -64,7 +64,7 @@ func test_running_the_barge_into_a_quay_bumps_the_hull() -> void:
 
 func test_nudging_along_a_quay_does_not_keep_bumping() -> void:
 	ward._start_game(true)
-	ward.barge.position = WardPlaces.SPOTS.canal
+	ward.barge.position = Vector3(30, 0, -46)
 	for frame in 600:
 		ward.barge.drive(Vector2(0, -1), 1.0 / 60.0)
 	Audio.clear_cue_history()

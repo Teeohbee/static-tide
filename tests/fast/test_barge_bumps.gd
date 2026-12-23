@@ -29,7 +29,11 @@ func test_a_head_on_hit_bounces_back_with_thirty_to_fifty_percent() -> void:
 func test_a_glancing_hit_keeps_most_of_its_speed_along_the_wall() -> void:
 	var along := BargeMotion.bounce(Vector3(5.0, 0, -1.0), Vector3(0, 0, 1))
 	assert_float(along.x).is_greater(5.0 * 0.9)
-	assert_float(along.z).is_greater(0.0)
+	assert_float(along.z).is_greater_equal(0.0)
+
+func test_a_soft_touch_slides_and_a_hard_knock_bounces() -> void:
+	assert_float(BargeMotion.bounce(Vector3(3.0, 0, -0.8), Vector3(0, 0, 1)).z).is_equal_approx(0.0, 0.001)
+	assert_float(BargeMotion.bounce(Vector3(3.0, 0, -4.0), Vector3(0, 0, 1)).z).is_greater(1.0)
 
 func test_the_barge_bounces_off_the_quay_it_hits() -> void:
 	barge.position = _near_wall + Vector3(0, 0, 2.0)

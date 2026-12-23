@@ -91,7 +91,7 @@ func test_driving_straight_at_the_quay_settles_against_the_wall_and_stays_on_the
 
 func test_a_slanting_push_into_the_quay_slides_along_it_and_never_into_the_wall() -> void:
 	_drive_for(Vector2(0, -1), 6.0)
-	_drive_for(Vector2(0.7, -0.7), 0.5)
+	_drive_for(Vector2(0.7, -0.7), 2.0)
 	assert_float(barge.velocity.z).is_greater_equal(0.0)
 	assert_float(barge.velocity.x).is_greater(0.0)
 	assert_bool(_is_afloat()).is_true()
