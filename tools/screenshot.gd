@@ -635,6 +635,24 @@ func _sail_shots(ward: Ward) -> void:
 	ward.barge.velocity = Vector3(0, 0, -6.0)
 	ward.snap_camera()
 	await _shot("sail_bump", 24)
+	ward.barge.position = Vector3(20, 0, 12)
+	ward.barge.velocity = Vector3.ZERO
+	await _helm_shot(ward, "helm_astern_view", Vector3(-1.2, 2.6, 7.6), "")
+	await _helm_shot(ward, "helm_turning", Vector3(3.4, 2.4, 4.6), "move_left")
+	await _helm_shot(ward, "helm_backing", Vector3(-2.6, 2.4, 2.2), "astern")
+
+# The fisher at the tiller, from an offset in the barge's own frame, with one control held
+func _helm_shot(ward: Ward, shot_name: String, offset: Vector3, action: String) -> void:
+	ward.camera_rig.hold = true
+	if action != "":
+		Input.action_press(action)
+	for frame in 40:
+		await get_tree().process_frame
+		var at := ward.barge.hull.to_global(HelmPose.SEAT + Vector3(0, 0.8, 0))
+		ward.camera.look_at_from_position(ward.barge.hull.to_global(offset), at)
+	await _shot(shot_name, 1)
+	if action != "":
+		Input.action_release(action)
 
 # Fishing from the bow at the canal (the review's REEL stills, since REEL left the terminal)
 func _open_reel(ward: Ward) -> ReelApp:

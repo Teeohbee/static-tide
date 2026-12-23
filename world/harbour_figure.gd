@@ -197,6 +197,10 @@ static func grip(figure: Node3D, side: String, point: Vector3, axis: Vector3, el
 		wrist = point - (rig._grips[side] as Quaternion) * palm(side)
 	FigurePose.reach(figure, side, wrist, elbow_hint)
 
+# Opens a hand again
+static func let_go(figure: Node3D, side: String) -> void:
+	rig_of(figure)._grips.erase(side)
+
 # Puts something in a hand that's closed round it: the mesh stands along +y, its middle in the palm
 static func put_in_hand(figure: Node3D, side: String, mesh: Mesh, material: Material, how := Transform3D.IDENTITY) -> MeshInstance3D:
 	var skeleton := skeleton_of(figure)

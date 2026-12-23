@@ -37,6 +37,10 @@ func _fighting_a_fish() -> FishingSession:
 	await runner.simulate_frames(1)
 	await _press("act")
 	assert_int(ward.mode).is_equal(Ward.Mode.FISH)
+	for frame in 60:
+		await runner.simulate_frames(1)
+		if not ward.fx.is_busy():
+			break
 	var session := ward.active_reel().session
 	session.fish = FishDb.get_fish("chrome_carp")
 	session.cast_distance = 15.0

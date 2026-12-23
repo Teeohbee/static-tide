@@ -24,6 +24,7 @@ const KNOB := 0.07
 const REEL_HANDLE := Vector3(0.125, REEL_AT, -FishingPoses.CRANK_RADIUS)  # The middle of its knob, before it turns
 
 var _handle: Node3D
+var _motor: Node3D  # The outboard, turned with the tiller; the twin drives are bolted on
 var rod: Node3D  # The rod (the rod tip's parent), for the reel and the rod's finish
 
 func rebuild(p_levels: Dictionary, p_tank: Array) -> void:
@@ -35,7 +36,7 @@ func rebuild(p_levels: Dictionary, p_tank: Array) -> void:
 	_exhausts.clear()
 	_sonar_light = null
 	var kit := PartKit.new()
-	_engine(kit)
+	_hang_engine(kit)
 	_cooler(kit)
 	_sonar(kit)
 	_antenna(kit)
@@ -68,6 +69,26 @@ func _process(delta: float) -> void:
 		e.scale = Vector3.ONE * (0.9 + 0.12 * sin(_time * 9.0))
 
 # --- Engine: a rusty outboard, a rebuilt one with a red cowl, or twin ion drives ---
+
+func _hang_engine(kit: PartKit) -> void:
+	_motor = null
+	if lv("engine") > 1:
+		_engine(kit)
+		return
+	_motor = Node3D.new()
+	_motor.name = "Motor"
+	_motor.position = Vector3(0, 0, Barge.TILLER_PIVOT.z)
+	add_child(_motor)
+	var hung := Node3D.new()
+	hung.position = -_motor.position
+	_motor.add_child(hung)
+	var motor_kit := PartKit.new()
+	_engine(motor_kit)
+	motor_kit.commit(hung)
+
+func turn_motor(angle: float) -> void:
+	if is_instance_valid(_motor):
+		_motor.rotation.y = angle
 
 func _engine(kit: PartKit) -> void:
 	var M := kit.M

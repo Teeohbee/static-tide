@@ -267,3 +267,17 @@ func test_the_triggers_are_the_throttle_and_the_stick_the_rudder() -> void:
 	_process_mode(WardInput.new())
 	Input.action_release("move_left")
 	assert_float(angle_difference(heading, ward.barge.heading)).is_greater(0.0)
+
+func test_the_fisher_goes_to_the_bow_to_fish_and_back_to_the_helm() -> void:
+	await _sailing_at_a_spot_by_day()
+	assert_bool(ward.barge.at_helm).is_true()
+	_process_mode(WardInput.for_frame(true, false))
+	await _until_the_blink_is_over()
+	assert_bool(ward.barge.at_helm).is_false()
+	_press_back_in_the_mode()
+	await _until_the_blink_is_over()
+	assert_bool(ward.barge.at_helm).is_true()
+
+func _until_the_blink_is_over() -> void:
+	for frame in 60:
+		await get_tree().process_frame

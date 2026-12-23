@@ -540,7 +540,7 @@ func _fish(casts: int, done: Callable) -> void:
 	await _cast_until(casts, done)
 
 func _cast_until(casts: int, done: Callable) -> void:
-	if not _well() or not await _until(func() -> bool: return ward.mode == Ward.Mode.FISH, "the rod"):
+	if not _well() or not await _until(func() -> bool: return ward.mode == Ward.Mode.FISH and not ward.fx.is_busy(), "the rod"):
 		return
 	var reel := ward.active_reel()
 	var over := 0
@@ -551,7 +551,7 @@ func _cast_until(casts: int, done: Callable) -> void:
 		return
 	await _until(reel.can_leave, "a chance to put the rod away")
 	await _press("back")
-	await _until(func() -> bool: return ward.mode == Ward.Mode.ROAM, "the helm")
+	await _until(func() -> bool: return ward.mode == Ward.Mode.ROAM and not ward.fx.is_busy(), "the helm")
 
 func _cast(reel: ReelApp) -> void:
 	await _frames(4)  # Let go first: a cast only charges on a fresh press
