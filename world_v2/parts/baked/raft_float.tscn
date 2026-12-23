@@ -4,10 +4,10 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/raft_float.res" id="2_ilo8s"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_vna01"]
 
-[node name="RaftFloat" type="MeshInstance3D" unique_id=649472643]
+[node name="RaftFloat" type="MeshInstance3D" unique_id=1333554166]
 material_override = ExtResource("1_7fdux")
 cast_shadow = 0
 extra_cull_margin = 1.0
 mesh = ExtResource("2_ilo8s")
 script = ExtResource("3_vna01")
-glows = PackedFloat32Array(0.89999914, 2.15, -1.25, 1, 0.84705883, 0.5411765, 1.5, 0.670954)
+glows = PackedFloat32Array(0.89999914, 2.15, -1.25, 1, 0.84705883, 0.5411765, 1.5, 0.6443386)

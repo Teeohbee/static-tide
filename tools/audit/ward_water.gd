@@ -130,13 +130,16 @@ func tempting_gaps(widest: float, narrowest_gap: float) -> Array[Dictionary]:
 		for x in range(1, size.x - 1):
 			var p := middle_of(Vector2i(x, y))
 			var free := room(p)
-			if free * 2.0 > widest or free * 2.0 < narrowest_gap or _is_indoors(p):
+			if free * 2.0 > widest or _is_indoors(p):
 				continue
 			var toward := middle_of(nearest[y * size.x + x]) - p
 			var ahead := p - toward.normalized() * CELL * 2.0
+			if not Rect2i(Vector2i.ZERO, size).has_point(cell_at(ahead)):
+				continue
 			var beyond := middle_of(nearest[cell_at(ahead).y * size.x + cell_at(ahead).x]) - ahead
-			if toward.normalized().dot(beyond.normalized()) < -0.85:
-				found.append({"at": p, "width": free * 2.0, "between": part_near(p) + " and " + part_near(ahead)})
+			var width := _reach(p, toward.normalized()) + _reach(p, -toward.normalized())
+			if toward.normalized().dot(beyond.normalized()) < -0.85 and width < widest and width > narrowest_gap:
+				found.append({"at": p, "width": width, "between": part_near(p) + " and " + part_near(ahead)})
 	return found
 
 static func _is_indoors(p: Vector2) -> bool:

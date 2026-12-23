@@ -126,7 +126,10 @@ static func _cell(p: Vector3) -> Vector3i:
 
 # The steps from here to within reach of there: [{at, link}], where a link is taken from where the last step ends. Empty if there's no way.
 static func on_foot(decks: WardDecks, from: Vector3, to: Vector3, reach := CLOSE_ENOUGH) -> Array[Dictionary]:
-	var seen := reachable(decks, from)
+	return way_through(reachable(decks, from), to, reach)
+
+# The same, through somewhere already explored
+static func way_through(seen: Dictionary, to: Vector3, reach := CLOSE_ENOUGH) -> Array[Dictionary]:
 	var goal: Variant = null
 	var best := reach
 	for cell: Vector3i in seen:

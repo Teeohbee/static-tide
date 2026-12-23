@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/carriage.res" id="2_em84q"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_7uchr"]
 
-[node name="Carriage" type="MeshInstance3D" unique_id=771571913]
+[node name="Carriage" type="MeshInstance3D" unique_id=1926945190]
 material_override = ExtResource("1_v1jhj")
 cast_shadow = 0
 extra_cull_margin = 1.0

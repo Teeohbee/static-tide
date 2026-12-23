@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/doorsteps.res" id="2_nnu21"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_34eig"]
 
-[node name="Doorsteps" type="MeshInstance3D" unique_id=1088839544]
+[node name="Doorsteps" type="MeshInstance3D" unique_id=1152914800]
 material_override = ExtResource("1_depsc")
 cast_shadow = 0
 extra_cull_margin = 1.0

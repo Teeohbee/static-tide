@@ -9,19 +9,19 @@ const SPOTS := {
 	"canal": Vector3(0.9, 0, -8.0),
 	"market": Vector3(19.1, 0, 5.8),
 	"drain": Vector3(-15.9, 0, -25.2),
-	"arcade": Vector3(-20.2, 0, 6.05),
+	"arcade": Vector3(-19.8, 0, 6.05),
 	"floodgate": Vector3(14.0, 0, -50.0),
 	"estuary": Vector3(37.7, 0, -31.0),
 }
 const LANDMARKS := {
 	"canal": Vector3(-4.9, 0, -13.3),
 	"market": Vector3(25.8, 0, 5.2),
-	"drain": Vector3(-15.3, 0, -18.75),
+	"drain": Vector3(-15.40, 0, -18.55),
 	"arcade": Vector3(-26.0, 0, 7.0),
 	"floodgate": Vector3(18.5, 0, -53.0),
 	"estuary": Vector3(42.6, 0, -35.0),
 }
-const LANDMARK_ROOM := {"canal": 0.95, "market": 2.0, "drain": 1.7, "arcade": 1.3, "floodgate": 0.9, "estuary": 1.6}  # Each one's size, round its foot
+const LANDMARK_ROOM := {"canal": 0.95, "market": 2.0, "drain": 0.9, "arcade": 1.6, "floodgate": 0.9, "estuary": 1.6}  # Each one's size, round its foot
 const LANDMARK_TURNS := {"drain": PI - WardPlan.TURN_A}  # The outfall backs onto tower A
 
 # Where the tug ties up, and where the gangplank comes down
@@ -65,16 +65,16 @@ static func on_the_main_bridge(t: float, aside: float) -> Vector3:
 # People who'll stop for a word: where they stand, which way they face, how they stand
 static func passersby() -> Dictionary:
 	return {
-		"courier": [on_front_b(4.4, 2.6, GALLERY_B_Y), FACING_OUT_B + PI, FigureKit.Pose.STAND],
+		"courier": [on_front_b(13.7, 2.6, GALLERY_B_Y), FACING_OUT_B + PI, FigureKit.Pose.STAND],
 		"watcher": [on_the_main_bridge(0.42, -0.42), PI, FigureKit.Pose.LEAN],
 		"bo": [Vector3(-1.9, 0.4, -22.65), PI, FigureKit.Pose.STAND],
-		"yuki": [on_front_a(9.6, 2.6, GALLERY_A_Y), FACING_OUT_A, FigureKit.Pose.LEAN],
+		"yuki": [on_front_a(13.0, 2.6, GALLERY_A_Y), FACING_OUT_A, FigureKit.Pose.LEAN],
 	}
 
 const REGION_NAMES := {"saltlight": "Saltlight Ward", "washline": "Washline Cut", "floodgate": "The Floodgate",
 	"halcyon": "Halcyon Estuary"}
 
-const LIMIT := Rect2(-44, -60, 100, 98)  # As far as the tug goes. The city's wall is at z -125.
+const LIMIT := Rect2(-44, -64, 100, 102)  # As far as the tug goes. The city's wall is at z -125.
 const TOWERS := [
 	{"corner": WardPlan.CORNER_A, "turn": PI / 2.0 - WardPlan.TURN_A, "size": Vector2(15, 13), "roof": 24.0},
 	{"corner": WardPlan.CORNER_B, "turn": -(PI / 2.0 - WardPlan.TURN_B), "size": Vector2(15, 13), "roof": 16.5},
@@ -107,8 +107,8 @@ const ROUTES := {
 	"under the crane bridge": {"main": true, "by": [Vector2(14, -26), Vector2(9, -34), Vector2(-1, -33), Vector2(-13.6, -28), Vector2(-24, -27)]},
 	"out to the floodgate": {"main": true, "by": [Vector2(14, -26), Vector2(13, -40), Vector2(14, -50)]},
 	"out to the estuary": {"main": true, "by": [Vector2(31, -18), Vector2(38, -31)]},
-	"round the back": {"main": true, "by": [Vector2(13, -40), Vector2(6, -54), Vector2(-14, -56), Vector2(-28, -50), Vector2(-24, -27)]},
-	"washline cut": {"main": false, "by": [Vector2(0.9, -10), Vector2(-1.0, -16.2), Vector2(-7.6, -17.8), Vector2(-12.4, -22.4), Vector2(-13.6, -28)]},
+	"round the back": {"main": true, "by": [Vector2(13, -40), Vector2(6, -56), Vector2(-14, -58.5), Vector2(-28, -50), Vector2(-24, -27)]},
+	"washline cut": {"main": false, "by": [Vector2(0.9, -10), Vector2(-0.2, -15.0), Vector2(-2.4, -17.4), Vector2(-6.6, -17.7), Vector2(-9.6, -19.1), Vector2(-12.0, -20.0), Vector2(-13.5, -21.9), Vector2(-14.4, -24.0), Vector2(-13.6, -28)]},
 }
 const BUOY_RADIUS := 0.6
 

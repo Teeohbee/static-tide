@@ -165,7 +165,7 @@ static func _walkways(b: WardKit) -> void:
 			_gate(-1.0, COUNTER_U, 1.3, GALLERY_B_FROM)]})
 	for i in 5:
 		b.tube(on_b(1.5 + i * 3, 3, -0.1), out_from_b(1.5 + i * 3, GALLERY_OUT, GALLERY_B_Y - 0.1), 0.05, 0.05, "rust")
-	b.ladder(out_from_b(LADDER_U, GALLERY_OUT - 0.1, GALLERY_B_Y), out_from_b(LADDER_U, GALLERY_OUT - 0.25, MAIN_BRIDGE_Y + 0.9))
+	b.ladder(out_from_b(LADDER_U, GALLERY_OUT - 0.52, GALLERY_B_Y), out_from_b(LADDER_U, GALLERY_OUT - 0.45, MAIN_BRIDGE_Y + 0.9))
 	b.ladder(out_from_b(GALLERY_B_TO + 0.12, 1.95, -1), out_from_b(GALLERY_B_TO + 0.12, 1.95, GALLERY_B_Y))
 	b.end_part()
 	b.begin_part("crane_bridge")

@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/landing.res" id="2_d1n4b"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_meofq"]
 
-[node name="Landing" type="MeshInstance3D" unique_id=153808466]
+[node name="Landing" type="MeshInstance3D" unique_id=2040339962]
 material_override = ExtResource("1_3jr1c")
 cast_shadow = 0
 extra_cull_margin = 1.0

@@ -100,7 +100,7 @@ static func _lookout(b: WardKit) -> void:
 			b.pillar(Vector3(x, -7, z), 0.14, 0.13, 10.2, "wood2", Role.WOOD)
 	for x: float in [-3.0, 3.0]:
 		_rail(b, Vector3(x, LOOKOUT_Y, 19.7), Vector3(x, LOOKOUT_Y, 23.1))
-	_rail(b, Vector3(-3, LOOKOUT_Y, 23.1), Vector3(1.55, LOOKOUT_Y, 23.1))
+	_rail(b, Vector3(-3, LOOKOUT_Y, 23.1), Vector3(1.55, LOOKOUT_Y, 23.1), true)
 	b.box(Vector3(-2.2, LOOKOUT_Y + 0.3, 22.6), Vector3(1.2, 0.5, 0.45), "sheet2", Role.WOOD)
 	b.pot(Vector3(2.5, LOOKOUT_Y, 20.2), 0.8, 12)
 	b.pot(Vector3(-2.5, LOOKOUT_Y, 20.2), 0.7, 15)
@@ -122,14 +122,15 @@ static func _lookout(b: WardKit) -> void:
 		b.pillar(Vector3(x, -7, LOOKOUT_FLOAT_Z - 0.85), 0.12, 0.11, 8.6, "wood2", Role.WOOD)
 	b.end_part()
 
-static func _rail(b: WardKit, from: Vector3, to: Vector3) -> void:
+static func _rail(b: WardKit, from: Vector3, to: Vector3, has_a_post := false) -> void:
 	const UP := Vector3(0, 1.02, 0)
 	b.tube(from + UP, to + UP, 0.04, 0.04, "wood", Role.WOOD)
 	b.tube(from + UP * 0.5, to + UP * 0.5, 0.025, 0.025, "steel")
 	var posts := maxi(1, roundi(from.distance_to(to) / 1.5))
 	for i in posts + 1:
 		var at := from.lerp(to, float(i) / posts)
-		b.tube(at, at + UP, 0.035, 0.035, "wood2", Role.WOOD)
+		if i > 0 or not has_a_post:
+			b.tube(at, at + UP, 0.035, 0.035, "wood2", Role.WOOD)
 
 static func _raft_float(b: WardKit) -> void:
 	b.push(WardPlan.RAFT_FLOAT.x, 0, WardPlan.RAFT_FLOAT.y, WardPlan.RAFT_TURN)
@@ -214,6 +215,9 @@ static func _outfall(b: WardKit) -> void:
 	b.ball(Vector3(-0.5, 0.05, 0.5), Vector3(0.2, 0.16, 0.2), "cloth2", Role.TANK, {"sides": 6})
 	b.pillar(Vector3(1.1, 2.9, 0), 0.06, 0.05, 1.2, "steel")
 	b.lamp(Vector3(1.1, 4.2, 0), 0.2, "namber", 1.5)
+	b.add_on(func() -> void:
+		b.box(Vector3(0, 0.3, -1.05), Vector3(2.3, 2.6, 1.7), "slab", Role.WALL)
+		b.box(Vector3(0, 1.66, -1.05), Vector3(2.5, 0.14, 1.75), "slab", Role.WALL))
 
 static func _cabinet(b: WardKit) -> void:
 	b.push(0, -0.4, 0, 2.5, 0.12, 0.1)
