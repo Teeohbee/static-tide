@@ -38,6 +38,16 @@ const FIDGETS := {
 		[3.0, {"upper_arm_r": Vector3(0.1, 0.0, 0), "forearm_r": Vector3(-0.11, -0.87, 0.64), "torso": Vector3(-0.12, 0, 0), "head": Vector3(-0.2, 0, 0)}],
 		[3.6, {}],
 	]},
+	"stir": {"length": 4.4, "loop": false, "keys": [
+		[0.0, {}],
+		[0.7, {"upper_arm_r": Vector3(0.45, 0.0, 0.05), "forearm_r": Vector3(0.75, 0.0, 0.0), "torso": Vector3(-0.08, 0, 0), "head": Vector3(-0.2, -0.15, 0)}],
+		[1.3, {"upper_arm_r": Vector3(0.55, 0.15, 0.12), "forearm_r": Vector3(0.7, 0.0, 0.1), "torso": Vector3(-0.08, 0.03, 0), "head": Vector3(-0.22, -0.15, 0)}],
+		[1.9, {"upper_arm_r": Vector3(0.62, 0.0, 0.02), "forearm_r": Vector3(0.62, 0.0, 0.0), "torso": Vector3(-0.09, 0, 0), "head": Vector3(-0.22, -0.12, 0)}],
+		[2.5, {"upper_arm_r": Vector3(0.52, -0.12, -0.06), "forearm_r": Vector3(0.72, 0.0, -0.1), "torso": Vector3(-0.08, -0.03, 0), "head": Vector3(-0.22, -0.15, 0)}],
+		[3.1, {"upper_arm_r": Vector3(0.48, 0.0, 0.05), "forearm_r": Vector3(0.78, 0.0, 0.0), "torso": Vector3(-0.08, 0, 0), "head": Vector3(-0.2, -0.1, 0)}],
+		[3.6, {"upper_arm_r": Vector3(0.7, 0.0, 0.05), "forearm_r": Vector3(1.1, 0.0, 0.0), "head": Vector3(0.05, 0, 0)}],
+		[4.4, {}],
+	]},
 }
 
 # One gesture a line, as the line starts (gesture_for picks one if the line doesn't name it)

@@ -3,9 +3,8 @@ extends RefCounted
 # The ward as the game uses it: the set and its look, the decks to walk, the named locals and passers-by, Rui's shop,
 # what marks the fishing spots, the koi and the sounds that come from places
 
-const RUI_SPEC := WardBuilder.RUI_SPEC
 const HEX_SPEC := WardBuilder.HEX_SPEC
-const FIDGETS := WardBuilder.FIDGETS
+const FIDGETS := {"rui": "stir", "hex": "visor"}
 const PASSERSBY_COATS := {"courier": Color(0.1, 0.1, 0.14), "watcher": Color(0.2, 0.05, 0.06), "bo": Color(0.15, 0.1, 0.08),
 	"yuki": Color(0.08, 0.14, 0.13)}
 const REGULAR_COAT := Color(0.08, 0.1, 0.12)
@@ -48,7 +47,9 @@ func build() -> void:
 	root.add_child(painter)
 
 func _figure(spec: Dictionary, at: Vector3, facing: float, person_name: String) -> Node3D:
-	var figure := FigureKit.make(spec)
+	return _place(FigureKit.make(spec), at, facing, person_name)
+
+func _place(figure: Node3D, at: Vector3, facing: float, person_name: String) -> Node3D:
 	figure.name = person_name
 	figure.position = at
 	figure.rotation.y = facing
@@ -57,8 +58,8 @@ func _figure(spec: Dictionary, at: Vector3, facing: float, person_name: String) 
 
 func _people() -> void:
 	for id: String in WardPlaces.LOCALS:
-		var spec: Dictionary = {"rui": RUI_SPEC, "hex": HEX_SPEC}[id]
-		locals[id] = _figure(spec, WardPlaces.local(id), WardPlaces.LOCAL_FACING[id], id.capitalize())
+		var figure := HarbourCast.rui() if id == "rui" else FigureKit.make(HEX_SPEC)
+		locals[id] = _place(figure, WardPlaces.local(id), WardPlaces.LOCAL_FACING[id], id.capitalize())
 		FigureIdle.attach(locals[id], FIDGETS[id])
 		walk_map.add_person(WardPlaces.local(id))
 	var passersby := WardPlaces.passersby()

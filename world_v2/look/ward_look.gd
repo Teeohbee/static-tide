@@ -5,6 +5,7 @@ extends Node
 
 const SURFACE := preload("res://world_v2/look/ward_surface.tres")
 const THING := preload("res://world_v2/look/ward_thing.gdshader")
+const CLOTH := preload("res://world_v2/look/ward_cloth.gdshader")
 const LAMP_GROUP := &"ward_lamps"  # Nodes with a `glows` array (WardPiece)
 const CITY_LAYER := 1 << 1
 const SUN_REACH := 60.0

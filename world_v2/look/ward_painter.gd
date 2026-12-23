@@ -4,6 +4,7 @@ extends Node
 # with ward_thing.gdshader. See-through things are left alone; lights are put out, since the ward's are its own.
 
 const FIGURE := "res://world/shaders/figure.gdshader"
+const CLOTH := "res://assets/harbour_cast/harbour_fabric.gdshader"
 const GLOW := "res://world/look/props/glow_vcol.gdshader"
 const FULLY_LIT := 1.5  # A glowing material's energy, from which it shines flat out
 
@@ -68,6 +69,11 @@ func _make(source: Material) -> ShaderMaterial:
 				return made
 			GLOW:
 				made.set_shader_parameter(&"shining", 1.0)
+				return made
+			CLOTH:
+				made.shader = WardLook.CLOTH
+				for setting: StringName in [&"fabric", &"glow"]:
+					made.set_shader_parameter(setting, (source as ShaderMaterial).get_shader_parameter(setting))
 				return made
 		return null
 	var plain := source as StandardMaterial3D
