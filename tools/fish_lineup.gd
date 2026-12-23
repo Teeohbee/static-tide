@@ -14,15 +14,14 @@ func _ready() -> void:
 			out_path = arg.trim_prefix("--out=")
 		elif arg == "--day":
 			day = true
-	var env := WorldEnvironment.new()
-	env.environment = load("res://world/look/environment/night_rain.tres")
+	var env := LineupNight.environment()
 	add_child(env)
 	var wall := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(14, 6, 0.3)
 	wall.mesh = box
 	wall.position = Vector3(0, 0, -1.2)
-	wall.material_override = load("res://world/look/surfaces/wet_concrete.tres")
+	wall.material_override = LineupNight.concrete()
 	add_child(wall)
 	_light(Color(1.0, 0.62, 0.32), Vector3(-3, 2.0, 3), 5.0, 14.0)
 	_light(Color(1.0, 0.18, 0.62), Vector3(4, -1.0, 2), 5.0, 10.0)
