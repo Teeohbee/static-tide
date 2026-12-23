@@ -37,6 +37,10 @@ func rudder() -> float:
 func throttle() -> float:
 	return Input.get_axis("astern", "throttle")
 
+# The right stick: x right, y up
+func look() -> Vector2:
+	return shaped(Input.get_vector("look_left", "look_right", "look_down", "look_up", STICK_DEADZONE))
+
 # The response curve: a small push gives a small, fine movement, full tilt is still full, and the direction stays
 static func shaped(raw: Vector2) -> Vector2:
 	var tilt := minf(raw.length(), 1.0)

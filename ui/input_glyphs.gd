@@ -24,6 +24,7 @@ const ACTIONS_FOR_BUTTON_LABEL := {
 	"← →": ["move_left", "move_right"],
 	"D-PAD": ["move_up", "move_down"],
 	"R-STICK": ["look_left", "look_right"],
+	"LOOK": ["look_up", "look_down"],
 }
 
 # The Steam Deck icon for every label above (a test holds it to that). A label passed in that isn't here, which
@@ -41,6 +42,7 @@ const PAD_ICON_PATH_FOR_BUTTON_LABEL := {
 	"STICK": "res://assets/kenney/input-glyphs/steamdeck_stick_l.svg",
 	"← →": "res://assets/kenney/input-glyphs/steamdeck_dpad_horizontal.svg",
 	"D-PAD": "res://assets/kenney/input-glyphs/steamdeck_dpad_vertical.svg",
+	"LOOK": "res://assets/kenney/input-glyphs/steamdeck_stick_r.svg",
 	"R-STICK": "res://assets/kenney/input-glyphs/steamdeck_stick_r.svg",
 }
 

@@ -1,10 +1,9 @@
 class_name WalkMode
 extends WardMode
-# Walking the decks ashore, and inside Rui's shop: the stick walks, the right stick turns the camera outside, and
+# Walking the decks ashore, and inside Rui's shop: the stick walks,
 # holding the reel button jogs, and act does the one thing TargetPicker has settled on (talk, the shop door, the stairs between floors, the gangplank back
 # aboard). Y opens the ship log, pause the pause menu.
 
-const LOOK_SPEED := 2.4  # Radians a second, turning the camera with the right stick
 const AT_THE_COUNTER := 1.8  # Under her awning
 const TALK_RADIUS := 2.0
 const DOOR_RADIUS := 1.4
@@ -14,7 +13,7 @@ var picker := TargetPicker.new()
 
 func process(delta: float, input: WardInput) -> void:
 	GameState.advance_time(delta)
-	_walk_and_look(delta, input)
+	_walk(delta, input)
 	var target := target_now()
 	if input.just_pressed("next_target") and picker.in_reach.size() > 1:
 		Audio.play_cue("ui_move")
@@ -31,20 +30,10 @@ func process(delta: float, input: WardInput) -> void:
 	elif input.just_pressed("pause"):
 		ward.open_menu(PauseMenu.new(ward))
 
-# The stick walks relative to the camera; the right stick turns the camera outside
-func _walk_and_look(delta: float, input: WardInput) -> void:
-	var camera_rig := ward.camera_rig
-	var walker := ward.walker
-	walker.jogging = Input.is_action_pressed("reel")
-	walker.walk(input.stick().rotated(-camera_rig.yaw), delta)
-	if ward.shore.inside:
-		return
-	var look := Input.get_axis("look_left", "look_right")
-	if absf(look) > 0.05:
-		camera_rig.yaw -= look * LOOK_SPEED * delta
-	elif walker.speed() > 0.5 and absf(angle_difference(camera_rig.yaw, walker.heading)) < 1.8:
-		# Drift round behind the fisher while walking, but never swing round to face them
-		camera_rig.yaw = lerp_angle(camera_rig.yaw, walker.heading, clampf(delta * 0.8, 0.0, 1.0))
+# The stick walks relative to the camera
+func _walk(delta: float, input: WardInput) -> void:
+	ward.walker.jogging = Input.is_action_pressed("reel")
+	ward.walker.walk(input.stick().rotated(-ward.camera_rig.yaw), delta)
 
 # What A does from here, or {}
 func target_now() -> Dictionary:

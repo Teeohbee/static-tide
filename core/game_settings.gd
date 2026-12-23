@@ -46,6 +46,7 @@ var spot_outlines := false  # A ring of light round each fishing spot, as well a
 var text_size := 0
 var screen_effects := EFFECTS_FULL
 var text_speed := TEXT_SPEED_NORMAL
+var invert_y := false  # Right stick up looks down
 var reel_toggle := false  # A starts and stops reeling instead of being held
 var frame_cap := FRAME_CAP_AUTO
 var bindings := {}  # InputRemap.changes(): only what differs from project.godot
@@ -70,6 +71,7 @@ static func load_from(settings_path: String) -> GameSettings:
 	settings.easy_reel = bool(file.get_value("controls", "easy_reel", false))
 	settings.brisk_walk = bool(file.get_value("controls", "brisk_walk", false))
 	settings.rumble = clampi(int(file.get_value("controls", "rumble", RUMBLE_NORMAL)), 0, RUMBLE_NAMES.size() - 1)
+	settings.invert_y = bool(file.get_value("controls", "invert_y", false))
 	settings.reel_toggle = bool(file.get_value("controls", "reel_toggle", false))
 	settings.text_size = clampi(int(file.get_value("display", "text_size", 0)), 0, TEXT_SCALES.size() - 1)
 	settings.spot_outlines = bool(file.get_value("display", "spot_outlines", false))
@@ -94,6 +96,7 @@ func save() -> void:
 	file.set_value("controls", "rumble", rumble)
 	file.set_value("controls", "easy_reel", easy_reel)
 	file.set_value("controls", "brisk_walk", brisk_walk)
+	file.set_value("controls", "invert_y", invert_y)
 	file.set_value("controls", "reel_toggle", reel_toggle)
 	file.set_value("controls", "bindings", bindings)
 	file.set_value("display", "text_size", text_size)

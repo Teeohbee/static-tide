@@ -56,6 +56,7 @@ var _rest_shot := 0.0  # Seconds of sailing the rest shot has left: INF while fa
 const REST_FADE_SECONDS := 1.6
 const REST_WAKE_SECONDS := 1.5
 var _buffered: Array[String] = []
+const LOOKING_MODES: Array[Mode] = [Mode.ROAM, Mode.WALK, Mode.FISH, Mode.DOCK, Mode.DIALOGUE]
 const BUFFERED_ACTIONS: Array[String] = ["back", "pause", "fish_log", "rest", "next_target"]
 var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
 var _last_daylight := -1.0
@@ -374,6 +375,13 @@ func camera_shot() -> CameraRig.Shot:
 		return (mode_controllers[Mode.FISH] as FishMode).shot()
 	return CameraRig.Shot.SAIL
 
+# The right stick turns the camera wherever the player has the controls or is watching the ward
+func _look_around(input: WardInput, delta: float) -> void:
+	var push := input.look() if mode in LOOKING_MODES and not fx.is_busy() else Vector2.ZERO
+	if settings.invert_y:
+		push.y = -push.y
+	camera_rig.look(push, camera_shot(), delta)
+
 func snap_camera() -> void:
 	camera_rig.snap(camera_shot())
 
@@ -390,6 +398,7 @@ func _process(delta: float) -> void:
 		_buffered = []
 		if mode != Mode.ROAM:
 			barge.drive(0.0, 0.0, delta)
+	_look_around(input, delta)
 	_hold_rest_shot(delta)
 	_run_story_shot(delta)
 	_apply_time_of_day()
