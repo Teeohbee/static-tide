@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/city_wall.res" id="2_3lync"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_68w7i"]
 
-[node name="CityWall" type="MeshInstance3D" unique_id=248677317]
+[node name="CityWall" type="MeshInstance3D" unique_id=384330810]
 layers = 2
 material_override = ExtResource("1_8bqvc")
 cast_shadow = 0

@@ -28,7 +28,7 @@ const LANDMARK_TURNS := {"drain": PI - WardPlan.TURN_A}  # The outfall backs ont
 const DOCKS := {
 	"jetty": {"name": "Fuel Landing", "barge": Vector3(-3.7, 0, 1.1), "heading": -PI / 2 - 0.05, "step": Vector3(-3.7, 0.5, -1.45)},
 	"home": {"name": "The Lookout", "barge": Vector3(0, 0, 28.9), "heading": PI / 2, "step": Vector3(0, 0.5, WardMore.LOOKOUT_FLOAT_Z)},
-	"drain": {"name": "Raft Garden", "barge": Vector3(1.75, 0, -22.1), "heading": 0.3, "step": Vector3(-0.85, 0.4, -23.0)},
+	"drain": {"name": "Raft Garden", "barge": Vector3(2.1, 0, -21.4), "heading": 0.12, "step": Vector3(-0.85, 0.4, -23.0)},
 }
 
 const LANDING_Y := WardPlan.LANDING_Y

@@ -134,6 +134,9 @@ func slide(p: Vector2, step: Vector2, radius := 0.3) -> Vector2:
 			return to
 	return p
 
+func links_from(y: float) -> Array:
+	return links.filter(func(link: Dictionary) -> bool: return absf(link.at.y - y) < STEP_UP)
+
 func link_near(p: Vector3) -> Dictionary:
 	var nearest := {}
 	var best := INF

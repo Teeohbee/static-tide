@@ -26,7 +26,7 @@ func test_stairs_carry_the_fisher_to_the_next_floor() -> void:
 	ward.shore.go("jetty")
 	var link: Dictionary = ward.builder.walk_map.links[0]
 	ward.walker.place(ward.builder.walk_map, link.at, 0.0)
-	assert_str(ward.walking.way_up_or_down().text).is_equal("Take the stairs up")
+	assert_str(ward.walking.target_now().text).is_equal("Take the stairs up")
 	ward.walking.take(link)
 	for frame in 60:
 		await get_tree().process_frame

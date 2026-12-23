@@ -5,7 +5,8 @@ extends WardMode
 
 enum Step { GLIDE, WALK_OFF, WALK_ON }
 
-const GLIDE_SECONDS := 1.0
+const LEAST_GLIDE := 1.0  # Seconds, from right beside the mooring...
+const MOST_GLIDE := 2.4  # ...and from the edge of its reach
 const WALK_SECONDS := 1.0
 const SKIP_AFTER := 0.3
 
@@ -15,11 +16,20 @@ var elapsed := 0.0  # Since the sequence began
 var _step_time := 0.0
 var _from_position := Vector3.ZERO
 var _from_heading := 0.0
+var _to_heading := 0.0
+var _swing := 0.6
+var _under_way := 0.0
+var glide_seconds := LEAST_GLIDE
 
 func arrive(at_dock: String) -> void:
 	dock = at_dock
 	_from_position = ward.barge.position
 	_from_heading = ward.barge.heading
+	var d: Dictionary = WardPlaces.DOCKS[dock]
+	_to_heading = DockingPath.way_round(_from_heading, d.heading)
+	_swing = DockingPath.clear_swing(_from_position, _from_heading, d.barge, _to_heading)
+	_under_way = clampf(ward.barge.velocity.dot(ward.barge.forward()) / ward.barge.max_speed, 0.0, 1.0)
+	glide_seconds = lerpf(LEAST_GLIDE, MOST_GLIDE, clampf(_from_position.distance_to(d.barge) / Ashore.DOCK_RADIUS, 0.0, 1.0))
 	ward.barge.velocity = Vector3.ZERO
 	ward.barge.can_move = false
 	_begin(Step.GLIDE)
@@ -60,20 +70,20 @@ func process(delta: float, input: WardInput) -> void:
 # The end state, whether played out or skipped to
 func finish() -> void:
 	if is_arriving():
-		ward.shore.go(dock)
+		ward.shore.go(dock, _to_heading)
 	else:
 		ward.shore.board()
 
 func _glide() -> void:
 	var d: Dictionary = WardPlaces.DOCKS[dock]
-	var pose := DockingPath.pose(_from_position, _from_heading, d.barge, d.heading, _step_time / GLIDE_SECONDS)
+	var pose := DockingPath.pose(_from_position, _from_heading, d.barge, _to_heading, _step_time / glide_seconds, _swing, _under_way)
 	ward.barge.position = pose.position
 	ward.barge.heading = pose.heading
 	ward.barge.velocity = Vector3.ZERO
-	if _step_time >= GLIDE_SECONDS:
+	if _step_time >= glide_seconds:
 		Haptics.play("dock")
 		Audio.play_cue("hull_bump")
-		ward.shore.tie_up(dock)
+		ward.shore.tie_up(dock, _to_heading)
 		ward.camera_rig.yaw = ward.camera_rig.clear_yaw(ward.walker.heading)
 		_step_time = 0.0
 		step = Step.WALK_OFF

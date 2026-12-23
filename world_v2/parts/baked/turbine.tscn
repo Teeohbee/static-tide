@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/turbine.res" id="2_r0043"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_0kdr5"]
 
-[node name="Turbine" type="MeshInstance3D" unique_id=837063093]
+[node name="Turbine" type="MeshInstance3D" unique_id=1071320365]
 material_override = ExtResource("1_svxop")
 cast_shadow = 0
 extra_cull_margin = 1.0

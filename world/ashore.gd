@@ -3,7 +3,7 @@ extends RefCounted
 # Tying up and going ashore: the mooring the barge is held at, the gangplank, the fisher on the quay, Rui's shop
 # door and where Rui stands. The ward holds one as `shore`; WalkMode drives it.
 
-const DOCK_RADIUS := 3.0  # How close the barge has to be to a mooring to tie up
+const DOCK_RADIUS := 5.5  # How close the barge has to be to a mooring to tie up
 
 var ward: Ward
 var walker: Walker
@@ -34,29 +34,21 @@ func _init(shore_ward: Ward) -> void:
 func is_ashore() -> bool:
 	return dock != ""
 
-func nearest_dock() -> String:
-	var barge := ward.barge
-	for id: String in WardPlaces.DOCKS:
-		var p: Vector3 = WardPlaces.DOCKS[id].barge
-		if Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z)) < DOCK_RADIUS:
-			return id
-	return ""
-
 # Ties the barge up at a mooring, runs the gangplank out, puts the fisher on the quay and hands them the controls
-func go(to_dock: String) -> void:
-	tie_up(to_dock)
+func go(to_dock: String, heading := NAN) -> void:
+	tie_up(to_dock, heading)
 	ward._set_mode(Ward.Mode.WALK)
 	ward.camera_rig.yaw = ward.camera_rig.clear_yaw(walker.heading)
 	ward.snap_camera()
 	ward.hud.show_place(to_dock, WardPlaces.DOCKS[to_dock].name)
 
-# The barge held at the mooring, the gangplank out and the fisher standing at its foot
-func tie_up(to_dock: String) -> void:
+# The barge held at the mooring, lying either way round, the gangplank out and the fisher standing at its foot
+func tie_up(to_dock: String, heading := NAN) -> void:
 	var d: Dictionary = WardPlaces.DOCKS[to_dock]
 	var barge := ward.barge
 	dock = to_dock
 	barge.position = d.barge
-	barge.heading = d.heading
+	barge.heading = d.heading if is_nan(heading) else heading
 	barge.velocity = Vector3.ZERO
 	barge.can_move = false
 	barge.fisher.visible = false

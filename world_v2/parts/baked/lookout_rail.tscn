@@ -4,7 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/lookout_rail.res" id="2_j3rj7"]
 [ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_k8gqr"]
 
-[node name="LookoutRail" type="MeshInstance3D" unique_id=519389810]
+[node name="LookoutRail" type="MeshInstance3D" unique_id=808214797]
 material_override = ExtResource("1_a1h1r")
 cast_shadow = 0
 extra_cull_margin = 1.0

@@ -7,7 +7,7 @@ extends Node3D
 enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN, CREDITS }
 
 const SPOT_RADIUS := 4.0
-const LOCAL_RADIUS := 9.0
+const LOCAL_RADIUS := 7.0
 const FOV := 56.7  # The reference's lens
 const DART_REACH := 2.5  # Metres a running fish drags the float off to its side
 
@@ -56,7 +56,7 @@ var _rest_shot := 0.0  # Seconds of sailing the rest shot has left: INF while fa
 const REST_FADE_SECONDS := 1.6
 const REST_WAKE_SECONDS := 1.5
 var _buffered: Array[String] = []
-const BUFFERED_ACTIONS: Array[String] = ["back", "pause", "fish_log", "rest"]
+const BUFFERED_ACTIONS: Array[String] = ["back", "pause", "fish_log", "rest", "next_target"]
 var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
 var _last_daylight := -1.0
 var _last_hour := -1.0
@@ -81,6 +81,7 @@ var _dressed := ""  # The upgrades and tank the barge was last dressed for
 
 var shore: Ashore  # Tied up at a mooring, the fisher on the quay or in Rui's shop
 var walker: Walker
+var target_marker := TargetMarker.new()  # Over whatever A will act on
 
 func _ready() -> void:
 	rng.randomize()
@@ -109,6 +110,7 @@ func _ready() -> void:
 	camera_rig = CameraRig.new(camera, barge, walker, builder.walk_map)
 	_build_ui()
 	builder.painter.paint_all(self)
+	add_child(target_marker)
 	apply_settings()
 	_build_mode_controllers()
 	GameState.changed.connect(_redress)
@@ -534,6 +536,7 @@ func _set_mode(new_mode: Mode) -> void:
 	hud.credits_at_once = mode == Mode.MENU
 	if mode != Mode.ROAM:
 		hud.set_prompt("")
+	target_marker.put_out()
 	mode_controllers[mode].enter()
 
 # Sleep in the cabin: the camera finds the cabin, its lamp dims and the rain on the roof rises as the screen fades;
@@ -605,19 +608,25 @@ func show_hint(moment: String) -> bool:
 
 func nearest_spot() -> String:
 	for spot: String in WardPlaces.SPOTS:
-		var p: Vector3 = WardPlaces.SPOTS[spot]
-		if Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z)) < SPOT_RADIUS:
+		if _metres_off(WardPlaces.SPOTS[spot]) < SPOT_RADIUS:
 			return spot
 	return ""
 
-func nearest_local() -> String:
-	for local: String in WardPlaces.LOCALS:
-		if local == "rui" and shore.rui_in_shop:
-			continue
-		var p := WardPlaces.local(local)
-		if Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z)) < LOCAL_RADIUS:
-			return local
-	return ""
+# Those of Rui and Hex who can be hailed from the water, wherever the barge is
+func locals_to_hail() -> Array:
+	return WardPlaces.LOCALS.filter(func(local: String) -> bool: return local != "rui" or not shore.rui_in_shop)
+
+# Puts the marker and the one prompt on what A will do
+func show_target(target: Dictionary, among: TargetPicker) -> void:
+	var at: Vector3 = target.get("light", target.at)
+	target_marker.point_at(at, target.get("tall", TargetMarker.ABOVE_HEAD), target.get("wide", 0.55))
+	var prompts := [["A", target.text]]
+	if among.in_reach.size() > 1:
+		prompts.append(["LB", "Next"])
+	hud.set_prompts(prompts)
+
+func _metres_off(p: Vector3) -> float:
+	return Vector2(p.x, p.z).distance_to(Vector2(barge.position.x, barge.position.z))
 
 # The casts in play while fishing from the bow, or null
 func active_reel() -> ReelApp:
@@ -631,6 +640,7 @@ const FLOAT_FOLLOW_BITE := 20.0  # Quick enough that a tug isn't smoothed away
 func _animate_world(delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	builder.ward_set.animate(look.time)
+	target_marker.advance(delta)
 	look.tug_lamps = barge.lamp_share()
 	_update_feed()
 	var reel := active_reel()

@@ -16,6 +16,7 @@ Godot 4.8 for SteamOS (controller first).
 | Turn the camera (on foot) | Right stick | Q / E |
 | Step ashore / board / go in / talk | A | Space or Enter |
 | Fish / use the terminal / choose | A | Space or Enter |
+| Pick the next thing in reach | LB (L1) | C |
 | Cast | Hold A, let go | Hold Space, let go |
 | Hook | A when the float dips | Space |
 | Reel | Hold RT or R1 (or A) | Hold Shift (or Space) |

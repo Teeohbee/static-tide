@@ -26,3 +26,5 @@
 	• Twitter:	twitter.com/KenneyNL
 	• Instagram: 	instagram.com/kenney_nl
 	• Mastodon:	mastodon.gamedev.place/@kenney
+
+steamdeck_button_l1.svg is drawn for Static Tide to match the pack, and is CC0 too.

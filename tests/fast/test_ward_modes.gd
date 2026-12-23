@@ -85,7 +85,7 @@ func _a_offers_at(at: Vector3) -> String:
 
 func test_a_works_the_market_ring_all_over_and_hails_rui_from_beyond_it() -> void:
 	await _sailing_at_a_spot_by_day()
-	for hours: Array in [[12.0, "Fish here"], [Clock.DUSK_START, "Spend the night here"]]:
+	for hours: Array in [[12.0, "Fish at Market Dock"], [Clock.DUSK_START, "Spend the night at Market Dock"]]:
 		GameState.hour = hours[0]
 		for offset: Vector3 in [Vector3.ZERO, Vector3(3, 0, 0), Vector3(-3, 0, 0), Vector3(0, 0, 3), Vector3(0, 0, -3)]:
 			assert_str(_a_offers_at(WardPlaces.SPOTS.market + offset)).override_failure_message("%s at %s" % [offset, hours[0]]).is_equal(hours[1])

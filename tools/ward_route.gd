@@ -62,18 +62,24 @@ static func _free_cell(grid: AStarGrid2D, p: Vector2) -> Vector2i:
 				best = away
 	return nearest
 
-# Somewhere the tug can lie within reach of p and outside every fishing ring, nearest to where it comes from
+# Somewhere roomy the tug can lie within reach of p, out of every fishing ring and mooring if there's anywhere that is
 static func hailing_place(p: Vector3, reach: float, ring: float) -> Vector3:
+	const CROWDED := 20.0
 	var flat := Vector2(p.x, p.z)
 	var best := Vector3.INF
-	var most_room := 0.0
+	var most := -INF
 	for x in range(-8, 9):
 		for y in range(-8, 9):
 			var at := flat.round() + Vector2(x, y)
-			var is_in_a_ring := WardPlaces.SPOTS.values().any(func(s: Vector3) -> bool: return Vector2(s.x, s.z).distance_to(at) < ring + INSIDE_A_RING)
-			var is_by_a_dock := WardPlaces.DOCKS.values().any(func(d: Dictionary) -> bool: return Vector2(d.barge.x, d.barge.z).distance_to(at) < Ashore.DOCK_RADIUS + INSIDE_A_RING)
-			if at.distance_to(flat) < reach - INSIDE_A_RING and not is_in_a_ring and not is_by_a_dock and WardPlaces.clearance(at) > most_room:
-				most_room = WardPlaces.clearance(at)
+			if at.distance_to(flat) > reach - INSIDE_A_RING or WardPlaces.clearance(at) < TUG_ROOM:
+				continue
+			var worth := minf(WardPlaces.clearance(at), CLOSE_TO_WALLS)
+			for s: Vector3 in WardPlaces.SPOTS.values():
+				worth -= CROWDED if Vector2(s.x, s.z).distance_to(at) < ring + INSIDE_A_RING else 0.0
+			for d: Dictionary in WardPlaces.DOCKS.values():
+				worth -= CROWDED if Vector2(d.barge.x, d.barge.z).distance_to(at) < Ashore.DOCK_RADIUS + INSIDE_A_RING else 0.0
+			if worth > most:
+				most = worth
 				best = Vector3(at.x, 0, at.y)
 	return best
 
