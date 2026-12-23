@@ -2,7 +2,7 @@
 
 Status: accepted (2026-12-13)
 
-Static Tide's look leans on Forward+: screen-space reflections on the canals, volumetric fog and SSAO. Deadcast ran on Compatibility, and the Steam Deck was the worry. We profiled Forward+ with the Deck quality preset on the Deck and the Steam Machine, it held frame rate with headroom for an in-game terminal viewport, so we kept it and dropped the planned Compatibility port.
+Static Tide was built on Forward+. Deadcast ran on Compatibility, and the Steam Deck was the worry. We profiled Forward+ with the Deck quality preset on the Deck and the Steam Machine, it held frame rate with headroom for an in-game terminal viewport, so we kept it and dropped the planned Compatibility port.
 
 ## Consequences
 

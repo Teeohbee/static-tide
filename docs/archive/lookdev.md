@@ -1,3 +1,5 @@
+> **Outdated: this describes the old world and must not be followed.** See the world and art direction note in `CLAUDE.md`.
+
 # Look-dev: rain, puddles and neon
 
 A standalone test scene for Static Tide's night look. The pieces the game uses now live in

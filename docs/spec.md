@@ -100,7 +100,7 @@ The four passersby on the quays are dock regulars now: Pell the courier, Ines th
 
 ## Presentation
 
-- **Two visual languages, one boundary.** The world and its UI use the film-title look: bone-white type on near black, hard cut-corner panels. The terminal alone uses the green terminal look (IBM Plex Mono, CRT). They never mix on one screen element.
+- **Two visual languages, one boundary.** The game's UI uses the film-title look: bone-white type on near black, hard cut-corner panels. The terminal alone uses the green terminal look (IBM Plex Mono, CRT). They never mix on one screen element.
 - **The terminal is a place.** Bring the barge to a stop and press A: the camera pushes into the screen and input hands over. B backs out.
 - **Picture-in-picture.** Inside, the terminal is fullscreen with a live camera feed beside the trace: CAM 02 on the night rig at the stern. Day fishing isn't on the terminal (ADR 0004). Feed size, the push-in and how it reads on the Deck's 7-inch screen are to be iterated during the build.
 - **Numbers show as figures:** credits and prices, fish weight and stars, line load and tension. How complete a record is shows as redactions, not a count.

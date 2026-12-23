@@ -1,3 +1,5 @@
+> **Outdated: this describes the old world and must not be followed.** See the world and art direction note in `CLAUDE.md`.
+
 # Make the Arcade look the default
 
 Status: accepted (2026-12-22)

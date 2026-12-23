@@ -5,7 +5,7 @@ hardly ever stops raining. Fish the canals by day, fill your fish log and sell y
 stall. By night, haul up the records that tell the story of why the ward flooded.
 
 The ward: the Saltlight canals, the Washline Cut and its flooded arcade, the Floodgate and the estuary beyond,
-with twenty-one fish, jobs to solve from the records you haul by night, three regulars and more on the quays, gear and barge upgrades, and a story with an ending and an epilogue. Nearly everything you see and hear is made in code. Built with
+with twenty-one fish, jobs to solve from the records you haul by night, three regulars and more on the quays, gear and barge upgrades, and a story with an ending and an epilogue. The sound and music are made in code. Built with
 Godot 4.8 for SteamOS (controller first).
 
 ## Controls
@@ -30,15 +30,9 @@ Godot 4.8 for SteamOS (controller first).
 - **The barge.** Point the stick where you want to go and the barge steers there like a boat: it carries its
   way, turns tighter at speed, and pulling back backs it up slowly. Simple steering (settings) drifts it straight
   where you point instead.
-- **The map.** The main canal runs from Rui's stall at the west end out through the Floodgate, where TIDEWARDEN's
-  sluice gate hangs over the water, into the Halcyon Estuary. Upper Halcyon, the dry city, lights up the far shore;
-  its harbour boom marks the edge of the water you can sail. The side canal runs north to the storm drain, and the
-  Washline Cut runs south under the laundry to the Arcade Basin.
-- **Spots.** Each has a landmark to steer for: a lantern buoy on the Neon Canal by the old shrine, a lit mooring post
-  at the Market Dock by Rui's stall, a trash rack at the Storm Drain by Hex's workshop, a cabinet at the Sunken Arcade,
-  a tide gauge at the Floodgate and a bell buoy at the Estuary Light. Fish break the surface as you come near, more
-  often when something is in that isn't always there. Each spot has its own fish, and
-  some only bite by day or at night. The clock runs through the day and holds at dusk until you moor at a fishing spot for the night; resting by day skips to dusk, and sleeping after the night (or skipping it) brings the next morning.
+- **Spots.** The Neon Canal, the Market Dock, the Storm Drain, the Sunken Arcade, the Floodgate and the Estuary
+  Light. Fish break the surface as you come near, more often when something is in that isn't always there. Each spot
+  has its own fish, and some only bite by day or at night. The clock runs through the day and holds at dusk until you moor at a fishing spot for the night; resting by day skips to dusk, and sleeping after the night (or skipping it) brings the next morning.
 - **The night.** Three hauls at the site you moored at, on the terminal's SIGNAL TRACE: hold A to haul, let go on amber.
   A clean haul lands a record whole, a messy one blacks out some of its words. The words fill the blanks on a job's
   BOARD, RELAY brings the calls, and the ship log keeps the jobs and records.
@@ -48,9 +42,8 @@ Godot 4.8 for SteamOS (controller first).
   rests and it tires, and comes in fast. Let go too long and it slips away. Easy reel (settings) never snaps.
 - **Heavy fish** (Cablejaw Pike, Rustback Catfish, Rivet Sturgeon, Old Halcyon) snap the starter reel. Rui sells the carbon-weave reel for
   250 credits.
-- **Ashore.** Tie the barge up at a mooring (the Market Jetty by Rui's, the Home Mooring on the south quay, the
-  Drain Steps under Hex's) and walk the quays. Go into Auntie Rui's shop through the lit door beside her stall,
-  talk to Rui (at her stall until night, then at her counter), Hex at her workshop, and the locals who stop for a word on the way. Walk back to the
+- **Ashore.** Tie the barge up at a mooring (the Market Jetty, the Home Mooring or the Drain Steps)
+  and walk the quays. Go into Auntie Rui's shop, talk to Rui (at her stall until night, then at her counter), Hex at her workshop, and the locals who stop for a word on the way. Walk back to the
   gangplank to board.
 - **Upgrades** (`data/upgrades.json`). Rui's stall sells reels, rods and coolers; Hex's workshop does the engine,
   sonar, winch, relay mast and aquarium tank; the cabin menu (X) orders decor by drone. Each shows on the barge.
@@ -76,10 +69,8 @@ Godot 4.8 for SteamOS (controller first).
   your best weight for a kind stamps a NEW RECORD on the catch.
 - **Gear does the work.** A better rod gives longer to hook, a better reel a calmer line, and a colder cooler keeps
   the catch fresh so Rui pays more. The pause menu has your friendships and the settings (volumes, quality, frame cap,
-  the retro filter, the terminal's CRT, rumble, hold or toggle reeling, buttons and keys, text size and speed, screen
+  the terminal's CRT, rumble, hold or toggle reeling, buttons and keys, text size and speed, screen
   effects, easy reel, simple steering, brisk walk, spot outlines).
-- **Arcade look.** Indigo fog and cool neon light across the ward, strongest at the Sunken Arcade. It's on by
-  default; Pause → Settings → Display turns it off, which brings back the earlier look and the retro filter.
 - **Friendship.** Give Rui or Hex one fish a day from your cooler. Each has fish they love and like. Hearts unlock
   bait, credits and lines only friends hear; Rui gives a family discount on bait from the first heart.
 
@@ -111,9 +102,6 @@ Godot --args ...` keeps it out of the way.
 
     godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=high] [--seconds=15]
 
-The probe runs with the Arcade look on. For the matched Washline sail and Arcade fishing legs, run it twice with
-`--arcade=current` and `--arcade=trial`. Use separate output directories.
-
 Releases: push a `v*` tag. CI runs the lint and the fast tests, exports `StaticTide.x86_64` and publishes a GitHub Release, which
 the Steam Machine's launcher picks up (`steam/game.conf`).
 
@@ -130,9 +118,9 @@ the Steam Machine's launcher picks up (`steam/game.conf`).
 | `deduce/` | `DeduceBoard`: a job's board, the fill-in lines answered from the bank and checked as a batch (a wrong check says only "one of these is wrong"), with no nodes; boards are in `data/boards/`. `JobBook`: which jobs are open, solved or told, from `data/jobs/`; `WordBank`: the words landed so far |
 | `terminal/` | The barge's terminal, in its own green look (IBM Plex Mono, OFL, licence beside it): `TerminalScreen` draws it in a SubViewport shown on the cabin's aft wall and, while in use, fullscreen through `TerminalView` with the CRT over it; `TerminalStyle` is its palette. `TraceApp` (rules) and `TraceView` (drawing) are the Signal trace app, tonight's dive played on the terminal; `RelayApp` and `RelayView` are RELAY, the calls and texts due; `BoardApp` and `BoardView` are BOARD, the open jobs' boards; the trace's CAM 02 shows the ward's camera on the night rig at the stern. `ReelApp` is the rules for day fishing at a spot; `FishMode` plays it from the bow (ADR 0004) |
 | `story/` | `Story`: what Rui, Hex, Yuki and the dock regulars say as the story moves on, as `StoryBeat`s whose `StoryEffect`s `GameState.apply_story_effects` performs |
-| `world/` | The ward (`ward.gd` runs the game, `camera_rig.gd` points the camera for each kind of shot, `menus/` one object per menu (Rui, Hex, gifts, bait, shops, cabin, tank, pause, settings, remapping), `modes/` one controller per mode (title, cold open, roam, fish, dock, walk, dialogue, hint, menu, log, terminal, credits), `ward_builder.gd` lays out the map and the canals, `outer_ward.gd` builds the Washline Cut, the arcade, the Floodgate and the estuary, `district_kit.gd` dresses it all), the barge and `barge_dressing.gd` (what the upgrades look like), walking ashore (`walk_map.gd` the rules, `walker.gd` the fisher on foot, `fisher_figure.gd` the model and its `animate` hook), the fish as faceted models (`fish_kit.gd`, from each fish's `shape` in `data/fish.json`), and Rui's shop (`rui_shop.gd`) |
-| `world/look/` | The rain and neon look: night environment, rain, wet surfaces, canal water, neon signs, the bevelled mesh kit, Kenney loader and shaders, and the Upper Halcyon skyline (`skyline/`) |
-| `assets/kenney/` | CC0 Kenney model kits (city, retro urban, watercraft) and Steam Deck input glyphs |
-| `lookdev/` | The look-dev test scene for trying the look on its own |
+| `world/` | The old world, being replaced by `world_v2/`: don't extend its map, dressing or models. The ward (`ward.gd` runs the game, `camera_rig.gd` points the camera for each kind of shot, `menus/` one object per menu (Rui, Hex, gifts, bait, shops, cabin, tank, pause, settings, remapping), `modes/` one controller per mode (title, cold open, roam, fish, dock, walk, dialogue, hint, menu, log, terminal, credits), `ward_builder.gd` lays out the map and the canals, `outer_ward.gd` builds the Washline Cut, the arcade, the Floodgate and the estuary, `district_kit.gd` dresses it all), the barge and `barge_dressing.gd` (what the upgrades look like), walking ashore (`walk_map.gd` the rules, `walker.gd` the fisher on foot, `fisher_figure.gd` the model and its `animate` hook), the fish as faceted models (`fish_kit.gd`, from each fish's `shape` in `data/fish.json`), and Rui's shop (`rui_shop.gd`) |
+| `world/look/` | The old world's look, being replaced: don't extend it or match it |
+| `assets/kenney/` | Steam Deck input glyphs (in use), and the old world's CC0 model kits (don't use them for new work) |
+| `lookdev/` | The old look's test scene, no longer a guide |
 | `ui/` | HUD, dialogue, menus, the ship log (`ship_log_view.gd` and its jobs, records and fish pages); `InputGlyphs` (pad or keyboard: Steam Deck glyphs or keycaps in `PromptBar`, and the cursor hides on a pad) |
 | `tests/fast/`, `tests/slow/` | gdUnit4 suites; the slow ones play the landing targets and the whole campaign |

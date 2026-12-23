@@ -1,3 +1,5 @@
+> **Outdated: this describes the old world and must not be followed.** See the world and art direction note in `CLAUDE.md`.
+
 # Extend the Arcade look across the ward
 
 Status: accepted (2026-12-20); its condition for the default is superseded by [0011](0011-arcade-look-by-default.md)

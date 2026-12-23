@@ -1,3 +1,5 @@
+> **Outdated: this describes the old world and must not be followed.** See the world and art direction note in `CLAUDE.md`.
+
 # Trial the native Arcade look on the gameplay camera
 
 Status: accepted for the trial (2026-12-20)

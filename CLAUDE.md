@@ -2,13 +2,13 @@
 
 A cosy cyberpunk fishing RPG for SteamOS in Godot 4.8 (GDScript, Forward+). Read `README.md` first.
 
+World and art direction: the world is being rebuilt from scratch in world_v2/. The source of truth is reference/ward/. Don't use the old environment, assets or docs/archive/ as a guide.
+
 ## Working rules
 
 - **Original work only.** Genre references are fine; names, characters, story and art are our own.
-- **Most things are made in code**: meshes from primitives in `world/ward_builder.gd` and `world/district_kit.gd`,
-  shaders in `world/look/`, rain and music in `core/ambience.gd`, sound effects in `core/sound_kit.gd`. CC0 assets
-  are fine (Toby, 2026-12-13), like the Kenney kits in `assets/kenney/`; keep each pack's licence beside it. The
-  three fonts in `ui/fonts/` are OFL.
+- **Sound is made in code**: rain and music in `core/ambience.gd`, sound effects in `core/sound_kit.gd`. CC0 assets
+  are fine (Toby, 2026-12-13); keep each pack's licence beside it. The three fonts in `ui/fonts/` are OFL.
 - **Sound effects are named cues**: play them with `Audio.play_cue("name")` (`core/audio.gd`), never a player of
   your own. Add a cue to `Audio.CUES`; footsteps, the engine and the water hook in by themselves, and the fishing
   mode feeds the winch.
