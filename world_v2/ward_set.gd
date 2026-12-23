@@ -8,14 +8,21 @@ const TRAM_TRACK := 300.0
 
 var tug_adrift := true  # Rocking at the reference's mooring; off once the game steers it
 
-@onready var tug: Node3D = $Tug
+var tug: Node3D
 
 func _ready() -> void:
+	tug = $Tug
 	add_child(WardSparks.new())
 	remove_child($Boathook)
 	($Fan as Node3D).position = Vector3(-3.6, -5.1, 5.4)
 	($Turbine as Node3D).position = WardPlan.on_b(9.8, 20.4, 1.0)
 	($Wheel as Node3D).position = Vector3(21, 29, -138)
+
+# The game sails its own tug: this one goes
+func hand_over_the_tug() -> void:
+	tug_adrift = false
+	remove_child(tug)
+	tug.queue_free()
 
 func animate(t: float) -> void:
 	if tug_adrift:

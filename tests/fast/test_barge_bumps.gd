@@ -3,11 +3,11 @@ extends GdUnitTestSuite
 # it, and a hit hard enough to hear knocks, rumbles, shakes the camera and throws spray, all scaled by the impact.
 
 const STEP := 1.0 / 60.0
-const OPEN_WATER := Vector3(0, 0, 0)  # Mid main canal: the north quay is a few metres up -z
+const OPEN_WATER := Vector3(30, 0, -46)  # The edge of the ward is a few metres up -z
 
 var barge: Barge
 var impacts: Array[float] = []
-var _near_wall := Vector3.ZERO  # 30 cm short of the north quay
+var _near_wall := Vector3.ZERO  # 30 cm short of it
 
 func before_test() -> void:
 	barge = auto_free(Barge.new())
@@ -16,7 +16,7 @@ func before_test() -> void:
 	barge.bob_scale = 0.0
 	impacts.clear()
 	var wall := OPEN_WATER
-	while WardBuilder.in_water(wall + Vector3(0, 0, -0.05)):
+	while WardPlaces.hull_clearance(wall + Vector3(0, 0, -0.05), 0.0) > 0.0:
 		wall.z -= 0.05
 	_near_wall = wall + Vector3(0, 0, 0.3)
 	barge.bumped.connect(func(impact: float, _at: Vector3) -> void: impacts.append(impact))
@@ -32,11 +32,12 @@ func test_a_glancing_hit_keeps_most_of_its_speed_along_the_wall() -> void:
 	assert_float(along.z).is_greater(0.0)
 
 func test_the_barge_bounces_off_the_quay_it_hits() -> void:
+	barge.position = _near_wall + Vector3(0, 0, 2.0)
 	barge.velocity = Vector3(0, 0, -6.0)
 	for frame in 90:
 		barge.drive(Vector2.ZERO, STEP)
 	assert_float(barge.velocity.z).is_greater(0.0)
-	assert_bool(WardBuilder.in_water(barge.position)).is_true()
+	assert_bool(WardPlaces.hull_clearance(barge.position, barge.heading) >= 0.0).is_true()
 
 func test_a_hard_hit_knocks_once_scaled_by_its_speed() -> void:
 	barge.position = _near_wall

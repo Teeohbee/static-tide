@@ -58,6 +58,27 @@ static func at(hour: float, rain_amount: float) -> WardHour:
 	state.towards_sun = sun_direction(h)
 	return state
 
+# A room with its lamps lit, whatever it's doing outside
+static func indoors() -> WardHour:
+	var state := at(12.0, 0.0)
+	state.zenith = Color(0.10, 0.06, 0.08)
+	state.horizon = Color(0.16, 0.09, 0.09)
+	state.sunlight = Color(0.16, 0.11, 0.05)
+	state.light_up = Color(0.80, 0.62, 0.50)
+	state.light_down = Color(0.60, 0.44, 0.40)
+	state.fog_density = 0.0
+	state.lamps = 1.0
+	state.city = 0.0
+	state.day = 0.35
+	state.night = 0.4
+	state.towards_sun = Vector3(0.25, 0.75, 0.6).normalized()
+	return state
+
+# A lightning strike, amount 0 to 1
+func flash(amount: float) -> void:
+	for colour: StringName in [&"light_up", &"light_down", &"zenith", &"horizon", &"shallow"]:
+		set(colour, (get(colour) as Color).lerp(Color(0.92, 0.96, 1.0), 0.75 * amount))
+
 static func curve(points: Array, x: float) -> float:
 	if x <= points[0][0]:
 		return points[0][1]

@@ -39,9 +39,9 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 			rows.append({"id": "frame_cap", "text": "Frame cap", "value": _frame_cap_text(settings),
 				"desc": "A lower cap saves the Deck's battery. Auto leaves it to the screen's refresh."})
 			rows.append({"id": "retro", "text": "Retro filter", "value": _on(settings.retro_filter),
-				"desc": "Shows only with the Arcade look off."})
-			rows.append({"id": "arcade_look", "text": "Arcade look", "value": _on(settings.arcade_look),
-				"desc": "Indigo fog and cool neon light across the ward, strongest at the Sunken Arcade."})
+				"desc": "Coarse pixels over the ward, as on an old screen."})
+			rows.append({"id": "ink_on_people", "text": "Outlines on people", "value": _on(settings.ink_on_people),
+				"desc": "Draws people with the ward's ink lines, or leaves them clean."})
 			rows.append({"id": "crt", "text": "Terminal CRT", "value": GameSettings.CRT_NAMES[settings.crt],
 				"desc": "Scanlines on the barge's terminal."})
 		Group.CONTROLS:
@@ -76,8 +76,8 @@ func choose(id: String) -> void:
 			settings.quality = GameSettings.next_quality(settings.quality)
 		"retro":
 			settings.retro_filter = not settings.retro_filter
-		"arcade_look":
-			settings.arcade_look = not settings.arcade_look
+		"ink_on_people":
+			settings.ink_on_people = not settings.ink_on_people
 		"crt":
 			settings.crt = GameSettings.next_crt(settings.crt)
 		"rumble":

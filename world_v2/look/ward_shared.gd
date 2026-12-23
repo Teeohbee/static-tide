@@ -9,12 +9,16 @@ var mirror := Texture2DRD.new()
 var shadow := Texture2DRD.new()
 var lamp_light := Texture3DRD.new()
 var lamp_direction := Texture3DRD.new()
+var still_light := RID()  # The lamps' light without the tug's
+var still_direction := RID()
 var mirror_size := Vector2i.ZERO
 
 func make() -> void:
 	shadow.texture_rd_rid = _texture(Vector3i(SHADOW_SIZE, SHADOW_SIZE, 1), RenderingDevice.DATA_FORMAT_R32_SFLOAT, true)
 	lamp_light.texture_rd_rid = _texture(LIGHT_CELLS, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, false)
 	lamp_direction.texture_rd_rid = _texture(LIGHT_CELLS, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, false)
+	still_light = _texture(LIGHT_CELLS, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, false)
+	still_direction = _texture(LIGHT_CELLS, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, false)
 	size_mirror(Vector2i(2, 2))
 
 func size_mirror(size: Vector2i) -> void:
@@ -26,6 +30,8 @@ func size_mirror(size: Vector2i) -> void:
 	_free(old)
 
 func free_textures() -> void:
+	_free(still_light)
+	_free(still_direction)
 	for texture: Texture2DRD in [mirror, shadow]:
 		var rid := texture.texture_rd_rid
 		texture.texture_rd_rid = RID()

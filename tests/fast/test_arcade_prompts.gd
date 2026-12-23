@@ -4,7 +4,7 @@ func test_arcade_offers_fishing_by_day_and_mooring_at_dusk() -> void:
 	var ward := auto_free(load("res://world/ward.tscn").instantiate()) as Ward
 	add_child(ward)
 	ward._start_game(true)
-	ward.barge.position = WardBuilder.SPOTS.arcade
+	ward.barge.position = WardPlaces.SPOTS.arcade
 	var roam := ward.mode_controllers[Ward.Mode.ROAM] as RoamMode
 	var idle := WardInput.for_frame(false, false)
 

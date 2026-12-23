@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://world_v2/look/ward_surface.tres" id="1_xplyu"]
+[ext_resource type="ArrayMesh" path="res://world_v2/parts/baked/shop.res" id="2_6pgp2"]
+[ext_resource type="Script" path="res://world_v2/parts/ward_piece.gd" id="3_hvag7"]
+
+[node name="Shop" type="MeshInstance3D" unique_id=1415771389]
+material_override = ExtResource("1_xplyu")
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = ExtResource("2_6pgp2")
+script = ExtResource("3_hvag7")
+glows = PackedFloat32Array(-2.5, 2.89, -2.56, 1, 0.6901961, 0.22745098, 0.426, 0.02, -2.215, 2.89, -2.56, 1, 0.6901961, 0.22745098, 0.426, 0.02, -1.93, 2.89, -2.56, 1, 0.6901961, 0.22745098, 0.426, 0.02, -1.6449999, 2.89, -2.56, 1, 0.6901961, 0.22745098, 0.426, 0.02, -0.4, 2.89, -2.56, 1, 0.3529412, 0.28235295, 0.426, 0.02, -0.115, 2.89, -2.56, 1, 0.3529412, 0.28235295, 0.426, 0.02, 0.16999999, 2.89, -2.56, 1, 0.3529412, 0.28235295, 0.426, 0.02, 0.455, 2.89, -2.56, 1, 0.3529412, 0.28235295, 0.426, 0.02, 0.74, 2.89, -2.56, 1, 0.3529412, 0.28235295, 0.426, 0.02, 1.025, 2.89, -2.56, 1, 0.3529412, 0.28235295, 0.426, 0.02, 1.3100001, 2.89, -2.56, 1, 0.3529412, 0.28235295, 0.426, 0.02, -4.36, 1.48, -0.8, 1, 0.84705883, 0.5411765, 0.3, 0.90632254)

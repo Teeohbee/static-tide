@@ -20,12 +20,12 @@ func _seconds(s: float) -> void:
 
 func _start_off_the_jetty() -> void:
 	ward._start_game(true)
-	ward.barge.position = WardBuilder.DOCKS.jetty.barge + Vector3(1.5, 0, 0.8)
+	ward.barge.position = WardPlaces.DOCKS.jetty.barge + Vector3(1.5, 0, 0.8)
 	ward.barge.heading = 0.6
 	await runner.simulate_frames(1)
 
 func _assert_tied_up_at_the_jetty() -> void:
-	var d: Dictionary = WardBuilder.DOCKS.jetty
+	var d: Dictionary = WardPlaces.DOCKS.jetty
 	assert_int(ward.mode).is_equal(Ward.Mode.WALK)
 	assert_vector(ward.barge.position).is_equal(d.barge)
 	assert_float(ward.barge.heading).is_equal(d.heading)
@@ -57,7 +57,7 @@ func test_going_ashore_glides_in_bumps_and_walks_down_the_gangplank() -> void:
 	assert_int(ward.mode).is_equal(Ward.Mode.DOCK)
 	assert_bool(ward.fx.is_busy()).is_false()
 	await _seconds(0.5)
-	var d: Dictionary = WardBuilder.DOCKS.jetty
+	var d: Dictionary = WardPlaces.DOCKS.jetty
 	var halfway := ward.barge.position.distance_to(d.barge)
 	assert_float(halfway).is_greater(0.05)
 	assert_float(halfway).is_less(Vector3(1.5, 0, 0.8).length())

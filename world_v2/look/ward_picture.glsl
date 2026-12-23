@@ -39,7 +39,7 @@ vec4 nz(vec2 p) {
 }
 
 vec4 mirrored(vec2 u) {
-	return texture(mirror_map, u);
+	return ward.size.w > 1.5 ? vec4(0.0) : texture(mirror_map, u);
 }
 
 ivec2 pixel(vec2 u) {
@@ -108,7 +108,10 @@ float depth_below(vec2 u) {
 vec3 lamplight(vec3 p) {
 	vec3 q = (p - vec3(-17.0, -1.0, -44.0)) / vec3(34.0, 25.0, 52.0);
 	vec3 e = smoothstep(vec3(0.0), vec3(0.06), q) * (1.0 - smoothstep(vec3(0.94), vec3(1.0), q));
-	return textureLod(lamp_light, clamp(q, 0.0, 1.0), 0.0).rgb * e.x * e.y * e.z;
+	float inside = e.x * e.y * e.z;
+	vec3 to_tug = ward.tug_lamp.xyz - p;
+	return textureLod(lamp_light, clamp(q, 0.0, 1.0), 0.0).rgb * inside
+		+ vec3(1.0, 0.78, 0.45) * ward.tug_lamp.w * (1.0 - inside) / (1.0 + dot(to_tug, to_tug) * 0.22);
 }
 
 vec3 show(float y) {
@@ -180,7 +183,7 @@ struct Edges {
 };
 
 bool is_uninked_person(Sample s) {
-	return ward.size.w < 0.5 && s.id >= FIRST_PERSON && s.id <= LAST_PERSON;
+	return mod(ward.size.w, 2.0) < 0.5 && s.id >= FIRST_PERSON && s.id <= LAST_PERSON;
 }
 
 Edges edges(Sample c, Sample a, Sample b, Sample d, Sample f) {
@@ -388,7 +391,8 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	if (lit) {
 		c = under * mix(vec3(0.8, 0.95, 0.8), deep * 2.0, 0.25 + 0.03 * below);
 	}
-	c = mix(c, shallow, step(34.0, to_water) * 0.35 + step(70.0, to_water) * 0.30);
+	float away = to_water + (uOnLens > 0.5 ? 0.0 : (nz(at.xz * vec2(0.006, 0.013)).r - 0.5) * 46.0);
+	c = mix(c, shallow, step(34.0, away) * 0.35 + step(70.0, away) * 0.30);
 	Marks w = marks_at(at, to_water, rd, 0.16 + 0.42 * falling(10.0, 7.0, to_water));
 	vec4 m = mirrored(u + vec2(w.cut * 0.022 + 0.010 * w.sway, n.z * 0.02));
 	vec3 back = reflection(m, at, mix(ward.horizon.rgb, ward.zenith.rgb, 0.5) * mix(1.0, 0.7, uNight));

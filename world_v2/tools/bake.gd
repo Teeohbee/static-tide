@@ -22,6 +22,7 @@ func _init() -> void:
 	_pour(WardMore.build, 101, 950)
 	for spot: String in WardPlaces.SPOTS:
 		_pour(WardMore.mark.bind(spot), 7, 1500, "mark_" + spot, false)
+	_pour(WardShop.build, 11, 1700, "shop", false)
 	_pour(WardTug.build, 5, 700, "tug")
 	_pour(WardPlan.carriage, 77, 1100, "carriage")
 	_pour(WardPlan.fan, 77, 1150, "fan")

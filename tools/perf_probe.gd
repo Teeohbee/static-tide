@@ -1,13 +1,12 @@
 extends Node
 # A scripted tour for frame time, on the Deck preset at 800p unless told otherwise:
 #   godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=deck|high]
-#     [--seconds=15] [--settle=30] [--weather=downpour] [--arcade=current|trial] [--full-tour]
+#     [--seconds=15] [--settle=30] [--weather=downpour]
 # Start it windowed: the game starts fullscreen, and leaving fullscreen on macOS doesn't always stick. A frame drawn
 # at any size but 800p is left out and the window put back; if a leg loses more than a tenth of its frames that
 # way, or the run ends at the wrong size, summary.csv says INVALID and it exits with 1.
-# The Arcade look is on, as players get it, unless --arcade=current. Naming either look runs only the sail and fish legs without --full-tour.
-# Four legs on a downpour night (--weather=clear or any other for another): sail the main canal east, fight a fish at the Neon Canal, haul at the canal on the
-# terminal, walk from the jetty to Rui's door and into her shop. Each records every frame's time, draw calls and
+# Four legs on a downpour night (--weather=clear or any other for another): sail between the towers and round the ward, fight a fish at the Neon
+# Canal, haul at the canal on the terminal, walk from the landing up through the towers to Rui's door and into her shop. Each records every frame's time, draw calls and
 # VRAM to frames.csv and a still from halfway to <leg>.png, then writes summary.csv (one row per leg and one for the whole tour) and prints it.
 # --settle drops each leg's first frames, where the camera cuts and the leg's materials first draw.
 
@@ -18,8 +17,6 @@ var quality := GameSettings.QUALITY_DECK
 var seconds_per_leg := 15.0
 var settle_frames := 30
 var weather_name := "downpour"
-var arcade := ""
-var full_tour := false
 
 var ward: Ward
 var _leg := ""
@@ -41,14 +38,6 @@ func _ready() -> void:
 			seconds_per_leg = float(arg.trim_prefix("--seconds="))
 		elif arg.begins_with("--weather="):
 			weather_name = arg.trim_prefix("--weather=")
-		elif arg.begins_with("--arcade="):
-			arcade = arg.trim_prefix("--arcade=")
-			if arcade not in ["current", "trial"]:
-				push_error("Set --arcade=current or --arcade=trial.")
-				get_tree().quit(1)
-				return
-		elif arg == "--full-tour":
-			full_tour = true
 		elif arg.begins_with("--settle="):
 			settle_frames = int(arg.trim_prefix("--settle="))
 	DirAccess.make_dir_recursive_absolute(out_dir)
@@ -84,7 +73,6 @@ func _run() -> void:
 	add_child(ward)
 	ward.focus_pause.allowed = func() -> bool: return false
 	ward.settings.quality = quality
-	ward.settings.arcade_look = arcade != "current"
 	ward.settings.retro_filter = false
 	ward.apply_settings()
 	Engine.max_fps = 0  # Measure the frame's cost, not the player's cap
@@ -97,9 +85,8 @@ func _run() -> void:
 	_frames_csv.store_line("leg,frame_ms,draw_calls,vram_bytes")
 	await _sail()
 	await _fish()
-	if arcade == "" or full_tour:
-		await _haul()
-		await _walk()
+	await _haul()
+	await _walk()
 	_frames_csv.close()
 	get_tree().quit(0 if _write_summary() else 1)
 
@@ -143,21 +130,26 @@ func _push_stick_toward(direction: Vector2) -> void:
 	Input.action_press("move_up", maxf(-stick.y, 0.0))
 
 func _sail() -> void:
-	var direction := Vector2.RIGHT
-	if arcade == "":
-		ward.barge.position = Vector3(-30, 0, 0)
-		ward.barge.heading = -PI / 2
-	else:
-		ward.barge.position = Vector3(-19, 0, 12)
-		ward.barge.heading = PI
-		direction = Vector2.DOWN
+	ward.barge.position = WardPlaces.BARGE_START
+	ward.barge.heading = 0.0
 	ward.snap_camera()
-	await _record("sail", func(_delta: float) -> void: _push_stick_toward(direction))
+	var at := Vector2(WardPlaces.BARGE_START.x, WardPlaces.BARGE_START.z)
+	var way: Array[Vector2] = []
+	for spot: String in ["floodgate", "estuary", "market", "canal"]:
+		var to := Vector2(WardPlaces.SPOTS[spot].x, WardPlaces.SPOTS[spot].z)
+		way.append_array(WardRoute.by_water(at, to))
+		way.append(to)
+		at = to
+	await _record("sail", func(_delta: float) -> void:
+		var here := Vector2(ward.barge.position.x, ward.barge.position.z)
+		if way.size() > 1 and here.distance_to(way[0]) < 3.0:
+			way.pop_front()
+		_push_stick_toward(way[0] - here))
 	print("sailed to ", ward.barge.position)
 
 func _fish() -> void:
-	ward.barge.position = WardBuilder.SPOTS.canal if arcade == "" else WardBuilder.SPOTS.arcade
-	ward.barge.heading = PI / 2 if arcade == "" else PI
+	ward.barge.position = WardPlaces.SPOTS.canal
+	ward.barge.heading = 0.0
 	ward.barge.velocity = Vector3.ZERO
 	GameState.hour = 21.0
 	ward.start_fishing()
@@ -179,7 +171,7 @@ func _fish() -> void:
 
 func _haul() -> void:
 	GameState.upgrades["winch"] = 1
-	ward.barge.position = WardBuilder.SPOTS.canal
+	ward.barge.position = WardPlaces.SPOTS.canal
 	ward.barge.dress(GameState.upgrades, GameState.tank)
 	GameState.start_night("canal")
 	ward._apply_time_of_day(true)
@@ -198,16 +190,24 @@ func _walk() -> void:
 	ward.shore.go("jetty")
 	ward.hud.toast("", 0.0)
 	ward.snap_camera()
-	var to_door := Vector2(WardBuilder.RUI_DOOR.x, WardBuilder.RUI_DOOR.z + 1.0)
+	var way := WardRoute.on_foot(ward.builder.walk_map, ward.walker.position, WardPlaces.rui_door(), 1.0)
 	await _record("walk", func(_delta: float) -> void:
 		if ward.shore.inside:
 			_push_stick_toward(Vector2(0, -1))
 			return
-		var here := Vector2(ward.walker.position.x, ward.walker.position.z)
-		if here.distance_to(to_door) < 0.6:
+		if ward.fx.is_busy():
+			return
+		if way.is_empty():
 			ward.shore.enter_shop()
 			return
-		_push_stick_toward(to_door - here))
+		if not way[0].link.is_empty():
+			ward.walking.take(way.pop_front().link)
+			return
+		var away := Vector2(way[0].at.x - ward.walker.position.x, way[0].at.z - ward.walker.position.z)
+		if away.length() < 0.3:
+			way.pop_front()
+			return
+		_push_stick_toward(away))
 
 # Writes summary.csv and prints the verdict. False, with an INVALID line in both, when the run wasn't at 800p.
 func _write_summary() -> bool:

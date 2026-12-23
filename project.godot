@@ -192,3 +192,7 @@ ward_shadow_z={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+ward_tug_lamp={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

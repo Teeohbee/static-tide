@@ -14,7 +14,7 @@ func before_test() -> void:
 	GameState.set_flag(Story.JOB_7_TOLD)
 	GameState.set_flag("koi_released")
 	GameState.record_catch("ghost_koi", 2.0)
-	ward.barge.position = WardBuilder.LOCALS.rui + Vector3(0, 0, 5)
+	ward.barge.position = WardPlaces.local("rui") + Vector3(0, 0, 5)
 
 func after_test() -> void:
 	Ambience.hush(false, 0.0)

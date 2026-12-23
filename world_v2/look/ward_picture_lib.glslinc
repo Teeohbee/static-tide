@@ -3,7 +3,7 @@
 layout(set = 0, binding = 0, std140) uniform Ward {
 	mat4 camera;      // View to world
 	vec4 lens;        // Half width and half height at 1 m, then the two numbers that turn depth into metres
-	vec4 size;        // Width, height, line scale, people's ink (0 leaves them out)
+	vec4 size;        // Width, height, line scale, then 1 for people's ink plus 2 for no mirror
 	vec4 sunlight;    // a: rain
 	vec4 light_up;    // a: night
 	vec4 light_down;  // a: day
@@ -13,6 +13,7 @@ layout(set = 0, binding = 0, std140) uniform Ward {
 	vec4 fog;         // a: fog density
 	vec4 deep;        // a: time
 	vec4 shallow;     // a: 1 draws water lines and rain on the lens, as the reference does; 0 keeps them in the world
+	vec4 tug_lamp;    // Where the tug's lamps are, and how strong
 } ward;
 
 #define uT ward.deep.a

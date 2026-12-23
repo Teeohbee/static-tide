@@ -12,6 +12,7 @@ global uniform vec4 ward_sun;        // a: adverts
 global uniform vec4 ward_shadow_x;   // World to shadow map: each row dots with vec4(world, 1)
 global uniform vec4 ward_shadow_y;
 global uniform vec4 ward_shadow_z;
+global uniform vec4 ward_tug_lamp;   // Where the tug's lamps are, and how strong: they light what the volume doesn't reach
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D shadow_map : filter_nearest, repeat_disable;
 uniform sampler2D advert_sheet : filter_linear_mipmap, repeat_disable;
@@ -22,6 +23,7 @@ const vec3 LIGHT_BOX_AT = vec3(-17.0, -1.0, -44.0);
 const vec3 LIGHT_BOX = vec3(34.0, 25.0, 52.0);
 
 const int WALL = 0;
+const int METAL = 3;
 const int GLASS = 1;
 const int LIT = 2;
 const int PERSON = 7;
@@ -65,13 +67,16 @@ float lamp_on(float moment) {
 
 vec3 lamplight(vec3 p, out vec3 from) {
 	vec3 q = (p - LIGHT_BOX_AT) / LIGHT_BOX;
-	from = vec3(0.0, 1.0, 0.0);
-	if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, vec3(1.0)))) {
-		return vec3(0.0);
-	}
 	vec3 e = smoothstep(vec3(0.0), vec3(0.04), q) * (1.0 - smoothstep(vec3(0.96), vec3(1.0), q));
-	from = normalize(textureLod(lamp_direction, q, 0.0).xyz + vec3(1e-4));
-	return textureLod(lamp_light, q, 0.0).rgb * e.x * e.y * e.z;
+	float inside = e.x * e.y * e.z;
+	vec3 to_tug = ward_tug_lamp.xyz - p;
+	vec3 light = vec3(1.0, 0.78, 0.45) * ward_tug_lamp.w * (1.0 - inside) / (1.0 + dot(to_tug, to_tug) * 0.22);
+	from = normalize(to_tug + vec3(1e-4));
+	if (inside > 0.0) {
+		light += textureLod(lamp_light, q, 0.0).rgb * inside;
+		from = normalize(textureLod(lamp_direction, q, 0.0).xyz * inside + to_tug * (1.0 - inside) * 0.1 + vec3(1e-4));
+	}
+	return light;
 }
 
 float in_sun(vec3 n, vec2 pixel) {
@@ -210,6 +215,7 @@ vec3 ward_colour(vec3 c, vec3 n, int r, float sun) {
 	float t = level * (dot(n, from) > -0.25 ? 1.0 : 0.35);
 	vec3 h = mix(vec3(1.0), g / level, 0.75);
 	float a = step(0.20, t) * 0.18 + step(0.46, t) * 0.27 + step(1.0, t) * 0.36;
+	a *= r == PERSON ? 0.6 : 1.0;
 	o += c * h * vec3(1.1, 0.95, 0.8) * a * (1.0 - ward_light_down.a);
 	if (r == TUG || r == PERSON) {
 		o += c * c * vec3(0.42, 0.30, 0.24) * night;

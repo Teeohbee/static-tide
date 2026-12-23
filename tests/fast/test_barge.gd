@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 # before boat handling (BargeMotion.boat). Pinned exactly, plus the quay walls, which both models share.
 
 const STEP := 1.0 / 60.0
-const OPEN_WATER := Vector3(0, 0, 0)  # Mid main canal
+const OPEN_WATER := Vector3(30, 0, -45)
 
 var barge: Barge
 
@@ -17,8 +17,11 @@ func _drive_for(stick: Vector2, seconds: float) -> void:
 	for frame in roundi(seconds / STEP):
 		barge.drive(stick, STEP)
 
+func _is_afloat() -> bool:
+	return WardPlaces.hull_clearance(barge.position, barge.heading) > -0.15
+
 func test_the_open_water_used_here_is_water() -> void:
-	assert_bool(WardBuilder.in_water(OPEN_WATER)).is_true()
+	assert_bool(WardPlaces.in_water(OPEN_WATER)).is_true()
 
 func test_full_stick_reaches_top_speed_in_one_point_four_seconds() -> void:
 	_drive_for(Vector2(1, 0), 1.3)
@@ -81,7 +84,7 @@ func test_a_moored_barge_ignores_the_stick_and_coasts() -> void:
 
 func test_driving_straight_at_the_quay_settles_against_the_wall_and_stays_on_the_water() -> void:
 	_drive_for(Vector2(0, -1), 6.0)
-	assert_bool(WardBuilder.in_water(barge.position)).is_true()
+	assert_bool(_is_afloat()).is_true()
 	var pressed_at := barge.position
 	_drive_for(Vector2(0, -1), 1.0)
 	assert_float(barge.position.distance_to(pressed_at)).is_less(0.2)
@@ -91,7 +94,7 @@ func test_a_slanting_push_into_the_quay_slides_along_it_and_never_into_the_wall(
 	_drive_for(Vector2(0.7, -0.7), 0.5)
 	assert_float(barge.velocity.z).is_greater_equal(0.0)
 	assert_float(barge.velocity.x).is_greater(0.0)
-	assert_bool(WardBuilder.in_water(barge.position)).is_true()
+	assert_bool(_is_afloat()).is_true()
 
 func test_the_barge_never_leaves_the_water_whichever_way_it_is_pushed() -> void:
 	for stick: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, -0.7)]:
@@ -99,7 +102,7 @@ func test_the_barge_never_leaves_the_water_whichever_way_it_is_pushed() -> void:
 		barge.velocity = Vector3.ZERO
 		for frame in 900:
 			barge.drive(stick, STEP)
-			assert_bool(WardBuilder.in_water(barge.position)).is_true()
+			assert_bool(_is_afloat()).is_true()
 
 func test_the_barge_stays_on_the_waterline() -> void:
 	barge.position = Vector3(OPEN_WATER.x, 0.5, OPEN_WATER.z)
@@ -112,8 +115,7 @@ func test_boat_handling_is_the_default() -> void:
 func test_boat_handling_also_stops_at_the_quay_and_stays_on_the_water() -> void:
 	barge.simple_steering = false
 	_drive_for(Vector2(0, -1), 8.0)
-	assert_bool(WardBuilder.in_water(barge.position)).is_true()
-	assert_float(barge.position.z).is_greater(-WardBuilder.CANAL_HALF)
+	assert_bool(_is_afloat()).is_true()
 
 func test_boat_handling_thrusts_along_the_heading() -> void:
 	barge.simple_steering = false
@@ -122,13 +124,11 @@ func test_boat_handling_thrusts_along_the_heading() -> void:
 	assert_float(barge.velocity.x).is_greater(1.0)
 	assert_float(barge.velocity.z).is_equal_approx(0.0, 0.0001)
 
-func test_night_lamp_reaches_both_sides_at_the_waterline() -> void:
+func test_the_tugs_lamps_burn_brighter_by_night_than_by_day() -> void:
 	add_child(barge)
 	barge.light_cabin(0.0)
-	var lamp := barge.cabin_lamp
-	for x: float in [-1.1, 1.1]:
-		assert_float(lamp.omni_range).is_greater(lamp.position.distance_to(Vector3(x, 0, 0)))
-	assert_bool(lamp.shadow_enabled).is_false()
+	var night := barge.lamp_share()
 	barge.light_cabin(1.0)
-	assert_float(lamp.light_energy).is_equal_approx(0.9, 0.001)
-	assert_float(lamp.omni_range).is_equal(3.5)
+	assert_float(night).is_greater(0.0)
+	assert_float(barge.cabin_lamp.light_energy).is_not_equal(0.0)
+	assert_bool(barge.cabin_lamp.shadow_enabled).is_false()

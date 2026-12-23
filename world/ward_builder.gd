@@ -635,7 +635,7 @@ func _build_spot_markers() -> void:
 	markers = SpotMarkers.new()
 	markers.name = "SpotMarkers"
 	root.add_child(markers)
-	markers.build(kit)
+	markers.build()
 	spot_markers = markers.by_spot
 
 # The named locals are FigureKit figures, turned to face the canal (+Z)

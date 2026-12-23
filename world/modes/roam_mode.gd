@@ -90,13 +90,13 @@ func _show_prompts(dock: String, local: String, spot: String, phase: Clock.Phase
 func _name_where_you_are(dock: String, local: String, spot: String) -> void:
 	var place := dock if dock != "" else (local if local != "" else spot)
 	if dock != "" and place != last_place:
-		ward.hud.show_place(dock, WardBuilder.DOCKS[dock].name)
+		ward.hud.show_place(dock, WardPlaces.DOCKS[dock].name)
 	elif place != last_place and place != "":
 		ward.hud.show_place(place, LOCAL_PLACE_NAMES.get(place, FishDb.SPOT_NAMES.get(place, "")))
 		if spot != "" and local == "" and Upgrades.sonar(GameState.upgrades) >= 2:
 			ward.hud.toast(ward.sonar_report(spot), 5.0)
 	last_place = place
-	var region := WardBuilder.region_at(ward.barge.position)
+	var region := WardPlaces.region_at(ward.barge.position)
 	if region != last_region and place == "":
 		last_region = region
-		ward.hud.show_place(region, WardBuilder.REGION_NAMES[region])
+		ward.hud.show_place(region, WardPlaces.REGION_NAMES[region])

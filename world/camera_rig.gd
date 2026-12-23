@@ -18,22 +18,24 @@ enum Shot {
 	REST,        # Low off the port bow, looking back at the cabin and its lamp: going to sleep and waking
 }
 
-const SAIL_OFFSET := Vector3(0, 3.2, 8.5)  # Behind and above the barge, turned with it: low, to look along the canal
-const FISHING_OFFSET := Vector3(6.5, 3.4, 1.5)  # Off the starboard side, to see the fisher and the line
+const SAIL_OFFSET := Vector3(0, 6.0, 13.0)  # Behind and above the barge, turned with it
+const FISHING_OFFSET := Vector3(8.0, 4.0, 1.5)  # Off the starboard side, to see the fisher and the line
 const TURN_SPEED := 1.6  # How quickly the camera swings round behind the barge
 const WALK_OFFSET := Vector3(0, 2.2, 4.6)  # Behind and a little above the fisher on foot
 const FOLLOW_SPEED := 3.0  # How quickly the camera eases toward where it wants to be: 1 - exp(-k * dt), the same at any frame rate
-const OVER_QUAY_EYE := WardBuilder.QUAY_HEIGHT + 5.0  # Backed over a quay, the sail camera rises over its lamps and Rui's awning
-const SAIL_FOCUS := Vector3(0, 2.4, -10.0)  # Far up the canal and at head height, so a third of the frame is facades and sky
-const WALL_CLEARANCE := 0.5  # How close the sail camera comes to a building's face over the water
+const SAIL_FOCUS := Vector3(0, 4.6, -12.0)  # Far up the canal and at head height, so a third of the frame is facades and sky
+const WALL_CLEARANCE := 1.9  # How close the sail camera comes to a tower, clear of its balconies
+const ASHORE_CLEARANCE := 1.2  # Metres from a wall, unless the fisher is closer
+const PAST_THE_AWNINGS := 2.5
+const AT_A_STALL := 1.5
+const TALK_CLEARANCE := 0.9
+const BARGE_TOP := 4.6
 const LOOK_AHEAD := 3.0  # Metres the sail shot looks ahead of the barge at top speed
 const TITLE_DRIFT_SPEED := 0.06
-const REST_EYE := Vector3(-4.6, 2.0, -6.4)  # In the barge's frame
-const REST_LOOK := Vector3(-0.2, 1.1, 0.4)  # The cabin door and the lamp above it
+const REST_EYE := Vector3(-5.4, 2.6, -7.6)  # In the barge's frame
+const REST_LOOK := Vector3(-0.2, 2.3, 0.2)  # The wheelhouse and the lamp on it
 const FISH_EASE := 4.0  # The fishing shots ease as 1 - exp(-k * dt), so they settle the same at any frame rate
 const FLOAT_THIRD := 0.25  # How far right of the float the float shot looks, per metre away: the float sits left
-# Open water the barge can't reach, at the head of the side canal
-const EXTRA_OPEN_WATER := [Rect2(WardBuilder.SIDE.x, -50.6, WardBuilder.SIDE.y - WardBuilder.SIDE.x, 2.7)]
 
 var camera: Camera3D
 var barge: Barge
@@ -136,10 +138,10 @@ func _rest_target() -> Transform3D:
 	return Transform3D(Basis.looking_at(barge.position + turn * REST_LOOK - eye), eye)
 
 func _title_target() -> Transform3D:
-	# Looking west toward the market lights
+	# Off the lookout, up the gap between the towers to the city
 	var t := title_time * TITLE_DRIFT_SPEED
-	var eye := Vector3(14.0 + sin(t) * 6.0, 3.5 + sin(t * 0.7) * 0.8, 1.0 + cos(t) * 2.0)
-	return Transform3D(Basis.looking_at(Vector3(-30, 6.5, -2) - eye), eye)
+	var eye := Vector3(sin(t) * 3.0, 6.0 + sin(t * 0.7) * 0.6, 23.0 + cos(t) * 1.5)
+	return Transform3D(Basis.looking_at(Vector3(0, 7.2, -40) - eye), eye)
 
 # Behind the barge, pulled in before it would go into a building (turned side on in the side canal, say), and
 # rising as it comes in so it looks down over the cabin. Under way it looks ahead the way the barge is going.
@@ -148,9 +150,7 @@ func _sail_target() -> Transform3D:
 	var above := barge.position + Vector3(0, SAIL_OFFSET.y, 0)
 	var eye := pull_in(above, barge.position + turn * SAIL_OFFSET, is_open_above)
 	var closeness := 1.0 - eye.distance_to(above) / Vector2(SAIL_OFFSET.x, SAIL_OFFSET.z).length()
-	eye.y += closeness * 2.0
-	if not over_water(eye):
-		eye.y = maxf(eye.y, OVER_QUAY_EYE)
+	eye.y += closeness * 1.2
 	var ahead := barge.velocity / maxf(barge.max_speed, 0.01) * LOOK_AHEAD
 	ahead.y = 0.0
 	var focus := barge.position + turn * SAIL_FOCUS + ahead.limit_length(LOOK_AHEAD)
@@ -160,10 +160,10 @@ func _fishing_target() -> Transform3D:
 	# Watch from whichever side of the barge has open water, so the quay and its clutter stay out of shot
 	var offset := barge.basis * FISHING_OFFSET
 	var other_side := barge.basis * (FISHING_OFFSET * Vector3(-1, 1, 1))
-	if not WardBuilder.in_water(barge.position + offset, 0.5) and WardBuilder.in_water(barge.position + other_side, 0.5):
+	if not is_open(barge.position + offset) and is_open(barge.position + other_side):
 		offset = other_side
 	var focus := barge.cast_point(6.0) + Vector3(0, 0.5, 0)
-	var eye := barge.position + offset
+	var eye := pull_in(barge.position + Vector3(0, offset.y, 0), barge.position + offset, is_open_above)
 	return Transform3D(Basis.looking_at(focus - eye), eye)
 
 # --- Fishing from the bow ---
@@ -173,7 +173,7 @@ func _open_side() -> float:
 	var turn := Basis(Vector3.UP, barge.heading)
 	var starboard := barge.position + turn * Vector3(3.0, 0, -3.0)
 	var port := barge.position + turn * Vector3(-3.0, 0, -3.0)
-	if not WardBuilder.in_water(starboard, 0.5) and WardBuilder.in_water(port, 0.5):
+	if not WardPlaces.in_water(starboard, 0.5) and WardPlaces.in_water(port, 0.5):
 		return -1.0
 	return 1.0
 
@@ -189,7 +189,7 @@ func _float_at() -> Vector3:
 
 func _fish_cast_target() -> Transform3D:
 	var side := _open_side()
-	var eye := _on_barge(Vector3(-1.0 * side, 2.85, -0.9))  # Over the port shoulder, clear of the bow lantern
+	var eye := _on_barge(Vector3(-1.5 * side, 3.3, -0.7))  # Over the port shoulder, clear of the wheelhouse
 	var focus := barge.cast_point(15.0) + Vector3(0, 0.4, 0)
 	return _framed(eye, focus)
 
@@ -201,7 +201,7 @@ func _framed(eye: Vector3, focus: Vector3) -> Transform3D:
 func _fish_float_target() -> Transform3D:
 	var side := _open_side()
 	var float_at := _float_at()
-	var eye := _on_barge(Vector3(1.7 * side, 2.7, -2.4))
+	var eye := _on_barge(Vector3(1.9 * side, 3.0, -2.6))
 	var toward := float_at - eye
 	var right := toward.cross(Vector3.UP).normalized()
 	var focus := float_at + right * toward.length() * FLOAT_THIRD
@@ -210,20 +210,20 @@ func _fish_float_target() -> Transform3D:
 func _fish_fight_target() -> Transform3D:
 	var side := _open_side()
 	var float_at := _float_at()
-	var eye := _on_barge(Vector3(2.4 * side, 3.6, 0.6))
+	var eye := _on_barge(Vector3(2.9 * side, 3.9, 0.2))
 	var focus := _on_barge(Barge.BOW_DECK).lerp(float_at, 0.65)
 	return _framed(eye, focus)
 
 func _fish_land_target() -> Transform3D:
 	var side := _open_side()
-	var eye := _on_barge(Vector3(1.7 * side, 2.0, -4.9))
+	var eye := _on_barge(Vector3(2.2 * side, 2.5, -5.6))
 	var focus := _on_barge(Barge.BOW_DECK + Vector3(0, 0.9, -0.2))
 	return _framed(eye, focus)
 
 func _shop_target() -> Transform3D:
 	var head := walker.global_position + Vector3(0, 1.3, 0)
-	var eye := RuiShop.at(RuiShop.CAMERA) + Vector3(walker.position.x - RuiShop.ORIGIN.x, 0, 0) * 0.35
-	var focus := head.lerp(RuiShop.at(Vector3(0, 1.2, -1.5)), 0.45)
+	var eye := WardShop.at(WardShop.CAMERA) + Vector3(walker.position.x - WardShop.ORIGIN.x, 0, 0) * 0.35
+	var focus := head.lerp(WardShop.at(Vector3(0, 1.2, -1.5)), 0.45)
 	if menu_beside:
 		focus += Basis.looking_at(focus - eye).x * SHOP_MENU_SHIFT
 	return Transform3D(Basis.looking_at(focus - eye), eye)
@@ -236,8 +236,12 @@ func _talk_target() -> Transform3D:
 	along.y = 0
 	if along.length() > 0.01:
 		along = along.normalized()
-		for want in talk_eyes(middle, head, along):
-			var eye := pull_in(middle, want)
+		var wishes := talk_eyes(middle, head, along)
+		if WardPlaces.wall_clearance(speaker) < AT_A_STALL:
+			wishes = stall_eyes(head, along) + wishes
+		for wish in wishes:
+			var want := WardPlaces.off_the_wall(wish, PAST_THE_AWNINGS)
+			var eye := pull_in(middle, want, is_open_for_talk)
 			if eye.distance_to(middle) > 2.4 and sees_both(eye, speaker, head):
 				var focus := middle
 				if menu_beside:
@@ -255,12 +259,17 @@ static func talk_eyes(middle: Vector3, head: Vector3, along: Vector3) -> Array[V
 		eyes.append(head - along * 2.2 + across * side * 0.9 + Vector3(0, 0.45, 0))
 	return eyes
 
+# Someone behind a counter is seen from out over the rail, past the fisher's shoulder
+static func stall_eyes(head: Vector3, along: Vector3) -> Array[Vector3]:
+	var across := along.cross(Vector3.UP).normalized()
+	return [head - along * 2.6 - across * 2.2 + Vector3(0, 0.4, 0), head - along * 2.6 + across * 2.2 + Vector3(0, 0.4, 0)]
+
 # Whether the camera at eye sees the speaker past the fisher and both past the props and people on the quay
 func sees_both(eye: Vector3, speaker: Vector3, fisher_head: Vector3) -> bool:
 	if _distance_to_segment(fisher_head, eye, speaker) < FISHER_CLEARANCE:
 		return false
 	var mine := [Vector2(speaker.x, speaker.z), Vector2(fisher_head.x, fisher_head.z)]
-	for circle: Array in walk_map.circles:
+	for circle: Array in walk_map.circles_near(walker.position.y):
 		if mine.any(func(p: Vector2) -> bool: return p.distance_to(circle[0]) <= circle[1] + 0.05):
 			continue
 		for head_position: Vector3 in [speaker, fisher_head]:
@@ -276,7 +285,7 @@ static func _distance_to_segment(p: Vector3, a: Vector3, b: Vector3) -> float:
 func _walk_target() -> Transform3D:
 	var head := walker.global_position + Vector3(0, 1.3, 0)
 	var turn := Basis(Vector3.UP, yaw)
-	var eye := pull_in(walker.global_position + Vector3(0, 1.6, 0), walker.global_position + turn * WALK_OFFSET)
+	var eye := pull_in(walker.global_position + Vector3(0, 1.6, 0), WardPlaces.off_the_wall(walker.global_position + turn * WALK_OFFSET, PAST_THE_AWNINGS))
 	# Pulled in close by a wall: rise up and look down over the fisher's shoulder instead
 	var closeness := 1.0 - clampf(eye.distance_to(head) / WALK_OFFSET.length(), 0.0, 1.0)
 	eye.y += closeness * 1.0
@@ -287,7 +296,7 @@ func _walk_target() -> Transform3D:
 func clear_yaw(wanted_yaw: float) -> float:
 	var from := walker.global_position + Vector3(0, 1.6, 0)
 	for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]:
-		var want := walker.global_position + Basis(Vector3.UP, wanted_yaw + turn) * WALK_OFFSET
+		var want := WardPlaces.off_the_wall(walker.global_position + Basis(Vector3.UP, wanted_yaw + turn) * WALK_OFFSET, PAST_THE_AWNINGS)
 		if pull_in(from, want).distance_to(want) < 0.3:
 			return wanted_yaw + turn
 	return wanted_yaw
@@ -303,42 +312,31 @@ func pull_in(from: Vector3, want: Vector3, open_check := is_open) -> Vector3:
 		eye = point
 	return eye
 
-# Whether the sail camera, up over the roofs of people and lamp posts, can be here: over a quay or the water, kept
-# clear of the walls
+# Whether the sail camera can be here: clear of the towers and of any deck overhead
 func is_open_above(point: Vector3) -> bool:
-	var flat := Vector2(point.x, point.z)
-	if walk_map.is_open(flat, 0.3):
-		return true
-	for water: Rect2 in WardBuilder.WATER_RECTS + EXTRA_OPEN_WATER:
-		if water.grow(-WALL_CLEARANCE).has_point(flat):
-			return true
-	return false
+	return WardPlaces.wall_clearance(point) > WALL_CLEARANCE and not _in_a_deck(point)
 
-func over_water(point: Vector3) -> bool:
-	for water: Rect2 in WardBuilder.WATER_RECTS + EXTRA_OPEN_WATER:
-		if water.has_point(Vector2(point.x, point.z)):
-			return true
-	return false
-
-# Whether the camera can stand here ashore: not in a person, the moored barge or a wall
+# Whether the camera can stand here ashore: not in a person, the moored barge, a deck or a wall
 func is_open(point: Vector3) -> bool:
 	var flat := Vector2(point.x, point.z)
-	for circle: Array in walk_map.circles:
+	for circle: Array in walk_map.circles_near(walker.position.y):
 		if flat.distance_to(circle[0]) < circle[1] + 0.35:
 			return false
-	if point.y < 3.6 and flat.distance_to(Vector2(walker.position.x, walker.position.z)) > 1.2:
-		# The barge tied up alongside, about six metres long (but the fisher may be standing right by it)
+	if point.y < BARGE_TOP and flat.distance_to(Vector2(walker.position.x, walker.position.z)) > 1.2:
+		# The barge tied up alongside (but the fisher may be standing right by it)
 		var forward := barge.forward()
 		var along := clampf((point - barge.position).dot(forward), -2.9, 2.9)
 		var nearest := barge.position + forward * along
-		if flat.distance_to(Vector2(nearest.x, nearest.z)) < 1.5:
+		if flat.distance_to(Vector2(nearest.x, nearest.z)) < 1.7:
 			return false
-	for open_water: Rect2 in EXTRA_OPEN_WATER:
-		if open_water.has_point(flat):
-			return true
-	if walk_map.is_open(flat, 0.3):
-		return true
-	for water: Rect2 in WardBuilder.WATER_RECTS:
-		if water.has_point(flat):
-			return true
-	return false
+	return is_clear(point, minf(ASHORE_CLEARANCE, WardPlaces.wall_clearance(walker.position) - 0.1))
+
+# The talk shot starts between two people, so it can't be stopped by them
+func is_open_for_talk(point: Vector3) -> bool:
+	return is_clear(point, minf(TALK_CLEARANCE, WardPlaces.wall_clearance(walker.position) - 0.1))
+
+func is_clear(point: Vector3, from_walls: float) -> bool:
+	return WardPlaces.wall_clearance(point) > from_walls and not _in_a_deck(point)
+
+func _in_a_deck(point: Vector3) -> bool:
+	return walk_map is WardDecks and (walk_map as WardDecks).is_in_a_deck(point)

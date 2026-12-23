@@ -7,10 +7,10 @@ extends Node3D
 # The barge calls rebuild() whenever the upgrades or the tank change; everything is made from primitives.
 #
 # Built in the barge hull's frame: -z is the bow, y is up, the cabin roof is at Barge.ROOF_Y and the side and
-# stern decks at DECK_Y.
+# stern decks at DECK_Y. Everything keeps clear of what the tug already carries (WardTug).
 
-const DECK_Y := 1.0 * Barge.BOAT_SCALE - 0.12
-const STERN_Z := 2.25
+const DECK_Y := Barge.DECK_Y
+const STERN_Z := Barge.TRANSOM - 0.3
 
 var levels: Dictionary = {}
 var tank: Array = []
@@ -70,13 +70,13 @@ func _engine(kit: DistrictKit) -> void:
 	var M := kit.M
 	match lv("engine"):
 		0:
-			var p := Vector3(0, DECK_Y + 0.08, STERN_Z + 0.55)
+			var p := Vector3(0, DECK_Y + 0.35, STERN_Z + 0.6)
 			M.add_box(Vector3(0.34, 0.4, 0.42), p, kit.paint, Color(0.38, 0.44, 0.4), 0.05)
 			kit.G.add(DistrictKit.ball(0.03, 5), DistrictKit.at(p + Vector3(0.12, 0.12, 0.21)), kit.glow, Color(1.0, 0.6, 0.2, 1.5))
 			M.add_box(Vector3(0.2, 0.06, 0.4), p + Vector3(0, -0.15, -0.35), kit.metal, Color(0.2, 0.17, 0.14), 0.01)
 			M.add(DistrictKit.cyl(0.05, 0.05, 1.0, 6), DistrictKit.at(p + Vector3(0, -0.65, 0.05)), kit.metal, Color(0.2, 0.17, 0.14))
 		1:
-			var p := Vector3(0, DECK_Y + 0.12, STERN_Z + 0.58)
+			var p := Vector3(0, DECK_Y + 0.4, STERN_Z + 0.64)
 			M.add_box(Vector3(0.42, 0.5, 0.5), p, kit.paint, Color(0.72, 0.1, 0.1), 0.08)
 			M.add_box(Vector3(0.44, 0.06, 0.52), p + Vector3(0, -0.24, 0), kit.metal, Color(0.75, 0.75, 0.78), 0.02)
 			M.add_box(Vector3(0.2, 0.06, 0.4), p + Vector3(0, -0.2, -0.4), kit.metal, Color(0.3, 0.3, 0.32), 0.01)
@@ -100,19 +100,21 @@ func _engine(kit: DistrictKit) -> void:
 				_exhausts.append(flame)
 			kit.omni(self, Vector3(0, DECK_Y, STERN_Z + 1.0), Color(0.3, 0.9, 1.0), 0.5, 2.5, 0.3)
 
-# --- Cooler, on the cabin roof by the stern ---
+# --- Cooler, on the low roof behind the wheelhouse ---
 
 func _cooler(kit: DistrictKit) -> void:
-	var r := Barge.ROOF_Y
+	const R := 1.98
+	const X := 0.56
+	const Z := 1.45
 	match lv("cooler"):
 		0:
-			kit.M.add_box(Vector3(0.55, 0.32, 0.35), Vector3(0.1, r + 0.18, 1.6), kit.paint, Color(0.75, 0.75, 0.72), 0.04)
+			kit.M.add_box(Vector3(0.35, 0.32, 0.55), Vector3(X, R + 0.18, Z), kit.paint, Color(0.75, 0.75, 0.72), 0.04)
 		1:
-			kit.M.add_box(Vector3(0.7, 0.38, 0.4), Vector3(0.1, r + 0.21, 1.6), kit.metal, Color(0.55, 0.58, 0.6), 0.03)
-			kit.M.add_box(Vector3(0.74, 0.04, 0.44), Vector3(0.1, r + 0.4, 1.6), kit.metal, Color(0.35, 0.37, 0.4), 0.01)
+			kit.M.add_box(Vector3(0.4, 0.38, 0.7), Vector3(X, R + 0.21, Z), kit.metal, Color(0.55, 0.58, 0.6), 0.03)
+			kit.M.add_box(Vector3(0.44, 0.04, 0.74), Vector3(X, R + 0.4, Z), kit.metal, Color(0.35, 0.37, 0.4), 0.01)
 		_:
-			kit.M.add_box(Vector3(0.8, 0.5, 0.45), Vector3(0.1, r + 0.27, 1.6), kit.paint, Color(0.85, 0.88, 0.9), 0.05)
-			kit.G.add(ProcMesh.rounded_box(Vector3(0.6, 0.04, 0.02), 0.005), DistrictKit.at(Vector3(0.1, r + 0.4, 1.37)), kit.glow, Color(0.3, 0.95, 1.0, 2.0))
+			kit.M.add_box(Vector3(0.45, 0.5, 0.8), Vector3(X, R + 0.27, Z), kit.paint, Color(0.85, 0.88, 0.9), 0.05)
+			kit.G.add(ProcMesh.rounded_box(Vector3(0.02, 0.04, 0.6), 0.005), DistrictKit.at(Vector3(X + 0.23, R + 0.4, Z)), kit.glow, Color(0.3, 0.95, 1.0, 2.0))
 
 # --- Sonar: a mast at the front of the roof with a dish and a blinking red light ---
 
@@ -121,7 +123,7 @@ func _sonar(kit: DistrictKit) -> void:
 	if n == 0:
 		return
 	var r := Barge.ROOF_Y
-	var base := Vector3(-0.72, r, -0.05)
+	var base := Vector3(-0.62, r, 0.28)
 	var h := 0.9 if n == 1 else 1.3
 	kit.M.add(DistrictKit.cyl(0.025, 0.035, h, 6), DistrictKit.at(base + Vector3(0, h * 0.5, 0)), kit.metal, Color(0.3, 0.3, 0.32))
 	var dish := DistrictKit.ball(0.22 if n == 1 else 0.3, 10)
@@ -141,7 +143,7 @@ func _sonar(kit: DistrictKit) -> void:
 func _antenna(kit: DistrictKit) -> void:
 	if lv("antenna") == 0:
 		return
-	var base := Vector3(0.7, Barge.ROOF_Y, -0.3)
+	var base := Vector3(-0.6, Barge.ROOF_Y, 0.74)
 	var mast_height := 1.9
 	kit.M.add_box(Vector3(0.22, 0.06, 0.22), base + Vector3(0, 0.03, 0), kit.metal, Color(0.14, 0.14, 0.15), 0.01)
 	kit.M.add(DistrictKit.cyl(0.02, 0.04, mast_height, 6), DistrictKit.at(base + Vector3(0, mast_height * 0.5, 0)), kit.metal, Color(0.35, 0.35, 0.37))
@@ -157,20 +159,21 @@ func _antenna(kit: DistrictKit) -> void:
 
 # Where the night rig's cable leaves the winch, hull-local: the davit's sheave, or on a hand crank the drum's
 # outboard edge
+const WINCH := Vector3(0.98, DECK_Y, STERN_Z - 0.45)
+
 static func winch_head(tier: int) -> Vector3:
-	var base := Vector3(1.0, DECK_Y, STERN_Z + 0.3)
 	if tier == 0:
-		return base + Vector3(0.2, 0.3, 0)
+		return WINCH + Vector3(0.62, 0.5, 0)
 	var post_height := 1.0 if tier == 1 else 1.25
-	return base + Vector3(0.6, post_height - 0.06, -0.18)
+	return WINCH + Vector3(0.75, post_height - 0.06, -0.18)
 
 static func winch_drum(_tier: int) -> Vector3:
-	return Vector3(1.0, DECK_Y, STERN_Z + 0.3) + Vector3(0, 0.22, 0)
+	return WINCH + Vector3(0, 0.22, 0)
 
 func _winch(kit: DistrictKit) -> void:
 	var M := kit.M
 	var tier := lv("winch")
-	var base := Vector3(1.0, DECK_Y, STERN_Z + 0.3)
+	var base := WINCH
 	var drum_colour: Color = [Color(0.45, 0.32, 0.2), Color(0.3, 0.32, 0.35), Color(0.75, 0.55, 0.15)][tier]
 	var drum_radius: float = [0.08, 0.11, 0.13][tier]
 	# The frame and the drum of line, lying across the deck
@@ -186,8 +189,8 @@ func _winch(kit: DistrictKit) -> void:
 	# A davit: a post and an arm out over the water with a sheave, and the line hanging down from it
 	var post_height := 1.0 if tier == 1 else 1.25
 	M.add(DistrictKit.cyl(0.035, 0.045, post_height, 6), DistrictKit.at(base + Vector3(0.12, post_height * 0.5, -0.18)), kit.metal, Color(0.3, 0.3, 0.32))
-	var arm_end := base + Vector3(0.6, post_height, -0.18)
-	M.add_box(Vector3(0.5, 0.05, 0.05), base + Vector3(0.37, post_height, -0.18), kit.metal, Color(0.3, 0.3, 0.32), 0.01)
+	var arm_end := base + Vector3(0.75, post_height, -0.18)
+	M.add_box(Vector3(0.65, 0.05, 0.05), base + Vector3(0.44, post_height, -0.18), kit.metal, Color(0.3, 0.3, 0.32), 0.01)
 	M.add(DistrictKit.cyl(0.06, 0.06, 0.03, 8), DistrictKit.at(arm_end, Vector3(PI * 0.5, 0, 0)), kit.metal, Color(0.55, 0.55, 0.58))
 	M.add(DistrictKit.cyl(0.006, 0.006, post_height + 0.6, 3), DistrictKit.at(arm_end + Vector3(0, -(post_height + 0.6) * 0.5, 0)), kit.metal, Color(0.1, 0.1, 0.1))
 	if tier == 2:
@@ -202,7 +205,7 @@ func _tank(kit: DistrictKit) -> void:
 	var r := Barge.ROOF_Y
 	if n > 0:
 		var size: Vector3 = [Vector3(0.7, 0.45, 0.4), Vector3(0.95, 0.55, 0.45), Vector3(1.25, 0.65, 0.5)][n - 1]
-		var c := Vector3(0.05, r + 0.08 + size.y * 0.5, 0.32)
+		var c := Vector3(0.05, r + 0.08 + size.y * 0.5, -0.32)
 		_tank_box = AABB(c - size * 0.5, size)
 		# Stand, rims and the lid
 		kit.M.add_box(Vector3(size.x + 0.08, 0.08, size.z + 0.08), Vector3(c.x, r + 0.04, c.z), kit.metal, Color(0.12, 0.12, 0.13), 0.01)
@@ -260,7 +263,7 @@ func _decor(kit: DistrictKit) -> void:
 		# Red paper lanterns under the eaves on both sides
 		for side: float in [-1.0, 1.0]:
 			for k in 4:
-				var p := Vector3(side * 0.98, r - 0.25, 0.05 + k * 0.55)
+				var p := Vector3(side * 1.0, r - 0.3, -0.7 + k * 0.5)
 				M.add(DistrictKit.cyl(0.004, 0.004, 0.2, 3), DistrictKit.at(p + Vector3(0, 0.15, 0)), kit.metal, Color(0.05, 0.05, 0.05))
 				G.add(DistrictKit.ball(0.09, 8), DistrictKit.at(p, Vector3.ZERO, Vector3(1, 1.25, 1)), kit.glow, Color(1.0, 0.22, 0.15, 1.6))
 		kit.omni(self, Vector3(1.1, r - 0.3, 0.9), Color(1.0, 0.3, 0.2), 0.6, 2.5, 0.3)
@@ -268,7 +271,7 @@ func _decor(kit: DistrictKit) -> void:
 	if lv("planters") > 0:
 		# Long planters along both gunwales, shiso and chillies
 		for side: float in [-1.0, 1.0]:
-			var p := Vector3(side * 1.2, DECK_Y + 0.1, 0.9)
+			var p := Vector3(side * 1.12, DECK_Y + 0.1, 0.2)
 			M.add_box(Vector3(0.22, 0.2, 1.3), p, kit.paint, Color(0.35, 0.2, 0.12), 0.02)
 			for k in 6:
 				var q := p + Vector3(0, 0.16, -0.55 + k * 0.22)
@@ -277,7 +280,7 @@ func _decor(kit: DistrictKit) -> void:
 					G.add(DistrictKit.ball(0.025, 4), DistrictKit.at(q + Vector3(0.04, 0.06, 0)), kit.glow, Color(1.0, 0.15, 0.1, 0.6))
 	if lv("deck_chair") > 0:
 		# A folding chair and a striped umbrella on the stern deck, port side
-		var p := Vector3(-0.55, DECK_Y, STERN_Z + 0.05)
+		var p := Vector3(-0.8, DECK_Y, STERN_Z - 0.6)
 		M.add_box(Vector3(0.45, 0.05, 0.4), p + Vector3(0, 0.3, 0), kit.paint, Color(0.15, 0.5, 0.55), 0.01)
 		M.add_box(Vector3(0.45, 0.45, 0.05), p + Vector3(0, 0.5, 0.2), kit.paint, Color(0.15, 0.5, 0.55), 0.01, Vector3(-0.35, 0, 0))
 		for x: float in [-0.2, 0.2]:
@@ -290,7 +293,7 @@ func _decor(kit: DistrictKit) -> void:
 		add_child(canopy)
 	if lv("koi_sign") > 0:
 		# A hand-bent pink neon koi standing on the roof, facing starboard
-		var base := Vector3(0.82, r + 0.55, 0.95)
+		var base := Vector3(0.84, r + 0.75, 0.3)
 		M.add_box(Vector3(0.04, 0.5, 0.9), base + Vector3(0, -0.2, 0), kit.metal, Color(0.08, 0.08, 0.09), 0.01)
 		var body := PackedVector3Array()
 		for k in 15:
@@ -303,7 +306,7 @@ func _decor(kit: DistrictKit) -> void:
 		kit.omni(self, base + Vector3(0.4, 0, 0), Color(1.0, 0.3, 0.65), 0.9, 3.0, 0.4)
 	if lv("radio") > 0:
 		# A valve radio on a record crate by the cabin door, starboard side of the stern deck
-		var p := Vector3(0.75, DECK_Y, STERN_Z - 0.15)
+		var p := Vector3(1.0, DECK_Y, 2.3)
 		M.add_box(Vector3(0.4, 0.3, 0.3), p + Vector3(0, 0.15, 0), kit.paint, Color(0.4, 0.26, 0.14), 0.02)
 		for k in 6:
 			M.add_box(Vector3(0.02, 0.26, 0.26), p + Vector3(-0.15 + k * 0.06, 0.16, 0), kit.paint, [Color(0.1, 0.1, 0.1), Color(0.6, 0.2, 0.15), Color(0.15, 0.3, 0.5)][k % 3], 0.003)
@@ -311,7 +314,7 @@ func _decor(kit: DistrictKit) -> void:
 		G.add(ProcMesh.rounded_box(Vector3(0.18, 0.06, 0.01), 0.005), DistrictKit.at(p + Vector3(0, 0.45, -0.095)), kit.glow, Color(1.0, 0.7, 0.3, 1.5))
 	if lv("wind_chimes") > 0:
 		# Old circuit boards on lines, hanging from the front corner of the roof
-		var p := Vector3(0.95, r - 0.05, -0.2)
+		var p := Vector3(0.95, r - 0.1, -0.86)
 		for k in 5:
 			var q := p + Vector3(0, -0.15 - (k % 3) * 0.08, -0.08 * k + 0.16)
 			M.add(DistrictKit.cyl(0.003, 0.003, p.y - q.y, 3), DistrictKit.at(Vector3(q.x, (p.y + q.y) * 0.5, q.z)), kit.metal, Color(0.6, 0.6, 0.6))
@@ -319,8 +322,8 @@ func _decor(kit: DistrictKit) -> void:
 			G.add(DistrictKit.ball(0.008, 4), DistrictKit.at(q + Vector3(0.008, -0.05, 0)), kit.glow, Color(0.4, 1.0, 0.6, 2.0))
 	if lv("hammock") > 0:
 		# A rope hammock slung between two posts across the back of the roof
-		var a := Vector3(-0.7, r, 2.0)
-		var b := Vector3(0.75, r, 2.0)
+		var a := Vector3(-0.72, r, 0.95)
+		var b := Vector3(0.72, r, 0.95)
 		for p: Vector3 in [a, b]:
 			M.add(DistrictKit.cyl(0.03, 0.03, 0.8, 6), DistrictKit.at(p + Vector3(0, 0.4, 0)), kit.paint, Color(0.3, 0.2, 0.12))
 		var sling := ProcMesh.catenary(a + Vector3(0, 0.72, 0), b + Vector3(0, 0.72, 0), 0.3, 12)

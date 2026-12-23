@@ -1,6 +1,6 @@
 class_name Barge
 extends Node3D
-# Your home on the water: a little barge with a cabin, some pot plants and a lantern. It steers like a boat toward
+# Your home on the water: a stubby old tug with a wheelhouse, some pot plants and a lantern. It steers like a boat toward
 # where the stick points (relative to the camera; BargeMotion has the rules) and bobs on the rain-chopped water.
 # It also carries the fisher, the rod, the line and the float.
 
@@ -11,7 +11,7 @@ const DRAG := BargeMotion.DRAG
 signal bumped(impact: float, at: Vector3)  # Run into a quay hard enough to hear: impact is 0 to 1 of top speed
 
 const BUMP_SPEED := 1.2  # Metres a second into a wall that make a knock
-const BEAM := 1.0  # Metres from the barge's middle to where it meets a wall, near enough
+const SHOVE := 1.5  # Metres a second a hull already touching something is eased off it
 
 var max_speed := MAX_SPEED
 var accel := ACCEL
@@ -27,7 +27,6 @@ var _pose := {"bank": 0.0, "pitch": 0.0, "squat": 0.0}
 const POSE_EASE := 4.0
 
 var hull: Node3D
-var _bulbs: ShaderMaterial
 var cabin_lamp: OmniLight3D  # The lamp on the roof by the cabin door, dimmed for sleep
 var fisher: Node3D  # Hidden while the fisher is ashore (the Walker carries them then)
 var rod_tip: Node3D
@@ -230,33 +229,50 @@ func drive(move: Vector2, delta: float) -> void:
 	var motion := BargeMotion.simple(velocity, heading, move, max_speed, accel, delta) if simple_steering \
 		else BargeMotion.boat(velocity, heading, move, max_speed, accel, delta)
 	var speed_was := velocity.dot(forward())
+	var heading_was := heading
 	_yaw_rate = angle_difference(heading, motion.heading) / delta if delta > 0.0 else 0.0
 	velocity = motion.velocity
 	heading = motion.heading
 	var next := position + velocity * delta
-	# Stay on the water: bounce off the quay walls, sliding along them by trying each axis on its own
-	if not WardBuilder.in_water(next):
-		var only_x := Vector3(next.x, position.y, position.z)
-		var only_z := Vector3(position.x, position.y, next.z)
-		var wall_normal := -velocity.normalized()
-		if WardBuilder.in_water(only_x):
-			next = only_x
-			wall_normal = Vector3(0, 0, -signf(velocity.z))
-		elif WardBuilder.in_water(only_z):
-			next = only_z
-			wall_normal = Vector3(-signf(velocity.x), 0, 0)
-		else:
-			next = position
-		var impact := -velocity.dot(wall_normal)
-		velocity = BargeMotion.bounce(velocity, wall_normal)
-		if impact > BUMP_SPEED:
-			var at := position - wall_normal * BEAM
-			var share := clampf(impact / max_speed, 0.0, 1.0)
-			if wake != null:
-				wake.splash(at, share)
-			bumped.emit(share, at)
+	# Stay on the water: pushed out of whatever the hull runs into, sliding along it
+	if next != position or not is_equal_approx(heading, heading_was):
+		if WardPlaces.hull_clearance(next, heading) < 0.0:
+			next = _off_the_wall(next, delta)
 	position = Vector3(next.x, 0, next.z)
 	_surge = (velocity.dot(forward()) - speed_was) / delta if delta > 0.0 else 0.0
+
+const TURNING_WEIGHT := 5.0  # How much a shove on the bow moves the tug rather than turns it
+
+func _off_the_wall(next: Vector3, delta: float) -> Vector3:
+	var wall_normal := WardPlaces.hull_way_out(next, heading)
+	var most := velocity.length() * delta + SHOVE * delta
+	for attempt in 4:
+		for along: float in WardPlaces.HULL:
+			next = _ease_out(next, along, most)
+		if WardPlaces.hull_clearance(next, heading) >= 0.0:
+			break
+	var impact := -velocity.dot(wall_normal)
+	velocity = BargeMotion.bounce(velocity, wall_normal)
+	if impact > BUMP_SPEED:
+		var at := position - wall_normal * WardPlaces.HULL_RADIUS
+		var share := clampf(impact / max_speed, 0.0, 1.0)
+		if wake != null:
+			wake.splash(at, share)
+		bumped.emit(share, at)
+	return next
+
+# One part of the hull, eased out of whatever it's in: some by sliding the tug, some by turning it
+func _ease_out(at: Vector3, along: float, most: float) -> Vector3:
+	var ahead := Vector2(-sin(heading), -cos(heading))
+	var part := Vector2(at.x, at.z) + ahead * along
+	var depth := WardPlaces.HULL_RADIUS - WardPlaces.clearance(part)
+	if depth <= 0.0:
+		return at
+	var out := WardPlaces.way_out(part)
+	var lever := along * Vector2(ahead.y, -ahead.x).dot(out)
+	var share := minf(depth, most) / (1.0 + lever * lever / TURNING_WEIGHT)
+	heading += lever / TURNING_WEIGHT * share
+	return at + Vector3(out.x, 0, out.y) * share
 
 func _process(delta: float) -> void:
 	var speed := velocity.dot(forward())
@@ -302,9 +318,12 @@ func grip_point(side: String) -> Vector3:
 func forward() -> Vector3:
 	return Vector3(-sin(heading), 0, -cos(heading))
 
-# Where the float lands for a cast of this many metres: scaled down so it stays in the canal
+# Where the float lands for a cast of this many metres: scaled down, and short of any wall ahead
 func cast_point(distance: float) -> Vector3:
-	return global_position + forward() * (LINE_HOME + 1.0 + clampf(distance * 0.25, 0.0, 4.0))
+	var reach := LINE_HOME + 1.0 + clampf(distance * 0.25, 0.0, 4.0)
+	while reach > LINE_HOME and not WardPlaces.in_water(global_position + forward() * reach, 0.4):
+		reach -= 0.25
+	return global_position + forward() * reach
 
 # Where a fish reeled all the way in comes to: in the water just off the platform, in view
 func line_home() -> Vector3:
@@ -579,11 +598,9 @@ func _draw_line() -> void:
 		line_mesh.surface_add_vertex(p)
 	line_mesh.surface_end()
 
-# The boat itself: the Kenney houseboat (CC0, assets/kenney/watercraft) in the wet night material, lived in. You
-# fish from a little plank platform built out over the bow; the cabin roof holds a tarp, crates, pot plants, a rope coil and a
-# lamp (the cooler, engine and everything you buy come from BargeDressing), with string lights from a bow lantern back over the roof.
-const TERMINAL_SCREEN_SHADER := preload("res://terminal/terminal_screen_material.gdshader")
-const AFT_TERMINAL := Vector3(0.45, 1.0 * 1.1 - 0.12 + 1.15, 1.97)  # On the cabin's aft wall, above the radio's crate
+# The boat itself: MAVIS, the ward's tug (WardTug). You fish from her bow; everything you buy comes from BargeDressing.
+const TERMINAL_SCREEN_SHADER := preload("res://world_v2/look/ward_screen.gdshader")
+const AFT_TERMINAL := Vector3(0.42, 1.62, 1.95)  # On the wheelhouse's aft wall
 
 # The aft terminal: a screen in a dark bezel on the cabin's aft wall, starboard of the door and clear of everything
 # the stern deck can hold (deck chair, tip jar, radio, engine). It shows the terminal's viewport.
@@ -608,72 +625,30 @@ func mount_terminal(screen_texture: Texture2D) -> void:
 	terminal_screen.position = AFT_TERMINAL + Vector3(0, 0, 0.03)  # Just proud of the bezel, facing aft (+z)
 	hull.add_child(terminal_screen)
 
-const BOAT_SCALE := 1.1
-const ROOF_Y := 2.0 * BOAT_SCALE - 0.12  # The model's roof is 2 units up; it sits 0.12 m low in the water
-const BOW_DECK := Vector3(0, 1.0 * BOAT_SCALE - 0.12 + 0.06, -2.45)  # Top of the fishing platform, level with the gunwale
-const BOW_TIP := 2.92 * BOAT_SCALE  # The platform's front rail, metres ahead of the barge's centre
+const TUG := "res://world_v2/parts/baked/tug.tscn"
+const ROOF_Y := 3.73
+const DECK_Y := 0.68  # The working deck, aft
+const TRANSOM := 4.2  # How far aft the hull ends
+const BOW_DECK := Vector3(0, 1.14, -2.72)  # Between the coiled rope and the bitts
+const BOW_TIP := 4.6
 const LINE_HOME := BOW_TIP + 0.6
+const CABIN_LAMP := Vector2(1.6, 0.9)  # By night and by day
 
 func light_cabin(daylight: float) -> void:
-	_bulbs.set_shader_parameter("energy", lerpf(1.65, 4.0, daylight))
-	cabin_lamp.light_energy = lerpf(1.6, 0.9, daylight)
-	cabin_lamp.omni_range = lerpf(6.0, 3.5, daylight)
-	cabin_lamp.light_volumetric_fog_energy = lerpf(0.4, 0.8, daylight)
+	cabin_lamp.light_energy = lerpf(CABIN_LAMP.x, CABIN_LAMP.y, daylight)
+
+# MAVIS lies bow along +x in her own frame
+# How far on the tug's lamps are: 1, down to 0 as you fall asleep
+func lamp_share() -> float:
+	return clampf(cabin_lamp.light_energy / CABIN_LAMP.y, 0.0, 1.0) if visible else 0.0
 
 func _build_boat() -> void:
-	var kit := DistrictKit.new(41)
-	var M := kit.M
-	var G := kit.G
-	var paint := kit.paint
-	var metal := kit.metal
-	_bulbs = kit.glow
-	var glow := _bulbs
-	var boat := KenneyKit.spawn("watercraft", "boat-house-a", Color(0.6, 0.56, 0.54), false)
-	boat.scale = Vector3.ONE * BOAT_SCALE
-	boat.position = Vector3(0, -0.12, 0)
-	hull.add_child(boat)
-	var r := ROOF_Y
-	M.add_box(Vector3(1.5, 0.04, 1.6), Vector3(0.1, r + 0.02, 0.8), paint, Color(0.12, 0.2, 0.22), 0.02, Vector3(0, 0.05, 0.02))
-	for c: Array in [[Vector3(-0.55, 0, 1.3), Color(0.35, 0.22, 0.12)], [Vector3(-0.55, 0.4, 1.3), Color(0.4, 0.26, 0.14)], [Vector3(0.5, 0, 0.9), Color(0.12, 0.3, 0.45)]]:
-		M.add_box(Vector3(0.45, 0.38, 0.45), Vector3(c[0].x, r + 0.21 + c[0].y, c[0].z), paint, c[1], 0.03, Vector3(0, kit.rng.randf() * 0.5, 0))
-	for pp: Vector3 in [Vector3(0.62, 0, 1.6), Vector3(0.68, 0, 1.25)]:  # The front of the roof is kept for the tank
-		var pot := Vector3(pp.x, r + 0.14, pp.z)
-		M.add(DistrictKit.cyl(0.15, 0.11, 0.26, 8), DistrictKit.at(pot), paint, Color(0.5, 0.22, 0.1))
-		M.add(DistrictKit.ball(0.24, 6), DistrictKit.at(pot + Vector3(0, 0.28, 0), Vector3.ZERO, Vector3(1, 0.8, 1)), paint, Color(0.1, 0.28, 0.12))
-	var rope := TorusMesh.new()
-	rope.inner_radius = 0.12
-	rope.outer_radius = 0.2
-	rope.rings = 10
-	rope.ring_segments = 5
-	M.add(rope, DistrictKit.at(Vector3(-0.1, r + 0.05, 0.98)), paint, Color(0.55, 0.45, 0.3))
-	var lamp_p := Vector3(-0.65, r, 0.9)
-	M.add(DistrictKit.cyl(0.015, 0.02, 0.6, 5), DistrictKit.at(lamp_p + Vector3(0, 0.3, 0)), metal, Color(0.1, 0.1, 0.1))
-	G.add(DistrictKit.cyl(0.07, 0.09, 0.16, 8), DistrictKit.at(lamp_p + Vector3(0, 0.66, 0)), glow, Color(1.0, 0.7, 0.4, 1.0))
-	cabin_lamp = kit.omni(hull, lamp_p + Vector3(0, 0.7, 0), Color(1.0, 0.68, 0.4), 1.6, 6.0, 0.4)
-	# The fishing platform: planks on two bearers, out past the bow, with a low rail round the front
-	var deck_y := BOW_DECK.y - 0.03
-	for k in 5:
-		M.add_box(Vector3(1.3, 0.05, 0.19), Vector3(0, deck_y, -2.05 - k * 0.2), paint, Color(0.45, 0.32, 0.2) * kit.rng.randf_range(0.8, 1.1), 0.015)
-	for x: float in [-0.5, 0.5]:
-		M.add_box(Vector3(0.08, 0.1, 1.1), Vector3(x, deck_y - 0.08, -2.4), paint, Color(0.25, 0.17, 0.1), 0.01)
-	var rail := PackedVector3Array([Vector3(-0.62, deck_y + 0.55, -2.05), Vector3(-0.62, deck_y + 0.55, -2.92),
-		Vector3(0.62, deck_y + 0.55, -2.92), Vector3(0.62, deck_y + 0.55, -2.05)])
-	M.add(ProcMesh.tube(rail, 0.022, 5), Transform3D.IDENTITY, metal, Color(0.12, 0.13, 0.14))
-	for p: Vector3 in [Vector3(-0.62, 0, -2.92), Vector3(0.62, 0, -2.92), Vector3(-0.62, 0, -2.5), Vector3(0.62, 0, -2.5)]:
-		M.add(DistrictKit.cyl(0.02, 0.02, 0.55, 5), DistrictKit.at(Vector3(p.x, deck_y + 0.28, p.z)), metal, Color(0.12, 0.13, 0.14))
-	M.add(DistrictKit.cyl(0.16, 0.13, 0.3, 10), DistrictKit.at(Vector3(-0.42, deck_y + 0.17, -2.15)), metal, Color(0.25, 0.45, 0.55))  # Bait bucket
-	# Bow lantern on a short mast at the platform's corner, and string lights back over the roof to a stern pole
-	var bow := Vector3(0.62, deck_y + 0.5, -2.92)
-	M.add(DistrictKit.cyl(0.03, 0.04, 0.9, 6), DistrictKit.at(bow + Vector3(0, 0.45, 0)), metal, Color(0.15, 0.12, 0.1))
-	G.add(DistrictKit.ball(0.1, 8), DistrictKit.at(bow + Vector3(0, 0.95, 0)), glow, Color(1.0, 0.65, 0.3, 1.6))
-	var stern := Vector3(0.8, r, 1.95)
-	M.add(DistrictKit.cyl(0.02, 0.025, 1.1, 5), DistrictKit.at(stern + Vector3(0, 0.55, 0)), metal, Color(0.1, 0.1, 0.1))
-	var string := ProcMesh.catenary(bow + Vector3(0, 1.0, 0), stern + Vector3(0, 1.1, 0), 0.3, 14)
-	M.add(ProcMesh.tube(string, 0.006, 3), Transform3D.IDENTITY, metal, Color(0.02, 0.02, 0.02))
-	for k in range(1, string.size() - 1):
-		var bc: Color = [Color(1.0, 0.7, 0.35), Color(1.0, 0.35, 0.3), Color(0.5, 0.9, 0.8)][k % 3]
-		G.add(DistrictKit.ball(0.045, 6), DistrictKit.at(string[k] + Vector3(0, -0.05, 0)), glow, Color(bc.r, bc.g, bc.b, 1.2))
-	var lantern := kit.omni(hull, bow + Vector3(0, 0.95, 0), Color(1.0, 0.62, 0.3), 1.8, 5.0, 1.5)
-	lantern.shadow_enabled = true
-	kit.omni(hull, Vector3(1.2, 3.8, 3.4), Color(1.0, 0.72, 0.5), 1.4, 5.5, 0.3)
-	kit.commit(hull)
+	var tug: Node3D = (load(TUG) as PackedScene).instantiate()
+	tug.name = "Tug"
+	tug.rotation.y = PI / 2.0
+	hull.add_child(tug)
+	cabin_lamp = OmniLight3D.new()
+	cabin_lamp.name = "CabinLamp"
+	cabin_lamp.position = Vector3(0, 3.84, -0.7)
+	hull.add_child(cabin_lamp)
+	light_cabin(0.0)

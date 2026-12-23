@@ -1,12 +1,16 @@
 extends GameSuite
 # The signs along the canal smear their colour on the water, within the Deck's budget
 
+@warning_ignore("unused_parameter")
+func before(do_skip := true, skip_reason := "The old world's look; the game now runs in world_v2") -> void:
+	pass
+
 const BUDGET := 40  # Transparent strips on the water; each costs a little fill
 
 func test_signs_near_the_canal_reflect_and_the_rest_do_not() -> void:
-	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
+	var ward: Variant = auto_free(load("res://world/ward.tscn").instantiate())
 	add_child(ward)
-	var reflections := ward.find_children("*", "NeonReflection", true, false)
+	var reflections: Variant = ward.find_children("*", "NeonReflection", true, false)
 	assert_int(reflections.size()).is_between(5, BUDGET)
 	for reflection: NeonReflection in reflections:
 		var sign: NeonSign = reflection.get_parent()

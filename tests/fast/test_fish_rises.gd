@@ -50,8 +50,8 @@ func _rises_in(seconds: float, rises: FishRises) -> Array[Vector3]:
 	return seen
 
 func test_fish_rise_at_the_spot_ahead_clear_of_the_barge_and_the_landmark() -> void:
-	for spot: String in WardBuilder.SPOTS:
-		var centre: Vector3 = WardBuilder.SPOTS[spot]
+	for spot: String in WardPlaces.SPOTS:
+		var centre: Vector3 = WardPlaces.SPOTS[spot]
 		var rises := _sail_to(centre)
 		var seen := _rises_in(60.0, rises)
 		assert_int(seen.size()).override_failure_message(spot).is_greater(3)
@@ -59,18 +59,18 @@ func test_fish_rise_at_the_spot_ahead_clear_of_the_barge_and_the_landmark() -> v
 			var what := "%s at %s" % [spot, at]
 			assert_float(at.distance_to(centre)).override_failure_message(what).is_less(FishRises.REACH + 0.01)
 			assert_float(at.distance_to(ward.barge.position)).override_failure_message(what).is_greater(FishRises.BARGE_CLEARANCE)
-			assert_bool(WardBuilder.in_water(at, FishRises.CLEARANCE)).override_failure_message(what).is_true()
+			assert_bool(WardPlaces.in_water(at, FishRises.CLEARANCE)).override_failure_message(what).is_true()
 
 func test_the_drain_moves_more_by_night_than_by_day() -> void:
-	var from := Vector3(27, 0, -25)
+	var from: Vector3 = WardPlaces.SPOTS.drain
 	var by_day := _rises_in(60.0, _sail_to(from)).size()
 	var by_night := _rises_in(60.0, _sail_to(from, NIGHT)).size()
 	assert_int(by_night).is_greater(by_day * 2)
 
 func test_nothing_moves_far_from_any_spot() -> void:
-	assert_array(_rises_in(20.0, _sail_to(Vector3(210, 0, 40)))).is_empty()
+	assert_array(_rises_in(20.0, _sail_to(Vector3(-40, 0, -200)))).is_empty()
 
 func test_the_water_settles_where_your_float_is() -> void:
-	var rises := _sail_to(WardBuilder.SPOTS.canal)
+	var rises := _sail_to(WardPlaces.SPOTS.canal)
 	ward.start_fishing()
 	assert_array(_rises_in(20.0, rises)).is_empty()

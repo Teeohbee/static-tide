@@ -67,7 +67,7 @@ func test_a_new_game_plays_the_open_and_hands_over_on_ruis_last_line() -> void:
 	assert_bool(ward.barge.visible).is_false()
 	assert_bool(ward.hud.visible).is_false()
 	await runner.simulate_frames(180)
-	assert_bool(ward.builder.spot_markers.canal.visible).is_false()  # Thirty years ago nobody marked the spots
+	assert_bool(ward.builder.markers.by_spot.canal.visible).is_false()  # Thirty years ago nobody marked the spots
 	assert_str(ward.cold_open_log.shown_text()).contains("TIDEWARDEN")
 	await runner.simulate_frames(int(ColdOpen.SECONDS * 60))
 	await _wait_for_cut()
@@ -83,7 +83,7 @@ func test_skipping_lands_where_watching_does() -> void:
 	await _wait_for_cut()
 	await _listen_to_rui()
 	_assert_handed_over_at_dusk()
-	assert_vector(ward.barge.position).is_equal(WardBuilder.BARGE_START)
+	assert_vector(ward.barge.position).is_equal(WardPlaces.BARGE_START)
 
 func test_continue_never_plays_it() -> void:
 	GameState.day = 3

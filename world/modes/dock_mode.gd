@@ -65,7 +65,7 @@ func finish() -> void:
 		ward.shore.board()
 
 func _glide() -> void:
-	var d: Dictionary = WardBuilder.DOCKS[dock]
+	var d: Dictionary = WardPlaces.DOCKS[dock]
 	var pose := DockingPath.pose(_from_position, _from_heading, d.barge, d.heading, _step_time / GLIDE_SECONDS)
 	ward.barge.position = pose.position
 	ward.barge.heading = pose.heading

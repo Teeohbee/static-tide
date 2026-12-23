@@ -1,7 +1,11 @@
 extends GameSuite
 
+@warning_ignore("unused_parameter")
+func before(do_skip := true, skip_reason := "The old world's look; the game now runs in world_v2") -> void:
+	pass
+
 func test_the_arcade_look_can_be_switched_from_display_settings() -> void:
-	var ward := auto_free(load("res://world/ward.tscn").instantiate()) as Ward
+	var ward: Variant = auto_free(load("res://world/ward.tscn").instantiate()) as Node
 	add_child(ward)
 	ward._start_game(true)
 	assert_object(ward.camera.environment).is_not_null()
@@ -9,10 +13,10 @@ func test_the_arcade_look_can_be_switched_from_display_settings() -> void:
 	ward.apply_settings()
 	ward.set_retro_filter(true)
 	ward.barge.position = WardBuilder.SPOTS.arcade
-	var camera := ward.camera
-	var viewport := camera.get_viewport()
-	var feed_environment := ward.feed_camera.environment
-	var grade := ward.grade.material as ShaderMaterial
+	var camera: Variant = ward.camera
+	var viewport: Variant = camera.get_viewport()
+	var feed_environment: Variant = ward.feed_camera.environment
+	var grade: Variant = ward.grade.material as ShaderMaterial
 	assert_object(camera.environment).is_null()
 	assert_int(grade.get_shader_parameter("mode")).is_equal(1)
 
@@ -20,7 +24,7 @@ func test_the_arcade_look_can_be_switched_from_display_settings() -> void:
 	display.group = SettingsMenu.Group.DISPLAY
 	ward.open_menu(display)
 	var trial_row := -1
-	for index in ward.menu.options.size():
+	for index: int in ward.menu.options.size():
 		if ward.menu.options[index].id == "arcade_look":
 			trial_row = index
 			break
@@ -39,7 +43,7 @@ func test_the_arcade_look_can_be_switched_from_display_settings() -> void:
 	assert_str(ward.active_reel().spot).is_equal("arcade")
 	assert_bool(ward.hud.visible).is_true()
 	assert_object(camera.get_viewport()).is_same(viewport)
-	var trial_environment := camera.environment
+	var trial_environment: Variant = camera.environment
 	ward.stop_fishing()
 
 	ward.open_terminal()
@@ -65,7 +69,7 @@ func test_the_arcade_look_can_be_switched_from_display_settings() -> void:
 	assert_bool(GameSettings.load_from(Ward.settings_path).retro_filter).is_true()
 
 func test_changing_quality_keeps_the_trial_and_restores_retro_when_disabled() -> void:
-	var ward := auto_free(load("res://world/ward.tscn").instantiate()) as Ward
+	var ward: Variant = auto_free(load("res://world/ward.tscn").instantiate()) as Node
 	add_child(ward)
 	ward._start_game(true)
 	ward.barge.position = WardBuilder.SPOTS.arcade
@@ -85,7 +89,7 @@ func test_changing_quality_keeps_the_trial_and_restores_retro_when_disabled() ->
 	assert_int((ward.grade.material as ShaderMaterial).get_shader_parameter("mode")).is_equal(1)
 
 func test_the_trial_follows_the_player_across_the_ward_and_ashore() -> void:
-	var ward := auto_free(load("res://world/ward.tscn").instantiate()) as Ward
+	var ward: Variant = auto_free(load("res://world/ward.tscn").instantiate()) as Node
 	add_child(ward)
 	ward._start_game(true)
 	ward.settings.arcade_look = true

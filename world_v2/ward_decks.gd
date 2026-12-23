@@ -4,6 +4,7 @@ extends WalkMap
 # which level the walker is on. Doors and ladders join the levels.
 
 const STEP_UP := 0.65
+const STOREY := 2.0
 const SLIDES := [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]
 
 class Strip:
@@ -31,6 +32,7 @@ class Strip:
 		return WardMesher.along_cable(a, b, sag, t).y
 
 var strips: Array[Strip] = []
+var people: Array = []  # [where they stand, radius]
 var links: Array[Dictionary] = []  # {at, to, facing, radius, text, cue}
 
 static func of_the_ward() -> WardDecks:
@@ -56,6 +58,27 @@ func _level(p: Vector2) -> float:
 		if absf(y - near_y) <= STEP_UP and (is_nan(best) or y > best):  # The higher one, so stairs lead up off a flat
 			best = y
 	return best
+
+func add_person(at: Vector3, radius := 0.4) -> void:
+	people.append([at, radius])
+
+func circles_near(y: float) -> Array:
+	return people.filter(func(person: Array) -> bool: return absf(person[0].y - y) < STOREY) \
+		.map(func(person: Array) -> Array: return [Vector2(person[0].x, person[0].z), person[1]])
+
+func can_stand(p: Vector2, radius := 0.3) -> bool:
+	for q: Vector2 in [p, p + Vector2(radius, 0), p - Vector2(radius, 0), p + Vector2(0, radius), p - Vector2(0, radius)]:
+		if not on_floor(q):
+			return false
+	return circles_near(near_y).all(func(person: Array) -> bool: return p.distance_to(person[0]) >= person[1] + radius)
+
+# Whether a deck, or the rail along it, is where the camera would be
+func is_in_a_deck(at: Vector3) -> bool:
+	for strip in strips:
+		var t := strip.along(Vector2(at.x, at.z))
+		if t >= 0.0 and at.y - strip.height(t) > -0.9 and at.y - strip.height(t) < 0.25:
+			return true
+	return false
 
 # The decks run every which way, so a blocked step swings round until it fits
 func slide(p: Vector2, step: Vector2, radius := 0.3) -> Vector2:
@@ -87,7 +110,7 @@ func _lay_decks() -> void:
 		Strip.new(WardPlan.on_a(12.6, 14.1, 0.5), WardPlan.on_b(4.4, 14.1, -0.5), 0.65, 0.5),
 		Strip.new(stand_at(0, 1.4, 1.95, 2.0), stand_at(0, 14.6, 1.95, 2.0), 0.7),
 		Strip.new(stand_at(1, 0.6, 1.95, 5.0), stand_at(1, 14.4, 1.95, 5.0), 0.7),
-		Strip.new(Vector3(-9.4, 0.5, -2.1), Vector3(-2.0, 0.5, -2.5), 1.45),
+		Strip.new(Vector3(-9.4, 0.5, -1.55), Vector3(-2.0, 0.5, -1.95), 0.9),
 		Strip.new(Vector3(-7.9, 2.0, -2.95), Vector3(-6.0, 0.5, -1.45), 0.6),
 		Strip.new(Vector3(-1.1, 0.4, -20.65), Vector3(0.65, 0.4, -21.2), 1.15),
 		Strip.new(Vector3(-2.9, WardMore.LOOKOUT_Y, 21.45), Vector3(2.9, WardMore.LOOKOUT_Y, 21.45), 1.65),

@@ -22,6 +22,10 @@ func add_circle(c: Vector2, radius: float) -> void:
 func add_block(r: Rect2) -> void:
 	blocks.append(r.abs())
 
+# What stands on the floor at this height
+func circles_near(_y: float) -> Array:
+	return circles
+
 func on_floor(p: Vector2) -> bool:
 	for r in areas:
 		if r.has_point(p):
