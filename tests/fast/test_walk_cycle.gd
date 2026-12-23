@@ -112,6 +112,14 @@ func test_a_jog_has_both_feet_off_the_ground_between_steps() -> void:
 	for side: String in ["l", "r"]:
 		assert_float(_ankle(fisher, side).y).override_failure_message(side).is_greater(ground + 0.03)
 
+func test_the_head_stays_nearly_level_at_a_jog() -> void:
+	var fisher: FisherFigure = _keep(FisherFigure.new())
+	var heights: Array[float] = []
+	for step in 40:
+		fisher.animate(1.0, step * 0.05, Walker.JOG_SPEED)
+		heights.append(_segment(fisher, "pelvis").position.y)
+	assert_float(heights.max() - heights.min()).is_less(0.1)
+
 func _everyone() -> Dictionary:
 	var fisher := FisherFigure.new()
 	add_child(auto_free(fisher))
