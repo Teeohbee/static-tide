@@ -9,8 +9,8 @@ bolted on later. If context is lost, start here.
 - [x] Casting, look and slice approved by Toby, 2026-12-23
 - [x] Phase 2: Rui, her stall and her shop. Approved by Toby, 2026-12-23
 - [x] Phase 3: the rest of the cast, 2026-12-23
-- [ ] Phase 4, **next**: the rest of the world
-- [ ] Phase 5: checks, frame time, style guide
+- [x] Phase 4: the rest of the ward, 2026-12-23
+- [x] Phase 5: checks, frame time, [style guide](style-guide.md), 2026-12-23
 
 Branch: `feat/harbour-cast`, from `main` at 914cf31.
 
@@ -92,14 +92,15 @@ The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics bod
 - **Phase 2 (Toby, 2026-12-23):** casting and palette approved. The slice is Rui, her stall and her shop; the player stays as the
   old fisher until phase 3.
 - **Balance (Toby, 2026-12-23):** the 70s look is good, but the rest of the ward goes closer to 50/50 with cyberpunk, up from
-  the brief's 70/30. Rui's stall and shop were approved at the old balance.
+  the brief's 70/30. Rui's stall and shop were approved at the old balance. ADR 0013 records how.
 - The ward draws itself (ADR 0011): Godot's lights, fog and `WorldEnvironment` do nothing there. The restyle happens in
   `world_v2/look/` and `world_v2/kit/`, then a re-bake.
 - Tried in a scratch copy: the eight under a print-reading version of `ward_thing.gdshader`. Prints, facets, lamps and
   shadows all work.
 - `harbour_import.gd` fails this project's strict typing (`for i in`), and then every print is lost. Needs `for i: int in`.
 - The period kit is `world_v2/kit/ward_period.gd`: fat lettering, stripes, awning, tins, bowls, tubs, globe lamps, telly,
-  payphone, jukebox, clock. Phase 4 dresses the other places from it.
+  payphone, jukebox, clock. Phase 4 added monitors, a fuel pump, painted bands (`ribbon`, `supergraphic`)
+  and the harbour mark. What marks each fishing spot is in `world_v2/kit/ward_marks.gd`.
 - Rui stands on a duckboard behind the shop counter, 26 cm up, so she can be seen over it. Walk maps are unchanged.
 - A model's `stance` holds a pose over its idle clip and gives way to gestures; Rui's keeps the ladle up.
 - **Feet and hands (phase 3):** `HarbourFigure.still` fades the model's idle clip out, so the limbs go exactly where the segments
@@ -113,7 +114,8 @@ The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics bod
 - **Extras** stand on balconies and the crane's bridge, which no walk map covers. `test_ward_bystanders` keeps them there.
 - Portraits now have their own skin colours in the film look, in place of bone.
 - **Ties to the city:** cloth below about 20 cm is darkened as if wet, and everybody wears one enamel pin, a low sun over a wave
-  (`HarbourProps.pin`, fixed on by `HarbourFigure.pin_on`). It is only a picture; it has no name in the game.
+  (`HarbourProps.pin`, fixed on by `HarbourFigure.pin_on`). It is only a picture; it has no name in the game. The same mark is on Hex's crate and one of her
+  screens, the market counter, the tide gauge and the estuary light.
 - **Cost:** `HarbourFigure.gather` pours a body's plain surfaces into one, the prints are compressed, and held or worn things
   aren't drawn past 40 m.
 - `FigureKit` still makes the old world's crowd, the fish and the strangers' silhouettes, but nobody in the ward.
@@ -125,3 +127,25 @@ The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics bod
   76.2 / 48.0 to 75.7 / 48.7. About 25 more draw calls. One stray frame moves a run's 1% low by up to 20 fps.
 - The probe's video memory is what the driver reserves, in steps of 128 MB, so it jumps between runs of the same build. Counted
   directly, phase 3 adds 9 MB of textures and 4 MB of buffers.
+
+## The rest of the ward (phase 4)
+
+| Place | 1974 | Cyberpunk |
+|---|---|---|
+| Fuel Landing | Avocado pump with a glass globe | Hex's wall of fifteen old monitors, some dead |
+| Neon Canal | Three painted bands up tower A, round to the canal and down tower B | Magenta and cyan tubes under the main bridge |
+| Market Dock | Striped counter, ice crates, a fat tin fish | The fish lit from inside, ringed in magenta; a price screen |
+| Storm Drain | Striped lintel, valve wheel | Green light behind the bars, a cyan level strip |
+| Raft Garden | Striped raft, telly, tins | Magenta grow lights over the plants |
+| Sunken Arcade | Oxblood cabinet with striped sides, a second one drowning | A lit marquee and a game still running |
+| Floodgate | Fat painted bands | A column of lights, cyan to red, and a dish |
+| Estuary | Striped hull | Amber light, solar panels, a red aerial |
+| The city | - | Adverts in full colour, cyan and magenta windows, light on the water; violet night sky |
+
+- Bands, screens and marks are flat shapes 1 to 2 cm off what they're painted on: `test_ward_audit` fails two faces in one plane.
+- Lamplight only reaches the space between the towers. Anything meant to be seen at night further out has to be lit itself (`Role.LAMP`).
+- `Role.LAMP`, `NEON`, `CLOTH`, `LEAF` and `CABLE` can't hold anything up in the audit, so the fish has a steel spine inside it.
+- Places, collision, moorings and routes haven't moved. Four landmarks were turned to face the boat (`WardPlaces.LANDMARK_TURNS`).
+- Frame time after phase 4, Deck preset at 1280x800 on the same Mac, average / 1% low fps, four alternating runs of each build pooled,
+  8 s a leg: sail 74.0 / 49.3 to 74.7 / 48.1; fish 69.3 / 49.1 to 68.2 / 50.1; haul 83.3 / 57.7 to 85.9 / 57.8; walk 69.9 / 46.3 to
+  72.5 / 47.1. Draw calls are the same. Still not measured on a Deck.

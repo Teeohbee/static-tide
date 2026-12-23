@@ -1,6 +1,6 @@
 # The ward is 1974 under ink, and its people go without
 
-Status: accepted (2026-12-23). Builds on 0011, which still describes how the ward is drawn.
+Status: accepted (2026-12-23), amended by 0013. Builds on 0011, which still describes how the ward is drawn.
 
 The eight harbour cast models set the visual standard: printed cloth, planed faces, no outlines. The ward moves towards them. It keeps the one picture pass and its ink, recoloured: brown lines for navy, and a base of chocolate, mustard, avocado, burnt orange, cream and oxblood under sodium light, with cyan, magenta and acid green only as small accents. "Outlines on people" is off by default and stays in the settings.
 
