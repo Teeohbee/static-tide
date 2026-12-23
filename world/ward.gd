@@ -97,6 +97,7 @@ func _ready() -> void:
 	barge.bumped.connect(_on_barge_bumped)
 	Ambience.lightning.connect(flash)
 	add_child(barge)
+	barge.go_to_helm()
 	shore = Ashore.new(self)
 	walker = shore.walker
 	camera = Camera3D.new()
@@ -479,9 +480,8 @@ func _run_story_shot(delta: float) -> void:
 		face = builder.locals[UiKit.portrait_for(_story_speaker)].global_position + Vector3(0, 1.55, 0)
 		facing = local.face_yaw
 	else:
-		var fisher := walker if shore.is_ashore() else barge.fisher
-		face = fisher.global_position + Vector3(0, 1.55, 0)
-		facing = walker.heading if shore.is_ashore() else barge.heading
+		face = walker.global_position + Vector3(0, 1.55, 0) if shore.is_ashore() else barge.fisher_face()
+		facing = walker.heading if shore.is_ashore() else barge.heading - PI * 0.6  # Off the quarter, clear of the wheelhouse
 	var target := StoryStaging.push_shot(face, facing, _story_shot_time / StoryStaging.PUSH_SECONDS)
 	camera.global_transform = camera.global_transform.interpolate_with(target, 1.0 - exp(-2.0 * delta))
 
@@ -888,9 +888,20 @@ func start_fishing() -> void:
 	Audio.play_cue("ui_select")
 	barge.velocity = Vector3.ZERO  # Brought up at the spot, so the float stays where it was cast
 	_set_mode(Mode.FISH)
+	_move_the_fisher()
 
 func stop_fishing() -> void:
 	_set_mode(Mode.ROAM)
+	_move_the_fisher()
+
+# Between the helm and the bow, behind a blink
+func _move_the_fisher() -> void:
+	blink_to(func() -> void:
+		if mode == Mode.FISH:
+			barge.go_to_bow()
+		else:
+			barge.go_to_helm()
+		snap_camera())
 
 func go_to_title() -> void:
 	shore.reset()

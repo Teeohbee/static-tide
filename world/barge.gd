@@ -2,7 +2,7 @@ class_name Barge
 extends Node3D
 # Your home on the water: a stubby old tug with a wheelhouse, some pot plants and a lantern. Throttle and
 # rudder drive it (BargeMotion has the rules) and it bobs on the rain-chopped water.
-# It also carries the fisher, the rod, the line and the float.
+# It also carries the fisher, sat at the tiller or stood at the bow with the rod, the line and the float.
 
 const MAX_SPEED := 7.0  # With the starter outboard; engine upgrades raise max_speed and accel
 const ACCEL := 5.0
@@ -38,6 +38,17 @@ var rod_mount: Node3D  # Carries the rod with the fisher's chest as it leans and
 var fisher_figure: Node3D  # The segmented figure at the rod, posed beat by beat (poses)
 var poses := FishingPoses.new()
 var _torso_rest := Transform3D.IDENTITY
+var at_helm := false  # Steering from the stern, rather than at the bow with the rod
+var helm_pose: HelmPose
+var tiller: Node3D
+var _pelvis_rest := Vector3.ZERO
+var _rudder := 0.0
+var _throttle := 0.0
+const TILLER_PIVOT := Vector3(0, 1.1, 4.25)  # In the hull's frame, over the transom
+const TILLER_TIP := Vector3(0, 0.25, -0.54)  # From the pivot, before it's turned
+const TILLER_AMIDSHIPS := -0.4  # Radians round toward the fisher's hand
+const TILLER_SWING := 0.22
+const LOCKER := Vector3(0.44, 0.42, 0.34)
 const ELBOW_HINTS := {"l": Vector3(-0.5, -0.2, 0.7), "r": Vector3(0.5, -0.2, 0.7)}  # Out and back
 const ROD_HELD_AT := Vector3(0.08, 1.0, -0.23)
 const GRIPS := {"l": Vector3(0, 0.18, 0), "r": Vector3(0, 0.02, 0)}  # Each hand's place on the rod, in the rod's own space
@@ -111,6 +122,9 @@ func _build() -> void:
 	rod_mount.add_child(rod)
 	var segs: Dictionary = fisher_figure.get_meta("segments")
 	_torso_rest = FigurePose.in_figure(fisher_figure, segs.torso)
+	_pelvis_rest = segs.pelvis.position
+	helm_pose = HelmPose.new(fisher_figure)
+	_build_helm()
 	PartKit.cylinder(rod, 0.025, 2.6, Vector3(0, 1.3, 0), PartKit.flat_material(Color(0.1, 0.1, 0.1), 0.4, 0.6))
 	rod_tip = Node3D.new()
 	rod_tip.position = Vector3(0, 2.6, 0)
@@ -144,6 +158,50 @@ func _build() -> void:
 	wake.name = "Wake"
 	add_child(wake)
 	dress({}, [])
+
+# The tiller over the transom, and the locker the fisher sits on to hold it
+func _build_helm() -> void:
+	var wood := PartKit.flat_material(Color(0.36, 0.2, 0.1), 0.8)
+	tiller = Node3D.new()
+	tiller.name = "Tiller"
+	tiller.position = TILLER_PIVOT
+	tiller.rotation.y = TILLER_AMIDSHIPS
+	hull.add_child(tiller)
+	var bar := PartKit.cylinder(tiller, 0.024, TILLER_TIP.length() + 0.12, TILLER_TIP * 0.5, wood, 6)
+	bar.quaternion = Quaternion(Vector3.UP, TILLER_TIP.normalized())
+	var grip := PartKit.cylinder(tiller, 0.031, 0.16, TILLER_TIP, PartKit.flat_material(Color(0.07, 0.07, 0.08), 0.9), 6)
+	grip.quaternion = bar.quaternion
+	PartKit.cylinder(tiller, 0.05, 0.12, Vector3.ZERO, PartKit.flat_material(Color(0.3, 0.3, 0.32), 0.5, 0.6), 8)
+	var locker := MeshInstance3D.new()
+	locker.name = "Locker"
+	var box := BoxMesh.new()
+	box.size = LOCKER
+	locker.mesh = box
+	locker.material_override = wood
+	locker.position = HelmPose.SEAT + Vector3(0, LOCKER.y * 0.5, 0.02)
+	hull.add_child(locker)
+
+# Where the hand holds the tiller, in the hull's frame
+func tiller_grip() -> Vector3:
+	return tiller.transform * TILLER_TIP
+
+func go_to_helm() -> void:
+	at_helm = true
+	fisher.position = HelmPose.SEAT
+	rod_mount.visible = false
+	HarbourFigure.rig_of(fisher_figure).stance = {}
+	HarbourFigure.let_go(fisher_figure, "r")
+
+func go_to_bow() -> void:
+	at_helm = false
+	fisher.position = BOW_DECK
+	rod_mount.visible = true
+	HarbourFigure.rig_of(fisher_figure).stance = FEET_APART
+	(fisher_figure.get_meta("segments").pelvis as Node3D).position = _pelvis_rest
+
+func fisher_face() -> Vector3:
+	var head: Node3D = fisher_figure.get_meta("segments").head
+	return fisher.global_transform * (FigurePose.in_figure(fisher_figure, head).origin + Vector3(0, 0.05, 0))
 
 # Shows and applies the upgrades: levels is upgrade id -> tiers bought, tank the fish in the aquarium
 func dress(levels: Dictionary, tank: Array) -> void:
@@ -221,6 +279,8 @@ func drive(rudder: float, throttle: float, delta: float) -> void:
 	if not can_move:
 		rudder = 0.0
 		throttle = 0.0
+	_rudder = rudder
+	_throttle = throttle
 	var motion := BargeMotion.boat(velocity, heading, rudder, throttle, max_speed, accel, delta)
 	var speed_was := velocity.dot(forward())
 	var heading_was := heading
@@ -269,6 +329,9 @@ func _process(delta: float) -> void:
 
 # The body takes the beat's pose (FishingPoses), the rod rides the chest, and the hands are solved onto the rod
 func _pose_the_fisher(delta: float) -> void:
+	if at_helm:
+		_pose_at_the_helm(delta)
+		return
 	if not fisher.visible:
 		return
 	poses.line_out = line_out
@@ -281,6 +344,19 @@ func _pose_the_fisher(delta: float) -> void:
 	for side: String in ["l", "r"]:
 		HarbourFigure.grip(fisher_figure, side, grip_point(side), _bar_axis(side), ELBOW_HINTS[side])
 	dressing.turn_reel(poses.crank)
+
+func _pose_at_the_helm(delta: float) -> void:
+	var pose := helm_pose.step(_rudder, _throttle, delta)
+	var over := helm_pose.rudder * TILLER_SWING
+	tiller.rotation.y = TILLER_AMIDSHIPS + over
+	dressing.turn_motor(over)
+	if not fisher.visible:
+		return
+	FigurePose.apply(fisher_figure, pose)
+	(fisher_figure.get_meta("segments").pelvis as Node3D).position = _pelvis_rest - Vector3(0, HelmPose.HIP_DROP, 0)
+	var along := (tiller.basis * TILLER_TIP).normalized()
+	HarbourFigure.grip(fisher_figure, "l", fisher.transform.affine_inverse() * tiller_grip(), along, HelmPose.ELBOW_HINTS.l)
+	FigurePose.reach(fisher_figure, "r", HelmPose.HAND_ON_KNEE, HelmPose.ELBOW_HINTS.r)
 
 # Where a hand is meant to be on the rod, in the fisher's space: the right one goes to the reel's handle in the fight
 func grip_point(side: String) -> Vector3:
