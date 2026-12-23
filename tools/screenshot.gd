@@ -52,6 +52,7 @@ func _run() -> void:
 	game_state.hour = hour
 	var ward: Ward = load("res://world/ward.tscn").instantiate()
 	add_child(ward)
+	ward.focus_pause.allowed = func() -> bool: return false
 	if pad:
 		InputGlyphs.set_mode(InputGlyphs.Mode.PAD)
 	if only == "foot":
@@ -638,6 +639,7 @@ func _sail_shots(ward: Ward) -> void:
 func _open_reel(ward: Ward) -> ReelApp:
 	ward.barge.position = WardPlaces.SPOTS.canal
 	ward.start_fishing()
+	ward.snap_camera()
 	var fishing: FishMode = ward.mode_controllers[Ward.Mode.FISH]
 	return fishing.reel
 
