@@ -7,8 +7,8 @@ bolted on later. If context is lost, start here.
 
 - [x] Phase 1: discovery. No game files changed.
 - [x] Casting, look and slice approved by Toby, 2026-12-23
-- [ ] Phase 2: Rui, her stall and her shop. Built 2026-12-23, **waiting for Toby to approve it**
-- [ ] Phase 3: the rest of the cast
+- [x] Phase 2: Rui, her stall and her shop. Approved by Toby, 2026-12-23
+- [ ] Phase 3, **next**: the rest of the cast
 - [ ] Phase 4: the rest of the world
 - [ ] Phase 5: checks, frame time, style guide
 
@@ -81,6 +81,8 @@ The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics bod
   hook. It has to read as a ladle at a glance: an open, hollow bowl set at an angle to a long handle, not a ball on a stick.
 - **Phase 2 (Toby, 2026-12-23):** casting and palette approved. The slice is Rui, her stall and her shop; the player stays as the
   old fisher until phase 3.
+- **Balance (Toby, 2026-12-23):** the 70s look is good, but the rest of the ward goes closer to 50/50 with cyberpunk, up from
+  the brief's 70/30. Rui's stall and shop were approved at the old balance.
 - The ward draws itself (ADR 0011): Godot's lights, fog and `WorldEnvironment` do nothing there. The restyle happens in
   `world_v2/look/` and `world_v2/kit/`, then a re-bake.
 - Tried in a scratch copy: the eight under a print-reading version of `ward_thing.gdshader`. Prints, facets, lamps and
