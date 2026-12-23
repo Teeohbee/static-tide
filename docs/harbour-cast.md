@@ -73,6 +73,9 @@ The project has no `Skeleton3D`, `AnimationPlayer`, `AnimationTree`, physics bod
 
 ## Decisions and findings
 
+- **Outlines (Toby, 2026-12-23):** the world keeps its ink; the characters lose theirs. "Outlines on people" goes off by
+  default. The ward is recoloured and relit, not replaced. In phase 2, soften the brightest lines up close, move the dark
+  ones from navy to brown, and record it in an ADR beside 0011.
 - The ward draws itself (ADR 0011): Godot's lights, fog and `WorldEnvironment` do nothing there. The restyle happens in
   `world_v2/look/` and `world_v2/kit/`, then a re-bake.
 - Tried in a scratch copy: the eight under a print-reading version of `ward_thing.gdshader`. Prints, facets, lamps and
