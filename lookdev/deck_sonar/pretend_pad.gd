@@ -32,11 +32,10 @@ func press(run: SonarRun, delta: float) -> void:
 	button(JOY_BUTTON_A, _player.hold)
 	_stick(_player.move)
 
-# The dead zone takes the first 0.3 of the stick's travel
 func _stick(over: float) -> void:
 	var stick := InputEventJoypadMotion.new()
 	stick.axis = JOY_AXIS_LEFT_X
-	stick.axis_value = signf(over) * lerpf(0.3, 1.0, absf(over)) if over != 0.0 else 0.0
+	stick.axis_value = signf(over) * lerpf(InputMap.action_get_deadzone("move_right"), 1.0, absf(over)) if over != 0.0 else 0.0
 	Input.parse_input_event(stick)
 
 func button(which: JoyButton, down: bool) -> void:

@@ -14,6 +14,7 @@ const LAMP := Vector3(-0.98, 2.36, 0.62)
 # In the hull's frame
 const SPOT := Vector3(3.27, 0, 3.94)  # Where the line goes in
 const HEAD := Vector3(3.27, 2.75, 3.94)
+const LINE_OUT := Vector3(0.12, 0, 0)  # The line's side of the sheave
 const LINE_LONG := 3.0
 const WINCH := Vector3(0.52, 0.95, 3.88)
 const WORK_LAMP := Vector3(2.9, 2.35, 3.9)  # The shaders in lookdev/night hold this too, in the world's frame
@@ -137,7 +138,7 @@ func _davit() -> void:
 	tube(WINCH + Vector3(0.3, 0.16, 0), turn + Vector3(0, -0.09, 0), 0.012, 0.012, "cloth1", Role.CABLE, EXACT)
 	tube(turn + Vector3(0.09, 0, 0), ELBOW + Vector3(-0.14, 0.1, 0.0), 0.012, 0.012, "cloth1", Role.CABLE, EXACT)
 	tube(ELBOW + Vector3(-0.04, 0.2, 0), HEAD + Vector3(0, 0.12, 0), 0.012, 0.012, "cloth1", Role.CABLE, EXACT)
-	var hangs := HEAD + Vector3(0.12, 0, 0)
+	var hangs := HEAD + LINE_OUT
 	push(hangs.x, hangs.y, hangs.z)
 	begin_part("line")
 	tube(Vector3.ZERO, Vector3(0, -LINE_LONG, 0), 0.013, 0.013, "cloth1", Role.CABLE, EXACT)

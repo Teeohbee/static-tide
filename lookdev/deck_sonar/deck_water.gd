@@ -9,7 +9,7 @@ var splash := _drops(70, 1.0, Vector3(0.6, 0.05, 0.3))
 var drips := _drops(34, 0.7, Vector3(0.6, 0.1, 0.12))
 
 func _ready() -> void:
-	position = DeckKit.SPOT + Vector3(0.12, 0.05, 0)
+	position = DeckKit.SPOT + DeckKit.LINE_OUT + Vector3(0, 0.05, 0)
 	rotation.y = DeckKit.TURNED
 	bubbles.initial_velocity_max = 0.35
 	bubbles.gravity = Vector3.ZERO
