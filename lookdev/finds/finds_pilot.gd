@@ -41,6 +41,10 @@ func _ready() -> void:
 		_blind.call_deferred()
 	elif asked.has("show"):
 		_show.call_deferred()
+	elif asked.has("reach"):
+		_reach.call_deferred()
+	elif asked.has("home"):
+		_home.call_deferred()
 	elif asked.has("mash"):
 		_mash.call_deferred()
 	elif asked.has("close"):
@@ -240,13 +244,8 @@ func _play() -> void:
 	var is_back := await _sail_to(Vector2(-10, 10), 6.0)
 	await _tap("act")
 	await _frames_go(60)
-	if night.table.way == 2:
+	if night.table.way != 1:
 		await _tap("act")
-	elif night.table.way == 1:
-		for push: Array in [["move_left", 24], ["move_up", 6], ["move_right", 48], ["move_down", 10], ["move_left", 48]]:
-			Input.action_press(push[0])
-			await _frames_go(push[1])
-			Input.action_release(push[0])
 	await _frames_go(60)
 	if not is_back or night.doing != 3:
 		print("BROKEN: never got in at home, from ", night.barge.position)
@@ -254,6 +253,85 @@ func _play() -> void:
 	await _frames_go(20)
 	print("Cast off again: doing %d, prompts %s, left on deck %d, things in the water %d" % [night.doing, night.hud.visible, night.stowed.size(), night.spots.size()])
 	print("Seconds: ", night.seconds, " hour ", snappedf(night.look.hour, 0.1))
+	get_tree().quit()
+
+# How far off each sign shows: the same instant drawn with and without it, counting pixels whose brightness changes
+func _reach() -> void:
+	const SHOWS := 0.06
+	await _clear_the_water()
+	var look: FindsLook = night.finds_look()
+	var rng := RandomNumberGenerator.new()
+	for sort: String in String(asked.get("sort", "0,1,2,3")).split(","):
+		look.sort = int(sort) as FindsLook.Sort
+		for hour: String in HOURS:
+			for where: String in WHERE:
+				var view: Array = WHERE[where][0]
+				for big: bool in [false, true]:
+					var counts: Array[int] = []
+					for metres: float in FROM:
+						_pose(view[0], view[1], HOURS[hour])
+						night.lamp = deg_to_rad(-15.0)
+						night.point_the_lamp()
+						var way := Vector2.from_angle(deg_to_rad(view[1] + 15.0 - 90.0))
+						var at: Vector2 = view[0] + way * metres
+						for old: Dictionary in night.spots:
+							night._clear(old)
+						night.spots.clear()
+						_put(at, big, rng)
+						night._show_signs()
+						await get_tree().process_frame
+						await get_tree().process_frame
+						var x: float = night.rig.camera.unproject_position(Vector3(at.x, 0, at.y)).x
+						var with_it := _drawn(x)
+						if sort == "0":
+							for find: Dictionary in night.spots:
+								_hide(find, false)
+						else:
+							look.signs.clear()
+						look._apply()
+						var without := _drawn(x)
+						counts.append(_changed(with_it, without, SHOWS))
+						for find: Dictionary in night.spots:
+							_hide(find, true)
+					print("reach,%s,%s,%s,%s,%s" % [sort, hour, where, "big" if big else "small", ",".join(counts.map(str))])
+	get_tree().quit()
+
+func _hide(find: Dictionary, shown: bool) -> void:
+	(find.thing_node as Node3D).visible = shown
+	(find.room_node as Node3D).visible = shown
+
+func _drawn(x: float) -> PackedByteArray:
+	RenderingServer.force_draw(false)
+	var image := night.get_viewport().get_texture().get_image()
+	image.convert(Image.FORMAT_L8)
+	return image.get_region(Rect2i(clampi(int(x) - 220, 0, 840), 340, 440, 330)).get_data()
+
+func _changed(a: PackedByteArray, b: PackedByteArray, by: float) -> int:
+	var count := 0
+	for i in a.size():
+		count += int(absi(a[i] - b[i]) > by * 255.0)
+	return count
+
+# The three ideas for home, as they look after a few nights
+func _home() -> void:
+	await _size_window()
+	night.book.found = ["mugs", "lease", "heights"] as Array[String]
+	night.book.night = 1
+	night.book.aboard = [{"id": "key", "home_id": "ropewalk", "kind": "possession", "name": ""}] as Array[Dictionary]
+	night.doing = 3
+	night.hud.visible = false
+	night.table.open(night.book)
+	for way in 3:
+		night.table.way = way
+		night.table._write()
+		await _frames_go(6)
+		night.table._said = ""
+		night.table._put = false
+		if way != 1:
+			await _snap("%s/home-%d-before.png" % [asked.home, way])
+			await _frames_go(1)
+			await _tap("act")
+		await _snap("%s/home-%d.png" % [asked.home, way])
 	get_tree().quit()
 
 # Presses anything at all for a few minutes of game time, jumping about, and checks nothing comes loose

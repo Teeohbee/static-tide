@@ -453,7 +453,7 @@ Sign sign_at(vec3 at, float to_water) {
 			float t = along / reach;
 			float arm = it.z * 0.45 + max(along, 0.0) * 0.17 + ragged * 1.6 * t;
 			float wide = max(0.30, to_water * 0.026) * mix(1.0, 0.6, t);
-			float broken = step(mix(0.10, 0.50, t), nz(vec2(along * 0.045 - uT * 0.02, it.x)).r + 0.12);
+			float broken = step(mix(0.10, 0.50, t), nz(at.xz * 0.055 - finds.tide.xy * uT * 0.02).r + 0.12);
 			float round_it = length(vec2(along, across)) - it.z * 0.5;
 			s.foam = max(s.foam, falling(wide, wide * 0.5, abs(across - arm)) * step(0.0, along) * step(t, 1.0) * broken);
 			s.foam = max(s.foam, falling(wide, wide * 0.5, abs(round_it)) * step(along, 0.0));
@@ -476,7 +476,7 @@ Sign sign_at(vec3 at, float to_water) {
 		}
 	}
 	float close = smoothstep(9.0, 20.0, to_water);  // From close by you see the thing itself
-	s.foam *= close;
+	s.foam *= close * mix(0.55, 1.0, smoothstep(18.0, 45.0, to_water));
 	s.still *= mix(0.6, 1.0, close);
 	return s;
 }

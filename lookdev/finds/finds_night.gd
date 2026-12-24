@@ -139,7 +139,7 @@ func _process(delta: float) -> void:
 		Doing.LOOKING:
 			_look_it_over(delta, act)
 		Doing.AT_HOME:
-			table.play(delta)
+			table.play()
 	_draw_cable()
 
 func _say_which() -> void:

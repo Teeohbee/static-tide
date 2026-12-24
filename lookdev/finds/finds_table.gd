@@ -1,26 +1,21 @@
 class_name FindsTable
 extends CanvasLayer
-# Home: what tonight's finds come to. Three ideas on a switch (LB): what's known of one home, washing a find, and putting one thing out on the rail.
+# Home: what tonight's finds come to. On a switch (LB): what's known of one home, putting one thing out on the rail, and the two together.
 
 signal closed
 
-enum Way { ONE_HOME, WASH, RAIL }
+enum Way { BOTH, ONE_HOME, RAIL }
 
-const WAYS := {Way.ONE_HOME: "One home at a time", Way.WASH: "Wash it", Way.RAIL: "Put one thing out"}
-const CLOTH := 70.0
-const WIPES := 620.0  # Pixels a second
-const MUD := Vector2i(44, 20)
-const MUD_AT := Rect2(170, 300, 940, 330)
+const WAYS := {Way.BOTH: "One home, one thing out", Way.ONE_HOME: "One home at a time", Way.RAIL: "Put one thing out"}
 
-var way := Way.ONE_HOME
+var way := Way.BOTH
 var book: FindsBook
 var _new_lines: Array[String] = []
 var _picked := 0
 var _home := 0
+var _newest := 0
 var _said := ""
 var _put := false
-var _mud := PackedByteArray()
-var _wiping := Vector2.ZERO
 var _view := Control.new()
 var _rows := VBoxContainer.new()
 var _earned := 0
@@ -43,12 +38,13 @@ func open(with: FindsBook) -> void:
 	_earned = book.money - had
 	if not latest.is_empty():
 		_home = _index_of(latest[-1].home_id)
+		var ids: Array = book.data.homes[_home].things.map(func(thing: Dictionary) -> String: return thing.id)
+		_newest = ids.find(latest[-1].id)
 	_said = ""
 	_put = false
-	_picked = 0
+	_picked = 0 if way == Way.RAIL else _newest
 	visible = true
 	Audio.play_cue("door")
-	_start_washing()
 	_write()
 
 func _index_of(home_id: String) -> int:
@@ -57,22 +53,20 @@ func _index_of(home_id: String) -> int:
 			return i
 	return 0
 
-func play(delta: float) -> void:
+func play() -> void:
 	if Input.is_action_just_pressed("next_target"):
 		way = ((way + 1) % Way.size()) as Way
-		_picked = 0
+		_picked = 0 if way == Way.RAIL else _newest
 		_write()
-	if way == Way.WASH:
-		_wash(delta)
 	var step := int(Input.is_action_just_pressed("move_down")) - int(Input.is_action_just_pressed("move_up"))
 	var across := int(Input.is_action_just_pressed("move_right")) - int(Input.is_action_just_pressed("move_left"))
-	if way != Way.WASH and (step != 0 or across != 0):
+	if step != 0 or across != 0:
 		_picked = maxi(_picked + step, 0)
-		if way == Way.ONE_HOME:
+		if way != Way.RAIL:
 			_home = posmod(_home + across, book.data.homes.size())
 		Audio.play_cue("ui_move")
 		_write()
-	if Input.is_action_just_pressed("act") and way == Way.RAIL and not _put:
+	if Input.is_action_just_pressed("act") and way != Way.ONE_HOME and not _put:
 		_put_out()
 	elif Input.is_action_just_pressed("back"):
 		visible = false
@@ -82,14 +76,10 @@ func _write() -> void:
 	for row in _rows.get_children():
 		row.free()
 	_row(UiKit.mono("LB  %s        B  cast off again        sold tonight  %d" % [WAYS[way], _earned], 18, UiKit.AMBER))
-	match way:
-		Way.ONE_HOME:
-			_write_home()
-		Way.WASH:
-			_row(UiKit.display("Wash it", 34))
-			_row(UiKit.label("Stick: wipe" if _latest() != "" else "Nothing from a home yet.", 24))
-		Way.RAIL:
-			_write_rail()
+	if way == Way.RAIL:
+		_write_rail()
+	else:
+		_write_home()
 	_view.queue_redraw()
 
 func _row(label: Label) -> Label:
@@ -112,6 +102,27 @@ func _write_home() -> void:
 	_row(UiKit.label("", 8))
 	for line in book.joined(home.id):
 		_row(UiKit.label(("New:  " if line in _new_lines else "") + line, 25, UiKit.AMBER if line in _new_lines else UiKit.BONE))
+	if way == Way.BOTH:
+		_row(UiKit.label("", 4))
+		_write_passer()
+
+func _write_passer() -> void:
+	var passer := book.passing()
+	if _said != "":
+		_row(UiKit.label(_said, 26, UiKit.TEAL))
+		return
+	_row(UiKit.label("%s comes by tonight, who %s." % [passer.name, passer.wonders], 24, UiKit.TEAL))
+	var thing := _picked_thing()
+	if not thing.is_empty():
+		_row(UiKit.label("A  put it out on the rail: %s" % thing.name.to_lower(), 22, UiKit.DIM))
+
+# The one that would go out on the rail, or nothing if it isn't found, isn't a possession or has been spoken for
+func _picked_thing() -> Dictionary:
+	var things := book.things_to_put_out()
+	if way == Way.RAIL:
+		return things[_picked] if _picked < things.size() else {}
+	var here: Dictionary = book.data.homes[_home].things[_picked]
+	return here if here in things else {}
 
 func _write_rail() -> void:
 	_row(UiKit.display("Put one thing out on the rail", 34))
@@ -126,59 +137,18 @@ func _write_rail() -> void:
 		_row(UiKit.label("Nothing of anybody's to put out yet.", 24))
 	for i in things.size():
 		_row(UiKit.bold(("> " if i == _picked else "   ") + things[i].name, 26))
-	if not things.is_empty():
-		_row(UiKit.label("      " + things[_picked].home, 24, UiKit.DIM))
+		if i == _picked:
+			_row(UiKit.label("      " + things[i].home, 24, UiKit.DIM))
 
 func _put_out() -> void:
-	var things := book.things_to_put_out()
-	if things.is_empty():
+	var thing := _picked_thing()
+	if thing.is_empty():
 		return
-	var says := book.put_out(things[_picked])
+	var says := book.put_out(thing)
 	_put = true
 	_said = "%s stops.\n%s" % [book.passing().name, says] if says != "" else "%s nods, and walks on. It'll keep." % book.passing().name
 	Audio.play_cue("gift" if says != "" else "ui_deny")
 	_write()
 
-# --- Washing ---
-
-func _latest() -> String:
-	for i in range(book.found.size() - 1, -1, -1):
-		for home: Dictionary in book.data.homes:
-			for thing: Dictionary in home.things:
-				if thing.id == book.found[i]:
-					return "%s\n%s" % [thing.name, thing.home]
-	return ""
-
-func _start_washing() -> void:
-	_mud.resize(MUD.x * MUD.y)
-	_mud.fill(1)
-	_wiping = MUD_AT.get_center()
-
-func _wash(delta: float) -> void:
-	var push := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if push == Vector2.ZERO or _latest() == "":
-		return
-	_wiping = (_wiping + push * WIPES * delta).clamp(MUD_AT.position, MUD_AT.end)
-	for x in MUD.x:
-		for y in MUD.y:
-			if _cell(x, y).get_center().distance_to(_wiping) < CLOTH:
-				_mud[y * MUD.x + x] = 0
-	_view.queue_redraw()
-
-func _cell(x: int, y: int) -> Rect2:
-	var size := MUD_AT.size / Vector2(MUD)
-	return Rect2(MUD_AT.position + Vector2(x, y) * size, size + Vector2.ONE)
-
 func _draw_view() -> void:
 	_view.draw_rect(Rect2(Vector2.ZERO, _view.size), Color(UiKit.INK, 0.94))
-	if way != Way.WASH or book == null or _latest() == "":
-		return
-	_view.draw_rect(MUD_AT, UiKit.BONE)
-	var lines := _latest().split("\n")
-	_view.draw_multiline_string(UiKit.DISPLAY_FONT, MUD_AT.position + Vector2(30, 80), lines[0], HORIZONTAL_ALIGNMENT_LEFT, MUD_AT.size.x - 60, 34, 2, UiKit.INK)
-	_view.draw_multiline_string(UiKit.BODY_FONT, MUD_AT.position + Vector2(30, 170), lines[1], HORIZONTAL_ALIGNMENT_LEFT, MUD_AT.size.x - 60, 30, 4, UiKit.INK)
-	for x in MUD.x:
-		for y in MUD.y:
-			if _mud[y * MUD.x + x] == 1:
-				_view.draw_rect(_cell(x, y), Color(0.27, 0.22, 0.16).darkened(0.06 * ((x * 7 + y * 13) % 4)))
-	_view.draw_arc(_wiping, CLOTH, 0, TAU, 32, UiKit.AMBER, 3.0)
