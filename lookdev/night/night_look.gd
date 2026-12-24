@@ -1,0 +1,49 @@
+class_name NightLook
+extends WardLook
+# The ward's look over the whole flooded ward: the sun's shadows go with the tug
+
+const SHADOW_STEP := 2.0
+const ALONE_FROM := 70.0  # Metres from home where the night starts to close in...
+const ALONE_BY := 360.0  # ...and where it's as dark as it gets
+const ALONE := Color(0.36, 0.43, 0.58)
+const CITY_ALONE := 0.4
+
+var surface := ShaderMaterial.new()
+
+func _init() -> void:
+	_picture = NightPicture.new()
+	surface.shader = preload("res://lookdev/night/night_surface.gdshader")
+	for texture: StringName in [&"noise_map", &"advert_sheet"]:
+		surface.set_shader_parameter(texture, SURFACE.get_shader_parameter(texture))
+	dress(surface)
+
+# Out far the night is darker and colder, and the city's glow doesn't reach
+func _apply() -> void:
+	super()
+	if tug == null:
+		return
+	var away := Vector2(tug.global_position.x, tug.global_position.z).length()
+	var alone := smoothstep(ALONE_FROM, ALONE_BY, away) * smoothstep(0.5, 1.0, state.night)
+	var cast := Color.WHITE.lerp(ALONE, alone)
+	for colour: StringName in [&"zenith", &"horizon", &"light_up", &"light_down", &"shallow", &"deep", &"fog"]:
+		state.set(colour, (state.get(colour) as Color) * cast)
+	state.city *= lerpf(1.0, CITY_ALONE, alone)
+	state.adverts *= lerpf(1.0, CITY_ALONE, alone)
+	_set_global(&"ward_light_up", _with(state.light_up, state.night))
+	_set_global(&"ward_light_down", _with(state.light_down, state.day))
+	_set_global(&"ward_zenith", _with(state.zenith, state.lamps))
+	_set_global(&"ward_horizon", _with(state.horizon, state.city))
+	_set_global(&"ward_sun", Vector4(state.towards_sun.x, state.towards_sun.y, state.towards_sun.z, state.adverts))
+
+func _draw_shadows() -> void:
+	_sun_drawn = state.towards_sun
+	_since_shadows = 0
+	_movers_drawn.assign(movers.map(func(mover: Node3D) -> Vector3: return mover.global_position))
+	var middle := SUN_AT if tug == null else tug.global_position.snappedf(SHADOW_STEP) + Vector3(0, 4, 0)
+	_sun_camera.look_at_from_position(middle + _sun_drawn * SUN_FAR, middle)
+	var view := _sun_camera.global_transform.affine_inverse()
+	_set_global(&"ward_shadow_x", _row(view, 0, 1.0 / SUN_REACH, 0.5))
+	_set_global(&"ward_shadow_y", _row(view, 1, -1.0 / SUN_REACH, 0.5))
+	var depth := SUN_FAR_CLIP - SUN_NEAR_CLIP
+	_set_global(&"ward_shadow_z", _row(view, 2, -1.0 / depth, -SUN_NEAR_CLIP / depth))
+	_sun_view.render_target_update_mode = SubViewport.UPDATE_ONCE
