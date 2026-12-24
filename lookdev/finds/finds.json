@@ -1,0 +1,443 @@
+{
+	"homes": [
+		{
+			"id": "ropewalk",
+			"name": "9 Ropewalk Court",
+			"near": [
+				-130,
+				60
+			],
+			"things": [
+				{
+					"id": "mugs",
+					"name": "Two mugs on one hook",
+					"kind": "possession",
+					"form": "case",
+					"big": false,
+					"surface": "Still hanging together.",
+					"home": "One has been glued twice. The other still has its price on the bottom."
+				},
+				{
+					"id": "heights",
+					"name": "A door frame with pencil marks",
+					"kind": "possession",
+					"form": "frame",
+					"big": true,
+					"surface": "Somebody was measured against this.",
+					"home": "Heights, up to a metre and a bit, and the same name each time: Wen. The top line is from the week the water came."
+				},
+				{
+					"id": "key",
+					"name": "A door key on a ribbon",
+					"kind": "possession",
+					"form": "case",
+					"big": false,
+					"surface": "The ribbon is tied in a bow.",
+					"home": "The tag says: FOR DANIEL, WHEN HE'S READY."
+				},
+				{
+					"id": "lease",
+					"name": "A letter in a jam jar",
+					"kind": "record",
+					"form": "case",
+					"big": false,
+					"surface": "Dry inside. Someone meant it to be.",
+					"home": "From the landlord. A third name may go on the lease from the first of the month."
+				},
+				{
+					"id": "suitcase",
+					"name": "A packed suitcase",
+					"kind": "possession",
+					"form": "block",
+					"big": true,
+					"surface": "Heavier than it looks, and still strapped.",
+					"home": "A child's clothes, a woman's clothes, and a man's coat still in the shop's paper."
+				}
+			],
+			"joins": [
+				{
+					"needs": [
+						"mugs",
+						"key"
+					],
+					"says": "The new mug was for someone who hadn't moved in yet."
+				},
+				{
+					"needs": [
+						"heights",
+						"suitcase"
+					],
+					"says": "Wen's things are in the case. They left without it, in a hurry."
+				},
+				{
+					"needs": [
+						"lease",
+						"key"
+					],
+					"says": "The key and the lease are for the same person. Daniel was days away from living there."
+				},
+				{
+					"needs": [
+						"suitcase",
+						"lease"
+					],
+					"says": "The coat was a present, for the first of the month."
+				}
+			],
+			"where": "The rest of it lies east of the road, on the way out from home."
+		},
+		{
+			"id": "wharf",
+			"name": "The top room, Tanner's Wharf",
+			"near": [
+				-285,
+				70
+			],
+			"things": [
+				{
+					"id": "shutter",
+					"name": "A window shutter, drilled",
+					"kind": "possession",
+					"form": "frame",
+					"big": true,
+					"surface": "Seven neat holes in a row.",
+					"home": "Each hole has a cork on a string. Pull one and a lamp behind it would show across the water."
+				},
+				{
+					"id": "chair",
+					"name": "A chair worn on one side",
+					"kind": "possession",
+					"form": "frame",
+					"big": true,
+					"surface": "One arm is polished. The other isn't.",
+					"home": "Whoever sat here leaned on the left arm for years, towards the window."
+				},
+				{
+					"id": "code",
+					"name": "A notebook of dots",
+					"kind": "record",
+					"form": "case",
+					"big": false,
+					"surface": "Every page is dots, in sevens.",
+					"home": "The same line ends every night. Someone has pencilled what it means under the first: SLEEP WELL."
+				},
+				{
+					"id": "candles",
+					"name": "A box of birthday candles",
+					"kind": "possession",
+					"form": "case",
+					"big": false,
+					"surface": "One is missing.",
+					"home": "A box of twelve. One burnt down to nothing and put back in the box."
+				},
+				{
+					"id": "binoculars",
+					"name": "Half a pair of binoculars",
+					"kind": "possession",
+					"form": "pole",
+					"big": false,
+					"surface": "Sawn through, not broken.",
+					"home": "Only the left half. The edge is sanded smooth, so it was done with care."
+				}
+			],
+			"joins": [
+				{
+					"needs": [
+						"shutter",
+						"code"
+					],
+					"says": "The holes are the dots. They said goodnight across the water, every night."
+				},
+				{
+					"needs": [
+						"binoculars",
+						"chair"
+					],
+					"says": "The left side again: the arm, the eyepiece. Somebody over there has the right half."
+				},
+				{
+					"needs": [
+						"code",
+						"candles"
+					],
+					"says": "One page has a single dot, on its own, and wax on the paper. A birthday kept at a window."
+				},
+				{
+					"needs": [
+						"shutter",
+						"binoculars"
+					],
+					"says": "Two people, two windows, and one pair of binoculars between them."
+				}
+			],
+			"where": "The rest of it lies by the bend, about half way out."
+		},
+		{
+			"id": "kiosk",
+			"name": "Kiosk 4, the tram halt",
+			"near": [
+				-470,
+				120
+			],
+			"things": [
+				{
+					"id": "drawer",
+					"name": "A drawer of mended things",
+					"kind": "possession",
+					"form": "block",
+					"big": true,
+					"surface": "Everything in it has a ticket on.",
+					"home": "A zip, a kettle, a doll's arm. All mended. None collected."
+				},
+				{
+					"id": "sign",
+					"name": "A sign: BACK AT FOUR",
+					"kind": "possession",
+					"form": "pole",
+					"big": false,
+					"surface": "The hands on the little clock have been moved a lot.",
+					"home": "Painted hands on a paper clock. They've been turned so often there's a groove at four."
+				},
+				{
+					"id": "tickets",
+					"name": "A book of repair tickets",
+					"kind": "record",
+					"form": "case",
+					"big": false,
+					"surface": "Carbon copies, very neat.",
+					"home": "Ticket 212 has no price on it. Every one after 212 says NO CHARGE."
+				},
+				{
+					"id": "shoe",
+					"name": "One small shoe, resoled",
+					"kind": "possession",
+					"form": "case",
+					"big": false,
+					"surface": "New sole, old shoe.",
+					"home": "Resoled three times, each a size longer. Ticket 212 is tucked inside."
+				},
+				{
+					"id": "timetable",
+					"name": "A school timetable, laminated",
+					"kind": "possession",
+					"form": "case",
+					"big": false,
+					"surface": "Someone has ringed the end of the day.",
+					"home": "Home time is ringed every day: a quarter to four."
+				}
+			],
+			"joins": [
+				{
+					"needs": [
+						"sign",
+						"timetable"
+					],
+					"says": "Back at four, because school came out at a quarter to."
+				},
+				{
+					"needs": [
+						"tickets",
+						"shoe"
+					],
+					"says": "212 was the shoe. After that they stopped charging anyone."
+				},
+				{
+					"needs": [
+						"drawer",
+						"tickets"
+					],
+					"says": "Nobody owed anything. The things in the drawer were free to collect, and there was no time."
+				},
+				{
+					"needs": [
+						"shoe",
+						"timetable"
+					],
+					"says": "The shoe kept growing with the child. The school bell is why the kiosk shut."
+				}
+			],
+			"where": "The rest of it lies near the lantern at Washline."
+		}
+	],
+	"collectables": [
+		{
+			"id": "token_halt",
+			"name": "Tram token: Washline",
+			"surface": "Brass, with a hole through it."
+		},
+		{
+			"id": "token_yards",
+			"name": "Tram token: The Yards",
+			"surface": "Cut square, so you'd know it in the dark."
+		},
+		{
+			"id": "token_shrine",
+			"name": "Tram token: Shrine Steps",
+			"surface": "Worn smooth on one side by a thumb."
+		},
+		{
+			"id": "token_market",
+			"name": "Tram token: Night Market",
+			"surface": "A bite taken out of the edge, on purpose."
+		},
+		{
+			"id": "token_end",
+			"name": "Tram token: End of the Line",
+			"surface": "Never been used."
+		}
+	],
+	"salvage": [
+		{
+			"name": "Copper pipe",
+			"worth": 40,
+			"slots": 1,
+			"form": "pole",
+			"big": false,
+			"surfaces": [
+				"Bent, but it's copper.",
+				"A child has scratched a ladder of notches down it.",
+				"It still has the plumber's chalk mark on."
+			]
+		},
+		{
+			"name": "A brass tap set",
+			"worth": 35,
+			"slots": 1,
+			"form": "case",
+			"big": false,
+			"surfaces": [
+				"Somebody polished these once.",
+				"HOT is worn away. COLD is like new.",
+				"One tap has a bit of string tied round it, to remember something by."
+			]
+		},
+		{
+			"name": "A radiator",
+			"worth": 60,
+			"slots": 2,
+			"form": "frame",
+			"big": true,
+			"surfaces": [
+				"Full of silt, and all iron.",
+				"There's a sock down the back of it.",
+				"Painted four times. The bottom colour is a nursery yellow."
+			]
+		},
+		{
+			"name": "A lift motor",
+			"worth": 120,
+			"slots": 3,
+			"form": "block",
+			"big": true,
+			"surfaces": [
+				"This took eleven floors up and down.",
+				"The mechanics signed it, every service, for thirty years.",
+				"Someone has written GOOD GIRL on the housing."
+			]
+		},
+		{
+			"name": "A gas bottle",
+			"worth": 25,
+			"slots": 1,
+			"form": "block",
+			"big": false,
+			"surfaces": [
+				"Empty. It was the heating.",
+				"It has a knitted cover on.",
+				"Marked in chalk: LAST ONE, GO EASY."
+			]
+		},
+		{
+			"name": "A water pump",
+			"worth": 80,
+			"slots": 2,
+			"form": "block",
+			"big": true,
+			"surfaces": [
+				"It was still switched on.",
+				"Three belts on it, all home-made.",
+				"A note wired to the handle: YOUR TURN, 2ND FLOOR."
+			]
+		},
+		{
+			"name": "Stair rail",
+			"worth": 45,
+			"slots": 2,
+			"form": "pole",
+			"big": true,
+			"surfaces": [
+				"One storey's worth.",
+				"Polished on top by about a million hands.",
+				"Somebody slid down this. There's a cushion taped to the end."
+			]
+		},
+		{
+			"name": "A cable drum",
+			"worth": 70,
+			"slots": 2,
+			"form": "block",
+			"big": true,
+			"surfaces": [
+				"Never unrolled.",
+				"It had been a table. There are rings from cups.",
+				"A game of draughts is scratched into the side."
+			]
+		},
+		{
+			"name": "A box of hinges",
+			"worth": 20,
+			"slots": 1,
+			"form": "case",
+			"big": false,
+			"surfaces": [
+				"Rusted into one hinge.",
+				"One for every door on a landing, each with a flat number.",
+				"The receipt's still in it. They were for a cradle."
+			]
+		},
+		{
+			"name": "Roof lead",
+			"worth": 90,
+			"slots": 2,
+			"form": "frame",
+			"big": true,
+			"surfaces": [
+				"Rolled up by someone who meant to come back.",
+				"Two lovers' initials, and a date.",
+				"There's a pigeon's nest pressed flat inside."
+			]
+		}
+	],
+	"passers": [
+		{
+			"id": "ferry",
+			"name": "The ferry hand",
+			"wonders": "used to work the late boat past Tanner's Wharf",
+			"knows": {
+				"shutter": "\"Seven lights. We steered by them. I never knew it was a person.\"",
+				"binoculars": "\"My aunt has the other half of these on her sill. She won't say why.\"",
+				"candles": "\"There was one light, once, that wasn't in the pattern. We slowed the boat down.\""
+			}
+		},
+		{
+			"id": "seamstress",
+			"name": "The coat mender",
+			"wonders": "had a stall by Ropewalk Court",
+			"knows": {
+				"suitcase": "\"That's my paper. She paid for the coat in coins and wouldn't let me take it in.\"",
+				"mugs": "\"She bought that second mug and carried it home under her coat, as if it was a secret.\"",
+				"heights": "\"Wen. She'd be taller than me by now.\""
+			}
+		},
+		{
+			"id": "driver",
+			"name": "The old tram driver",
+			"wonders": "stopped at the halt every day at four",
+			"knows": {
+				"sign": "\"I'd hold the tram a minute. They'd come running, hand in hand.\"",
+				"shoe": "\"Clack, clack, clack down the steps. You could hear the new sole.\"",
+				"drawer": "\"There's a kettle of mine in there. Leave it. It's in good company.\""
+			}
+		}
+	]
+}

@@ -1,0 +1,259 @@
+class_name FindsPilot
+extends NightPilot
+# Films, photographs and plays the finds prototype.
+#   --blind=<folder>  signs at random, some stills with none; the answers go in answers.json
+#   --show=<folder>   the same sign at set distances, by dusk, night and dawn, near and far out
+#   --night           a whole night played with pressed buttons; --sort=, --haul= and --way= pick the ideas
+#   --try=<sort>      with --blind, which sort of sign
+
+const HOURS := {"dusk": 19.4, "night": 21.8, "dawn": 29.9}
+const WHERE := {"near": [Vector2(-115, 55), 250.0], "far": [Vector2(-385, 105), 250.0]}
+const FROM := [20.0, 30.0, 40.0, 60.0, 80.0, 110.0]
+
+var asked := {}
+var night: Node3D
+
+static func asked_for(for_sail: Node3D) -> NightPilot:
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty():
+		return null
+	var pilot := FindsPilot.new()
+	pilot.sail = for_sail
+	pilot.night = for_sail
+	for arg in args:
+		var parts := arg.trim_prefix("--").split("=")
+		pilot.asked[parts[0]] = parts[1] if parts.size() > 1 else ""
+	pilot.measures = pilot.asked.has("fps")
+	return pilot
+
+func _ready() -> void:
+	if asked.has("sort"):
+		night.finds_look().sort = int(asked.sort)
+	if asked.has("haul"):
+		night.haul_kind = int(asked.haul)
+	if asked.has("way"):
+		night.table.way = int(asked.way)
+	night._say_which()
+	if asked.has("blind"):
+		_blind.call_deferred()
+	elif asked.has("show"):
+		_show.call_deferred()
+	elif asked.has("night") or asked.has("film"):
+		_play.call_deferred()
+	else:
+		super()
+
+func steer(delta: float) -> void:
+	if asked.has("fps") or asked.has("sail"):
+		super(delta)
+	else:
+		night._drive(WardInput.for_frame(false, false), delta)
+
+# --- Stills ---
+
+func _pose(at: Vector2, bearing: float, hour: float) -> void:
+	night.barge.position = Vector3(at.x, 0, at.y)
+	night.barge.velocity = Vector3.ZERO
+	night.barge.heading = -deg_to_rad(bearing)
+	night.show_hour(hour)
+	night._move_the_city()
+	night.rig.snap(CameraRig.Shot.SAIL)
+	var from: float = night.rig.yaw
+	night.finds_look().beam_way = Vector2(-sin(from), -cos(from))
+
+func _snap(file: String) -> void:
+	for frame in 6:
+		await get_tree().process_frame
+	RenderingServer.force_draw(false)
+	await RenderingServer.frame_post_draw
+	night.get_viewport().get_texture().get_image().save_png(file)
+
+func _clear_the_water() -> void:
+	night.set_process(false)
+	night.hud.visible = false
+	for find: Dictionary in night.spots:
+		night._clear(find)
+	night.spots.clear()
+
+func _put(at: Vector2, big: bool, rng: RandomNumberGenerator) -> void:
+	var find := FindsHaul.made_up(rng, big)
+	find.merge({"at": at, "form": ThingsKit.FORMS[rng.randi_range(0, 3)]})
+	night.spots.append(find)
+	night._lay(find)
+
+func _blind() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(asked.get("seed", "1"))
+	var answers := []
+	_clear_the_water()
+	for i in int(asked.get("count", "12")):
+		for find: Dictionary in night.spots:
+			night._clear(find)
+		night.spots.clear()
+		var hour: String = HOURS.keys()[rng.randi_range(0, 2)]
+		var where: String = WHERE.keys()[rng.randi_range(0, 1)]
+		var bearing: float = WHERE[where][1] + rng.randf_range(-12, 12)
+		var at: Vector2 = WHERE[where][0]
+		var laid := []
+		for n: int in range([0, 1, 1, 1, 2][rng.randi_range(0, 4)]):
+			var off := rng.randf_range(-19.0, 19.0)
+			var away := rng.randf_range(18.0, 95.0)
+			var big := rng.randf() < 0.5
+			var way := Vector2.from_angle(deg_to_rad(bearing + off - 90.0))
+			_put(at + way * away, big, rng)
+			laid.append({"off": roundi(off), "metres": roundi(away), "big": big})
+		night._show_signs()
+		_pose(at, bearing, HOURS[hour])
+		await _snap("%s/%02d.png" % [asked.blind, i])
+		answers.append({"picture": i, "hour": hour, "where": where, "signs": laid})
+	var file := FileAccess.open("%s/answers.json" % asked.blind, FileAccess.WRITE)
+	file.store_string(JSON.stringify(answers, "\t"))
+	get_tree().quit()
+
+func _show() -> void:
+	_clear_the_water()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	for hour: String in String(asked.get("hours", "dusk,night,dawn")).split(","):
+		for where: String in String(asked.get("where", "near,far")).split(","):
+			for metres: float in (FROM if not asked.has("at") else [float(asked.at)]):
+				for find: Dictionary in night.spots:
+					night._clear(find)
+				night.spots.clear()
+				var bearing: float = WHERE[where][1]
+				for side: float in [-1.0, 1.0]:  # Small to port, big to starboard
+					var way := Vector2.from_angle(deg_to_rad(bearing + side * 11.0 - 90.0))
+					_put((WHERE[where][0] as Vector2) + way * metres, side > 0.0, rng)
+				night._show_signs()
+				_pose(WHERE[where][0], bearing, HOURS[hour])
+				await _snap("%s/%s-%s-%03d.png" % [asked.show, hour, where, int(metres)])
+	get_tree().quit()
+
+# --- A night with pressed buttons ---
+
+func _hold(action: String, amount: float) -> void:
+	if amount > 0.02:
+		Input.action_press(action, amount)
+	elif Input.is_action_pressed(action):
+		Input.action_release(action)
+
+func _steer_for(way: Vector2) -> void:
+	var controls := Helmsman.helm(night.barge, way)
+	_hold("move_left", -controls.x)
+	_hold("move_right", controls.x)
+	_hold("throttle", controls.y)
+	_hold("astern", -controls.y)
+
+func _tap(action: String) -> void:
+	Input.action_press(action)
+	await _frames_go(2)
+	Input.action_release(action)
+	await _frames_go(2)
+
+func _frames_go(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+func _where() -> Vector2:
+	return Vector2(night.barge.position.x, night.barge.position.z)
+
+# Follows the route's own bends, so it doesn't sail through roofs
+func _sail_to(goal: Vector2, within: float) -> bool:
+	var stuck := 0.0
+	var dodge := 0.0
+	var clock := 0.0
+	while _where().distance_to(goal) > within or night.barge.velocity.length() > 1.0:
+		var to_go := goal - _where()
+		var way := to_go.normalized()
+		clock += get_process_delta_time()
+		for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]:  # Round whatever's ahead
+			var tried := way.rotated(turn)
+			if [6.0, 12.0, 18.0].all(func(ahead: float) -> bool: return ahead > to_go.length() or night.map.clearance(_where() + tried * ahead) > 3.0):
+				way = tried
+				break
+		if to_go.length() < within:
+			_steer_for(Vector2.ZERO)
+			_hold("astern", 1.0 if night.barge.velocity.dot(night.barge.forward()) > 0.6 else 0.0)
+		else:
+			_steer_for(way * clampf(to_go.length() / 22.0, 0.35, 1.0))
+		stuck = stuck + get_process_delta_time() if night.barge.velocity.length() < 0.4 and to_go.length() > within else 0.0
+		if stuck > 2.5:
+			dodge = 2.0
+		while dodge > 0.0:
+			dodge -= get_process_delta_time()
+			_steer_for(Vector2.ZERO)
+			_hold("astern", 1.0)
+			_hold("move_left", 0.8)
+			await get_tree().process_frame
+			stuck = 0.0
+		if clock > 200.0:
+			return false
+		await get_tree().process_frame
+	_steer_for(Vector2.ZERO)
+	return true
+
+func _play() -> void:
+	var wanted := int(asked.get("finds", "4"))
+	await _frames_go(10)
+	var order: Array = night.spots.duplicate()
+	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.length() < b.at.length())
+	for find: Dictionary in order:
+		if night.book.aboard.size() >= wanted or not night.book.fits(find):
+			continue
+		if not await _sail_to(find.at, 6.0):
+			print("Couldn't reach ", find.name, " at ", find.at)
+			continue
+		await _bring_up()
+	print("Aboard: ", night.book.aboard.map(func(find: Dictionary) -> String: return find.name))
+	await _sail_to(Vector2(-14, 14), 6.0)
+	await _tap("act")
+	await _frames_go(60)
+	if night.table.way == 2:
+		await _tap("act")
+	elif night.table.way == 1:
+		for push: Array in [["move_left", 24], ["move_up", 6], ["move_right", 48], ["move_down", 10], ["move_left", 48]]:
+			Input.action_press(push[0])
+			await _frames_go(push[1])
+			Input.action_release(push[0])
+	await _frames_go(60)
+	print("Seconds: ", night.seconds, " hour ", snappedf(night.look.hour, 0.1))
+	get_tree().quit()
+
+func _bring_up() -> void:
+	await _tap("act")
+	var clock := 0.0
+	var aim := INF
+	while night.haul != null and not night.haul.landed and clock < 60.0:
+		clock += get_process_delta_time()
+		var haul: FindsHaul = night.haul
+		if haul is BalanceHaul:
+			var balance := haul as BalanceHaul
+			if aim == INF:  # First try from the middle, as a newcomer would
+				aim = 0.0 if asked.has("newcomer") else balance.thing.weight_at * 0.9
+			var side: float = night._side
+			var off: float = (aim - balance.hook) * side
+			if balance.hooked and balance.strain > 0.04:
+				aim = balance.thing.weight_at * 0.95
+				_hold("act", 0.0)
+			elif balance.hooked:
+				if Input.is_action_pressed("act") or absf(aim - balance.hook) < 0.08:
+					_hold("act", 1.0)
+			elif absf(off) > 0.06:
+				_hold("act", 0.0)
+				_hold("move_right", 1.0 if off > 0.0 else 0.0)
+				_hold("move_left", 1.0 if off < 0.0 else 0.0)
+			else:
+				_hold("move_right", 0.0)
+				_hold("move_left", 0.0)
+				_hold("act", 1.0)
+		elif haul is TowHaul:
+			var tow := haul as TowHaul
+			_steer_for(Vector2.ZERO if tow.is_out else Vector2.from_angle(tow.gap))
+		else:
+			_hold("act", 0.0 if (haul as TodayHaul).sim.telling() or haul.strain > 0.8 else 1.0)
+		await get_tree().process_frame
+	_hold("act", 0.0)
+	_steer_for(Vector2.ZERO)
+	print("%-28s %4.1f s, sank %d, choices %d" % [night.spot.name, clock, night.haul.sinkings if night.haul != null else -1, night.haul.decisions if night.haul != null else -1])
+	await _frames_go(75)
+	await _tap("act")

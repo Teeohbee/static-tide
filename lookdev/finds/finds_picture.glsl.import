@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bkewkjqw7pkh4"
+path="res://.godot/imported/finds_picture.glsl-3a6ad8b42f43b783c5b6e3db389bdc15.res"
+
+[deps]
+
+source_file="res://lookdev/finds/finds_picture.glsl"
+dest_files=["res://.godot/imported/finds_picture.glsl-3a6ad8b42f43b783c5b6e3db389bdc15.res"]
+
+[params]
+

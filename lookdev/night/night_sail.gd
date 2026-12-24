@@ -57,9 +57,12 @@ func _ready() -> void:
 	Ambience.set_weather(WEATHER)
 	Ambience.on_water = true
 	cast_off()
-	_autopilot = NightPilot.asked_for(self)
+	_autopilot = _pilot()
 	if _autopilot != null:
 		add_child(_autopilot)
+
+func _pilot() -> NightPilot:
+	return NightPilot.asked_for(self)
 
 func _build() -> void:
 	var kit := NightKit.new(map)
@@ -102,18 +105,24 @@ func _process(delta: float) -> void:
 	if _autopilot != null:
 		_autopilot.steer(delta)
 	else:
-		barge.drive(input.rudder(), input.throttle(), delta)
+		_drive(input, delta)
 	var push := input.look()
 	if settings.invert_y:
 		push.y = -push.y
-	rig.look(push, CameraRig.Shot.SAIL, delta)
-	rig.update(delta, CameraRig.Shot.SAIL)
+	_look(push, delta)
 	_pass_the_night(delta)
 	_move_the_city()
 	if input.just_pressed("rest"):
 		cast_off()
 	if input.just_pressed("pause"):
 		get_tree().quit()
+
+func _drive(input: WardInput, delta: float) -> void:
+	barge.drive(input.rudder(), input.throttle(), delta)
+
+func _look(push: Vector2, delta: float) -> void:
+	rig.look(push, CameraRig.Shot.SAIL, delta)
+	rig.update(delta, CameraRig.Shot.SAIL)
 
 # The hour follows the trip, not a clock: it only ever goes on, and waits when you do
 func _pass_the_night(delta: float) -> void:
