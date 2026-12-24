@@ -106,6 +106,9 @@ func _process(delta: float) -> void:
 			_haul(delta, act and not _waits_for_release)
 		HaulNight.Stage.UP:
 			_look_it_over(delta)
+		HaulNight.Stage.HOME:
+			if since > CARD_AFTER and Input.is_action_just_pressed("act"):
+				cast_off()
 	haul_look().at_work = _aside
 	hud.show_hold(night)
 	hud.hold.visible = not is_full_screen() and night.stage != HaulNight.Stage.HOME
@@ -158,8 +161,20 @@ func _switches(input: WardInput) -> void:
 # --- Between the tiller and the console ---
 
 func _sail_on() -> void:
-	if Input.is_action_just_pressed("act") and night.can_hook(at(), speed()):
+	if not Input.is_action_just_pressed("act"):
+		return
+	if night.can_tie_up(at(), speed()):
+		_tie_up()
+	elif night.can_hook(at(), speed()):
 		_go_to_the_console()
+
+func _tie_up() -> void:
+	night.tie_up()
+	since = 0.0
+	hud.quiet()
+	hud.hint("")
+	hud.show_night(night)
+	Audio.play_cue("door")
 
 func _go_to_the_console() -> void:
 	night.begin(at())
@@ -276,7 +291,11 @@ func _offer() -> void:
 	var says: Array = []
 	match night.stage:
 		HaulNight.Stage.SAILING:
-			if night.can_hook(at(), speed()):
+			if night.can_tie_up(at(), speed()):
+				says.append(["A", "Tie up"])
+			elif night.is_by_home(at()):
+				hud.say("Ease off to tie up.")
+			elif night.can_hook(at(), speed()):
 				says.append(["A", "Lower the line"])
 			elif not night.is_full() and night.nearest(at()) != null:
 				hud.say("Something's below. Ease off and stop.")
@@ -288,4 +307,6 @@ func _offer() -> void:
 		HaulNight.Stage.UP:
 			if hud.card.visible:
 				says.append(["A", "Stow it"])
+		HaulNight.Stage.HOME:
+			says = [["A", "Cast off again"], ["MENU", "Quit"]]
 	hud.prompts.set_prompts(says)
