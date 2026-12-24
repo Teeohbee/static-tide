@@ -11,4 +11,4 @@ Deadcast's code is **ported** in, copied and adapted with its tests, never merge
 - **Refactor Deadcast in place and lift Static Tide's look kit.** Rejected: Deadcast is a terminal game with a global state reached from 31 scenes; giving it a 3D ward is a rebuild anyway.
 - **Keep two games in one setting.** Rejected: both would stay half-finished.
 
-The full comparison and the gates it passed (an hour's play, a Deck and Steam Machine run) live in the planning notes: `2026-12-12-research-deadcast-comparison.md` and `2026-12-13-plan-deadcast-migration.md`.
+The decision passed two gates first: an hour's play, and a run on the Deck and the Steam Machine.

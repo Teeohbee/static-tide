@@ -19,7 +19,7 @@ source of truth for how it is built and drawn; its colours, props and people fol
   `move_*`, `act` and `back`, never the mouse. Keyboard bindings mirror them.
 - **Rules live in nodeless classes** (`FishingSession`, `FishDb`, `Story`, `GameState`) so tests can play them.
   The ward and UI only draw and route input.
-- **Fish and shards are data** in `data/fish.json`. After changing strength, heavy, a `fight` block or the reel
+- **Fish and shards are data**: fish in `data/fish.json`, shards in `data/dive_sites.json`. After changing strength, heavy, a `fight` block or the reel
   maths, run `tools/reel_balance.gd` and keep `tests/fast/test_fishing_session.gd` and `tests/run.sh slow` (the
   D3 landing targets, played by `ReelPlayer`) green.
 - **Green means** `tests/run.sh` passes.

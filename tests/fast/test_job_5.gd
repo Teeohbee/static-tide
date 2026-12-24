@@ -1,5 +1,5 @@
 extends JobSuite
-# Job 5, act of nature (2026-12-14-spec-job-5-act-of-nature.md): once jobs 3 and 4 are told, Marta rings with a job
+# Job 5, act of nature: once jobs 3 and 4 are told, Marta rings with a job
 # of her own. Before she was a fixer she adjusted Axiom's Saltlight flood claims: eight hundred, every one denied as
 # an act of nature, on an incident report written the day before the surge. Its records lie deep: the Floodgate's
 # records room and the Drain's post office need Hex's geared winch.

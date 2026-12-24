@@ -1,5 +1,5 @@
 extends JobSuite
-# Job 3, the gauge reader (2026-12-14-spec-job-3-gauge.md): once job 2 is told Marta rings for Ines, whose husband
+# Job 3, the gauge reader: once job 2 is told Marta rings for Ines, whose husband
 # Joon read the floodgate's gauge. His SEVERE reading went up the line four hours early; Floodgate Ops told him to
 # stand down. Records at the Floodgate's gauge house and a buoy the surge carried into the Canal.
 

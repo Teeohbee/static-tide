@@ -2,8 +2,8 @@ class_name HaulSim
 extends RefCounted
 # One haul up the line during a dive: the rules only, with no nodes, so tests can play a haul headless.
 #
-# Ported from Deadcast's HaulSim.gd, itself a line-for-line port of the HTML prototype's haul-sim.js
-# (~/Projects/planning/deadcast/haul-sim.js), which stays the tuning source. tests/fast/test_haul_sim.gd checks
+# Ported from Deadcast's HaulSim.gd, itself a line-for-line port of the HTML prototype's haul-sim.js,
+# which stays the tuning source. tests/fast/test_haul_sim.gd checks
 # this port against golden runs made by that JS, so change the JS first, regenerate the fixture, then mirror it
 # here. The arithmetic below keeps the JS's order of operations on purpose: that is what makes parity exact.
 #

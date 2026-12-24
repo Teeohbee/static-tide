@@ -164,7 +164,7 @@ static func hex_visit() -> StoryBeat:
 	return StoryBeat.new(_lines([[HEX, "Nothing on the bench. " + nudge], [HEX, saying]]))
 
 # The dock regulars, who stop for a word when you walk past (ids are their spots on the quays). Each has a job of
-# their own coming in Phase 8 (2026-12-13-spec-plot-outline.md); what they say follows the story, latest news first:
+# their own coming in Phase 8; what they say follows the story, latest news first:
 # the ending, the koi, the finale told, the finale opened, their own job told, then everyday talk.
 const PASSERBY_NAMES := {"courier": "Pell", "watcher": "Ines", "bo": "Old Bo", "regular": "Sefa", "yuki": YUKI}
 const REGULAR_JOBS := {"regular": "job_2", "watcher": "job_3", "courier": "job_4", "bo": "job_6"}

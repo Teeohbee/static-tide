@@ -1,5 +1,5 @@
 extends JobSuite
-# Job 2, the prize nobody believed (2026-12-13-spec-plot-outline.md): Marta rings with it the day after her hello,
+# Job 2, the prize nobody believed: Marta rings with it the day after her hello,
 # its records wait off the floor until then, and it plays from the arcade and the drain to Sefa hearing his dad won.
 
 const ANSWERS := ["TAVITA", "KESTREL", "CUT", "AXIOM OPS"]

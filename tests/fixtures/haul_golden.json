@@ -1,5 +1,5 @@
 {
- "generated_by": "Deadcast planning/deadcast/tools/haul-golden.js (haul-sim.js), copied from Deadcast tests/fixtures/haul_golden.json with its contacts renamed to Static Tide profiles: pension=steady, stash=skittish, drone=heavy, core=snarled. Every number is unchanged.",
+ "generated_by": "Deadcast's haul-golden.js (haul-sim.js), copied from Deadcast tests/fixtures/haul_golden.json with its contacts renamed to Static Tide profiles: pension=steady, stash=skittish, drone=heavy, core=snarled. Every number is unchanged.",
  "cases": [
   {
    "profile": "steady",

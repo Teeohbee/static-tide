@@ -1,6 +1,6 @@
 class_name Clock
 extends RefCounted
-# The shape of a day (docs/spec.md, "A day and a night"). The day is roamed: fish, sell, talk, buy. Dusk is the
+# The shape of a day (docs/spec.md, "A day"). The day is roamed: fish, sell, talk, buy. Dusk is the
 # choice of tonight's site: the clock holds until you moor the barge at one. The night is spent at that site, then
 # you rest and the next day starts at seven. Nothing drifts into night on its own, so a night is always chosen.
 # Until the dive arrives (plan row L5) the night is fishing at the chosen site.
