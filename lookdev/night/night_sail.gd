@@ -33,7 +33,7 @@ var has_turned := false
 var _furthest := 0.0
 var _trams: Array[Node3D] = []
 var _airship: Node3D
-var _lamp: Node3D
+var _lamp: WardPiece
 var _lamp_swing := Vector2.ZERO  # Along the wind and across it, in radians
 var _lamp_speed := Vector2.ZERO
 var _until_wind := 0.0
@@ -130,7 +130,7 @@ func _build() -> void:
 	for i in 3:
 		_trams.append(_baked("tram"))
 	_airship = _baked("airship")
-	_lamp = get_node("lantern_lamp")
+	_lamp = get_node("lantern_lamp") as WardPiece
 	_lamp.position = Vector3(NightMap.LANTERN.x, 0, NightMap.LANTERN.y) + LAMP_HANGS
 
 func _baked(part: String) -> Node3D:
@@ -205,7 +205,7 @@ func _swing_the_lamp(delta: float) -> void:
 	var pull := Vector2(0.18 * blow + 0.42 * gust * blow + 0.10 * blow * sin(sea.time * 1.7), 0.14 * blow * sin(sea.time * 2.3 + 1.0))
 	_lamp_speed += ((pull - _lamp_swing) * 6.0 - _lamp_speed * 0.6) * delta
 	_lamp_swing += _lamp_speed * delta
-	_lamp.basis = Basis(Vector3(-NightSea.WIND.y, 0, NightSea.WIND.x).normalized(), _lamp_swing.x) * Basis(Vector3(NightSea.WIND.x, 0, NightSea.WIND.y).normalized(), _lamp_swing.y)
+	_lamp.set_instance_shader_parameter(&"swing", _lamp_swing)
 
 func _process(delta: float) -> void:
 	var input := WardInput.for_frame(false, false)

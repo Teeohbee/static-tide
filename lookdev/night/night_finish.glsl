@@ -47,17 +47,17 @@ void main() {
 		vec2 p = uv * vec2(ward.size.x / ward.size.y, 1.0);
 		vec2 out_from = (uv - vec2(0.5, 0.42)) * vec2(1.0, 1.15);
 		float edge = smoothstep(0.24, 0.62, length(out_from));
-		vec3 a = drops(p, 0.085, sea.lens.x * edge * 0.75, 1.0);
-		vec3 b = drops(p + 3.7, 0.036, sea.lens.x * edge * 0.55, 2.0);
+		vec3 a = drops(p, 0.085, sea.lens.x * edge * 0.55, 1.0);
+		vec3 b = drops(p + 3.7, 0.036, sea.lens.x * edge * 0.40, 2.0);
 		float run = sea.lens.y * smoothstep(0.10, 0.45, length(out_from));
-		float sheet = sin((uv.x + sin(uv.y * 5.0 + sea.lens.z) * 0.05) * 34.0 + sea.lens.z) * sin(uv.y * 9.0 - (1.0 - sea.lens.y) * 7.0 + sea.lens.z);
+		float sheet = (hash(vec2(floor((uv.x + 0.02 * sin(uv.y * 7.0 + sea.lens.z)) * 26.0), floor(sea.lens.z))) - 0.5) * 2.0 * sin(uv.y * 11.0 + (1.0 - sea.lens.y) * 8.0);
 		bend = a.xy * 0.34 + b.xy * 0.16 + vec2(sheet * 0.016, sheet * 0.010) * run;
-		rim = max(a.z, b.z) + step(0.72, sheet) * run * 0.4;
+		rim = max(a.z, b.z);
 	}
 	vec2 seen = clamp(uv + bend, vec2(0.001), vec2(0.999));
 	vec3 glow = textureLod(glow_map, vec2(seen.x, 1.0 - seen.y), 0.0).rgb;
 	vec3 c = to_display(texelFetch(colour_map, ivec2(vec2(seen.x, 1.0 - seen.y) * ward.size.xy), 0).rgb) + glow * 0.42;
-	c = mix(c, ward.light_up.rgb * 0.8 + 0.25, clamp(rim, 0.0, 1.0) * 0.38);
+	c = mix(c, ward.light_up.rgb * 0.8 + 0.25, clamp(rim, 0.0, 1.0) * 0.26);
 	vec2 q = uv * ward.size.xy / ward.size.z;
 	float flat_enough = 1.0;
 	if (uOnLens < 0.5) {

@@ -139,9 +139,8 @@ func _lantern() -> void:
 	end_part()
 	begin_part("lantern_lamp")
 	pillar(Vector3(0, -0.8, 0), 0.05, 0.05, 0.8, "steel")
-	for y: float in [-0.85, -3.1]:
-		pillar(Vector3(0, y, 0), 0.6, 0.6, 0.15, "steel", Role.METAL, {"sides": 10})
-	ball(Vector3(0, -1.9, 0), Vector3(0.95, 1.15, 0.95), "njade", Role.NEON, {"sides": 12, "random": 0.05})
+	pillar(Vector3(0, -0.85, 0), 0.6, 0.45, 0.15, "steel", Role.METAL, {"sides": 10})  # No plate below: it hid the light when the lamp swung
+	ball(Vector3(0, -1.9, 0), Vector3(1.05, 1.2, 1.05), "njade", Role.NEON, {"sides": 12, "random": 0.05})
 	end_part()
 
 # --- Barriers ---

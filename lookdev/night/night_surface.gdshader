@@ -4,6 +4,18 @@ render_mode unshaded, fog_disabled, cull_disabled, world_vertex_coords;
 
 uniform float blow = 0.0;  // The wind, 0 to 1: washing streams out along it and snaps
 
+// A lamp swung from its node's origin, downwind and across. Turning the node itself dims it: the picture stops taking a moving thing for a light.
+instance uniform vec2 swing = vec2(0.0);
+
+vec3 swung(vec3 p) {
+	vec3 down = vec3(0.954, 0.0, 0.298);
+	vec3 across = vec3(-0.298, 0.0, 0.954);
+	vec3 q = vec3(dot(p, down), p.y, dot(p, across));
+	q = vec3(q.x * cos(swing.x) - q.y * sin(swing.x), q.x * sin(swing.x) + q.y * cos(swing.x), q.z);
+	q = vec3(q.x, q.y * cos(swing.y) + q.z * sin(swing.y), q.z * cos(swing.y) - q.y * sin(swing.y));
+	return down * q.x + across * q.z + vec3(0.0, q.y, 0.0);
+}
+
 void vertex() {
 	v_extra = CUSTOM0;
 	v_size = UV2;
@@ -22,6 +34,10 @@ void vertex() {
 		float stroll = abs(mod(ward_time * (0.05 + CUSTOM0.z * 0.12) + CUSTOM0.z * 17.0, 2.0) - 1.0);
 		p.x += (stroll - 0.5) * (CUSTOM0.z > 0.35 ? 10.0 : 0.6);
 		p.y += abs(sin(ward_time * 3.1 + CUSTOM0.z * 6.283 * 0.25)) * 0.28 * step(CUSTOM0.z, 0.6);
+	}
+	if (swing != vec2(0.0)) {
+		p = MODEL_MATRIX[3].xyz + swung(p - MODEL_MATRIX[3].xyz);
+		NORMAL = swung(NORMAL);
 	}
 	VERTEX = p;
 	v_world = p;

@@ -108,7 +108,7 @@ float depth_below(vec2 u) {
 	}
 	float far = d / dot(rd, forwards());
 	vec3 at = eye() + rd * far;
-	return (uSwell < 0.001 ? 0.0 : wave_at(at.xz, far).x) - at.y;
+	return (uSwell < 0.001 ? 0.0 : wave_height(at.xz, far)) - at.y;
 }
 
 const int LAMP_COUNT = 5;
@@ -487,7 +487,7 @@ vec3 swell_shade(vec3 c, vec3 at, vec3 wave, float to_water) {
 // White water: torn along the crests, then lace on the backs and long streaks down the wind
 vec3 white_water(vec3 c, vec3 at, vec3 wave, float to_water, float gust) {
 	float rough = sea.swell.w * shelter(at.xz);
-	if (rough < 0.02) {
+	if (rough < 0.02 || uSwell < 0.001) {
 		return c;
 	}
 	vec2 p = at.xz - WIND * uSea * 1.3;

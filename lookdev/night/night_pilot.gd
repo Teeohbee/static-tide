@@ -6,7 +6,7 @@ extends Node
 
 const NEAR := 9.0
 const GRID := 3.0
-const MEASURES_FOR := 25.0
+const MEASURES_FOR := 13.0
 const SETTLES := 12  # Frames
 const LATE := 0.45  # Seconds between a slow player's looks at where they're going
 const GIVES_UP := 420.0
@@ -34,6 +34,8 @@ var _seconds := 0.0
 var _out_seconds := 0.0
 var _bumps := 0
 var _frames: Array[float] = []
+var _gpu := 0.0
+var _cpu := 0.0
 var _until_look := 0.0
 var _tap_left := 0.0
 var _off := 0.0  # Radians the bow is off the way it should go
@@ -89,6 +91,7 @@ func _ready() -> void:
 	if start > 0.0 or starts_home:
 		_begin_along()
 	if measures:
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 		Engine.max_fps = 0
 	elif pictures != "":
 		_take_pictures.call_deferred()
@@ -203,6 +206,8 @@ func _controls(delta: float) -> Vector2:
 	_seconds += delta
 	if measures and _seconds > 2.0:
 		_frames.append(delta)
+		_gpu += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+		_cpu += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 		if _seconds > MEASURES_FOR:
 			_report_frames()
 			get_tree().quit()
@@ -241,7 +246,8 @@ func _report_frames() -> void:
 	var total := 0.0
 	for frame in _frames:
 		total += frame
-	print("%.0f fps average, %.0f fps at the slowest 1%%" % [_frames.size() / total, 1.0 / _frames[int(_frames.size() * 0.99)]])
+	print("%.0f fps average, %.0f fps at the slowest 1%%; main view %.1f ms on the GPU, scripts %.1f ms, at %s" % [_frames.size() / total, 1.0 / _frames[int(_frames.size() * 0.99)],
+		_gpu / _frames.size(), _cpu / _frames.size(), get_window().size])
 
 func _take_pictures() -> void:
 	sail.set_process(false)
