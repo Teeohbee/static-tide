@@ -74,8 +74,6 @@ func _ready() -> void:
 	add_child(hud)
 	face.pinged.connect(_on_pinged)
 	rng.randomize()
-	run = SonarRun.new(rng)
-	_look_below()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--full":
 			wants_full = true
@@ -83,13 +81,13 @@ func _ready() -> void:
 			_measure.call_deferred()
 		if arg.begins_with("--plays="):
 			rng.seed = 11
-			run = SonarRun.new(rng)
-			_look_below()
 			pretend = PretendPad.new(SteerPlayer.Skill[arg.trim_prefix("--plays=").to_upper()], rng)
 		if arg.begins_with("--film="):
 			_film.call_deferred(arg.trim_prefix("--film="))
 		if arg.begins_with("--stills="):
 			_take_pictures.call_deferred(arg.trim_prefix("--stills="))
+	run = SonarRun.new(rng)
+	_look_below()
 
 func _build_ward() -> void:
 	var kit := DeckWard.new(map)
@@ -334,16 +332,17 @@ func _take_pictures(folder: String) -> void:
 		for frame in (90 if shot == "later" else 40):
 			await get_tree().process_frame
 		RenderingServer.force_draw(false)
-		var picture := get_viewport().get_texture().get_image()
-		picture.resize(1280, roundi(1280.0 * picture.get_height() / picture.get_width()), Image.INTERPOLATE_LANCZOS)
-		picture.save_png(folder.path_join(shot + ".png"))
+		_picture().save_png(folder.path_join(shot + ".png"))
 	get_tree().quit()
+
+func _picture() -> Image:
+	var picture := get_viewport().get_texture().get_image()
+	picture.resize(1280, roundi(1280.0 * picture.get_height() / picture.get_width()), Image.INTERPOLATE_LANCZOS)
+	return picture
 
 func _film(folder: String) -> void:
 	get_window().size = Vector2i(1280, 800)
 	for shot in 400:
 		for frame in 30:
 			await get_tree().process_frame
-		var picture := get_viewport().get_texture().get_image()
-		picture.resize(1280, roundi(1280.0 * picture.get_height() / picture.get_width()), Image.INTERPOLATE_BILINEAR)
-		picture.save_jpg(folder.path_join("%03d.jpg" % shot))
+		_picture().save_jpg(folder.path_join("%03d.jpg" % shot))
