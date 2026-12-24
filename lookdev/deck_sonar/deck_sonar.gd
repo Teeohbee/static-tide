@@ -6,6 +6,7 @@ extends Node3D
 const MOORED := Vector2(-470, 137)
 const HEADING := 238.0  # Degrees, 90 east
 const HOUR := 21.8
+const CARD_AFTER := 1.1  # Seconds to see it come up
 # Drowned buildings in the fog: middle, size and height, in the console's frame
 const DROWNED := [[Vector2(20, -52), Vector2(17, 12), 21.0], [Vector2(44, -78), Vector2(22, 16), 34.0], [Vector2(-20, -70), Vector2(20, 18), 28.0], [Vector2(58, -46), Vector2(12, 14), 12.0]]
 const EYE := Vector3(0.45, 2.15, 3.05)  # In the console's frame, over the fisher's shoulder
@@ -13,6 +14,9 @@ const LOOKS_AT := Vector3(0.82, 1.62, -1.0)
 # Closer in while something's on the hook, with the line still in the picture
 const LEANS_TO := Vector3(0.80, 2.16, 2.42)
 const LEANS_AT := Vector3(0.90, 1.70, -1.0)
+# Over to the line when something's up
+const TURNS_TO := Vector3(1.15, 2.05, 3.0)
+const TURNS_AT := Vector3(2.05, 1.45, -1.0)
 const LEAN_TAKES := 0.7  # Seconds, about
 
 const SHOTS := {"amber": [EYE, LOOKS_AT], "close": [Vector3(0.15, 2.1, 1.75), Vector3(0.12, 1.88, 0)], "later": [Vector3(0.15, 2.1, 1.75), Vector3(0.12, 1.88, 0)], "tech": [Vector3(3.4, 2.6, 3.6), Vector3(0.6, 1.5, -0.2)]}
@@ -29,11 +33,13 @@ var face := SonarFace.new()
 var machine := DeckMachine.new()
 var gauges: Array[GaugeFace] = []
 var rng := RandomNumberGenerator.new()
-var haul: SteerHaul
-var index := -1
+var run: SonarRun
+var hud := DeckHud.new()
+var since := 0.0  # Seconds in this stage
 var waits_for_release := true
 var pretend: PretendPad
 var lean := 0.0
+var looks_up := 0.0
 
 func _ready() -> void:
 	look.sea = sea
@@ -61,13 +67,17 @@ func _ready() -> void:
 	weather.turn_to("fog")
 	look.hour = HOUR
 	_blow(0.0, true)
+	add_child(hud)
 	rng.randomize()
-	_next_thing()
+	run = SonarRun.new(rng)
+	_look_below()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--fps":
 			_measure.call_deferred()
 		if arg.begins_with("--plays="):
 			rng.seed = 11
+			run = SonarRun.new(rng)
+			_look_below()
 			pretend = PretendPad.new(SteerPlayer.Skill[arg.trim_prefix("--plays=").to_upper()], rng)
 		if arg.begins_with("--film="):
 			_film.call_deferred(arg.trim_prefix("--film="))
@@ -147,26 +157,85 @@ func _mount(panel: Control, pixels: Vector2i, at: Vector3, size: Vector2) -> Sha
 	barge.hull.add_child(glass)
 	return shine
 
-func _next_thing() -> void:
-	index = wrapi(index + 1, 0, SalvageThing.records().size())
-	haul = SteerHaul.new(SalvageThing.new(SalvageThing.records()[index], rng.randf() < 0.5), rng)
+func _look_below() -> void:
+	since = 0.0
 	waits_for_release = true
-	face.watch(haul, index + 1)
+	machine.drop()
+	hud.clear()
+	hud.quiet()
+	face.watch(run.haul, run.number())
+	hud.hint("Where you hook it sets how it hangs, and it has to fit through the gaps." if run.number() < 3 else "")
+	_offer()
+
+func _offer() -> void:
+	match run.stage:
+		SonarRun.Stage.HAUL:
+			hud.prompts.set_prompts([["STICK", "Steer" if run.haul.hooked else "Move the hook"], ["A", "Hold to lift"], ["X", "Start again"]])
+		SonarRun.Stage.UP:
+			hud.prompts.set_prompts([["A", "Next" if run.results.size() < SonarRun.THINGS else "What it fetched"]])
+		SonarRun.Stage.TALLY:
+			hud.prompts.set_prompts([["A", "Go again"], ["MENU", "Quit"]])
 
 func _play(delta: float) -> void:
+	since += delta
+	if Input.is_action_just_pressed("rest"):
+		run.restart()
+		_look_below()
+	if run.stage == SonarRun.Stage.HAUL:
+		_haul(delta)
+	else:
+		_wait_for_a(delta)
+
+func _haul(delta: float) -> void:
+	var haul := run.haul
 	var hold := Input.is_action_pressed("act")
 	if not hold:
 		waits_for_release = false
 	hold = hold and not waits_for_release
 	var move := Input.get_axis("move_left", "move_right")
 	machine.follow(haul, hold, move, delta)
-	match haul.step(minf(delta, 0.05), hold, move):
+	var event := haul.step(minf(delta, 0.05), hold, move)
+	match event:
+		&"hooked":
+			hud.quiet()
+			hud.hint("")
+		&"down":
+			hud.say("Set down. Move the hook, then lift again.")
 		&"bumped":
 			face.dent(1.0)
+			hud.say("Too wide for that gap. Let it down and hook it nearer one end." if haul.too_wide else "That's knocked some value off it.")
 		&"scraped":
 			face.dent(0.5)
+			hud.say("Scraped it.")
 		&"landed":
-			_next_thing()
+			_surface()
+	if event != &"":
+		_offer()
+
+func _surface() -> void:
+	run.land()
+	since = 0.0
+	hud.quiet()
+	hud.hint("")
+	var catch := Node3D.new()
+	_place(SalvageModel.of(run.haul.thing, run.haul.hook), catch)
+	machine.surface(run.haul, catch)
+
+func _wait_for_a(delta: float) -> void:
+	machine.hold_up(run.haul, delta)
+	if run.stage == SonarRun.Stage.UP and since > CARD_AFTER and not hud.card.visible:
+		hud.show_card(run.haul.thing, run.results[-1])
+	if since < CARD_AFTER or not Input.is_action_just_pressed("act"):
+		return
+	run.go_on()
+	if run.stage == SonarRun.Stage.HAUL:
+		_look_below()
+		return
+	since = 0.0
+	machine.drop()
+	hud.clear()
+	hud.show_tally(run)
+	_offer()
 
 func _blow(delta: float, at_once := false) -> void:
 	sea.time += delta
@@ -184,9 +253,10 @@ func _blow(delta: float, at_once := false) -> void:
 func _process(delta: float) -> void:
 	_blow(delta)
 	if pretend != null:
-		pretend.press(haul, delta)
+		pretend.press(run, delta)
 	_play(delta)
-	lean = lerpf(lean, 1.0 if haul.hooked else 0.0, 1.0 - exp(-delta * 3.0 / LEAN_TAKES))
+	lean = lerpf(lean, 1.0 if run.stage == SonarRun.Stage.HAUL and run.haul.hooked else 0.0, 1.0 - exp(-delta * 3.0 / LEAN_TAKES))
+	looks_up = lerpf(looks_up, 1.0 if run.stage == SonarRun.Stage.UP else 0.0, 1.0 - exp(-delta * 3.0 / LEAN_TAKES))
 	_place_camera()
 	if Input.is_action_just_pressed("pause"):
 		get_tree().quit()
@@ -194,7 +264,8 @@ func _process(delta: float) -> void:
 func _place_camera() -> void:
 	var steady := Transform3D(Basis(Vector3.UP, barge.heading), barge.position) * DeckKit.console()
 	var eased := smoothstep(0.0, 1.0, lean)
-	camera.look_at_from_position(steady * eye.lerp(LEANS_TO, eased), steady * aim.lerp(LEANS_AT, eased))
+	var turned := smoothstep(0.0, 1.0, looks_up)
+	camera.look_at_from_position(steady * eye.lerp(LEANS_TO, eased).lerp(TURNS_TO, turned), steady * aim.lerp(LEANS_AT, eased).lerp(TURNS_AT, turned))
 
 func _measure() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

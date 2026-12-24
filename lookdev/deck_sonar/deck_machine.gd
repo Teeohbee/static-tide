@@ -8,15 +8,23 @@ const DRUM_RADIUS := 0.165
 const LINE_LEANS := 0.055  # Radians for each metre the load is across
 const LINE_TRAILS := 0.03  # And for each metre a second it's moving
 const SHIVERS := 0.02
+const RISES := 1.5  # Seconds
+const STARTS := -0.7  # Height of the hook as it breaks the surface
+const ENDS := 2.0
 
 var hull: Node3D
 var load_dial: GaugeFace
 var worth_dial: GaugeFace
 var levers: Array[float] = [0.0, 0.0]  # How far each is over: the hook's from -1 to 1, the lift's 0 to 1
+var water := DeckWater.new()
 var _time := 0.0
+var _catch: Node3D
+var _line_leans := 0.0
+var _hangs := 0.0  # The catch's tilt
+var _rose := 0.0
 
 func _ready() -> void:
-	_part("line").rotation_order = EULER_ORDER_XYZ
+	hull.add_child(water)
 
 func _part(part_name: String) -> Node3D:
 	return hull.get_node(part_name) as Node3D
@@ -32,12 +40,56 @@ func follow(haul: SteerHaul, hold: bool, move: float, delta: float) -> void:
 	worth_dial.share = haul.condition
 	if haul.hooked:
 		_part("drum").rotate_x(-haul.speed / DRUM_RADIUS * delta)
+	water.stir(haul.lift / SteerHaul.DEEP if haul.hooked else 0.0, haul.across)
 	var leans := 0.0
 	if haul.hooked:
 		leans = haul.across * LINE_LEANS + haul.across_speed * LINE_TRAILS + haul.hurt * SHIVERS * sin(_time * 50.0)
 	var line := _part("line")
 	var across := Basis(Vector3.UP, DeckKit.TURNED) * Vector3.BACK
-	line.basis = line.basis.slerp(Basis(across, leans), 1.0 - exp(-delta * 9.0))
+	_line_leans = lerpf(_line_leans, leans, 1.0 - exp(-delta * 9.0))
+	line.basis = Basis(across, _line_leans)
+	_line_to(DeckKit.SPOT.y - 0.5)
+
+# Hangs what was lifted on the line, just under the water
+func surface(haul: SteerHaul, catch: Node3D) -> void:
+	drop()
+	_catch = catch
+	_hangs = haul.tilt
+	_rose = 0.0
+	hull.add_child(_catch)
+	var wide := SteerHaul.span(haul.outline())
+	water.break_surface((wide.y - wide.x) * SalvageModel.SMALLER)
+	_bring_up(haul, 0.0)
+
+func drop() -> void:
+	water.settle()
+	if _catch != null:
+		_catch.queue_free()
+		_catch = null
+
+func _bring_up(haul: SteerHaul, delta: float) -> void:
+	_time += delta
+	_rose = minf(_rose + delta / RISES, 1.0)
+	_hangs = lerpf(_hangs, haul.hangs_at() + 0.04 * sin(_time * 1.7), 1.0 - exp(-delta * 1.6))
+	var at := lerpf(STARTS, ENDS, 1.0 - pow(1.0 - _rose, 3.0))
+	var line := _part("line")
+	line.basis = Basis.IDENTITY
+	_line_to(at)
+	_catch.transform = Transform3D(Basis(Vector3.UP, DeckKit.TURNED) * Basis(Vector3.BACK, -_hangs), Vector3(line.position.x, at - SteerHaul.STROP * SalvageModel.SMALLER, line.position.z))
+	for i in 2:
+		levers[i] = lerpf(levers[i], 0.0, 1.0 - exp(-delta / LEVER_TAKES))
+		_part(["hook_lever", "lift_lever"][i]).basis = Basis(Vector3.UP, DeckKit.TURNED) * lever_leans(levers, i)
+	if _rose < 1.0:
+		_part("drum").rotate_x(-3.0 * (1.0 - _rose) * delta / DRUM_RADIUS)
+	load_dial.share = 0.3
+
+func hold_up(haul: SteerHaul, delta: float) -> void:
+	if _catch != null:
+		_bring_up(haul, delta)
+
+func _line_to(height: float) -> void:
+	var line := _part("line")
+	line.basis = line.basis.orthonormalized() * Basis.from_scale(Vector3(1.0, (DeckKit.HEAD.y - height) / DeckKit.LINE_LONG, 1.0))
 
 # The hook's lever goes side to side, the lift's comes towards you
 static func lever_leans(over: Array[float], i: int) -> Basis:
