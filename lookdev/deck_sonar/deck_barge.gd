@@ -6,6 +6,8 @@ extends NightBarge
 const STANDS := Vector3(-0.60, 0.6, 0.90)
 const HANDLE := Vector3(0, 0.14, 0)
 
+var machine: DeckMachine
+
 func _ready() -> void:
 	super()
 	tiller.visible = false
@@ -22,4 +24,7 @@ func _pose_the_fisher(_delta: float) -> void:
 	var here := fisher.transform.affine_inverse()
 	for i in 2:
 		var side: String = ["l", "r"][i]
-		HarbourFigure.grip(fisher_figure, side, here * (DeckKit.console() * (DeckKit.LEVERS[i] + HANDLE)), Vector3.UP, ELBOW_HINTS[side])
+		HarbourFigure.grip(fisher_figure, side, here * (DeckKit.console() * (DeckKit.LEVERS[i] + _handle(i))), Vector3.UP, ELBOW_HINTS[side])
+
+func _handle(i: int) -> Vector3:
+	return DeckMachine.lever_leans(machine.levers, i) * HANDLE if machine != null else HANDLE

@@ -9,7 +9,7 @@ const INK := Color("2a1c17")
 const RED := Color("b8321f")
 
 var title := ""
-var red_from := 1.0
+var red := Vector2(1.0, 1.0)  # From and to
 var share := 0.0
 var _shown := 0.0
 var _time := 0.0
@@ -23,8 +23,8 @@ func _draw() -> void:
 	var middle := Vector2(SIZE) * 0.5
 	draw_circle(middle, 126, INK)
 	draw_circle(middle, 114, PAPER.darkened(0.12))
-	if red_from < 1.0:
-		draw_arc(middle, 88, _angle(red_from), _angle(1.0), 24, RED, 22.0)
+	if red.y > red.x:
+		draw_arc(middle, 88, _angle(red.x), _angle(red.y), 24, RED, 22.0)
 	for i in 9:
 		var out := Vector2.from_angle(_angle(i / 8.0))
 		draw_line(middle + out * (74 if i % 2 == 0 else 86), middle + out * 102, INK, 10.0 if i % 2 == 0 else 6.0)

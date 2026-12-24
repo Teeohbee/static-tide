@@ -50,6 +50,10 @@ func build() -> void:
 	for i in 2:
 		var at := console() * LEVERS[i]
 		push(at.x, at.y, at.z, TURNED)
+		begin_part("deck")
+		box(Vector3(0, 0.02, 0), Vector3(0.17, 0.05, 0.24), "nboard", Role.TANK, EXACT)
+		box(Vector3(0, 0.048, 0), Vector3(0.03, 0.01, 0.2), "steel", Role.METAL, EXACT)
+		end_part()
 		begin_part(["hook_lever", "lift_lever"][i])
 		_lever(["sheet3", "nred"][i])
 		end_part()
@@ -86,8 +90,6 @@ func _recorder() -> void:
 	pop()
 
 func _lever(paint: String) -> void:
-	box(Vector3(0, 0.02, 0), Vector3(0.17, 0.05, 0.24), "nboard", Role.TANK, EXACT)
-	box(Vector3(0, 0.048, 0), Vector3(0.03, 0.01, 0.2), "steel", Role.METAL, EXACT)
 	tube(Vector3(0, 0.04, 0), Vector3(0, 0.12, 0), 0.016, 0.014, "steel", Role.METAL, {"sides": 7, "exact": true})
 	ball(Vector3(0, 0.15, 0), Vector3.ONE * 0.046, paint, Role.TANK, {"sides": 10})
 
@@ -134,7 +136,12 @@ func _davit() -> void:
 	tube(WINCH + Vector3(0.3, 0.16, 0), turn + Vector3(0, -0.09, 0), 0.012, 0.012, "cloth1", Role.CABLE, EXACT)
 	tube(turn + Vector3(0.09, 0, 0), ELBOW + Vector3(-0.14, 0.1, 0.0), 0.012, 0.012, "cloth1", Role.CABLE, EXACT)
 	tube(ELBOW + Vector3(-0.04, 0.2, 0), HEAD + Vector3(0, 0.12, 0), 0.012, 0.012, "cloth1", Role.CABLE, EXACT)
-	tube(HEAD + Vector3(0.12, 0, 0), SPOT + Vector3(0.12, -0.3, 0), 0.013, 0.013, "cloth1", Role.CABLE, EXACT)
+	var hangs := HEAD + Vector3(0.12, 0, 0)
+	push(hangs.x, hangs.y, hangs.z)
+	begin_part("line")
+	tube(Vector3.ZERO, Vector3(0, SPOT.y - HEAD.y - 0.5, 0), 0.013, 0.013, "cloth1", Role.CABLE, EXACT)
+	end_part()
+	pop()
 	pillar(WORK_LAMP + Vector3(0, 0.05, 0), 0.24, 0.07, 0.17, "sheet1", Role.METAL, {"sides": 12})
 	tube(WORK_LAMP + Vector3(0, 0.2, 0), WORK_LAMP + Vector3(0, 0.36, 0), 0.02, 0.02, "steel", Role.METAL)
 	lamp(WORK_LAMP + Vector3(0, 0.02, 0), 0.1)
@@ -147,11 +154,19 @@ func _sheave(at: Vector3, radius: float) -> void:
 func _winch() -> void:
 	push(WINCH.x, WINCH.y, WINCH.z)
 	box(Vector3(0.04, -0.3, 0), Vector3(0.95, 0.08, 0.42), "hull2", Role.METAL, EXACT)
+	begin_part("drum")
 	for x: float in [-0.12, 0.38]:
 		tube(Vector3(x - 0.025, 0, 0), Vector3(x + 0.025, 0, 0), 0.25, 0.25, "sheet2", Role.TANK, {"sides": 16, "exact": true})
-	tube(Vector3(-0.1, 0, 0), Vector3(0.36, 0, 0), 0.15, 0.15, "cloth1", Role.CABLE, {"sides": 14, "exact": true})
+		for i in 6:
+			var out := Vector2.from_angle(TAU * i / 6.0) * 0.2
+			box(Vector3(x, out.x, out.y), Vector3(0.07, 0.05, 0.05), "steel", Role.METAL, EXACT)
+	tube(Vector3(-0.1, 0, 0), Vector3(0.36, 0, 0), 0.15, 0.15, "cloth1", Role.CABLE, {"sides": 8, "exact": true})
 	for i in 6:
-		tube(Vector3(-0.07 + i * 0.075, 0, 0), Vector3(-0.055 + i * 0.075, 0, 0), 0.165, 0.165, "rope", Role.CABLE, {"sides": 14, "exact": true})
+		tube(Vector3(-0.07 + i * 0.075, 0, 0), Vector3(-0.055 + i * 0.075, 0, 0), 0.165, 0.165, "rope", Role.CABLE, {"sides": 8, "exact": true})
+	for i in 4:
+		var out := Vector2.from_angle(TAU * i / 4.0) * 0.16
+		box(Vector3(0.13, out.x, out.y), Vector3(0.44, 0.03, 0.03), "rope", Role.CABLE, EXACT)
+	end_part()
 	box(Vector3(-0.32, -0.02, 0), Vector3(0.3, 0.42, 0.36), "sheet1", Role.TANK, EXACT)
 	for i in 3:
 		box(Vector3(-0.32, 0.08 - i * 0.08, 0.185), Vector3(0.2, 0.03, 0.02), "nboard", Role.TANK, EXACT)

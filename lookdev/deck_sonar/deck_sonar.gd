@@ -26,6 +26,7 @@ var sea := NightSea.new()
 var barge := DeckBarge.new()
 var camera := Camera3D.new()
 var face := SonarFace.new()
+var machine := DeckMachine.new()
 var gauges: Array[GaugeFace] = []
 var rng := RandomNumberGenerator.new()
 var haul: SteerHaul
@@ -113,13 +114,17 @@ func _fit_out() -> void:
 	_mount(face, SonarFace.SIZE, DeckKit.SCREEN_AT, DeckKit.SCREEN)
 	for i in 2:
 		var gauge := GaugeFace.new()
-		gauge.title = ["LOAD", "LINE"][i]
-		gauge.red_from = [0.75, 1.0][i]
-		gauge.share = [0.34, 0.8][i]
+		gauge.title = ["LOAD", "WORTH"][i]
+		gauge.red = [Vector2(0.75, 1.0), Vector2(0.0, 0.3)][i]
 		gauges.append(gauge)
 		var glass := _mount(gauge, GaugeFace.SIZE, DeckKit.DIALS[i], Vector2.ONE * DeckKit.DIAL)
 		for setting: Array in [[&"bow", 0.0], [&"lines", 0.0], [&"gain", 0.60], [&"is_round", true]]:
 			glass.set_shader_parameter(setting[0], setting[1])
+	machine.hull = barge.hull
+	machine.load_dial = gauges[0]
+	machine.worth_dial = gauges[1]
+	barge.machine = machine
+	add_child(machine)
 
 # Shows a drawn panel on the console
 func _mount(panel: Control, pixels: Vector2i, at: Vector3, size: Vector2) -> ShaderMaterial:
@@ -152,7 +157,10 @@ func _play(delta: float) -> void:
 	var hold := Input.is_action_pressed("act")
 	if not hold:
 		waits_for_release = false
-	match haul.step(minf(delta, 0.05), hold and not waits_for_release, Input.get_axis("move_left", "move_right")):
+	hold = hold and not waits_for_release
+	var move := Input.get_axis("move_left", "move_right")
+	machine.follow(haul, hold, move, delta)
+	match haul.step(minf(delta, 0.05), hold, move):
 		&"bumped":
 			face.dent(1.0)
 		&"scraped":
