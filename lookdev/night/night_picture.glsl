@@ -501,9 +501,10 @@ vec3 white_water(vec3 c, vec3 at, vec3 wave, float to_water, float gust) {
 	float cap = step(0.16, breaks) * step(web, 0.035 + max(breaks - 0.16, 0.0) * 0.42);
 	float shade = step(0.10, breaks) * step(web, 0.075 + max(breaks - 0.10, 0.0) * 0.5);
 	float lace = step(-0.16, breaks) * step(web, 0.016) * near;
-	float streak = step(0.74 - 0.10 * gust, nz(q * vec2(0.010, 0.52)).g) * step(0.54 - 0.12 * gust, nz(q * vec2(0.05, 0.80) + 3.7).r);
+	float streak = step(0.74 - 0.10 * gust, nz(q * vec2(0.032, 0.44)).g) * step(0.56 - 0.10 * gust, nz(q * vec2(0.09, 0.60) + 3.7).r)
+		* step(0.46, nz(q * vec2(0.021, 0.034) + 1.3).g);
 	vec3 white = foam_light();
-	c = mix(c, white, streak * (0.12 + 0.42 * gust) * rough * near);
+	c = mix(c, white, streak * (0.12 + 0.26 * gust) * smoothstep(5.0, 16.0, to_water) * rough * near);
 	c = mix(c, white * 0.75, lace * 0.45 * rough);
 	c = mix(c, white * vec3(0.52, 0.62, 0.66), shade * min(rough * 1.5, 0.9));
 	return mix(c, white * 1.12, cap * min(rough * 1.5, 0.95));

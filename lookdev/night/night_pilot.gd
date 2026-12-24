@@ -2,7 +2,7 @@ class_name NightPilot
 extends Node
 # Sails the trip by itself, to time it, photograph it or measure it, and checks what the tug can reach. After `--`:
 # --start=<0 to 1> begins that far along, --home begins it already turned, --view=side|low|front watches from the water,
-# --abuse tries to break it, --strike=<seconds> calls down lightning, --only=<text> takes just the stills with that in their names.
+# --abuse tries to break it, --wedge jams it among the roofs, --strike=<seconds> calls down lightning, --only=<text> takes just the stills with that in their names.
 
 const NEAR := 9.0
 const GRID := 3.0
@@ -23,6 +23,7 @@ var pictures := ""
 var measures := false
 var hands := false
 var abuses := false
+var wedges := false
 var only := ""
 var view := ""
 var start := 0.0
@@ -68,11 +69,13 @@ static func asked_for(for_sail: Node3D) -> NightPilot:
 		pilot.starts_home = pilot.starts_home or arg == "--home"
 		pilot.hands = pilot.hands or arg == "--hands"
 		pilot.abuses = pilot.abuses or arg == "--abuse"
+		pilot.wedges = pilot.wedges or arg == "--wedge"
 		pilot.measures = pilot.measures or arg == "--fps"
-		asked = asked or arg == "--sail" or arg == "--fps" or arg == "--hands" or arg == "--abuse" or arg.begins_with("--stills=")
+		asked = asked or arg == "--sail" or arg == "--fps" or arg == "--hands" or arg == "--abuse" or arg == "--wedge" or arg.begins_with("--stills=")
 	if not asked:
 		pilot.free()
 		return null
+	pilot.abuses = pilot.abuses or pilot.wedges
 	pilot.hands = pilot.hands or pilot.abuses
 	return pilot
 
@@ -95,6 +98,8 @@ func _ready() -> void:
 		Engine.max_fps = 0
 	elif pictures != "":
 		_take_pictures.call_deferred()
+	elif wedges:
+		_wedge.call_deferred()
 	elif abuses:
 		_abuse.call_deferred()
 	elif start == 0.0 and not starts_home:
@@ -196,6 +201,44 @@ func _abuse() -> void:
 			await get_tree().process_frame
 	print("Camera never nearer the water than %.2f m, hull never nearer a wall than %.2f m, ended in %s with %s off, back at %s" % [lowest, deepest,
 		sail.weather.name, sail.weather.off.keys(), sail.barge.position.snappedf(0.1)])
+	get_tree().quit()
+
+# Jams the tug in the tightest gaps far out, pointing each way, and says whether going ahead or astern gets it out
+func _wedge() -> void:
+	var gaps: Array[Vector3] = []  # x, z, how open it is
+	for x in range(-600, -260, 3):
+		for z in range(0, 300, 3):
+			var at := Vector2(x, z)
+			var room: float = sail.map.clearance(at)
+			if room < WardPlaces.HULL_RADIUS or room > WardPlaces.HULL_RADIUS + 1.0:
+				continue
+			var open := 0.0
+			for i in 8:
+				open += clampf(sail.map.clearance(at + Vector2.from_angle(i * TAU / 8.0) * 7.0), 0.0, 6.0)
+			gaps.append(Vector3(x, z, open))
+	gaps.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z < b.z)
+	for i in 6:
+		var gap: Vector3 = gaps[i * 5]
+		var got: Array[String] = []
+		for quarter in 4:
+			var from := Vector3(gap.x, 0, gap.y)
+			sail.barge.position = from
+			sail.barge.heading = quarter * TAU / 4.0
+			sail.barge.velocity = Vector3.ZERO
+			var best := 0.0
+			for turn in 6:
+				var pull := "throttle" if turn % 2 == 0 else "astern"
+				var rudder := "move_left" if turn % 4 < 2 else "move_right"
+				Input.action_press(pull)
+				Input.action_press(rudder)
+				for frame in 90:
+					await get_tree().process_frame
+					best = maxf(best, sail.barge.position.distance_to(from))
+				Input.action_release(pull)
+				Input.action_release(rudder)
+			got.append("%.0f" % best)
+		print("Gap at (%.0f, %.0f), openness %.0f of 48: got %s m away, now %.2f m from a wall, %d knocks" % [gap.x, gap.y, gap.z, got,
+			sail.map.clearance(Vector2(sail.barge.position.x, sail.barge.position.z)), _bumps])
 	get_tree().quit()
 
 func steer(delta: float) -> void:
