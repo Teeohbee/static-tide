@@ -1,7 +1,7 @@
 extends "res://lookdev/night/night_sail.gd"
 # Throwaway: one night of spotting things in the water, bringing them up and carrying them home, with each idea on a switch.
 #   Y or Tab: the next way of showing what's below. LB or C: the next way of hauling. A: hook it, haul, carry in. X: start again.
-# After `--`: --night plays a whole night with pressed buttons, --blind=<folder>, --show=<folder> and --film=<what> are for FindsPilot.
+# At home, LB swaps ideas and A puts a thing out. FindsPilot has the switches for playing, filming and measuring it.
 
 enum Doing { SAILING, HAULING, LOOKING, AT_HOME }
 

@@ -4,6 +4,10 @@ extends NightPilot
 #   --blind=<folder>  signs at random, some stills with none; the answers go in answers.json
 #   --show=<folder>   the same sign at set distances, by dusk, night and dawn, near and far out
 #   --night           a whole night played with pressed buttons; --sort=, --haul= and --way= pick the ideas
+#   --approach        sails up to a big sign and a small one; --hour= and --where= say when and where
+#   --reach           how many pixels each sign changes, by distance, light and size
+#   --home=<folder>   the home screens after a few nights
+#   --mash=<seed>     presses anything at all and checks nothing comes loose
 #   --close           one haul, starting beside a big thing; --newcomer hooks it in the middle first
 
 const HOURS := {"dusk": 19.4, "night": 21.8, "dawn": 29.9}
@@ -45,6 +49,8 @@ func _ready() -> void:
 		_reach.call_deferred()
 	elif asked.has("home"):
 		_home.call_deferred()
+	elif asked.has("approach"):
+		_approach.call_deferred()
 	elif asked.has("mash"):
 		_mash.call_deferred()
 	elif asked.has("close"):
@@ -378,6 +384,35 @@ func _mash() -> void:
 			night.barge.position = Vector3(-10, 0, 10)
 			night.barge.velocity = Vector3.ZERO
 	print("Mashed: turns in each state ", seen, ", most aboard ", landed, ", nights ", night.book.night)
+	get_tree().quit()
+
+# Sails up to a big thing and a small one from 80 m off, sweeping the lamp if that's the sign, for a film
+func _approach() -> void:
+	var hour: String = asked.get("hour", "night")
+	var view: Array = WHERE[asked.get("where", "far")][0]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for find: Dictionary in night.spots:
+		night._clear(find)
+	night.spots.clear()
+	_pose(view[0], view[1], HOURS[hour])
+	night.hour = HOURS[hour]
+	night.has_turned = hour == "dawn"
+	for it: Array in [[true, 9.0, 72.0], [false, -13.0, 50.0]]:
+		_put(view[0] + Vector2.from_angle(deg_to_rad(view[1] + it[1] - 90.0)) * it[2], it[0], rng)
+	night._show_signs()
+	night.lamp = 0.5
+	await _frames_go(4)
+	Input.action_press("throttle")
+	for turn in 2:
+		_hold("look_left", 0.0)
+		_hold("look_right", 0.8)
+		await _frames_go(16)
+		_hold("look_right", 0.0)
+		_hold("look_left", 0.8)
+		await _frames_go(16)
+	_hold("look_left", 0.0)
+	await _frames_go(60)
 	get_tree().quit()
 
 # Starts beside the nearest big thing, for filming one haul
