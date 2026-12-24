@@ -30,6 +30,14 @@ source of truth for how it is built and drawn; its colours, props and people fol
 - **Dev notes** (F1, `tools/dev_notes/`) never ship: the export excludes the folder, so game code loads it by path under
   `OS.has_feature("editor")` and never names its classes. `/devnotes` works through the notes.
 - **Releases** are `v*` tags; CI publishes the Linux build. Ask before tagging.
+- **Prototypes play on the Deck and Steam Machine** from the start screen (ADR 0014), and are never merged. To make one playable:
+  - Name the branch `proto/<name>` (lower case, digits and hyphens) and start it from a `main` that has the start screen.
+  - In its `project.godot`, set `run/main_scene` to the prototype's own scene and `config/name` to `Static Tide - <Name>`, which
+    is its title in the list and keeps its saves apart. It must start with no command-line arguments.
+  - In its `export_presets.cfg`, add any data it reads to `include_filter` (such as `lookdev/*.json`).
+  - It must be playable on a pad alone, and `pause` (Menu) must quit it, which goes back to the start screen.
+  - Push. CI tests it and publishes the `proto-<name>` prerelease, which the launcher picks up. When it's finished, ask before
+    deleting it: `gh release delete proto-<name> --cleanup-tag`.
 - **UI style** lives in `ui/ui_kit.gd`: bone-white type on near black, one hot red (alerts and rewards only), amber and teal for light;
   hard cut-corner panels (`CutPanelStyle`), never rounded. DISPLAY for titles, BODY to read, MONO for numbers.
   `ScreenFx` is the film filter and the cuts between moments. Keep the 3D world out of `ui/`.
