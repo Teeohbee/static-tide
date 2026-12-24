@@ -75,7 +75,7 @@ func _bring_up(haul: SteerHaul, delta: float) -> void:
 	var line := _part("line")
 	line.basis = Basis.IDENTITY
 	_line_to(at)
-	_catch.transform = Transform3D(Basis(Vector3.UP, DeckKit.TURNED) * Basis(Vector3.BACK, -_hangs), Vector3(line.position.x, at - SteerHaul.STROP * SalvageModel.SMALLER, line.position.z))
+	_catch.transform = hung_from(Vector3(line.position.x, at, line.position.z), _hangs)
 	for i in 2:
 		levers[i] = lerpf(levers[i], 0.0, 1.0 - exp(-delta / LEVER_TAKES))
 		_part(["hook_lever", "lift_lever"][i]).basis = Basis(Vector3.UP, DeckKit.TURNED) * lever_leans(levers, i)
@@ -90,6 +90,10 @@ func hold_up(haul: SteerHaul, delta: float) -> void:
 func _line_to(height: float) -> void:
 	var line := _part("line")
 	line.basis = line.basis.orthonormalized() * Basis.from_scale(Vector3(1.0, (DeckKit.HEAD.y - height) / DeckKit.LINE_LONG, 1.0))
+
+static func hung_from(end: Vector3, tilt: float) -> Transform3D:
+	var hangs := Transform3D(Basis(Vector3.UP, DeckKit.TURNED) * Basis(Vector3.BACK, -tilt), end)
+	return hangs.translated_local(Vector3.DOWN * SteerHaul.STROP * SalvageModel.SMALLER)
 
 # The hook's lever goes side to side, the lift's comes towards you
 static func lever_leans(over: Array[float], i: int) -> Basis:
