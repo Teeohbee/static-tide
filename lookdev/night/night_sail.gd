@@ -18,6 +18,7 @@ const HOME_AGAIN := 25.0
 const TRAM_TRACK := 1000.0
 const LAMP_HANGS := Vector3(1.3, 13.3, 0)  # From the foot of the lantern's mast
 const WIND_EVERY := 2.4  # Seconds
+const SQUALL := 0.0045  # How much a gust thickens the air
 const FLASH_FADES := 4.5  # A second
 
 var map := NightMap.new()
@@ -156,7 +157,7 @@ func _blow(delta: float, at_once := false) -> void:
 	barge.bob_scale = weather.bob
 	look.sky = weather.sky
 	look.rain = weather.rain
-	look.mist = weather.mist
+	look.mist = weather.mist + SQUALL * sea.gust(Vector2(barge.position.x, barge.position.z))
 	look.clear_air = weather.clear_air
 	look.slant = weather.slant
 	look.streak_length = weather.streak_length

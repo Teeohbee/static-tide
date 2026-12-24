@@ -6,15 +6,15 @@ signal slammed(force: float)  # The bow dug into a wave, 0 to 1
 
 const BOW_AT := 3.4
 const SIDE_AT := 1.4
-const SPRING := 38.0
-const DAMPING := 8.5
+const SPRING := 64.0
+const DAMPING := 11.0
 const HARD_UP := 2.4  # Share of the throttle lost for each unit of slope
-const RUNS_DOWN := 1.1
-const HEADWIND := 0.14
+const RUNS_DOWN := 0.8
+const HEADWIND := 0.22
 const SET := 2.1  # Metres a second a second sideways in the worst gust...
 const STEADY_SET := 0.35  # ...and the share of it that never lets up
 const SLIDES := 2.2  # Down a wave's side
-const DIGS_IN := 0.16  # Metres of green water over the bow's line that make a slam
+const DIGS_IN := 0.14  # Metres of green water over the bow's line that make a slam
 const SLAM_GAP := 1.1  # Seconds
 const LOSES := 0.22  # Share of her way a hard slam takes
 

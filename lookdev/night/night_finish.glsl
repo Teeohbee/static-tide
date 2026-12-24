@@ -26,7 +26,7 @@ float streaks(vec2 q, float scale, float speed, float width) {
 	return step(0.55, h) * falling(width, width * 0.5, abs(f.x - 0.5 - (h - 0.7) * 0.6)) * smoothstep(0.0, 0.4, f.y) * falling(1.0, 0.65, f.y);
 }
 
-// Drops, kept to the edges so the way ahead stays clear. Returns how far to bend, and how much of a drop's rim this is
+// Drops, kept to the edges so the way ahead stays clear. Returns how far to bend, and how much light a drop holds
 vec3 drops(vec2 q, float cell, float wet, float seed) {
 	vec2 g = q / cell;
 	vec2 at = floor(g);
@@ -37,7 +37,7 @@ vec3 drops(vec2 q, float cell, float wet, float seed) {
 	vec2 d = (fract(g) - middle) * vec2(1.0, 0.82);
 	float size = mix(0.10, 0.24, fract(h * 31.0)) * (1.0 - smoothstep(0.75, 1.0, life));
 	float inside = step(length(d), size) * step(1.0 - wet, fract(h * 7.0 + 0.13));
-	return vec3(-d * inside, inside * step(size * 0.74, length(d)) * step(0.0, d.x + d.y));
+	return vec3(-d * inside, inside * (0.22 + step(length(d - size * vec2(-0.35, 0.40)), size * 0.26)));
 }
 
 void main() {
@@ -51,13 +51,13 @@ void main() {
 		vec3 b = drops(p + 3.7, 0.036, sea.lens.x * edge * 0.55, 2.0);
 		float run = sea.lens.y * smoothstep(0.10, 0.45, length(out_from));
 		float sheet = sin((uv.x + sin(uv.y * 5.0 + sea.lens.z) * 0.05) * 34.0 + sea.lens.z) * sin(uv.y * 9.0 - (1.0 - sea.lens.y) * 7.0 + sea.lens.z);
-		bend = a.xy * 0.13 + b.xy * 0.06 + vec2(sheet * 0.016, sheet * 0.010) * run;
+		bend = a.xy * 0.34 + b.xy * 0.16 + vec2(sheet * 0.016, sheet * 0.010) * run;
 		rim = max(a.z, b.z) + step(0.72, sheet) * run * 0.4;
 	}
 	vec2 seen = clamp(uv + bend, vec2(0.001), vec2(0.999));
 	vec3 glow = textureLod(glow_map, vec2(seen.x, 1.0 - seen.y), 0.0).rgb;
 	vec3 c = to_display(texelFetch(colour_map, ivec2(vec2(seen.x, 1.0 - seen.y) * ward.size.xy), 0).rgb) + glow * 0.42;
-	c = mix(c, ward.light_up.rgb + 0.12, clamp(rim, 0.0, 1.0) * 0.30);
+	c = mix(c, ward.light_up.rgb * 0.8 + 0.25, clamp(rim, 0.0, 1.0) * 0.38);
 	vec2 q = uv * ward.size.xy / ward.size.z;
 	float flat_enough = 1.0;
 	if (uOnLens < 0.5) {
