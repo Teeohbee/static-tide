@@ -140,6 +140,8 @@ func _process(delta: float) -> void:
 			_look_it_over(delta, act)
 		Doing.AT_HOME:
 			table.play()
+			if Input.is_action_just_pressed("pause"):
+				get_tree().quit()
 	_draw_cable()
 
 func _say_which() -> void:
