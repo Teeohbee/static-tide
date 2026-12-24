@@ -16,15 +16,17 @@ var name := ""
 var note := ""
 var worth := 0
 var buried := 0.0
-var flipped := false
 var parts: Array = []
+var outlines: Array[PackedVector2Array] = []  # One for each part
 var mass := 0.0
 var density := 0.0
 var balance := Vector2.ZERO
 var left := INF
 var right := -INF
+var tall := 0.0
 var edge := PackedVector2Array()
 var _grid := PackedFloat32Array()
+var _drawn_on := Rect2i()
 var _tops := PackedFloat32Array()
 
 static func records() -> Array:
@@ -44,11 +46,14 @@ func _init(record: Dictionary, flip := false) -> void:
 	worth = int(record.worth)
 	buried = record.buried
 	parts = record.parts
-	flipped = flip
 	_grid.resize(COLUMNS * ROWS)
 	_tops.resize(COLUMNS)
 	for part: Dictionary in parts:
-		_stamp(outline_of(part), part.density)
+		var shape := outline_of(part)
+		if flip:
+			shape = Transform2D.FLIP_X * shape
+		outlines.append(shape)
+		_stamp(shape, part.density)
 	_weigh()
 	_trace_edge()
 
@@ -75,18 +80,22 @@ func _stamp(shape: PackedVector2Array, dense: float) -> void:
 	for point in shape:
 		low = low.min(point)
 		high = high.max(point)
-	for row in range(maxi(0, floori(low.y * PER_METRE)), mini(ROWS, ceili(high.y * PER_METRE) + 1)):
-		for column in range(maxi(0, floori(low.x * PER_METRE) + HALF), mini(COLUMNS, ceili(high.x * PER_METRE) + HALF + 1)):
+	var from := Vector2i((low * PER_METRE).floor()) + Vector2i(HALF, 0)
+	var to := Vector2i((high * PER_METRE).ceil()) + Vector2i(HALF + 1, 1)
+	var box := Rect2i(from, to - from).intersection(Rect2i(0, 0, COLUMNS, ROWS))
+	_drawn_on = box if _drawn_on.size == Vector2i.ZERO else _drawn_on.merge(box)
+	for row in range(box.position.y, box.end.y):
+		for column in range(box.position.x, box.end.x):
 			if Geometry2D.is_point_in_polygon(_middle_of(column, row), shape):
-				_grid[row * COLUMNS + (COLUMNS - 1 - column if flipped else column)] = dense
+				_grid[row * COLUMNS + column] = dense
 
 static func _middle_of(column: int, row: int) -> Vector2:
 	return Vector2(column - COLUMNS * 0.5 + 0.5, row + 0.5) / PER_METRE
 
 func _weigh() -> void:
 	var filled := 0
-	for row in ROWS:
-		for column in COLUMNS:
+	for row in range(_drawn_on.position.y, _drawn_on.end.y):
+		for column in range(_drawn_on.position.x, _drawn_on.end.x):
 			var dense := _grid[row * COLUMNS + column]
 			if dense <= 0.0:
 				continue
@@ -97,6 +106,7 @@ func _weigh() -> void:
 			left = minf(left, at.x)
 			right = maxf(right, at.x)
 			_tops[column] = at.y
+			tall = at.y + 0.5 / PER_METRE
 	balance /= mass
 	density = mass / filled
 

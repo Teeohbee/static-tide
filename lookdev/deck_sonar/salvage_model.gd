@@ -13,8 +13,8 @@ static func of(thing: SalvageThing, hook: float) -> SalvageModel:
 	for i in thing.parts.size():
 		var part: Dictionary = thing.parts[i]
 		var shape := PackedVector2Array()
-		for point in SalvageThing.outline_of(part):
-			shape.append(Vector2((-point.x if thing.flipped else point.x) - hook, top - point.y) * SMALLER)
+		for point in thing.outlines[i]:
+			shape.append(Vector2(point.x - hook, top - point.y) * SMALLER)
 		kit._cut_out(shape, DEPTH * 0.5 * (0.8 if part.shape == "disc" else 1.0) + i * 0.012, part.colour)
 	kit.pop()
 	for side: float in [-0.14, 0.14]:
