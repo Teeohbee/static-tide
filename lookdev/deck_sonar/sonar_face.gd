@@ -14,6 +14,7 @@ const FOLLOWS := 5.0
 const ROW := 0.082  # Metres between strokes
 const PING := 2.4  # Seconds
 const FADES_TO := 0.45
+const FAINT := 0.15
 const HEADER := 92.0
 const LINE := 5.0
 
@@ -76,8 +77,38 @@ func _sound_out(storey: SteerHaul.Storey) -> void:
 				glow.append(1.0 if out == 0.0 else _rng.randf_range(0.26, 0.42))
 				out += length + 0.05
 		y += ROW
+	_furnish(storey, rows, glow)
 	_floors.append(rows)
 	_glow.append(glow)
+
+# The rooms over a floor, far fainter than the floor since nothing there can be hit: outer walls and windows, a balcony's
+# rail, and stairs down through the gap
+func _furnish(storey: SteerHaul.Storey, rows: PackedVector3Array, glow: PackedFloat32Array) -> void:
+	var i := haul.storeys.find(storey)
+	var ceiling := storey.top + SteerHaul.APART - SteerHaul.THICK
+	var stair_side := -1.0 if i % 2 == 0 else 1.0
+	var add := func(from: float, to: float, y: float, bright: float) -> void:
+		rows.append(Vector3(from, to, y))
+		glow.append(bright)
+	var y := storey.top + ROW * 0.5
+	while y < ceiling:
+		var up := y - storey.top
+		for side: float in [-1.0, 1.0]:
+			add.call(side * 4.05 - 0.13, side * 4.05 + 0.13, y, FAINT)
+			var in_window := up > 1.0 and fposmod(up - 1.0, 2.6) < 1.3
+			if in_window:
+				var sill := fposmod(up - 1.0, 2.6) < ROW or fposmod(up - 1.0, 2.6) > 1.3 - ROW
+				for x: float in ([-0.55, 0.55] if not sill else [0.0]):
+					var half := 0.05 if not sill else 0.6
+					add.call(side * 3.1 + x - half, side * 3.1 + x + half, y, FAINT)
+		if i % 2 == 1 and up < 1.0:
+			for post in 5:
+				var x := (storey.right + 0.2 + post * 0.35) if stair_side < 0.0 else (storey.left - 0.2 - post * 0.35)
+				add.call(x - 0.03, x + 0.03, y, FAINT)
+		y += ROW
+	for step in 9:
+		var x := storey.left + 0.25 + step * 0.24 if stair_side < 0.0 else storey.right - 0.25 - step * 0.24
+		add.call(x - 0.16, x + 0.16, storey.bottom - 0.25 - step * 0.26, FAINT)
 
 func _process(delta: float) -> void:
 	time += delta
@@ -116,8 +147,7 @@ func _draw() -> void:
 		if bottom < 0.2:
 			_draw_bed()
 		for i in haul.storeys.size():
-			if haul.storeys[i].top > bottom and _down(haul.storeys[i].bottom) > HEADER:
-				_draw_storey(i)
+			_draw_storey(i)
 		_draw_ruler()
 		_draw_thing()
 		_draw_line()
@@ -143,9 +173,13 @@ func _draw_bed() -> void:
 			draw_line(Vector2(x, y), Vector2(x + length, y), _paint(strength * _lit(y)), 11.0 if layer == 0 else 8.0)
 
 func _draw_storey(i: int) -> void:
+	if _down(haul.storeys[i].top + SteerHaul.APART) > SIZE.y or _down(haul.storeys[i].bottom - 3.0) < HEADER:
+		return
 	for j in _floors[i].size():
 		var row := _floors[i][j]
 		var y := _down(row.z)
+		if y < HEADER or y > SIZE.y:
+			continue
 		draw_line(Vector2(_across(row.x), y), Vector2(_across(row.y), y), _paint(_glow[i][j] * _lit(y)), ROW * _scale() * 0.74)
 
 func _draw_thing() -> void:
