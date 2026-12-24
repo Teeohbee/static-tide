@@ -1,6 +1,6 @@
 # Fishing happens in the world; the night haul stays on the terminal
 
-Status: accepted (2026-12-14)
+Status: accepted (2026-12-14); its choice to keep all hauling on the terminal is superseded by [0015](0015-sail-out-to-haul-salvage.md), which sails out for salvage. Records are still hauled there.
 
 Day fishing moved from a 3D overlay into the terminal's REEL app in December 2026 (5569851), on the reasoning that fish were steady money rather than the core verb. The look and feel review found the opposite in play: fishing is where players spend their time, and fishing it through a picture-in-picture camera feed reads as a spreadsheet with a window. So we split by what you look at: by day you fish from the bow, full screen, in the world, with a slim instrument overlay; by night the haul stays on the terminal, because hauling records is machine work, and the rig shows in the world through the terminal's camera inset.
 
