@@ -5,8 +5,9 @@ extends Node
 # Start it windowed: the game starts fullscreen, and leaving fullscreen on macOS doesn't always stick. A frame drawn
 # at any size but 800p is left out and the window put back; if a leg loses more than a tenth of its frames that
 # way, or the run ends at the wrong size, summary.csv says INVALID and it exits with 1.
-# Four legs on a downpour night (--weather=clear or any other for another): sail between the towers and round the ward, fight a fish at the Neon
-# Canal, haul at the canal on the terminal, walk from the landing up through the towers to Rui's door and into her shop. Each records every frame's time, draw calls and
+# Seven legs on a downpour night (--weather=clear or any other for another): sail between the towers and round the ward, fight a fish at the Neon
+# Canal, haul at the canal on the terminal, walk from the landing up through the towers to Rui's door and into her shop, then out hauling: under way,
+# at the console and with the sonar filling the screen. Each records every frame's time, draw calls and
 # VRAM to frames.csv and a still from halfway to <leg>.png, then writes summary.csv (one row per leg and one for the whole tour) and prints it.
 # --settle drops each leg's first frames, where the camera cuts and the leg's materials first draw.
 
@@ -25,6 +26,7 @@ var _frames_csv: FileAccess
 var _settle_left := 0
 var _steer := Callable()
 var _resized_frames := {}  # Leg -> frames drawn at the wrong size and left out
+const OUT_AT_SEA := Vector3(-270, 0, 45)
 const MOST_RESIZED := 0.1  # A leg that loses more than this share of its frames to resizing doesn't count
 
 func _ready() -> void:
@@ -87,6 +89,7 @@ func _run() -> void:
 	await _fish()
 	await _haul()
 	await _walk()
+	await _night_out()
 	_frames_csv.close()
 	get_tree().quit(0 if _write_summary() else 1)
 
@@ -215,6 +218,26 @@ func _walk() -> void:
 			way.pop_front()
 			return
 		_push_stick_toward(away))
+
+func _night_out() -> void:
+	ward.settings.save()
+	ward.queue_free()
+	await get_tree().process_frame
+	var out: NightOut = (load(NightOut.SCENE) as PackedScene).instantiate()
+	add_child(out)
+	out.focus_pause.allowed = func() -> bool: return false
+	while out.fx.is_busy():
+		await get_tree().process_frame
+	out.hour = NightOut.NIGHT
+	out.barge.position = OUT_AT_SEA
+	out.barge.heading = atan2(OUT_AT_SEA.x, OUT_AT_SEA.z)
+	await _record("night_sail", func(_delta: float) -> void: Input.action_press("throttle"))
+	out.barge.velocity = Vector3.ZERO
+	out.barge.position = Vector3(out.night.lying[0].at.x, 0, out.night.lying[0].at.y)
+	out._go_to_the_console()
+	await _record("night_console")
+	out.wants_full = true
+	await _record("night_sonar")
 
 # Writes summary.csv and prints the verdict. False, with an INVALID line in both, when the run wasn't at 800p.
 func _write_summary() -> bool:

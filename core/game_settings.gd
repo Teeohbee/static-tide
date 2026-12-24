@@ -133,10 +133,13 @@ static func next_step(value: int, count: int, first := 0) -> int:
 static func frame_cap_fps(cap: int) -> int:
 	return 0 if cap == FRAME_CAP_AUTO else FRAME_CAPS[cap]
 
-static func uses_deck_preset(chosen_quality: String, on_a_deck_screen: bool) -> bool:
+static func on_a_deck_screen() -> bool:
+	return OS.get_environment("SteamDeck") == "1" or (DisplayServer.screen_get_size().y <= 800 and not OS.has_feature("editor"))
+
+static func uses_deck_preset(chosen_quality: String, is_deck_screen: bool) -> bool:
 	match chosen_quality:
 		QUALITY_DECK:
 			return true
 		QUALITY_HIGH:
 			return false
-	return on_a_deck_screen
+	return is_deck_screen

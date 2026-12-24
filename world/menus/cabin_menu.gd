@@ -7,6 +7,8 @@ func open(keep_row := 0) -> void:
 	var rows := [
 		{"id": "rest", "text": _rest_text(), "value": "%02d:00" % rest_until.hour, "desc": _rest_description() + _cosy_note()},
 	]
+	if GameState.phase() == Clock.Phase.DUSK:
+		rows.append({"id": "haul", "text": "Go out hauling", "desc": "Out over the drowned ward till morning, for whatever's on the bed. It takes the whole night."})
 	if GameState.owns("tank"):
 		rows.append({"id": "tank", "text": "Aquarium", "value": "%d/%d" % [GameState.tank.size(), GameState.tank_slots()],
 			"desc": "Move fish from the cooler into the tank, or let them go."})
@@ -21,6 +23,9 @@ func choose(id: String) -> void:
 		"rest":
 			back()
 			ward.rest()
+		"haul":
+			back()
+			ward.go_hauling()
 		"tank":
 			ward.open_menu(TankMenu.new(ward))
 		"catalogue":

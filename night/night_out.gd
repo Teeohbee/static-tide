@@ -1,0 +1,433 @@
+class_name NightOut
+extends Node3D
+# A night's hauling: out over the drowned ward at dusk, up to four things off the bed, and home by daybreak to be paid
+
+const SCENE := "res://night/night_out.tscn"
+const DUSK := 19.15
+const NIGHT := 21.8
+const SMALL_HOURS := 27.7  # The next day's hours carry on past 24
+const DAWN := 30.4
+const DAWN_BY := 0.92  # Share of the way home
+const NIGHT_PASSES := 0.5  # Hours a second, at most
+const LIGHT_CHANGES := 0.12
+const LAMPS_OUT := Vector2(28.8, 30.3)
+const FAR := 3000.0
+const NEAR := 0.1
+const CASTS_OFF := atan2(30.0, -27.5)  # Out past the pontoon
+const TRAM_TRACK := 1000.0
+const LAMP_HANGS := Vector3(1.3, 13.3, 0)  # From the foot of the lantern's mast
+const LAMP_TURNS := 1.5  # Radians a second
+const LAMP_SWING := 2.4
+const SIGN_WIDTHS := Vector2(3.2, 6.0)  # Of still water, over the smallest thing and the biggest
+const THING_WIDTHS := Vector2(0.8, 2.6)
+const CARD_AFTER := 1.1  # Seconds to see it come up
+const GOES_OVER := 3.5  # How fast the camera moves between the sail and the console
+# Where things are stowed, in the hull's frame
+const STOWED_AT: Array[Vector3] = [Vector3(-0.5, 0.96, -1.6), Vector3(0.5, 0.98, -1.8), Vector3(0.0, 1.10, -2.7), Vector3(0.0, 1.45, -1.5)]
+const STOWED_SIZE := 0.75
+const STEADINESS: Array[float] = [1.0, 0.5, 0.0]  # GameSettings.EFFECTS_*
+
+var map := NightMap.new()
+var places: HaulPlaces
+var night: HaulNight
+var sea := NightSea.new()
+var look := NightLook.new()
+var barge := HaulTug.new()
+var deck: HaulDeck
+var rig: NightCamera
+var hud := NightHud.new()
+var menu := ChoiceMenu.new()
+var fx := ScreenFx.new()
+var focus_pause := FocusPause.new()
+var settings: GameSettings
+var rng := RandomNumberGenerator.new()
+var hour := DUSK
+var lamp := 0.0  # Which way the lamp points off the bow, to port
+var wants_full := false
+var since := 0.0  # Seconds in this stage
+var leaving := false
+var _waits_for_release := false
+var _catch: Node3D
+var _stowed := 0
+var _aside := 0.0  # 0 following the tug to 1 at the console
+var _sail_view := Transform3D.IDENTITY  # Where the sail's own camera has got to
+var _trams: Array[Node3D] = []
+var _airship: Node3D
+
+func _init() -> void:
+	rng.randomize()
+	places = HaulPlaces.new(map)
+	deck = HaulDeck.new(barge, look)
+
+func _ready() -> void:
+	settings = GameSettings.load_from(Ward.settings_path)
+	look.sea = sea
+	look.sky = WeatherLook.sky("sunset")
+	look.clear_air = WeatherLook.LOOKS.sunset.fog
+	look.light_touch = GameSettings.uses_deck_preset(settings.quality, GameSettings.on_a_deck_screen())
+	look.ink_on_people = settings.ink_on_people
+	add_child(look)
+	_build()
+	barge.name = "Barge"
+	barge.hull_shape = NightHull.new(map)
+	barge.sea = sea
+	barge.bob_scale = WeatherLook.LOOKS.sunset.bob
+	add_child(barge)
+	barge.max_speed = Upgrades.stat(GameState.upgrades, "engine", "speed", Barge.MAX_SPEED)
+	barge.accel = Upgrades.stat(GameState.upgrades, "engine", "accel", Barge.ACCEL)
+	look.tug = barge.hull
+	look.movers.assign([barge.hull])
+	add_child(deck)
+	deck.power(false)
+	deck.face.pinged.connect(_on_pinged)
+	_add_camera()
+	var painter := WardPainter.new(look)
+	add_child(painter)
+	painter.paint_all(self)
+	_add_the_screen()
+	Ambience.set_indoors(false)
+	Ambience.set_weather("sunset")
+	Ambience.on_water = true
+	cast_off(GameState.weather())
+	fx.come_up("NIGHT %02d" % GameState.day, "OUT HAULING", 1.0)
+
+func _add_camera() -> void:
+	var camera := Camera3D.new()
+	camera.fov = Ward.FOV
+	camera.near = NEAR
+	camera.far = FAR
+	add_child(camera)
+	look.follow(camera)
+	rig = NightCamera.new(camera, barge, map)
+	rig.steadiness = STEADINESS[settings.screen_effects]
+
+func _add_the_screen() -> void:
+	add_child(hud)
+	var over := CanvasLayer.new()
+	over.layer = 2
+	add_child(over)
+	over.add_child(menu)
+	menu.chosen.connect(_on_chosen)
+	focus_pause.allowed = func() -> bool: return not menu.is_open()
+	over.add_child(focus_pause)
+	add_child(fx)
+	fx.set_effects(settings.screen_effects)
+	fx.leave_the_picture_alone()
+
+func _build() -> void:
+	var kit := NightKit.new(map)
+	kit.build()
+	for piece: MeshInstance3D in kit.to_pieces(look.surface):
+		if piece.name.begins_with("city"):
+			piece.layers = WardLook.CITY_LAYER
+		add_child(piece)
+	for i in 3:
+		_trams.append(_baked("tram"))
+	_airship = _baked("airship")
+	(get_node("lantern_lamp") as Node3D).position = Vector3(NightMap.LANTERN.x, 0, NightMap.LANTERN.y) + LAMP_HANGS
+
+func _baked(part: String) -> Node3D:
+	var made: Node3D = (load("res://world_v2/parts/baked/%s.tscn" % part) as PackedScene).instantiate()
+	add_child(made)
+	return made
+
+static func swell_in(weather: String) -> float:
+	return 0.0 if weather == "clear" else NightSea.LIGHT
+
+func cast_off(weather: String) -> void:
+	sea.swell = swell_in(weather)
+	barge.heading = CASTS_OFF
+	rig.snap(CameraRig.Shot.SAIL)
+	_sail_view = rig.camera.global_transform
+	night = HaulNight.new(rng, places.deal(rng, HaulNight.THINGS))
+	hud.hint("Look for still water. Something's under it.")
+	_show_signs()
+	_show_the_night()
+
+# --- Each frame ---
+
+func _process(delta: float) -> void:
+	since += delta
+	sea.time += delta
+	var input := WardInput.for_frame(false, false)
+	if menu.is_open():
+		_choose_from_the_menu()
+	elif not (leaving or fx.is_busy()):
+		_play(input, delta)
+	_look(input, delta)
+	_pass_the_night(delta)
+	_move_the_city()
+	deck.light_up(_aside)
+	hud.show_hold(night)
+	hud.hold.visible = not is_full_screen() and night.stage != HaulNight.Stage.HOME
+	hud.prompts.visible = not (menu.is_open() or leaving)
+
+func _play(input: WardInput, delta: float) -> void:
+	if input.just_pressed("pause") and night.stage != HaulNight.Stage.HOME:
+		_open_the_menu()
+		return
+	var act := Input.is_action_pressed("act")
+	_waits_for_release = _waits_for_release and act
+	if night.stage == HaulNight.Stage.SAILING:
+		barge.drive(input.rudder(), input.throttle(), delta)
+	else:
+		barge.velocity = barge.velocity.move_toward(Vector3.ZERO, 2.0 * delta)
+		barge.position += barge.velocity * delta
+	match night.stage:
+		HaulNight.Stage.SAILING:
+			_sail_on()
+		HaulNight.Stage.HAULING:
+			if input.just_pressed("next_target"):
+				wants_full = not wants_full
+				Audio.play_cue("ui_select")
+			_haul(delta, act and not _waits_for_release)
+		HaulNight.Stage.UP:
+			_look_it_over(delta)
+		HaulNight.Stage.HOME:
+			if since > CARD_AFTER and Input.is_action_just_pressed("act"):
+				_go_home(true)
+	_offer()
+
+func is_full_screen() -> bool:
+	return night.stage == HaulNight.Stage.HAULING and wants_full and _aside > 0.9
+
+# The right stick sweeps the lamp, and the camera follows it half as far
+func _look(input: WardInput, delta: float) -> void:
+	var to_console := night.stage in [HaulNight.Stage.HAULING, HaulNight.Stage.UP]
+	var push := Vector2.ZERO if to_console or menu.is_open() else input.look()
+	_aside = lerpf(_aside, 1.0 if to_console else 0.0, 1.0 - exp(-GOES_OVER * delta))
+	lamp = clampf(lamp - push.x * LAMP_TURNS * delta, -LAMP_SWING, LAMP_SWING)
+	var way := barge.heading + lamp
+	look.beam_way = Vector2(-sin(way), -cos(way))
+	rig.swing = lerp_angle(rig.swing, lamp * 0.5, 1.0 - exp(-4.0 * delta))
+	rig.camera.global_transform = _sail_view
+	rig.look(Vector2(0.0, -push.y if settings.invert_y else push.y), CameraRig.Shot.SAIL, delta)
+	rig.update(delta, CameraRig.Shot.SAIL)
+	_sail_view = rig.camera.global_transform
+	deck.ease_to(to_console and night.current.haul.hooked, night.stage == HaulNight.Stage.UP, delta)
+	if _aside > 0.002:
+		rig.camera.global_transform = _sail_view.interpolate_with(deck.camera_at(), smoothstep(0.0, 1.0, _aside))
+
+# Dusk to dark on the way out, and day breaks on the way home. It follows the trip, not a clock.
+func _pass_the_night(delta: float) -> void:
+	var was_homeward := night.is_homeward
+	night.sail_to(barge.at())
+	if night.is_homeward and not was_homeward:
+		hud.say("Homeward. Make for the lights under the red sign.")
+	var due := lerpf(DUSK, NIGHT, night.darkness())
+	if night.is_homeward:
+		due = lerpf(SMALL_HOURS, DAWN, clampf(night.daybreak() / DAWN_BY, 0.0, 1.0))
+	hour = move_toward(hour, maxf(hour, due), (NIGHT_PASSES if night.is_homeward and hour < SMALL_HOURS else LIGHT_CHANGES) * delta)
+	_show_the_night()
+
+# Home leaves its lamps on till the sky is light
+func _show_the_night() -> void:
+	look.hour = fposmod(hour, 24.0)
+	look.lamps_held = lerpf(0.95, 0.36, smoothstep(LAMPS_OUT.x, LAMPS_OUT.y, hour)) if hour > NIGHT else -1.0
+	var daylight := clampf(smoothstep(5.0, 8.0, look.hour) - smoothstep(17.5, 20.0, look.hour), 0.0, 1.0)
+	Ambience.set_music_state(Score.state_for(false, false, false, daylight))
+
+func _move_the_city() -> void:
+	for i in _trams.size():
+		var x := fposmod(look.time * (-12.0 if i == 1 else 14.0) + i * 340.0, TRAM_TRACK) - TRAM_TRACK / 2.0
+		_trams[i].position = Vector3(x, 33.8, -256.9 if i == 1 else -255.1)
+	_airship.position = Vector3(-160.0 + 60.0 * sin(look.time * 0.021), 104.0 + 2.0 * sin(look.time * 0.13), -300.0)
+
+func _show_signs() -> void:
+	look.still.clear()
+	for it in night.lying:
+		if it != night.current:
+			var wide := clampf(inverse_lerp(THING_WIDTHS.x, THING_WIDTHS.y, it.thing.right - it.thing.left), 0.0, 1.0)
+			look.still.append(Vector3(it.at.x, it.at.y, lerpf(SIGN_WIDTHS.x, SIGN_WIDTHS.y, wide)))
+
+# --- Between the levers and the winch ---
+
+func _sail_on() -> void:
+	if not Input.is_action_just_pressed("act"):
+		return
+	if night.can_tie_up(barge.at(), barge.velocity.length()):
+		_tie_up()
+	elif night.can_hook(barge.at(), barge.velocity.length()):
+		_go_to_the_console()
+
+func _go_to_the_console() -> void:
+	night.begin(barge.at())
+	since = 0.0
+	_waits_for_release = true
+	barge.at_work = true
+	deck.power(true)
+	deck.machine.drop()
+	deck.face.watch(night.current.haul, night.results.size() + 1)
+	hud.quiet()
+	hud.hint("Where you hook it sets how it hangs, and it has to fit through the gaps." if night.results.is_empty() else "")
+	Audio.play_cue("line_zing")
+	_show_signs()
+
+func _leave_the_console() -> void:
+	barge.at_work = false
+	barge.pulled = 0.0
+	deck.machine.drop()
+	deck.fill_the_screen(false)
+	deck.power(false)
+	hud.clear()
+	hud.hint("")
+	_show_signs()
+
+func _haul(delta: float, hold: bool) -> void:
+	deck.fill_the_screen(is_full_screen())
+	if Input.is_action_just_pressed("back") and night.can_leave():
+		night.leave()
+		_leave_the_console()
+		return
+	var haul := night.current.haul
+	var move := Input.get_axis("move_left", "move_right")
+	deck.machine.follow(haul, hold, move, delta)
+	var event := haul.step(minf(delta, 0.05), hold, move)
+	barge.pulled = haul.tension if haul.hooked else 0.0
+	if haul.hooked:
+		Audio.reel_winch(haul.motor * 0.8, haul.hurt * 0.6)
+		Audio.strain_cable(clampf(haul.tension * 0.7 + haul.hurt * 0.3, 0.0, 1.0))
+		Haptics.hold("strain", haul.motor * 0.16 + haul.hurt * 0.5)
+	_answer(event, haul)
+
+func _answer(event: StringName, haul: SteerHaul) -> void:
+	match event:
+		&"hooked":
+			Audio.play_cue("hook_thunk")
+			Haptics.play("hook", 0.6)
+			hud.quiet()
+			hud.hint("")
+		&"free":
+			Audio.play_cue("hull_bump")
+			Haptics.play("load_free")
+			barge.knock(0.4 + haul.thing.buried)
+		&"down":
+			Audio.play_cue("hull_bump", 0.7, -5.0)
+			hud.say("Set down. Move the hook and lift again, or leave it.")
+		&"bumped":
+			deck.face.dent(1.0)
+			Audio.play_cue("line_hit")
+			Audio.play_cue("hull_bump")
+			Haptics.play("load_bump")
+			barge.knock(1.0)
+			hud.say("Too wide for that gap. Let it down and hook it nearer one end." if haul.too_wide else "That's knocked some value off it.")
+		&"scraped":
+			deck.face.dent(0.5)
+			Audio.play_cue("load_scrape")
+			Haptics.play("load_scrape")
+			barge.knock(0.3)
+			hud.say("Scraped it.")
+		&"landed":
+			_surface(haul)
+
+func _on_pinged() -> void:
+	if night.can_leave():
+		Audio.play_cue("sonar_ping")
+
+func _surface(haul: SteerHaul) -> void:
+	night.land()
+	since = 0.0
+	barge.pulled = 0.35
+	deck.fill_the_screen(false)
+	Audio.play_cue("land_splash")
+	Haptics.play("haul_land")
+	hud.quiet()
+	hud.hint("")
+	_catch = Node3D.new()
+	for piece: MeshInstance3D in SalvageModel.of(haul.thing, haul.hook).to_pieces(look.surface):
+		_catch.add_child(piece)
+	deck.machine.surface(haul, _catch)
+
+# It hangs in the lamplight while you see what it is, then goes on the foredeck
+func _look_it_over(delta: float) -> void:
+	deck.machine.hold_up(night.current.haul, delta)
+	if since < CARD_AFTER:
+		return
+	if not hud.card.visible:
+		hud.show_card(night.current.haul.thing, night.what_it_fetched())
+		Audio.play_cue("sell")
+	elif Input.is_action_just_pressed("act"):
+		_stow()
+
+func _stow() -> void:
+	deck.machine.hand_over()
+	var piece := _catch.get_child(0) as MeshInstance3D
+	var box := piece.transform * piece.mesh.get_aabb()
+	var turned := Basis(Vector3.UP, PI / 2.0 + 0.3 * (_stowed + 1)).scaled(Vector3.ONE * STOWED_SIZE)
+	_catch.transform = Transform3D(turned, STOWED_AT[_stowed] - turned * Vector3(box.get_center().x, box.position.y, box.get_center().z))
+	_stowed += 1
+	Audio.play_cue("fish_flop")
+	night.stow(barge.at())
+	_leave_the_console()
+	hud.say("The hold's full. Home is the lights under the red sign." if night.is_full() else "Stowed. Room for %d more." % (HaulNight.HOLD - night.results.size()))
+
+func _offer() -> void:
+	var says: Array = []
+	match night.stage:
+		HaulNight.Stage.SAILING:
+			if night.can_tie_up(barge.at(), barge.velocity.length()):
+				says.append(["A", "Tie up"])
+			elif night.is_by_home(barge.at()):
+				hud.say("Ease off to tie up.")
+			elif night.can_hook(barge.at(), barge.velocity.length()):
+				says.append(["A", "Lower the line"])
+			elif not night.is_full() and night.nearest(barge.at()) != null:
+				hud.say("Something's below. Ease off and stop.")
+			says.append(["R-STICK", "Lamp"])
+		HaulNight.Stage.HAULING:
+			says = [["STICK", "Steer" if night.current.haul.hooked else "Move the hook"], ["A", "Hold to lift"], ["LB", "Back to the deck" if wants_full else "Fill the screen"]]
+			if night.can_leave():
+				says.append(["B", "Leave it"])
+		HaulNight.Stage.UP:
+			if hud.card.visible:
+				says.append(["A", "Stow it"])
+		HaulNight.Stage.HOME:
+			says = [["A", "Turn in"]]
+	hud.prompts.set_prompts(says)
+
+# --- Home ---
+
+# Paid on tying up, so quitting over the tally loses nothing
+func _tie_up() -> void:
+	night.tie_up()
+	since = 0.0
+	hud.quiet()
+	hud.hint("")
+	hud.show_night(night)
+	Audio.play_cue("door")
+	GameState.come_home_with(night.total())
+
+func _go_home(slept: bool) -> void:
+	leaving = true
+	await fx.go_dark()
+	Ward.back_from_sea = Ward.Back.IN_THE_MORNING if slept else Ward.Back.AT_DUSK
+	SceneSwap.to(self, StartScreen.MAIN_SCENE)
+
+func _open_the_menu() -> void:
+	Audio.play_cue("menu_open")
+	menu.open("Paused", [
+		{"id": "resume", "text": "Back to the water"},
+		{"id": "give_up", "text": "Give up the night", "desc": "You're back at dusk with nothing hauled."},
+		{"id": "quit", "text": "Quit", "desc": "Tonight isn't kept: you'll carry on from dusk."},
+	], UiKit.TEAL)
+
+func _choose_from_the_menu() -> void:
+	var step := int(Input.is_action_just_pressed("move_down")) - int(Input.is_action_just_pressed("move_up"))
+	if step != 0:
+		menu.move(step)
+	elif Input.is_action_just_pressed("act"):
+		menu.pick()
+	elif Input.is_action_just_pressed("back") or Input.is_action_just_pressed("pause"):
+		_on_chosen("resume")
+
+func _on_chosen(id: String) -> void:
+	_waits_for_release = true
+	menu.close()
+	match id:
+		"resume":
+			Audio.play_cue("menu_close")
+		"give_up":
+			_go_home(false)
+		"quit":
+			Lifecycle.write("quit from a night's hauling")
+			get_tree().quit()

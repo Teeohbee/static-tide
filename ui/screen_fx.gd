@@ -62,6 +62,11 @@ func set_effects(level: int) -> void:
 		_glitch = 0.0
 	shutter.queue_redraw()
 
+# Drops the film's grain, fringe and vignette, for a picture that's finished as it is
+func leave_the_picture_alone() -> void:
+	for part: String in ["fringe", "grain", "vignette", "scan", "grade"]:
+		(filter.material as ShaderMaterial).set_shader_parameter(part, 0.0)
+
 # With effects off a cut is a plain fade to black, no shutter bars
 func fades_plainly() -> bool:
 	return effects == GameSettings.EFFECTS_OFF
@@ -113,6 +118,25 @@ func _cut(middle: Callable, title: String, sub: String, hold: float, close_secon
 	middle.call()
 	_past_cover = true
 	covered.emit()
+	await _uncover(title, sub, hold)
+	if not plain:
+		glitch(0.3)
+
+# Fades to black and stays there, for handing over to another scene
+func go_dark(seconds := 0.9) -> void:
+	_plain = true
+	var tw := create_tween()
+	tw.tween_method(_set_bars, 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	await tw.finished
+
+# Starts black, as another scene's go_dark() left it, and opens
+func come_up(title := "", sub := "", hold := 0.0) -> void:
+	_plain = true
+	_past_cover = true
+	_set_bars(1.0)
+	await _uncover(title, sub, hold)
+
+func _uncover(title: String, sub: String, hold: float) -> void:
 	if title != "":
 		card_label.text = title
 		card_sub.text = sub
@@ -129,8 +153,6 @@ func _cut(middle: Callable, title: String, sub: String, hold: float, close_secon
 	tw2.tween_method(_set_bars, 1.0, 0.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw2.finished
 	_plain = false
-	if not plain:
-		glitch(0.3)
 
 # A quick shutter of thin bars round the middle step, with no card
 func blink(middle: Callable, seconds := BLINK_SECONDS) -> void:

@@ -328,7 +328,7 @@ func test_the_cabin_without_a_tank_rests_and_orders_decor() -> void:
 	await _start_new_game()
 	await _press("rest")
 	assert_str(_menu_heading()).is_equal("CABIN")
-	assert_array(_option_ids()).is_equal(["rest", "catalogue", "terminal", "close"])
+	assert_array(_option_ids()).is_equal(["rest", "haul", "catalogue", "terminal", "close"])
 	# The catalogue, a piece of decor delivered by drone, and back to the cabin
 	GameState.credits = 100
 	await _choose("catalogue")
@@ -436,7 +436,7 @@ func test_the_cabin_with_a_tank_stocks_the_tank() -> void:
 	GameState.upgrades["tank"] = 1
 	GameState.record_catch("chrome_carp", 2.0)
 	await _press("rest")
-	assert_array(_option_ids()).is_equal(["rest", "tank", "catalogue", "terminal", "close"])
+	assert_array(_option_ids()).is_equal(["rest", "haul", "tank", "catalogue", "terminal", "close"])
 	# The aquarium: in from the cooler, out into the canal
 	await _choose("tank")
 	assert_str(_menu_heading()).is_equal("AQUARIUM")

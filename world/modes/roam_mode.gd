@@ -52,7 +52,7 @@ func _can_step_aft() -> bool:
 
 func _announce_dusk(phase: Clock.Phase) -> void:
 	if phase == Clock.Phase.DUSK and last_phase == Clock.Phase.DAY:
-		ward.hud.toast("Dusk. Sail to a fishing spot and moor there for the night.", 5.0)
+		ward.hud.toast("Dusk. Moor at a fishing spot for the night, or go out hauling from the cabin.", 5.0)
 	last_phase = phase
 
 # Everything A could do from somewhere round here

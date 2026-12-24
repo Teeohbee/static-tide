@@ -45,6 +45,9 @@ var grade: ColorRect  # The optional retro filter over the 3D world, under the U
 var retro_filter := false
 
 static var settings_path := GameSettings.DEFAULT_PATH  # Tests point it at a scratch file
+enum Back { TITLE, IN_THE_MORNING, AT_DUSK }
+
+static var back_from_sea := Back.TITLE  # How NightOut hands the ward back
 static var cold_open := true  # A new game opens on ColdOpen; tests and tools turn it off
 var settings: GameSettings
 var on_a_deck_screen := false
@@ -87,7 +90,7 @@ var target_marker := TargetMarker.new()  # Over whatever A will act on
 func _ready() -> void:
 	rng.randomize()
 	settings = GameSettings.load_from(settings_path)
-	on_a_deck_screen = OS.get_environment("SteamDeck") == "1" or (DisplayServer.screen_get_size().y <= 800 and not OS.has_feature("editor"))
+	on_a_deck_screen = GameSettings.on_a_deck_screen()
 	_build_grade()
 	builder = WardWorld.new(self)
 	builder.build()
@@ -119,7 +122,10 @@ func _ready() -> void:
 	_redress()
 	_apply_time_of_day(true)
 	snap_camera()
-	_open_title()
+	if back_from_sea == Back.TITLE:
+		_open_title()
+	else:
+		_come_back_from_sea()
 	if OS.has_feature("editor"):
 		_add_dev_notes()
 
@@ -181,7 +187,7 @@ func apply_settings() -> void:
 	UiKit.text_scale = GameSettings.TEXT_SCALES[settings.text_size]
 	hud.apply_text_size()
 	fx.set_effects(settings.screen_effects)
-	_leave_the_picture_alone()
+	fx.leave_the_picture_alone()
 	title.effects = settings.screen_effects
 	dialogue.chars_per_second = GameSettings.TEXT_SPEEDS[settings.text_speed]
 	if DisplayServer.get_name() != "headless":  # Tests run flat out
@@ -191,11 +197,6 @@ func _set_bus_volume(bus_name: String, volume_db: float) -> void:
 	var bus_index := AudioServer.get_bus_index(bus_name)
 	if bus_index >= 0:
 		AudioServer.set_bus_volume_db(bus_index, volume_db)
-
-# The film filter keeps only its glitch on cuts: the ward's picture is finished as it is
-func _leave_the_picture_alone() -> void:
-	for part: String in ["fringe", "grain", "vignette", "scan", "grade"]:
-		(fx.filter.material as ShaderMaterial).set_shader_parameter(part, 0.0)
 
 func _build_ui() -> void:
 	ui = CanvasLayer.new()
@@ -587,6 +588,27 @@ func rest() -> void:
 	, "DAY %02d" % to.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(to.day).to_upper(), to.hour, Calendar.WEATHER_NAMES[Calendar.weather(to.day)].to_upper()], 1.0, REST_FADE_SECONDS)
 	if not hinted:
 		hud.toast(_wake_line(when))
+
+# Out on NightOut until daybreak. The save waits at dusk, so a night that's quit starts again from there.
+func go_hauling() -> void:
+	GameState.save()
+	barge.can_move = false
+	await fx.go_dark()
+	SceneSwap.to(self, NightOut.SCENE)
+
+func _come_back_from_sea() -> void:
+	var slept := back_from_sea == Back.IN_THE_MORNING
+	back_from_sea = Back.TITLE
+	_start_game(false)
+	if not slept:
+		fx.come_up()
+		return
+	camera_rig.snap(CameraRig.Shot.REST)
+	_rest_shot = REST_WAKE_SECONDS
+	var hinted := show_hint(Onboarding.FIRST_MORNING)
+	await fx.come_up("DAY %02d" % GameState.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(GameState.day).to_upper(), int(GameState.hour), Calendar.WEATHER_NAMES[GameState.weather()].to_upper()], 1.0)
+	if not hinted:
+		hud.toast(_wake_line("morning"))
 
 func is_resting() -> bool:
 	return _rest_shot > 0.0
