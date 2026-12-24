@@ -9,10 +9,6 @@ const SIZE := Vector2i(960, 720)
 const DARK := Color("170b04")
 const AMBER := Color("ff8412")
 const HOT := Color("ffc878")
-const METRES := 8.4  # Across the screen
-const BED := 0.82  # Metres of it shown under the load
-const UNDER := 0.45  # Metres kept clear below a load off the bed
-const FOLLOWS := 5.0
 const ROW := 0.082  # Metres between strokes
 const PING := 2.4  # Seconds
 const FADES_TO := 0.45
@@ -24,7 +20,7 @@ var haul: SteerHaul
 var contact := 1
 var time := 0.0
 var jolt := 0.0  # 1 as something hits, then settling
-var bottom := -BED  # Height off the bed at the screen's foot
+var view := SonarView.new()
 var _strokes: Array[Vector4] = []  # From x, to x, height off the bed, and how dense, 0 to 1
 var _floors: Array[PackedVector3Array] = []  # For each storey: from x, to x and height, with how bright in _glow
 var _glow: Array[PackedFloat32Array] = []
@@ -39,7 +35,7 @@ func _ready() -> void:
 func watch(next: SteerHaul, number: int) -> void:
 	haul = next
 	contact = number
-	bottom = -BED
+	view = SonarView.new()
 	var thing := haul.thing
 	_strokes = echo_of(thing.density_at, thing.left - 0.05, thing.right + 0.05, SalvageThing.ROWS / float(SalvageThing.PER_METRE), _rng)
 	_floors.clear()
@@ -72,7 +68,7 @@ func _sound_out(storey: SteerHaul.Storey) -> void:
 		for side: float in [-1.0, 1.0]:
 			var from := storey.left if side < 0.0 else storey.right
 			var out := 0.0
-			while absf(from + side * out) < METRES * 0.5 + 0.2:
+			while absf(from + side * out) < SonarView.METRES * 0.5 + 0.2:
 				var length := 0.16 if out == 0.0 else _rng.randf_range(0.25, 0.9)
 				var ends := Vector2(from + side * out, from + side * (out + length))
 				rows.append(Vector3(minf(ends.x, ends.y), maxf(ends.x, ends.y), y))
@@ -118,13 +114,7 @@ func _process(delta: float) -> void:
 	time += delta
 	jolt *= exp(-5.0 * delta)
 	if haul != null:
-		var wanted := -BED
-		if haul.lift > 0.0:
-			var low := INF
-			for point in haul.outline():
-				low = minf(low, point.y)
-			wanted = maxf(-BED, low - UNDER)
-		bottom = lerpf(bottom, wanted, 1.0 - exp(-FOLLOWS * delta))
+		view.follow(haul, delta)
 	queue_redraw()
 
 func _lit(y: float) -> float:
@@ -134,21 +124,21 @@ func _paint(strength: float) -> Color:
 	return DARK.lerp(AMBER, minf(strength * 1.5, 1.0)).lerp(HOT, clampf(strength * 2.0 - 1.0, 0.0, 1.0))
 
 static func _scale() -> float:
-	return SIZE.x / METRES
+	return SIZE.x / SonarView.METRES
 
 func _across(x: float) -> float:
 	return SIZE.x * 0.5 + x * _scale()
 
 func _down(height: float) -> float:
-	return SIZE.y - (height - bottom) * _scale()
+	return SIZE.y - (height - view.bottom) * _scale()
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, SIZE), DARK)
 	for speck in _specks:
-		var at := Vector2(fposmod(speck.x + time * 5.0, SIZE.x), fposmod(speck.y + bottom * _scale(), SIZE.y))
+		var at := Vector2(fposmod(speck.x + time * 5.0, SIZE.x), fposmod(speck.y + view.bottom * _scale(), SIZE.y))
 		draw_line(at, at + Vector2(speck.z, 0), _paint(0.22 * _lit(at.y)), 5.0)
 	if haul != null:
-		if bottom < 0.2:
+		if view.bottom < 0.2:
 			_draw_bed()
 		for i in haul.storeys.size():
 			_draw_storey(i)
@@ -159,9 +149,22 @@ func _draw() -> void:
 	draw_rect(Rect2(0, y - 5, SIZE.x, 5), Color(AMBER, 0.55))
 	draw_rect(Rect2(0, 0, SIZE.x, HEADER), DARK)
 	draw_rect(Rect2(0, HEADER - 4, SIZE.x, 5), _paint(0.4))
+	if haul != null:
+		_mark_the_next_gap()
 	draw_string(FONT, Vector2(70, 70), "CONTACT %d" % contact, HORIZONTAL_ALIGNMENT_LEFT, -1, 58, _paint(0.62))
 	if haul != null:
 		draw_string(FONT, Vector2(0, 70), "%d M" % roundi(SteerHaul.DEEP - haul.lift), HORIZONTAL_ALIGNMENT_RIGHT, SIZE.x - 70, 58, HOT)
+
+# Where the next gap is, on the header's rule until the gap itself comes into view
+func _mark_the_next_gap() -> void:
+	var storey := view.next_above(haul)
+	if storey == null:
+		return
+	var from := _across(storey.left)
+	var to := _across(storey.right)
+	draw_rect(Rect2(from, HEADER - 8, to - from, 12), HOT)
+	for x: float in [from, to - 10]:
+		draw_rect(Rect2(x, HEADER - 8, 10, 34), HOT)
 
 func _bed_at(x: float) -> float:
 	return _down(0.0) + sin(x * 0.011) * 7.0 + sin(x * 0.031 + 1.0) * 4.0
@@ -230,7 +233,7 @@ func _draw_line() -> void:
 
 func _draw_ruler() -> void:
 	for i in 14:
-		var height := (floorf(bottom * 2.0) + i) * 0.5
+		var height := (floorf(view.bottom * 2.0) + i) * 0.5
 		var y := _down(height)
 		if y > HEADER + 10.0:
 			draw_line(Vector2(SIZE.x - (74 if fposmod(height, 1.0) == 0.0 else 58), y), Vector2(SIZE.x - 34, y), _paint(0.5), 6.0)

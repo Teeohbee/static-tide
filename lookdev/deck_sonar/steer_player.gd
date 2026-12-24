@@ -24,6 +24,7 @@ var _aim := 0.0
 var _thinks := 1.3
 var _since := 0.0
 var _giving_up := false
+var _view := SonarView.new()
 var _seen: Array[Dictionary] = []
 
 func _init(haul: SteerHaul, skill: Skill, rng: RandomNumberGenerator) -> void:
@@ -59,6 +60,7 @@ func _within(x: float) -> float:
 # Decides hold and move for the next step
 func think(delta: float) -> void:
 	move = 0.0
+	_view.follow(_haul, delta)
 	if not _haul.hooked:
 		_find_a_hold(delta)
 		return
@@ -104,7 +106,8 @@ func _steer(delta: float) -> void:
 		var off: float = (storey.left + storey.right) * 0.5 - then.middle - then.speed * 0.3 + _rng.randfn(0.0, float(_habits.blur) * 0.4)
 		var room: float = (storey.right - storey.left) * 0.5 - then.half
 		move = 0.0 if absf(off) < 0.1 else clampf(off * 1.6, -1.0, 1.0)
-		wants = storey.bottom - then.high > 1.3 or absf(off) < maxf(0.12, room * 0.75) or _rng.randf() < (1.0 - float(_habits.patience)) * 0.02
+		# Off the top there's only the mark for where the next gap is, not how far
+		wants = not _view.shows(storey) or storey.bottom - then.high > 1.3 or absf(off) < maxf(0.12, room * 0.75) or _rng.randf() < (1.0 - float(_habits.patience)) * 0.02
 		break
 	if wants != hold and _since > CHANGES_EVERY:
 		hold = wants
