@@ -5,7 +5,7 @@ extends Control
 signal pinged
 
 const FONT := preload("res://terminal/fonts/IBMPlexMono-Regular.otf")
-const SIZE := Vector2i(960, 720)
+const SIZE := SonarView.PIXELS
 const DARK := Color("170b04")
 const AMBER := Color("ff8412")
 const HOT := Color("ffc878")
@@ -13,17 +13,17 @@ const ROW := 0.082  # Metres between strokes
 const PING := 2.4  # Seconds
 const FADES_TO := 0.45
 const FAINT := 0.15
-const HEADER := 92.0
+const HEADER := SonarView.HEADER
 const LINE := 5.0
 
 var haul: SteerHaul
-var contact := 1
+var contact: int
 var time := 0.0
 var jolt := 0.0  # 1 as something hits, then settling
 var view := SonarView.new()
 var _strokes: Array[Vector4] = []  # From x, to x, height off the bed, and how dense, 0 to 1
-var _floors: Array[PackedVector3Array] = []  # For each storey: from x, to x and height, with how bright in _glow
-var _glow: Array[PackedFloat32Array] = []
+var _floors: Array[PackedVector4Array] = []  # For each storey: from x, to x, height and how bright
+var _bed: Array[PackedVector3Array] = []  # For each layer: x, how far below the bed's height, and length
 var _specks: Array[Vector3] = []
 var _rng := RandomNumberGenerator.new()
 
@@ -31,17 +31,17 @@ func _ready() -> void:
 	_rng.seed = 8
 	for i in 60:
 		_specks.append(Vector3(_rng.randf() * SIZE.x, _rng.randf() * SIZE.y, _rng.randf_range(6, 26)))
+	_lay_the_bed()
 
 func watch(next: SteerHaul, number: int) -> void:
 	haul = next
 	contact = number
 	view = SonarView.new()
 	var thing := haul.thing
-	_strokes = echo_of(thing.density_at, thing.left - 0.05, thing.right + 0.05, SalvageThing.ROWS / float(SalvageThing.PER_METRE), _rng)
+	_strokes = echo_of(thing.density_at, thing.left - 0.05, thing.right + 0.05, thing.tall, _rng)
 	_floors.clear()
-	_glow.clear()
-	for storey in haul.storeys:
-		_sound_out(storey)
+	for i in haul.storeys.size():
+		_floors.append(_sound_out(i))
 
 # Knocks a hole in the echo
 func dent(hard: float) -> void:
@@ -60,9 +60,9 @@ func dent(hard: float) -> void:
 	_strokes = kept
 
 # The echo of a storey: broken strokes either side of a bright-edged gap
-func _sound_out(storey: SteerHaul.Storey) -> void:
-	var rows := PackedVector3Array()
-	var glow := PackedFloat32Array()
+func _sound_out(i: int) -> PackedVector4Array:
+	var storey := haul.storeys[i]
+	var rows := PackedVector4Array()
 	var y := storey.bottom + ROW * 0.5
 	while y < storey.top:
 		for side: float in [-1.0, 1.0]:
@@ -71,50 +71,46 @@ func _sound_out(storey: SteerHaul.Storey) -> void:
 			while absf(from + side * out) < SonarView.METRES * 0.5 + 0.2:
 				var length := 0.16 if out == 0.0 else _rng.randf_range(0.25, 0.9)
 				var ends := Vector2(from + side * out, from + side * (out + length))
-				rows.append(Vector3(minf(ends.x, ends.y), maxf(ends.x, ends.y), y))
-				glow.append(1.0 if out == 0.0 else _rng.randf_range(0.26, 0.42))
+				rows.append(Vector4(minf(ends.x, ends.y), maxf(ends.x, ends.y), y, 1.0 if out == 0.0 else _rng.randf_range(0.26, 0.42)))
 				out += length + 0.05
 		y += ROW
-	_furnish(storey, rows, glow)
-	_floors.append(rows)
-	_glow.append(glow)
+	_furnish(i, rows)
+	return rows
 
-# The rooms over a floor, far fainter than the floor since nothing there can be hit: outer walls and windows, a balcony's
-# rail, and stairs down through the gap
-func _furnish(storey: SteerHaul.Storey, rows: PackedVector3Array, glow: PackedFloat32Array) -> void:
-	var i := haul.storeys.find(storey)
+# Far fainter than the floor, since nothing up here can be hit
+func _furnish(i: int, rows: PackedVector4Array) -> void:
+	var storey := haul.storeys[i]
 	var ceiling := storey.top + SteerHaul.APART - SteerHaul.THICK
 	var stair_side := -1.0 if i % 2 == 0 else 1.0
-	var add := func(from: float, to: float, y: float, bright: float) -> void:
-		rows.append(Vector3(from, to, y))
-		glow.append(bright)
 	var y := storey.top + ROW * 0.5
 	while y < ceiling:
 		var up := y - storey.top
+		var pane := fposmod(up - 1.0, 2.6)
 		for side: float in [-1.0, 1.0]:
-			add.call(side * 4.05 - 0.13, side * 4.05 + 0.13, y, FAINT)
-			var in_window := up > 1.0 and fposmod(up - 1.0, 2.6) < 1.3
-			if in_window:
-				var sill := fposmod(up - 1.0, 2.6) < ROW or fposmod(up - 1.0, 2.6) > 1.3 - ROW
-				for x: float in ([-0.55, 0.55] if not sill else [0.0]):
-					var half := 0.05 if not sill else 0.6
-					add.call(side * 3.1 + x - half, side * 3.1 + x + half, y, FAINT)
+			rows.append(_faint(side * 4.05, 0.13, y))
+			if up > 1.0 and pane < 1.3:
+				if pane < ROW or pane > 1.3 - ROW:
+					rows.append(_faint(side * 3.1, 0.6, y))
+				else:
+					rows.append(_faint(side * 3.1 - 0.55, 0.05, y))
+					rows.append(_faint(side * 3.1 + 0.55, 0.05, y))
 		if i % 2 == 1 and up < 1.0:
 			for post in 5:
-				var x := (storey.right + 0.2 + post * 0.35) if stair_side < 0.0 else (storey.left - 0.2 - post * 0.35)
-				add.call(x - 0.03, x + 0.03, y, FAINT)
+				rows.append(_faint((storey.right + 0.2 + post * 0.35) if stair_side < 0.0 else (storey.left - 0.2 - post * 0.35), 0.03, y))
 		y += ROW
 	for step in 9:
 		var x := storey.left + 0.25 + step * 0.24 if stair_side < 0.0 else storey.right - 0.25 - step * 0.24
-		add.call(x - 0.16, x + 0.16, storey.bottom - 0.25 - step * 0.26, FAINT)
+		rows.append(_faint(x, 0.16, storey.bottom - 0.25 - step * 0.26))
+
+static func _faint(middle: float, half: float, y: float) -> Vector4:
+	return Vector4(middle - half, middle + half, y, FAINT)
 
 func _process(delta: float) -> void:
 	if floorf((time + delta) / PING) > floorf(time / PING):
 		pinged.emit()
 	time += delta
 	jolt *= exp(-5.0 * delta)
-	if haul != null:
-		view.follow(haul, delta)
+	view.follow(haul, delta)
 	queue_redraw()
 
 func _lit(y: float) -> float:
@@ -137,23 +133,20 @@ func _draw() -> void:
 	for speck in _specks:
 		var at := Vector2(fposmod(speck.x + time * 5.0, SIZE.x), fposmod(speck.y + view.bottom * _scale(), SIZE.y))
 		draw_line(at, at + Vector2(speck.z, 0), _paint(0.22 * _lit(at.y)), 5.0)
-	if haul != null:
-		if view.bottom < 0.2:
-			_draw_bed()
-		for i in haul.storeys.size():
-			_draw_storey(i)
-		_draw_ruler()
-		_draw_thing()
-		_draw_line()
+	if view.bottom < 0.2:
+		_draw_bed()
+	for i in haul.storeys.size():
+		_draw_storey(i)
+	_draw_ruler()
+	_draw_thing()
+	_draw_line()
 	var y := fposmod(time / PING, 1.0) * SIZE.y
 	draw_rect(Rect2(0, y - 5, SIZE.x, 5), Color(AMBER, 0.55))
 	draw_rect(Rect2(0, 0, SIZE.x, HEADER), DARK)
 	draw_rect(Rect2(0, HEADER - 4, SIZE.x, 5), _paint(0.4))
-	if haul != null:
-		_mark_the_next_gap()
+	_mark_the_next_gap()
 	draw_string(FONT, Vector2(70, 70), "CONTACT %d" % contact, HORIZONTAL_ALIGNMENT_LEFT, -1, 58, _paint(0.62))
-	if haul != null:
-		draw_string(FONT, Vector2(0, 70), "%d M" % roundi(SteerHaul.DEEP - haul.lift), HORIZONTAL_ALIGNMENT_RIGHT, SIZE.x - 70, 58, HOT)
+	draw_string(FONT, Vector2(0, 70), "%d M" % roundi(SteerHaul.DEEP - haul.lift), HORIZONTAL_ALIGNMENT_RIGHT, SIZE.x - 70, 58, HOT)
 
 # Where the next gap is, on the header's rule until the gap itself comes into view
 func _mark_the_next_gap() -> void:
@@ -166,28 +159,41 @@ func _mark_the_next_gap() -> void:
 	for x: float in [from, to - 10]:
 		draw_rect(Rect2(x, HEADER - 8, 10, 34), HOT)
 
-func _bed_at(x: float) -> float:
-	return _down(0.0) + sin(x * 0.011) * 7.0 + sin(x * 0.031 + 1.0) * 4.0
-
-func _draw_bed() -> void:
+func _lay_the_bed() -> void:
 	const STEP := 24
 	for layer in 7:
+		var strokes := PackedVector3Array()
 		for i in ceili(float(SIZE.x) / STEP) + 1:
 			var x := i * STEP + (layer % 2) * 9.0
-			var y := _bed_at(x * (1.0 + layer * 0.05)) + layer * 22.0
-			var strength := 0.85 if layer == 0 else 0.42 - layer * 0.045
+			var along := x * (1.0 + layer * 0.05)
 			var length := float(STEP) + 2.0 if layer == 0 else STEP * (0.35 + 0.5 * absf(sin(x * 0.7 + layer * 2.0)))
-			draw_line(Vector2(x, y), Vector2(x + length, y), _paint(strength * _lit(y)), 11.0 if layer == 0 else 8.0)
+			strokes.append(Vector3(x, sin(along * 0.011) * 7.0 + sin(along * 0.031 + 1.0) * 4.0 + layer * 22.0, length))
+		_bed.append(strokes)
+
+func _draw_bed() -> void:
+	var bed := _down(0.0)
+	for layer in _bed.size():
+		var strength := 0.85 if layer == 0 else 0.42 - layer * 0.045
+		for stroke in _bed[layer]:
+			var y := bed + stroke.y
+			if y < SIZE.y + 6.0:
+				draw_line(Vector2(stroke.x, y), Vector2(stroke.x + stroke.z, y), _paint(strength * _lit(y)), 11.0 if layer == 0 else 8.0)
 
 func _draw_storey(i: int) -> void:
 	if _down(haul.storeys[i].top + SteerHaul.APART) > SIZE.y or _down(haul.storeys[i].bottom - 3.0) < HEADER:
 		return
-	for j in _floors[i].size():
-		var row := _floors[i][j]
-		var y := _down(row.z)
-		if y < HEADER or y > SIZE.y:
-			continue
-		draw_line(Vector2(_across(row.x), y), Vector2(_across(row.y), y), _paint(_glow[i][j] * _lit(y)), ROW * _scale() * 0.74)
+	var thick := ROW * _scale() * 0.74
+	var height := INF
+	var y := 0.0
+	var lit := 0.0
+	# Strokes at one height come together
+	for row in _floors[i]:
+		if row.z != height:
+			height = row.z
+			y = _down(height)
+			lit = _lit(y)
+		if y >= HEADER and y <= SIZE.y:
+			draw_line(Vector2(_across(row.x), y), Vector2(_across(row.y), y), _paint(row.w * lit), thick)
 
 func _draw_thing() -> void:
 	var held := _hold_at()
@@ -197,7 +203,7 @@ func _draw_thing() -> void:
 		if stroke.z < haul.thing.buried and haul.lift < 0.5:
 			continue
 		var from := Vector2(stroke.x - haul.hook, top - stroke.z) * _scale()
-		var to := Vector2(stroke.y - haul.hook, from.y / _scale()) * _scale()
+		var to := Vector2((stroke.y - haul.hook) * _scale(), from.y)
 		var y := held.y + from.rotated(haul.tilt).y
 		draw_line(from, to, _paint(lerpf(0.42, 1.0, stroke.w) * _lit(y)), ROW * _scale() * 0.74)
 	if haul.hooked:
@@ -220,11 +226,11 @@ func _draw_line() -> void:
 			draw_line(Vector2(at.x, dash), Vector2(at.x, dash + 9), _paint(0.6), 5.0)
 			dash += 20.0
 		draw_colored_polygon(PackedVector2Array([Vector2(at.x - 13, touches - 18), Vector2(at.x + 13, touches - 18), Vector2(at.x, touches)]), HOT)
-	var reel := at.x - haul.across_speed * 0.16 * _scale() if haul.hooked else at.x
+	var reel := at.x - haul.across_speed * 0.16 * _scale()
 	var line := PackedVector2Array()
 	for i in 13:
 		var share := i / 12.0
-		var shiver := haul.hurt * 9.0 * haul.motor * sin(share * 19.0 + time * 60.0) if haul.hooked else 0.0
+		var shiver := haul.hurt * 9.0 * haul.motor * sin(share * 19.0 + time * 60.0)
 		line.append(Vector2(lerpf(reel, at.x, share) + sin(share * PI) * shiver, lerpf(HEADER, at.y - 24.0, share)))
 	draw_polyline(line, HOT, LINE)
 	draw_circle(at - Vector2(0, 17), 9, HOT, false, 5.0)
