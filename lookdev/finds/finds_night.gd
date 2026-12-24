@@ -22,6 +22,7 @@ const LAMP_SWING := 2.4
 var book := FindsBook.new()
 var places: Array[Vector2] = []
 var spots: Array[Dictionary] = []  # A find, with `at` and the nodes drawn for it
+var stowed: Array[Node3D] = []
 var doing := Doing.SAILING
 var haul: FindsHaul
 var haul_kind := 0
@@ -77,7 +78,12 @@ func cast_off() -> void:
 	super()
 	doing = Doing.SAILING
 	haul = null
+	hud.visible = true
+	hud.show_find({}, book)
 	finds_look().hook_at = Vector3.INF
+	for node in stowed:
+		node.queue_free()
+	stowed.clear()
 	for old in spots:
 		_clear(old)
 	spots = book.deal(places)
@@ -107,7 +113,7 @@ func _lay(find: Dictionary) -> void:
 	find.thing_node = thing
 
 func _show_signs() -> void:
-	finds_look().signs.assign(spots.map(func(find: Dictionary) -> Vector3: return Vector3(find.at.x, find.at.y, SIGN_WIDTH[find.big])))
+	finds_look().signs.assign(spots.filter(func(find: Dictionary) -> bool: return haul == null or find != spot).map(func(find: Dictionary) -> Vector3: return Vector3(find.at.x, find.at.y, SIGN_WIDTH[find.big])))
 
 # --- Each frame ---
 
@@ -159,8 +165,19 @@ func _look(push: Vector2, delta: float) -> void:
 		rig.camera.global_transform = rig.camera.global_transform.interpolate_with(view, 1.0 - exp(-3.5 * delta))
 		return
 	if haul != null:
-		rig.tilt = lerpf(rig.tilt, 0.5, 1.0 - exp(-2.0 * delta))
+		_look_down_on_the_tow(delta)
+		return
 	super(push, delta)
+
+# High enough to see the tug, the thing and the walls round it at once
+func _look_down_on_the_tow(delta: float) -> void:
+	var middle := barge.position.lerp(Vector3(_thing_at().x, 0, _thing_at().z), 0.72)
+	var eye := middle - barge.forward() * 7.0 + Vector3(0, 15.0, 0)
+	if doing == Doing.LOOKING:
+		eye = _thing_at() - barge.forward() * 5.5 + Vector3(0, 5.0, 0)
+		middle = _thing_at()
+	var view := Transform3D(Basis.looking_at(middle - eye), eye)
+	rig.camera.global_transform = rig.camera.global_transform.interpolate_with(view, 1.0 - exp(-3.0 * delta))
 
 func point_the_lamp() -> void:
 	var way := barge.heading + lamp
@@ -206,6 +223,7 @@ func _begin(find: Dictionary) -> void:
 	doing = Doing.HAULING
 	haul = HAULS[haul_kind].new(find)
 	_lifted = 0.0
+	_show_signs()
 	_wait_for_release = true
 	var towards := (Vector2(barge.position.x, barge.position.z) - spot.at as Vector2)
 	_side = 1.0 if towards.dot(_across()) >= 0.0 else -1.0
@@ -318,12 +336,14 @@ func _look_it_over(delta: float, act: WardInput) -> void:
 		Audio.play_cue("cast_plop")
 	hud.show_find({}, book)
 	haul = null
+	_show_signs()
 	doing = Doing.SAILING
 	finds_look().hook_at = Vector3.INF
 
 func _stow(node: Node3D) -> void:
 	Audio.play_cue("fish_flop")
 	node.reparent(barge.hull)
+	stowed.append(node)
 	node.position = DECK[book.aboard.size() % DECK.size()]
 	node.rotation = Vector3(0, PI / 2.0 + 0.2 * book.aboard.size(), 0)
 	node.scale = Vector3.ONE * 0.62

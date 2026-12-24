@@ -29,6 +29,7 @@ layout(set = 0, binding = 7, std140) uniform Finds {
 	vec4 tide;          // Which way the tide runs: x, z
 	vec4 beam;          // Which way the lamp points: x, z, then how bright and how far
 	vec4 beam_from;
+	vec4 davit;         // Where the davit's light falls: x, z, then how bright
 } finds;
 
 const int THIN = 1;
@@ -442,7 +443,9 @@ Sign sign_at(vec3 at, float to_water) {
 			float line = max(0.24, to_water * 0.022) / it.z;  // Seen so flat, a thinner line would be less than a pixel
 			s.foam = max(s.foam, falling(line, line * 0.6, abs(d - 1.0 - line)) * step(0.42, nz(at.xz * 0.05).g) * 0.7);
 			float age = fract(uT * 0.17 + it.x * 0.37);
-			s.foam = max(s.foam, falling(line, line * 0.5, abs(length(q) / it.z - age)) * (1.0 - age) * step(0.05, age));
+			float wander = length(q) / it.z + (nz(at.xz * 0.11 + it.x).g - 0.5) * 0.7;
+			float parts = step(0.50, nz(at.xz * 0.07 + age * 0.4).b);
+			s.foam = max(s.foam, falling(line, line * 0.5, abs(wander - age)) * (1.0 - age) * step(0.12, age) * parts * 0.8);
 		} else if (it.w == TIDE) {
 			float along = dot(q, finds.tide.xy);
 			float across = abs(dot(q, vec2(-finds.tide.y, finds.tide.x)));
@@ -472,6 +475,9 @@ Sign sign_at(vec3 at, float to_water) {
 			}
 		}
 	}
+	float close = smoothstep(9.0, 20.0, to_water);  // From close by you see the thing itself
+	s.foam *= close;
+	s.still *= mix(0.6, 1.0, close);
 	return s;
 }
 
@@ -521,6 +527,8 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	float beam = in_beam(at);
 	c += vec3(1.0, 0.82, 0.52) * beam * (0.10 + 0.14 * w.band + 0.5 * w.pen) * (1.0 - 0.6 * uDay);
 	c = mix(c, under * vec3(1.5, 1.35, 0.95) + vec3(0.03, 0.03, 0.02), beam * falling(7.0, 3.0, below) * 0.8);
+	float pool = finds.davit.z * falling(7.0, 2.5, length(at.xz - finds.davit.xy)) * (1.0 - uDay * 0.6);
+	c = mix(c, under * vec3(1.8, 1.6, 1.15) + vec3(0.02, 0.045, 0.04), pool * falling(9.0, 5.0, below) * 0.85);
 	c = mix(c, vec3(1.0, 0.92, 0.68), sign.glint * step(0.2, beam));
 	float touching = step(abs(depth_below(u)), 0.16) * step(to_water, 100.0);
 	c = mix(c, mix(vec3(1.0), shallow, 0.2) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight, touching);

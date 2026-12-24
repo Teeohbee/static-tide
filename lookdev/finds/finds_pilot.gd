@@ -28,6 +28,7 @@ static func asked_for(for_sail: Node3D) -> NightPilot:
 	return pilot
 
 func _ready() -> void:
+	get_tree().process_frame.connect(_draw_anyway)
 	print("Ready after %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if asked.has("sort"):
 		night.finds_look().sort = int(String(asked.sort).split(",")[0])
@@ -54,6 +55,11 @@ func steer(delta: float) -> void:
 		super(delta)
 	else:
 		night._drive(WardInput.for_frame(false, false), delta)
+
+# A Mac stops drawing a window that's covered, and a film would show one picture over and over
+func _draw_anyway() -> void:
+	if DisplayServer.get_name() != "headless" and not DisplayServer.window_can_draw():
+		RenderingServer.force_draw(false)
 
 # --- Stills ---
 
@@ -231,7 +237,7 @@ func _play() -> void:
 			continue
 		await _bring_up()
 	print("Aboard: ", night.book.aboard.map(func(find: Dictionary) -> String: return find.name))
-	await _sail_to(Vector2(-14, 14), 6.0)
+	var is_back := await _sail_to(Vector2(-10, 10), 6.0)
 	await _tap("act")
 	await _frames_go(60)
 	if night.table.way == 2:
@@ -242,6 +248,11 @@ func _play() -> void:
 			await _frames_go(push[1])
 			Input.action_release(push[0])
 	await _frames_go(60)
+	if not is_back or night.doing != 3:
+		print("BROKEN: never got in at home, from ", night.barge.position)
+	await _tap("back")
+	await _frames_go(20)
+	print("Cast off again: doing %d, prompts %s, left on deck %d, things in the water %d" % [night.doing, night.hud.visible, night.stowed.size(), night.spots.size()])
 	print("Seconds: ", night.seconds, " hour ", snappedf(night.look.hour, 0.1))
 	get_tree().quit()
 
@@ -279,6 +290,15 @@ func _mash() -> void:
 		if night.doing == 1 and night.haul == null:
 			print("BROKEN: hauling nothing")
 			break
+		if night.doing == 0 and not night.hud.visible:
+			print("BROKEN: prompts gone")
+			break
+		if night.doing != 3 and night.stowed.size() != night.book.aboard.size():
+			print("BROKEN: deck and hold disagree")
+			break
+		if turn == 350:  # Carry in halfway, then carry on mashing
+			night.barge.position = Vector3(-10, 0, 10)
+			night.barge.velocity = Vector3.ZERO
 	print("Mashed: turns in each state ", seen, ", most aboard ", landed, ", nights ", night.book.night)
 	get_tree().quit()
 

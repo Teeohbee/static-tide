@@ -10,7 +10,7 @@ var _buffer: RID
 
 func _init() -> void:
 	super()
-	_numbers.resize((FindsLook.SIGNS + 3) * 4)
+	_numbers.resize((FindsLook.SIGNS + 4) * 4)
 
 func _make(rd: RenderingDevice) -> void:
 	super(rd)

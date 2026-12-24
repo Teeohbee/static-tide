@@ -4,7 +4,7 @@ extends NightLook
 
 const SIGNS := 16
 const BEAM_REACH := 62.0
-const HOOK_LIGHT := 2.6
+const HOOK_LIGHT := 4.5
 
 enum Sort { SHAPE, STILL, TIDE, LAMP }
 
@@ -31,6 +31,7 @@ func _apply() -> void:
 	numbers.append_array([beam_way.x, beam_way.y, lit, BEAM_REACH])
 	var from := tug.global_position if tug != null else Vector3.ZERO
 	numbers.append_array([from.x, 3.2, from.z, 0])
+	numbers.append_array([hook_at.x, hook_at.z, 1, 0] if hook_at != Vector3.INF else [0, 0, 0, 0])
 	(_picture as FindsPicture).show_signs(numbers)
 
 func _tug_lamp() -> Vector4:
