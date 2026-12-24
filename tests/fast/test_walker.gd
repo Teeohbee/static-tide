@@ -78,6 +78,52 @@ func test_a_lamp_post_stops_the_walker_rather_than_being_walked_through() -> voi
 	_walk_for(Vector2(1, 0), 2.0)
 	assert_float(walker.position.x).is_less(3.0 - 0.4 - Walker.RADIUS + 0.01)
 
+# Holds the stick one way until the walker is past the origin, and says whether it got there
+func _gets_past(way: Vector2, aside: float, circles: Array) -> bool:
+	var start := -way * 2.0 + way.orthogonal() * aside
+	walker.place(map, Vector3(start.x, 0, start.y), 0.0)
+	for frame in roundi(5.0 / STEP):
+		var was := Vector2(walker.position.x, walker.position.z)
+		walker.walk(way, STEP)
+		var now := Vector2(walker.position.x, walker.position.z)
+		assert_float(now.distance_to(was)).is_less_equal(walker.top_speed() * STEP * 1.001)
+		for circle: Array in circles:
+			assert_float(now.distance_to(circle[0])).is_greater_equal(circle[1] + Walker.RADIUS - 0.0001)
+		if now.dot(way) > 1.0:
+			return true
+	return false
+
+func test_a_walk_nearly_straight_at_a_post_goes_round_it() -> void:
+	map.add_circle(Vector2.ZERO, 0.3)
+	for jogging: bool in [false, true]:
+		walker.jogging = jogging
+		for turn in 8:
+			for aside: float in [-0.3, -0.02, 0.02, 0.3]:
+				var way := Vector2.from_angle(TAU * turn / 8.0 + 0.1)
+				assert_bool(_gets_past(way, aside, map.circles)).override_failure_message(
+					"stuck going %s, %.2f aside, jogging %s" % [way, aside, jogging]).is_true()
+
+func test_a_gap_between_two_posts_lets_a_walker_through_only_if_they_fit() -> void:
+	for gap: float in [0.5, 0.8]:
+		map.circles = [[Vector2(0, -0.2 - gap / 2.0), 0.2], [Vector2(0, 0.2 + gap / 2.0), 0.2]]
+		assert_bool(_gets_past(Vector2.RIGHT, 0.1, map.circles)).override_failure_message(
+			"a gap of %.1f" % gap).is_equal(gap > Walker.RADIUS * 2.0)
+
+func test_going_round_a_post_never_leaves_the_quay() -> void:
+	map.areas = [Rect2(-10, -0.8, 20, 1.6)]
+	map.add_circle(Vector2(0, 0.2), 0.4)
+	_gets_past(Vector2.RIGHT, 0.25, map.circles)
+	assert_bool(map.can_stand(Vector2(walker.position.x, walker.position.z), Walker.RADIUS)).is_true()
+
+func test_a_walk_nearly_straight_at_someone_on_a_deck_goes_round_them() -> void:
+	var decks := WardDecks.new()
+	decks.strips = [WardDecks.Strip.new(Vector3(-5, 0, 0), Vector3(5, 0, 0), 5.0)]
+	decks.add_person(Vector3.ZERO)
+	map = decks
+	for turn in 8:
+		var way := Vector2.from_angle(TAU * turn / 8.0 + 0.1)
+		assert_bool(_gets_past(way, 0.02, decks.circles_near(0.0))).override_failure_message("stuck going %s" % way).is_true()
+
 func test_steps_are_as_long_as_the_legs_reach_at_full_pace() -> void:
 	var steps := [0]
 	walker.stepped.connect(func() -> void: steps[0] += 1)

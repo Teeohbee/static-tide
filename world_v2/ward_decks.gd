@@ -132,6 +132,11 @@ func is_on_a_deck(at: Vector3) -> bool:
 
 # The decks run every which way, so a blocked step swings round until it fits
 func slide(p: Vector2, step: Vector2, radius := 0.3) -> Vector2:
+	if can_stand(p + step, radius):
+		return p + step
+	var beside := _step_round(p, step, radius)
+	if beside != p:
+		return beside
 	for turn: float in SLIDES:
 		var to := p + step.rotated(turn) * cos(turn)
 		if can_stand(to, radius):
