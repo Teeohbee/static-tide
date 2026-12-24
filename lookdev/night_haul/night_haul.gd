@@ -7,6 +7,7 @@ const LAMP_SWING := 2.4
 const SIGN_WIDTHS := Vector2(3.2, 6.0)  # Of still water, over the smallest thing and the biggest
 const THING_WIDTHS := Vector2(0.8, 2.6)
 const CARD_AFTER := 1.1  # Seconds to see it come up
+const LOADS_FOR := 5.0  # Seconds after the start that don't count towards the frame times
 const GOES_OVER := 3.5  # How fast the camera moves between the sail and the console, a second
 # Where things are stowed, in the hull's frame
 const STOWED_AT: Array[Vector3] = [Vector3(-0.5, 0.96, -1.6), Vector3(0.5, 0.98, -1.8), Vector3(0.0, 1.10, -2.7), Vector3(0.0, 1.45, -1.5)]
@@ -17,10 +18,13 @@ var places: HaulPlaces
 var night: HaulNight
 var hud := HaulHud.new()
 var rng := RandomNumberGenerator.new()
+var frames := HaulFrames.new()
 var lamp := 0.0  # Which way the lamp points off the bow, to port
 var wants_full := false
 var since := 0.0  # Seconds in this stage
 var _waits_for_release := false
+var _frame_began := 0
+var _counts_from := 0
 var _catch: Node3D
 var _stowed: Array[Node3D] = []
 var _aside := 0.0  # 0 following the tug to 1 at the console
@@ -94,7 +98,19 @@ func _show_signs() -> void:
 
 # --- Each frame ---
 
+func _exit_tree() -> void:
+	frames.save()
+
+func _time_the_frame() -> void:
+	var now := Time.get_ticks_usec()
+	if _counts_from == 0:
+		_counts_from = now + int(LOADS_FOR * 1e6)
+	if now > _counts_from and night.stage != HaulNight.Stage.HOME:
+		frames.add("sailing" if _is_sailing() else ("full sonar" if is_full_screen() else "hauling"), (now - _frame_began) / 1000.0)
+	_frame_began = now
+
 func _process(delta: float) -> void:
+	_time_the_frame()
 	since += delta
 	super(delta)
 	var act := Input.is_action_pressed("act")
