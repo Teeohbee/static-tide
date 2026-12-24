@@ -50,7 +50,6 @@ var motor := 0.0
 var tension := 0.0
 var condition := 1.0
 var hurt := 0.0  # 1 just after a bump, then fading
-var bumps := 0
 var stuck := 0.0
 var too_wide := false  # It bumped because it hangs wider than the gap
 var seconds := 0.0
@@ -88,7 +87,15 @@ func _init(what: SalvageThing, rng: RandomNumberGenerator) -> void:
 
 # The way it wants to hang from where it's hooked
 func hangs_at() -> float:
-	return atan2(thing.balance.x - hook, STROP + thing.top_at(hook) - thing.balance.y)
+	var down := _to_balance()
+	return atan2(down.x, down.y)
+
+# From the hook to the balance point, across and down
+func _to_balance() -> Vector2:
+	return Vector2(thing.balance.x - hook, STROP + thing.top_at(hook) - thing.balance.y)
+
+func within_reach(x: float) -> float:
+	return clampf(x, thing.left + 0.05, thing.right - 0.05)
 
 # Its outline where it hangs now, as across and height off the bed
 func outline() -> PackedVector2Array:
@@ -102,10 +109,10 @@ func outline() -> PackedVector2Array:
 		out.append(Vector2(across + x * c - y * s, lift + top - x * s - y * c))
 	return out
 
-static func span(points: PackedVector2Array) -> Vector2:
-	var out := Vector2(INF, -INF)
+static func bounds(points: PackedVector2Array) -> Rect2:
+	var out := Rect2(points[0], Vector2.ZERO)
 	for point in points:
-		out = Vector2(minf(out.x, point.x), maxf(out.y, point.x))
+		out = out.expand(point)
 	return out
 
 # What happened, if anything: hooked, free, bumped, scraped, down or landed
@@ -121,9 +128,7 @@ func step(delta: float, hold: bool, move: float) -> StringName:
 	_rise(delta, hold)
 	_sway(delta, clampf(move, -1.0, 1.0))
 	if lift <= 0.0:
-		lift = 0.0
-		hooked = false
-		return &"down"
+		return _let_go()
 	if lift >= DEEP:
 		landed = true
 		return &"landed"
@@ -132,29 +137,34 @@ func step(delta: float, hold: bool, move: float) -> StringName:
 func _look_for_a_hold(delta: float, hold: bool, move: float) -> StringName:
 	tilt *= exp(-8.0 * delta)
 	tension *= exp(-6.0 * delta)
-	hook = clampf(hook + move * REACH * delta, thing.left + 0.05, thing.right - 0.05)
+	hook = within_reach(hook + move * REACH * delta)
 	if not hold:
 		return &""
 	hooked = true
 	too_wide = false
 	across = hook
-	motor = 0.0
-	speed = 0.0
-	swing = 0.0
-	across_speed = 0.0
-	_swing_speed = 0.0
-	_lean = 0.0
-	_lean_speed = 0.0
 	_rested = 0.0
 	_safe = 0.0
 	stuck = 0.2 + thing.buried * 1.5
 	return &"hooked"
 
+# The tilt and tension are left to ease away
+func _let_go() -> StringName:
+	hooked = false
+	lift = 0.0
+	speed = 0.0
+	motor = 0.0
+	swing = 0.0
+	across_speed = 0.0
+	_swing_speed = 0.0
+	_lean = 0.0
+	_lean_speed = 0.0
+	return &"down"
+
 func _pull_free(delta: float, hold: bool) -> StringName:
 	tension += (motor * 1.2 - tension) * minf(1.0, delta * 8.0)
 	if not hold and motor < 0.05:
-		hooked = false
-		return &"down"
+		return _let_go()
 	if motor > 0.5:
 		stuck -= delta
 	if stuck > 0.0:
@@ -181,7 +191,7 @@ func _sway(delta: float, move: float) -> void:
 	if absf(across) > WALL:
 		across = signf(across) * WALL
 		across_speed = 0.0
-	var arm := maxf(0.8, Vector2(thing.balance.x - hook, STROP + thing.top_at(hook) - thing.balance.y).length())
+	var arm := maxf(0.8, _to_balance().length())
 	_swing_speed += (-(9.0 / arm) * swing - CALMS * _swing_speed + SWINGS * (across_speed - was) / delta / arm) * delta
 	swing += _swing_speed * delta
 	var free := minf(1.0, lift / 2.2)
@@ -190,10 +200,10 @@ func _sway(delta: float, move: float) -> void:
 	tilt = _lean + swing * free
 
 func _touch() -> StringName:
+	var points := outline()
 	for storey in storeys:
 		if storey.bottom > lift + 5.0 or storey.top < lift - 5.0:
 			continue
-		var points := outline()
 		var deep := 0.0
 		var side := 0.0
 		for point in points:
@@ -217,8 +227,6 @@ func _hit(storey: Storey, points: PackedVector2Array, deep: float, side: float) 
 		_safe = SCRAPE_SAFE
 		across += side * deep * 0.6
 		return &"scraped"
-	bumps += 1
 	_safe = BUMP_SAFE
-	var wide := span(points)
-	too_wide = wide.y - wide.x > storey.right - storey.left - 0.1
+	too_wide = bounds(points).size.x > storey.right - storey.left - 0.1
 	return &"bumped"

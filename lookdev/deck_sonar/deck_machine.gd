@@ -31,24 +31,17 @@ func _part(part_name: String) -> Node3D:
 
 func follow(haul: SteerHaul, hold: bool, move: float, delta: float) -> void:
 	_time += delta
-	var ease_to := 1.0 - exp(-delta / LEVER_TAKES)
-	levers[0] = lerpf(levers[0], clampf(move, -1.0, 1.0), ease_to)
-	levers[1] = lerpf(levers[1], 1.0 if hold else 0.0, ease_to)
-	for i in 2:
-		_part(["hook_lever", "lift_lever"][i]).basis = Basis(Vector3.UP, DeckKit.TURNED) * lever_leans(levers, i)
+	_ease_levers(clampf(move, -1.0, 1.0), 1.0 if hold else 0.0, delta)
 	load_dial.share = clampf(haul.tension * 0.8 + haul.hurt * 0.35, 0.0, 1.0) if haul.hooked else 0.04
 	worth_dial.share = haul.condition
-	if haul.hooked:
-		_part("drum").rotate_x(-haul.speed / DRUM_RADIUS * delta)
-	water.stir(haul.lift / SteerHaul.DEEP if haul.hooked else 0.0, haul.across)
+	_part("drum").rotate_x(-haul.speed / DRUM_RADIUS * delta)
+	water.stir(haul.lift / SteerHaul.DEEP, haul.across)
 	var leans := 0.0
 	if haul.hooked:
 		leans = haul.across * LINE_LEANS + haul.across_speed * LINE_TRAILS + haul.hurt * SHIVERS * sin(_time * 50.0)
-	var line := _part("line")
 	var across := Basis(Vector3.UP, DeckKit.TURNED) * Vector3.BACK
 	_line_leans = lerpf(_line_leans, leans, 1.0 - exp(-delta * 9.0))
-	line.basis = Basis(across, _line_leans)
-	_line_to(DeckKit.SPOT.y - 0.5)
+	_line_to(DeckKit.SPOT.y - 0.5, Basis(across, _line_leans))
 
 # Hangs what was lifted on the line, just under the water
 func surface(haul: SteerHaul, catch: Node3D) -> void:
@@ -57,8 +50,7 @@ func surface(haul: SteerHaul, catch: Node3D) -> void:
 	_hangs = haul.tilt
 	_rose = 0.0
 	hull.add_child(_catch)
-	var wide := SteerHaul.span(haul.outline())
-	water.break_surface((wide.y - wide.x) * SalvageModel.SMALLER)
+	water.break_surface(SteerHaul.bounds(haul.outline()).size.x * SalvageModel.SMALLER)
 	_bring_up(haul, 0.0)
 
 func drop() -> void:
@@ -72,13 +64,10 @@ func _bring_up(haul: SteerHaul, delta: float) -> void:
 	_rose = minf(_rose + delta / RISES, 1.0)
 	_hangs = lerpf(_hangs, haul.hangs_at() + 0.04 * sin(_time * 1.7), 1.0 - exp(-delta * 1.6))
 	var at := lerpf(STARTS, ENDS, 1.0 - pow(1.0 - _rose, 3.0))
-	var line := _part("line")
-	line.basis = Basis.IDENTITY
-	_line_to(at)
-	_catch.transform = hung_from(Vector3(line.position.x, at, line.position.z), _hangs)
-	for i in 2:
-		levers[i] = lerpf(levers[i], 0.0, 1.0 - exp(-delta / LEVER_TAKES))
-		_part(["hook_lever", "lift_lever"][i]).basis = Basis(Vector3.UP, DeckKit.TURNED) * lever_leans(levers, i)
+	_line_to(at, Basis.IDENTITY)
+	var line := _part("line").position
+	_catch.transform = hung_from(Vector3(line.x, at, line.z), _hangs)
+	_ease_levers(0.0, 0.0, delta)
 	if _rose < 1.0:
 		_part("drum").rotate_x(-3.0 * (1.0 - _rose) * delta / DRUM_RADIUS)
 	load_dial.share = 0.3
@@ -87,9 +76,15 @@ func hold_up(haul: SteerHaul, delta: float) -> void:
 	if _catch != null:
 		_bring_up(haul, delta)
 
-func _line_to(height: float) -> void:
-	var line := _part("line")
-	line.basis = line.basis.orthonormalized() * Basis.from_scale(Vector3(1.0, (DeckKit.HEAD.y - height) / DeckKit.LINE_LONG, 1.0))
+func _ease_levers(to_hook: float, to_lift: float, delta: float) -> void:
+	var ease_to := 1.0 - exp(-delta / LEVER_TAKES)
+	levers[0] = lerpf(levers[0], to_hook, ease_to)
+	levers[1] = lerpf(levers[1], to_lift, ease_to)
+	for i in 2:
+		_part(["hook_lever", "lift_lever"][i]).basis = Basis(Vector3.UP, DeckKit.TURNED) * lever_leans(levers, i)
+
+func _line_to(height: float, leans: Basis) -> void:
+	_part("line").basis = leans * Basis.from_scale(Vector3(1.0, (DeckKit.HEAD.y - height) / DeckKit.LINE_LONG, 1.0))
 
 static func hung_from(end: Vector3, tilt: float) -> Transform3D:
 	var hangs := Transform3D(Basis(Vector3.UP, DeckKit.TURNED) * Basis(Vector3.BACK, -tilt), end)

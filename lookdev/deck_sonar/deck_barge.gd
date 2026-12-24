@@ -41,7 +41,4 @@ func _pose_the_fisher(_delta: float) -> void:
 	var here := fisher.transform.affine_inverse()
 	for i in 2:
 		var side: String = ["l", "r"][i]
-		HarbourFigure.grip(fisher_figure, side, here * (DeckKit.console() * (DeckKit.LEVERS[i] + _handle(i))), Vector3.UP, ELBOW_HINTS[side])
-
-func _handle(i: int) -> Vector3:
-	return DeckMachine.lever_leans(machine.levers, i) * HANDLE if machine != null else HANDLE
+		HarbourFigure.grip(fisher_figure, side, here * (DeckKit.console() * (DeckKit.LEVERS[i] + DeckMachine.lever_leans(machine.levers, i) * HANDLE)), Vector3.UP, ELBOW_HINTS[side])

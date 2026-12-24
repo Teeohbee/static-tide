@@ -35,27 +35,23 @@ func _init(haul: SteerHaul, skill: Skill, rng: RandomNumberGenerator) -> void:
 	_aim = _choose()
 
 # How wide it would hang, hooked at x
-static func width_at(thing: SalvageThing, x: float) -> float:
-	var trial := SteerHaul.new(thing, RandomNumberGenerator.new())
+static func _width_at(trial: SteerHaul, x: float) -> float:
 	trial.hook = x
 	trial.tilt = trial.hangs_at()
-	var wide := SteerHaul.span(trial.outline())
-	return wide.y - wide.x
+	return SteerHaul.bounds(trial.outline()).size.x
 
 func _choose() -> float:
 	var thing := _haul.thing
 	if not _wise:
-		return _within(thing.balance.x + _rng.randfn(0.0, 0.15))
+		return _haul.within_reach(thing.balance.x + _rng.randfn(0.0, 0.15))
 	var room := SteerHaul.GAPS[0] - 0.6
+	var trial := SteerHaul.new(thing, RandomNumberGenerator.new())
 	for i in 80:
 		for side: float in [1.0, -1.0]:
 			var x := thing.balance.x + side * i * 0.05
-			if x > thing.left + 0.05 and x < thing.right - 0.05 and width_at(thing, x) < room:
-				return _within(x + _rng.randfn(0.0, 0.1))
+			if _haul.within_reach(x) == x and _width_at(trial, x) < room:
+				return _haul.within_reach(x + _rng.randfn(0.0, 0.1))
 	return thing.left + 0.1
-
-func _within(x: float) -> float:
-	return clampf(x, _haul.thing.left + 0.05, _haul.thing.right - 0.05)
 
 # Decides hold and move for the next step
 func think(delta: float) -> void:
@@ -89,14 +85,8 @@ func _find_a_hold(delta: float) -> void:
 		hold = true
 
 func _steer(delta: float) -> void:
-	var points := _haul.outline()
-	var wide := SteerHaul.span(points)
-	var low := INF
-	var high := -INF
-	for point in points:
-		low = minf(low, point.y)
-		high = maxf(high, point.y)
-	_seen.append({"middle": (wide.x + wide.y) * 0.5, "half": (wide.y - wide.x) * 0.5, "speed": _haul.across_speed, "low": low, "high": high})
+	var box := SteerHaul.bounds(_haul.outline())
+	_seen.append({"middle": box.get_center().x, "half": box.size.x * 0.5, "speed": _haul.across_speed, "low": box.position.y, "high": box.end.y})
 	var then := _seen[maxi(0, _seen.size() - roundi(float(_habits.react) / delta))]
 	_since += delta
 	var wants := true
