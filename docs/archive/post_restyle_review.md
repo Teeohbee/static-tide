@@ -1,6 +1,8 @@
+> **Outdated: a record of the game on 2026-12-23, before its findings were acted on.** The Deck frame-rate check it asks for (F18) is still to do.
+
 # Post-restyle review
 
-Status: review only, nothing changed. 2026-12-23.
+Status: acted on in #166 to #169 and #171 (reviewed 2026-12-23).
 
 **Compared:** `ca8ece1` (06:32, the parent of world v2's first commit) with `42c1afd`. Code at `ca8ece1` is identical to the last merge before it, `2f6ce74`; the two commits between only retire docs. Where it helps, `914cf31` (after world v2, before the new cast) is used as a midpoint to tell the two restyles apart. Main has since gained `793cd6d` and `5ab01d9`, which only touch `steam/`.
 
