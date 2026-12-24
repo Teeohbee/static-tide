@@ -16,6 +16,8 @@ const DAVIT := Vector3(0, 2.6, 4.2)
 const DECK := [Vector3(0.0, 1.15, -2.2), Vector3(0.7, 1.15, -1.2), Vector3(-0.7, 1.15, -1.2), Vector3(0.0, 1.5, -1.7), Vector3(0.6, 1.5, -2.4), Vector3(-0.6, 1.5, -2.4)]
 const SIGN_WIDTH := {true: 6.0, false: 3.2}
 const CARD_LIFTS := 1.6
+const LAMP_TURNS := 1.5  # Radians a second
+const LAMP_SWING := 2.4
 
 var book := FindsBook.new()
 var places: Array[Vector2] = []
@@ -27,6 +29,7 @@ var spot := {}
 var hud: FindsHud
 var table: FindsTable
 var seconds := {"sailing": 0.0, "hauling": 0.0, "looking": 0.0, "at home": 0.0}
+var lamp := 0.0  # Which way the lamp points off the bow, to port
 var _act_was := false
 var _wait_for_release := false
 var _cable: MeshInstance3D
@@ -143,8 +146,11 @@ func _drive(input: WardInput, delta: float) -> void:
 		barge.velocity = barge.velocity.move_toward(Vector3.ZERO, 3.0 * delta)
 
 func _look(push: Vector2, delta: float) -> void:
-	var from := rig.yaw + rig.swing
-	finds_look().beam_way = Vector2(-sin(from), -cos(from))
+	if finds_look().sort == FindsLook.Sort.LAMP and doing == Doing.SAILING:
+		lamp = clampf(lamp - push.x * LAMP_TURNS * delta, -LAMP_SWING, LAMP_SWING)
+		point_the_lamp()
+		rig.swing = lerp_angle(rig.swing, lamp * 0.5, 1.0 - exp(-4.0 * delta))
+		push.x = 0.0
 	if doing in [Doing.HAULING, Doing.LOOKING] and not haul.uses_the_boat():
 		var at := _thing_at()
 		var eye := at + _towards_tug() * EYE.z + Vector3(0, EYE.y, 0)
@@ -155,6 +161,10 @@ func _look(push: Vector2, delta: float) -> void:
 	if haul != null:
 		rig.tilt = lerpf(rig.tilt, 0.5, 1.0 - exp(-2.0 * delta))
 	super(push, delta)
+
+func point_the_lamp() -> void:
+	var way := barge.heading + lamp
+	finds_look().beam_way = Vector2(-sin(way), -cos(way))
 
 func hook_point() -> Vector2:
 	var stern := barge.position - barge.forward() * STERN

@@ -30,7 +30,7 @@ static func asked_for(for_sail: Node3D) -> NightPilot:
 func _ready() -> void:
 	print("Ready after %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if asked.has("sort"):
-		night.finds_look().sort = int(asked.sort)
+		night.finds_look().sort = int(String(asked.sort).split(",")[0])
 	if asked.has("haul"):
 		night.haul_kind = int(asked.haul)
 	if asked.has("way"):
@@ -60,8 +60,8 @@ func _pose(at: Vector2, bearing: float, hour: float) -> void:
 	night.show_hour(hour)
 	night._move_the_city()
 	night.rig.snap(CameraRig.Shot.SAIL)
-	var from: float = night.rig.yaw
-	night.finds_look().beam_way = Vector2(-sin(from), -cos(from))
+	night.lamp = deg_to_rad(-15.0)
+	night.point_the_lamp()
 
 func _snap(file: String) -> void:
 	for frame in 3:
@@ -70,7 +70,21 @@ func _snap(file: String) -> void:
 	await RenderingServer.frame_post_draw
 	night.get_viewport().get_texture().get_image().save_png(file)
 
+# The game opens fullscreen, and leaving it takes a moment on a Mac
+func _size_window() -> void:
+	const DECK := Vector2i(1280, 800)
+	for frame in 240:
+		if get_window().mode != Window.MODE_WINDOWED:
+			get_window().mode = Window.MODE_WINDOWED
+		elif get_window().size != DECK:
+			get_window().size = DECK
+		elif Vector2i(get_viewport().get_texture().get_size()) == DECK and frame > 20:
+			return
+		await get_tree().process_frame
+	push_error("The window never reached 1280x800")
+
 func _clear_the_water() -> void:
+	await _size_window()
 	night.set_process(false)
 	night.hud.visible = false
 	for find: Dictionary in night.spots:
@@ -87,7 +101,7 @@ func _blind() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(asked.get("seed", "1"))
 	var answers := []
-	_clear_the_water()
+	await _clear_the_water()
 	for i in int(asked.get("count", "12")):
 		for find: Dictionary in night.spots:
 			night._clear(find)
@@ -114,7 +128,7 @@ func _blind() -> void:
 	get_tree().quit()
 
 func _show() -> void:
-	_clear_the_water()
+	await _clear_the_water()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
 	for sort: String in String(asked.get("sort", "0,1,2,3")).split(","):

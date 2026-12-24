@@ -3,7 +3,7 @@ extends NightLook
 # The night's look, with the signs, the lamp the tug sweeps and the light on the hook
 
 const SIGNS := 16
-const BEAM_REACH := 48.0
+const BEAM_REACH := 62.0
 const HOOK_LIGHT := 2.6
 
 enum Sort { SHAPE, STILL, TIDE, LAMP }

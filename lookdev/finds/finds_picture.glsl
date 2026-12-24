@@ -427,7 +427,7 @@ float in_beam(vec3 at) {
 	vec2 q = at.xz - finds.beam_from.xz;
 	float away = length(q);
 	float across = acos(clamp(dot(q / max(away, 0.1), finds.beam.xy), -1.0, 1.0));
-	return finds.beam.z * falling(0.17, 0.11, across) * falling(finds.beam.w, finds.beam.w * 0.75, away) * smoothstep(2.0, 6.0, away);
+	return finds.beam.z * falling(0.21, 0.17, across) * falling(finds.beam.w, finds.beam.w * 0.75, away) * smoothstep(2.0, 6.0, away);
 }
 
 Sign sign_at(vec3 at, float to_water) {
@@ -461,7 +461,7 @@ Sign sign_at(vec3 at, float to_water) {
 				vec2 g = at.xz * 1.1;
 				vec2 cell = floor(g);
 				float h = hash(cell);
-				float size = 0.20 + 0.006 * to_water;
+				float size = 0.26 + 0.007 * to_water;
 				vec2 off = (fract(g) - 0.5) * vec2(1.0, 0.55);
 				s.glint = max(s.glint, step(0.55, h) * falling(size, size * 0.4, length(off)) * step(0.25, sin(uT * (2.0 + h * 3.0) + h * 40.0)));
 			}
@@ -509,12 +509,12 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 stroke = mix(deep * 0.62, mix(vec3(1.0, 0.70, 0.27), g / level, 0.35), step(0.14, level) * (1.0 - uDay));
 	c = mix(c, stroke, w.pen * mix(0.70, 0.85, uNight));
 	c = mix(c, mix(ward.light_up.rgb * 1.1, back + 0.2, uNight * 0.6), step(0.3, ring) * 0.8);
-	vec3 calm = mix(ward.horizon.rgb, ward.zenith.rgb, 0.35);
+	vec3 calm = mix(ward.horizon.rgb, ward.zenith.rgb, 0.35) + vec3(0.015, 0.065, 0.075) * uNight;
 	c = mix(c, calm, sign.still * 0.72 * smoothstep(10.0, 30.0, to_water));
-	vec3 froth = mix(vec3(1.0), shallow, 0.35) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight;
+	vec3 froth = mix(vec3(1.0), shallow, 0.35) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight + vec3(0.05, 0.25, 0.25) * uNight;  // Stirred water glows a little in the dark
 	c = mix(c, froth, sign.foam);
 	float beam = in_beam(at);
-	c += vec3(1.0, 0.82, 0.52) * beam * (0.05 + 0.10 * w.band + 0.4 * w.pen) * (1.0 - 0.6 * uDay);
+	c += vec3(1.0, 0.82, 0.52) * beam * (0.10 + 0.14 * w.band + 0.5 * w.pen) * (1.0 - 0.6 * uDay);
 	c = mix(c, under * vec3(1.5, 1.35, 0.95) + vec3(0.03, 0.03, 0.02), beam * falling(7.0, 3.0, below) * 0.8);
 	c = mix(c, vec3(1.0, 0.92, 0.68), sign.glint * step(0.2, beam));
 	float touching = step(abs(depth_below(u)), 0.16) * step(to_water, 100.0);
