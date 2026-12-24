@@ -410,6 +410,8 @@ float pen(vec3 p, float to_water) {
 		* step(0.60, nz(vec2(p.x * 0.10 / (0.35 + to_water * 0.02) + floor(x) * 0.37, floor(x) * 0.21 + uT * 0.003)).r);
 }
 
+#include "res://lookdev/night_haul/still_water.glslinc"
+
 // The water's drawn marks: how much of the reflection shows, how far it is cut sideways, glitter and pen strokes
 struct Marks {
 	float band;
@@ -486,8 +488,9 @@ vec3 swell_shade(vec3 c, vec3 at, vec3 wave, float to_water) {
 	c = mix(c, c * 0.55, step(0.045, faces));
 	c *= mix(1.0, 0.75, step(up, -0.50));
 	c = mix(c, lit * vec3(0.95, 1.18, 1.12), step(faces, -0.03) * 0.42 * open_sea);
-	c = mix(c, lit * vec3(1.10, 1.50, 1.40), step(0.62, up) * 0.45);
-	return mix(c, lit * vec3(1.35, 2.00, 1.80), step(1.05, up) * 0.50);
+	float through = mix(0.25, 1.0, smoothstep(0.2, 0.8, uSwell));  // Only a big sea lets much light through its crests
+	c = mix(c, lit * vec3(1.10, 1.50, 1.40), step(0.62, up) * 0.45 * through);
+	return mix(c, lit * vec3(1.35, 2.00, 1.80), step(1.05, up) * 0.50 * through);
 }
 
 // White water: torn along the crests, then lace on the backs and long streaks down the wind
@@ -521,6 +524,9 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 shallow = ward.shallow.rgb;
 	vec3 n = ripple(at.xz, 0.5, 0.05);
 	vec3 wave = uSwell < 0.001 ? vec3(0.0) : wave_at(at.xz, to_water);
+	float beam = in_beam(at.xz);
+	Sign sign = sign_at(at.xz, to_water, beam);
+	n.xz *= 1.0 - sign.still;
 	float ring;
 	n.xz += rain_rings(at.xz, to_water, ring) * 0.5;
 	vec2 r = bent(u, n, to_water, 1.1);
@@ -535,8 +541,14 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	}
 	float away = to_water + (uOnLens > 0.5 ? 0.0 : (nz(at.xz * vec2(0.006, 0.013)).r - 0.5) * 46.0);
 	c = mix(c, shallow, step(34.0, away) * 0.35 + step(70.0, away) * 0.30);
-	c = swell_shade(c, at, wave, to_water);
+	c = mix(swell_shade(c, at, wave, to_water), c, max(sign.still, sign.lee));
 	Marks w = marks_at(at, to_water, rd, 0.16 + 0.42 * falling(10.0, 7.0, to_water));
+	w.band = mix(w.band, 1.0, sign.still);
+	w.cut *= 1.0 - sign.still;
+	w.sway *= 1.0 - sign.still;
+	w.glitter *= 1.0 - sign.still;
+	w.pen *= 1.0 - sign.still;
+	wave.yz *= 1.0 - sign.still;
 	vec2 slope_seen = vec2(dot(wave.yz, ward.camera[0].xz), dot(wave.yz, ward.camera[2].xz));
 	vec4 m = mirrored(u + vec2(w.cut * 0.022 + 0.010 * w.sway, n.z * 0.02) + slope_seen * vec2(-0.35, 0.9) / (1.0 + to_water * 0.02));
 	vec3 back = reflection(m, at, mix(ward.horizon.rgb, ward.zenith.rgb, 0.5) * mix(1.0, 0.7, uNight));
@@ -553,10 +565,16 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	c = mix(c, vec3(0.19, 0.31, 0.27), floor(smoothstep(0.16, 0.85, pool) * 4.0 + 0.3) / 4.0 * 0.85);
 	c = mix(c, stroke, w.pen * mix(0.70, 0.85, uNight));
 	c = mix(c, mix(ward.light_up.rgb * 1.1, back + 0.2, uNight * 0.6), step(0.3, ring) * 0.8);
-	float gust = gust_at(at.xz);
+	float gust = gust_at(at.xz) * (1.0 - sign.still);
 	float ruffled = step(0.45, gust + (nz(at.xz * 0.03).g - 0.5) * 0.7) * shelter(at.xz);
 	c = mix(c, deep * 0.55, ruffled * 0.55);
-	c = white_water(c, at, wave, to_water, gust);
+	c = mix(white_water(c, at, wave, to_water, gust), c, sign.still);
+	vec3 calm = mix(ward.horizon.rgb, ward.zenith.rgb, 0.35) + vec3(0.015, 0.065, 0.075) * uNight;
+	c = mix(c, calm, sign.still * 0.72 * smoothstep(10.0, 30.0, to_water));
+	vec3 froth = mix(vec3(1.0), shallow, 0.35) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight + vec3(0.05, 0.25, 0.25) * uNight;  // Stirred water glows a little in the dark
+	c = mix(c, froth, sign.foam);
+	c += vec3(1.0, 0.82, 0.52) * beam * (0.10 + 0.14 * w.band * (1.0 - sign.still) + 0.5 * w.pen) * (1.0 - 0.6 * uDay);
+	c = mix(c, vec3(1.0, 0.92, 0.68), sign.glint);
 	float lip = fwidth(to_water) * abs(eye().y - at.y) / (to_water * to_water * ward.lens.y * 2.0 / ward.size.y);
 	c = mix(c, foam_light() * 0.75, step(9.0, lip) * step(0.05, uSwell) * (1.0 - smoothstep(40.0, 150.0, to_water)) * 0.7);
 	float touching = step(abs(depth_below(u)), 0.16 + 0.12 * uSwell) * step(to_water, 100.0);

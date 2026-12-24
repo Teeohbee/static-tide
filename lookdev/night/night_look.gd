@@ -20,6 +20,7 @@ var sonar_light := Vector4.ZERO  # The same for the light off the sonar's screen
 var soaked := 0.0  # A sheet of spray running down it
 var _seed := 0.0
 var _sea_buffer: RID
+var _still_buffer: RID
 
 func _init() -> void:
 	_picture = NightPicture.new()
@@ -125,7 +126,22 @@ func sea_uniforms() -> RID:
 	rd.buffer_update(_sea_buffer, 0, bytes.size(), bytes)
 	return _sea_buffer
 
+# What still_water.glslinc reads: eight signs, then the lamp
+func still_uniforms() -> RID:
+	var rd := RenderingServer.get_rendering_device()
+	var bytes := _still_numbers().to_byte_array()
+	if not _still_buffer.is_valid():
+		_still_buffer = rd.uniform_buffer_create(bytes.size())
+	rd.buffer_update(_still_buffer, 0, bytes.size(), bytes)
+	return _still_buffer
+
+func _still_numbers() -> PackedFloat32Array:
+	var none := PackedFloat32Array()
+	none.resize(40)
+	return none
+
 func _free_all() -> void:
 	super()
-	if _sea_buffer.is_valid():
-		RenderingServer.get_rendering_device().free_rid(_sea_buffer)
+	for buffer: RID in [_sea_buffer, _still_buffer]:
+		if buffer.is_valid():
+			RenderingServer.get_rendering_device().free_rid(buffer)

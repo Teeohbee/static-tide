@@ -2,10 +2,10 @@ class_name NightWeather
 extends RefCounted
 # The weathers to compare, how each closes in with distance from home, and a switch for each idea
 
-const NAMES: Array[String] = ["calm", "rain", "fog", "storm"]
-const LOOKS := {"calm": "sunset", "rain": "downpour", "fog": "fog", "storm": "storm"}
-const SEA := {"calm": Vector2(0.0, 0.0), "rain": Vector2(0.30, 0.25), "fog": Vector2(0.10, 0.0), "storm": Vector2(1.0, 1.0)}  # Swell, gusts
-const AT_HOME := {"calm": 0.0, "rain": 0.55, "fog": 0.35, "storm": 0.0}  # How much of it has reached home
+const NAMES: Array[String] = ["calm", "swell", "rain", "fog", "storm"]
+const LOOKS := {"calm": "sunset", "swell": "sunset", "rain": "downpour", "fog": "fog", "storm": "storm"}
+const SEA := {"calm": Vector2(0.0, 0.0), "swell": Vector2(0.24, 0.0), "rain": Vector2(0.30, 0.25), "fog": Vector2(0.10, 0.0), "storm": Vector2(1.0, 1.0)}  # Swell, gusts
+const AT_HOME := {"calm": 0.0, "swell": 0.0, "rain": 0.55, "fog": 0.35, "storm": 0.0}  # How much of it has reached home
 const CLOSES_IN := Vector2(50.0, 260.0)  # Metres from home
 const CHANGES_IN := 4.0  # Seconds
 const IDEAS: Array[String] = ["waves", "motion", "camera", "push", "strain", "foam", "gusts", "spray", "wake", "front", "lightning", "lens", "glow", "wind", "sound", "rumble"]

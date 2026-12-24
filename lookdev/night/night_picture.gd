@@ -24,6 +24,7 @@ func _render_callback(_type: int, data: RenderData) -> void:
 		WardScreenPass.sampled(5, _tiling, RenderingServer.texture_get_rd_texture(NOISE.get_rid())),
 		WardScreenPass.sampled(6, _linear, look.shared.lamp_light.texture_rd_rid),
 		WardScreenPass.buffer(7, (look as NightLook).sea_uniforms()),
+		WardScreenPass.buffer(8, (look as NightLook).still_uniforms()),
 	])
 	_blit.draw(colour, [WardScreenPass.sampled(0, _nearest, picture)])
 
