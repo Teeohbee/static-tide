@@ -58,6 +58,8 @@ func _ready() -> void:
 	elif asked.has("night"):
 		_play.call_deferred()
 	else:
+		if measures:
+			_size_window()
 		super()
 
 func steer(delta: float) -> void:
