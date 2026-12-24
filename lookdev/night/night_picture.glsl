@@ -19,6 +19,8 @@ layout(set = 0, binding = 4) uniform sampler2D mirror_map;
 layout(set = 0, binding = 5) uniform sampler2D noise_map;
 layout(set = 0, binding = 6) uniform sampler3D lamp_light;
 
+#include "res://lookdev/night/night_sea.glslinc"
+
 const int THIN = 1;
 const int LIT = 2;
 const int LIGHT = 3;
@@ -92,7 +94,7 @@ vec3 forwards() {
 // True where the ray meets the water before anything else
 bool meets_water(vec3 rd, float depth, out vec3 at, out float to_water, out float to_thing) {
 	to_thing = depth <= 0.0 ? NOTHING : depth / dot(rd, forwards());
-	to_water = rd.y < -1e-4 ? -eye().y / rd.y : 1e6;
+	to_water = to_the_sea(eye(), rd, to_thing);
 	at = eye() + rd * to_water;
 	return to_water < to_thing;
 }
@@ -101,7 +103,12 @@ bool meets_water(vec3 rd, float depth, out vec3 at, out float to_water, out floa
 float depth_below(vec2 u) {
 	vec3 rd = ray(u);
 	float d = depth_of(u);
-	return d <= 0.0 ? 99.0 : -(eye().y + rd.y * d / dot(rd, forwards()));
+	if (d <= 0.0) {
+		return 99.0;
+	}
+	float far = d / dot(rd, forwards());
+	vec3 at = eye() + rd * far;
+	return (uSwell < 0.001 ? 0.0 : wave_at(at.xz, far).x) - at.y;
 }
 
 const int LAMP_COUNT = 5;
@@ -404,10 +411,25 @@ Marks marks_at(vec3 at, float to_water, vec3 rd, float gap) {
 	return a;
 }
 
+// The swell in three flat tones: dark in the troughs and on the backs, green where the light comes through a crest
+vec3 swell_shade(vec3 c, vec3 at, vec3 wave, float to_water) {
+	if (uSwell < 0.001) {
+		return c;
+	}
+	float wobble = (nz(at.xz * 0.045).r - 0.5) * 0.5;
+	float up = wave.x / uSwell + wobble;
+	float faces = dot(wave.yz, WIND) / uSwell + wobble * 0.10;
+	c *= mix(1.0, 0.62, step(0.035, faces) * smoothstep(0.0, 0.25, uSwell));
+	c *= mix(1.0, 0.78, step(up, -0.42));
+	c = mix(c, ward.shallow.rgb * vec3(0.92, 1.12, 1.05), step(0.40, up) * 0.45);
+	return mix(c, ward.shallow.rgb * vec3(1.15, 1.40, 1.30), step(0.74, up) * step(faces, 0.02) * 0.45);
+}
+
 vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 deep = ward.deep.rgb;
 	vec3 shallow = ward.shallow.rgb;
 	vec3 n = ripple(at.xz, 0.5, 0.05);
+	vec3 wave = uSwell < 0.001 ? vec3(0.0) : wave_at(at.xz, to_water);
 	float ring;
 	n.xz += rain_rings(at.xz, to_water, ring) * 0.5;
 	vec2 r = bent(u, n, to_water, 1.1);
@@ -422,8 +444,10 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	}
 	float away = to_water + (uOnLens > 0.5 ? 0.0 : (nz(at.xz * vec2(0.006, 0.013)).r - 0.5) * 46.0);
 	c = mix(c, shallow, step(34.0, away) * 0.35 + step(70.0, away) * 0.30);
+	c = swell_shade(c, at, wave, to_water);
 	Marks w = marks_at(at, to_water, rd, 0.16 + 0.42 * falling(10.0, 7.0, to_water));
-	vec4 m = mirrored(u + vec2(w.cut * 0.022 + 0.010 * w.sway, n.z * 0.02));
+	vec2 slope_seen = vec2(dot(wave.yz, ward.camera[0].xz), dot(wave.yz, ward.camera[2].xz));
+	vec4 m = mirrored(u + vec2(w.cut * 0.022 + 0.010 * w.sway, n.z * 0.02) + slope_seen * vec2(-0.35, 0.9) / (1.0 + to_water * 0.02));
 	vec3 back = reflection(m, at, mix(ward.horizon.rgb, ward.zenith.rgb, 0.5) * mix(1.0, 0.7, uNight));
 	float bright = max(max(back.r, back.g), back.b);
 	float k = mix(0.14, 0.08 + 0.72 * step(0.55, bright), uNight) * step(0.25, m.a)

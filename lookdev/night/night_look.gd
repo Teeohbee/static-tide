@@ -9,6 +9,9 @@ const ALONE := Color(0.36, 0.43, 0.58)
 const CITY_ALONE := 0.4
 
 var surface := ShaderMaterial.new()
+var sea: NightSea
+var weather: NightWeather
+var _sea_buffer: RID
 
 func _init() -> void:
 	_picture = NightPicture.new()
@@ -47,3 +50,35 @@ func _draw_shadows() -> void:
 	var depth := SUN_FAR_CLIP - SUN_NEAR_CLIP
 	_set_global(&"ward_shadow_z", _row(view, 2, -1.0 / depth, -SUN_NEAR_CLIP / depth))
 	_sun_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+# The mirror lies level with the water round the tug
+func _place_mirror() -> void:
+	super()
+	if _followed == null or tug == null or not weather.has("waves"):
+		return
+	var level := sea.height(Vector2(tug.global_position.x, tug.global_position.z))
+	var seen := _followed.global_transform
+	seen.origin.y -= level
+	seen = mirrored(seen)
+	seen.origin.y += level
+	_mirror_camera.global_transform = seen
+
+# --- Render thread ---
+
+# What night_sea.glslinc reads
+func sea_uniforms() -> RID:
+	var rd := RenderingServer.get_rendering_device()
+	var turn := tug.global_basis.get_euler().y
+	var shows := 1.0 if weather.has("waves") else 0.0
+	var numbers := PackedFloat32Array([sea.swell * shows, sea.time, sea.gusts, sea.swell if weather.has("foam") else 0.0,
+		tug.global_position.x, tug.global_position.z, sin(turn), cos(turn), 0, 0, 0, 0, 0, 0, 0, 0])
+	var bytes := numbers.to_byte_array()
+	if not _sea_buffer.is_valid():
+		_sea_buffer = rd.uniform_buffer_create(bytes.size())
+	rd.buffer_update(_sea_buffer, 0, bytes.size(), bytes)
+	return _sea_buffer
+
+func _free_all() -> void:
+	super()
+	if _sea_buffer.is_valid():
+		RenderingServer.get_rendering_device().free_rid(_sea_buffer)

@@ -38,6 +38,8 @@ func _ready() -> void:
 	InputRemap.apply(settings.bindings)
 	Haptics.strength = settings.rumble
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	look.sea = sea
+	look.weather = weather
 	add_child(look)
 	_build()
 	barge.name = "Barge"
