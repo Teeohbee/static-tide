@@ -110,7 +110,8 @@ func _process(delta: float) -> void:
 		pinged.emit()
 	time += delta
 	jolt *= exp(-5.0 * delta)
-	view.follow(haul, delta)
+	if haul != null:
+		view.follow(haul, delta)
 	queue_redraw()
 
 func _lit(y: float) -> float:
@@ -130,6 +131,8 @@ func _down(height: float) -> float:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, SIZE), DARK)
+	if haul == null:
+		return
 	for speck in _specks:
 		var at := Vector2(fposmod(speck.x + time * 5.0, SIZE.x), fposmod(speck.y + view.bottom * _scale(), SIZE.y))
 		draw_line(at, at + Vector2(speck.z, 0), _paint(0.22 * _lit(at.y)), 5.0)

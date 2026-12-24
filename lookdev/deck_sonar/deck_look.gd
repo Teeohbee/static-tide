@@ -17,6 +17,9 @@ func rest(covered: bool) -> void:
 	_mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED if covered else SubViewport.UPDATE_ALWAYS
 
 func _apply() -> void:
+	if tug != null:
+		work_lamp = DeckKit.light_on(tug, DeckKit.WORK_LAMP, DeckKit.WORK_LIGHT)
+		sonar_light = DeckKit.light_on(tug, DeckKit.SCREEN_LIGHT, DeckKit.SCREEN_GLOWS)
 	super()
 	state.fog = FOG
 	state.fog_density = THICK
@@ -37,5 +40,4 @@ func _apply() -> void:
 func _tug_lamp() -> Vector4:
 	if tug == null:
 		return Vector4.ZERO
-	var at := tug.global_transform * DeckKit.lamp_at()
-	return Vector4(at.x, at.y, at.z, LAMP)
+	return DeckKit.light_on(tug, DeckKit.lamp_at(), LAMP)

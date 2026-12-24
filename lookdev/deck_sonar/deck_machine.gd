@@ -11,6 +11,7 @@ const SHIVERS := 0.02
 const RISES := 1.5  # Seconds
 const STARTS := -0.7  # Height of the hook as it breaks the surface
 const ENDS := 2.0
+const STOWED := 1.7
 
 var hull: Node3D
 var load_dial: GaugeFace
@@ -42,6 +43,14 @@ func follow(haul: SteerHaul, hold: bool, move: float, delta: float) -> void:
 	var across := Basis(Vector3.UP, DeckKit.TURNED) * Vector3.BACK
 	_line_leans = lerpf(_line_leans, leans, 1.0 - exp(-delta * 9.0))
 	_line_to(DeckKit.SPOT.y - 0.5, Basis(across, _line_leans))
+
+# Under way: the hook's hauled up out of the water and the levers go with the helm
+func stow(rudder: float, throttle: float, delta: float) -> void:
+	_time += delta
+	_ease_levers(rudder, maxf(throttle, 0.0), delta)
+	load_dial.share = 0.04
+	_line_leans = 0.0
+	_line_to(STOWED, Basis(Vector3.RIGHT, 0.03 * sin(_time * 1.9)))
 
 # Hangs what was lifted on the line, just under the water
 func surface(haul: SteerHaul, catch: Node3D) -> void:

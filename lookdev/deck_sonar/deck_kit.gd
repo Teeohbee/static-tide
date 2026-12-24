@@ -17,7 +17,10 @@ const HEAD := Vector3(3.27, 2.75, 3.94)
 const LINE_OUT := Vector3(0.12, 0, 0)  # The line's side of the sheave
 const LINE_LONG := 3.0
 const WINCH := Vector3(0.52, 0.95, 3.88)
-const WORK_LAMP := Vector3(2.9, 2.35, 3.9)  # The shaders in lookdev/night hold this too, in the world's frame
+const WORK_LAMP := Vector3(2.9, 2.35, 3.9)
+const WORK_LIGHT := 2.6
+const SCREEN_LIGHT := Vector3(-0.19, 1.95, 3.72)  # Just in front of the sonar's screen
+const SCREEN_GLOWS := 1.5
 
 func _init() -> void:
 	super(77)
@@ -28,6 +31,11 @@ static func console() -> Transform3D:
 
 static func lamp_at() -> Vector3:
 	return console() * LAMP
+
+# A light on the hull as the shaders take it: where it is in the world, and how bright
+static func light_on(hull: Node3D, at: Vector3, bright: float) -> Vector4:
+	var p := hull.global_transform * at
+	return Vector4(p.x, p.y, p.z, bright)
 
 func build() -> void:
 	push(0, 0, 0, PI / 2.0)

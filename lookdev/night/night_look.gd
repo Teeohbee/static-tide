@@ -15,6 +15,8 @@ var strike := 0.0  # Lightning, 1 as it hits and gone in a third of a second
 var struck_at := 0.0  # Which way, in radians round from north
 var steadiness := 1.0
 var wet := 0.0  # The lens, 0 to 1
+var work_lamp := Vector4.ZERO  # Where the lamp over the line is, and how bright
+var sonar_light := Vector4.ZERO  # The same for the light off the sonar's screen
 var soaked := 0.0  # A sheet of spray running down it
 var _seed := 0.0
 var _sea_buffer: RID
@@ -30,6 +32,8 @@ func _init() -> void:
 # Out far the night is darker and colder, and the city's glow doesn't reach
 func _apply() -> void:
 	super()
+	_set_global(&"ward_work_lamp", work_lamp)
+	_set_global(&"ward_sonar_light", sonar_light)
 	if tug == null:
 		return
 	var away := Vector2(tug.global_position.x, tug.global_position.z).length()
@@ -100,6 +104,10 @@ func _place_mirror() -> void:
 	seen.origin.y += level
 	_mirror_camera.global_transform = seen
 
+# How much home's lights hang in the air, 0 to 1
+func _home_glow() -> float:
+	return weather.murk() if weather.has("glow") else 0.0
+
 # --- Render thread ---
 
 # What night_sea.glslinc reads
@@ -109,7 +117,8 @@ func sea_uniforms() -> RID:
 	var shows := 1.0 if weather.has("waves") else 0.0
 	var numbers := PackedFloat32Array([sea.swell * shows, sea.time, sea.gusts, sea.swell if weather.has("foam") else 0.0,
 		tug.global_position.x, tug.global_position.z, sin(turn), cos(turn),
-		weather.closeness, weather.front, strike * steadiness, struck_at, wet * steadiness, soaked * steadiness, _seed, weather.murk() if weather.has("glow") else 0.0])
+		weather.closeness, weather.front, strike * steadiness, struck_at, wet * steadiness, soaked * steadiness, _seed, _home_glow(),
+		work_lamp.x, work_lamp.y, work_lamp.z, work_lamp.w])
 	var bytes := numbers.to_byte_array()
 	if not _sea_buffer.is_valid():
 		_sea_buffer = rd.uniform_buffer_create(bytes.size())

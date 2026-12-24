@@ -77,9 +77,12 @@ func _ready() -> void:
 	_add_label()
 	_read_arguments()
 	cast_off()
-	_autopilot = NightPilot.asked_for(self)
+	_autopilot = _pilot()
 	if _autopilot != null:
 		add_child(_autopilot)
+
+func _pilot() -> NightPilot:
+	return NightPilot.asked_for(self)
 
 func _add_label() -> void:
 	var layer := CanvasLayer.new()
@@ -215,17 +218,28 @@ func _process(delta: float) -> void:
 	else:
 		if _autopilot != null:
 			_autopilot.press(delta)
-		barge.drive(input.rudder(), input.throttle(), delta)
+		_drive(input, delta)
 	var push := input.look()
 	if settings.invert_y:
 		push.y = -push.y
-	rig.look(push, CameraRig.Shot.SAIL, delta)
-	rig.update(delta, CameraRig.Shot.SAIL)
+	_look(push, delta)
 	_pass_the_night(delta)
 	_move_the_city()
 	_weather_effects(delta)
 	_label_left -= delta
 	_label.modulate.a = clampf(_label_left, 0.0, 1.0)
+	_switches(input)
+	if input.just_pressed("pause"):
+		get_tree().quit()
+
+func _drive(input: WardInput, delta: float) -> void:
+	barge.drive(input.rudder(), input.throttle(), delta)
+
+func _look(push: Vector2, delta: float) -> void:
+	rig.look(push, CameraRig.Shot.SAIL, delta)
+	rig.update(delta, CameraRig.Shot.SAIL)
+
+func _switches(input: WardInput) -> void:
 	if input.just_pressed("next_target"):
 		weather.next()
 		_say(weather.name)
@@ -233,8 +247,6 @@ func _process(delta: float) -> void:
 		_leave_one_out()
 	if input.just_pressed("rest"):
 		cast_off()
-	if input.just_pressed("pause"):
-		get_tree().quit()
 
 # The hour follows the trip, not a clock: it only ever goes on, and waits when you do
 func _pass_the_night(delta: float) -> void:

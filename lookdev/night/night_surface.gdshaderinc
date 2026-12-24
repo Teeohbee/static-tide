@@ -14,6 +14,8 @@ global uniform vec4 ward_shadow_x;   // World to shadow map: each row dots with 
 global uniform vec4 ward_shadow_y;
 global uniform vec4 ward_shadow_z;
 global uniform vec4 ward_tug_lamp;   // Where the tug's lamps are, and how strong: they light what the volume doesn't reach
+global uniform vec4 ward_work_lamp;   // Over the tug's line, and how strong
+global uniform vec4 ward_sonar_light; // What the sonar's screen throws on whoever stands at it
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D shadow_map : filter_nearest, repeat_disable;
 uniform sampler2D advert_sheet : filter_linear_mipmap, repeat_disable;
@@ -72,16 +74,14 @@ const int LAMP_COUNT = 5;
 const vec4 LAMPS[LAMP_COUNT] = {vec4(-538.5, 5.0, 183.0, 16.0), vec4(-29.0, 6.0, 20.0, 5.0), vec4(-46.0, 5.0, 28.0, 4.0), vec4(-58.0, 7.0, 10.0, 6.0), vec4(34.0, 6.0, 6.0, 5.0)};
 
 // Lights too far apart for the lamp volume: the lantern at Washline, then home
-// What the sonar's screen throws on whoever stands at it
 vec3 sonar_light(vec3 p) {
-	vec3 to_screen = vec3(-466.75, 1.95, 135.19) - p;
-	return vec3(1.0, 0.58, 0.20) * 1.5 / (1.0 + dot(to_screen, to_screen) * 3.0);
+	vec3 to_screen = ward_sonar_light.xyz - p;
+	return vec3(1.0, 0.58, 0.20) * ward_sonar_light.w / (1.0 + dot(to_screen, to_screen) * 3.0);
 }
 
-// Over the deck sonar's line, where the tug is moored (DeckKit.WORK_LAMP)
 vec3 work_lamp(vec3 p) {
-	vec3 to_lamp = vec3(-468.23, 2.35, 132.47) - p;
-	return vec3(1.0, 0.72, 0.38) * 2.6 / (1.0 + dot(to_lamp, to_lamp) * 0.34);
+	vec3 to_lamp = ward_work_lamp.xyz - p;
+	return vec3(1.0, 0.72, 0.38) * ward_work_lamp.w / (1.0 + dot(to_lamp, to_lamp) * 0.34);
 }
 
 vec3 far_lamps(vec3 p, float on) {
@@ -98,7 +98,7 @@ vec3 lamplight(vec3 p, out vec3 from) {
 	vec3 e = smoothstep(vec3(0.0), vec3(0.04), q) * (1.0 - smoothstep(vec3(0.96), vec3(1.0), q));
 	float inside = e.x * e.y * e.z;
 	vec3 to_tug = ward_tug_lamp.xyz - p;
-	vec3 light = vec3(1.0, 0.78, 0.45) * ward_tug_lamp.w * (1.0 - inside) / (1.0 + dot(to_tug, to_tug) * 0.85);
+	vec3 light = vec3(1.0, 0.78, 0.45) * ward_tug_lamp.w * (1.0 - inside) / (1.0 + dot(to_tug, to_tug) * 0.22);
 	from = normalize(to_tug + vec3(1e-4));
 	if (inside > 0.0) {
 		light += textureLod(lamp_light, q, 0.0).rgb * inside;
@@ -258,7 +258,7 @@ vec3 ward_colour(vec3 c, vec3 n, int r, float sun) {
 	float a = smoothstep(0.05, 1.5, t) * 0.62;
 	o += c * h * vec3(1.1, 0.95, 0.8) * a * (1.0 - ward_light_down.a);
 	if (r == TUG || r == PERSON) {
-		o += c * c * vec3(0.10, 0.09, 0.10) * night;
+		o += c * c * vec3(0.42, 0.30, 0.24) * night;
 	}
 	return o;
 }

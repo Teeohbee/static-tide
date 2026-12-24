@@ -115,10 +115,9 @@ const int LAMP_COUNT = 5;
 const vec4 LAMPS[LAMP_COUNT] = vec4[](vec4(-538.5, 5.0, 183.0, 16.0), vec4(-29.0, 6.0, 20.0, 5.0), vec4(-46.0, 5.0, 28.0, 4.0), vec4(-58.0, 7.0, 10.0, 6.0), vec4(34.0, 6.0, 6.0, 5.0));
 
 // Lights too far apart for the lamp volume: the lantern at Washline, then home
-// Over the deck sonar's line, where the tug is moored (DeckKit.WORK_LAMP)
 vec3 work_lamp(vec3 p) {
-	vec3 to_lamp = vec3(-468.23, 2.35, 132.47) - p;
-	return vec3(1.0, 0.72, 0.38) * 2.6 / (1.0 + dot(to_lamp, to_lamp) * 0.34);
+	vec3 to_lamp = sea.work_lamp.xyz - p;
+	return vec3(1.0, 0.72, 0.38) * sea.work_lamp.w / (1.0 + dot(to_lamp, to_lamp) * 0.34);
 }
 
 vec3 far_lamps(vec3 p, float on) {
@@ -141,7 +140,7 @@ vec3 lamplight(vec3 p) {
 	float inside = e.x * e.y * e.z;
 	vec3 to_tug = ward.tug_lamp.xyz - p;
 	return textureLod(lamp_light, clamp(q, 0.0, 1.0), 0.0).rgb * inside
-		+ vec3(1.0, 0.78, 0.45) * ward.tug_lamp.w * (1.0 - inside) / (1.0 + dot(to_tug, to_tug) * 0.85)
+		+ vec3(1.0, 0.78, 0.45) * ward.tug_lamp.w * (1.0 - inside) / (1.0 + dot(to_tug, to_tug) * 0.22)
 		+ far_lamps(p, ward.zenith.a) + work_lamp(p);
 }
 
@@ -261,18 +260,11 @@ float spill(vec3 p) {
 }
 
 float fog_at(float d) {
-	return 1.0 - exp(-max(d - 9.0, 0.0) * ward.fog.a);
+	return 1.0 - exp(-max(d - 26.0, 0.0) * ward.fog.a);
 }
 
 float stepped_fog(float k) {
 	return floor(k * 6.0 + 0.5) / 6.0;
-}
-
-// Mist lying on the water, in drifting layers
-float bank(vec3 at, float d) {
-	float drift = nz(vec2(at.x + at.z, at.y * 5.0) * 0.004 + vec2(uT * 0.0012, 0.0)).r - 0.5;
-	float k = 0.94 * exp(-max(at.y, 0.0) / 7.5 + drift * 1.6) * smoothstep(9.0, 46.0, d + drift * 16.0);
-	return floor(clamp(k, 0.0, 0.94) * 9.0 + 0.5) / 9.0;
 }
 
 // --- Ink ---
@@ -346,7 +338,6 @@ vec3 thing(vec2 u, vec3 rd, float to_thing) {
 	if (city && !shining) {
 		fog = max(fog, (0.14 + 0.14 * step(rd.y * c.depth + 6.0, 38.0)) * (1.0 - 0.55 * uDay));
 	}
-	fog = max(fog, bank(at, c.depth) * (c.kind == LIGHT && !city ? 0.2 : 1.0));
 	vec3 o = mix(under, ward.fog.rgb + dome(rd) * 0.25, fog);
 	float k = city ? max(e.depth * 0.7, e.normal * 0.3)
 		: max(e.depth, max(e.id * 0.72 * step(c.depth, 55.0), e.normal * 0.55 * step(c.depth, 34.0)));
@@ -570,7 +561,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	c = mix(c, foam_light() * 0.75, step(9.0, lip) * step(0.05, uSwell) * (1.0 - smoothstep(40.0, 150.0, to_water)) * 0.7);
 	float touching = step(abs(depth_below(u)), 0.16 + 0.12 * uSwell) * step(to_water, 100.0);
 	c = mix(c, mix(vec3(1.0), shallow, 0.2) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight, touching);
-	return mix(c, ward.fog.rgb + dome(rd) * 0.2, max(stepped_fog(fog_at(to_water)), bank(at, to_water)));
+	return mix(c, ward.fog.rgb + dome(rd) * 0.2, stepped_fog(fog_at(to_water)));
 }
 
 // Home's lamps in the wet air, in steps like the rest of the sky's light
@@ -604,6 +595,6 @@ void main() {
 	bool wet = meets_water(rd, depth_of(uv), at, to_water, to_thing);
 	vec3 c = wet ? water(uv, at, to_water, rd) : thing(uv, rd, to_thing);
 	float far = wet ? to_water : to_thing > 0.0 ? to_thing : 1000.0;
-	c += bloom(ward.tug_lamp.xyz, rd, far, 0.22) + bloom(vec3(-468.23, 2.35, 132.47), rd, far, 0.30);
+	c += bloom(sea.work_lamp.xyz, rd, far, 0.12 * sea.work_lamp.w);
 	out_colour = vec4(to_linear(c + home_glow(rd, wet ? to_water : to_thing)), 1.0);
 }
