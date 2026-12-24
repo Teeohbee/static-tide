@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bln3peu2jptwc"
+path="res://.godot/imported/night_picture.glsl-22e48e313136bf36937e60b5ac3bb5c3.res"
+
+[deps]
+
+source_file="res://night/night_picture.glsl"
+dest_files=["res://.godot/imported/night_picture.glsl-22e48e313136bf36937e60b5ac3bb5c3.res"]
+
+[params]
+

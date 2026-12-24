@@ -174,13 +174,17 @@ func _draw_shadows() -> void:
 	_sun_drawn = state.towards_sun
 	_since_shadows = 0
 	_movers_drawn.assign(movers.map(func(mover: Node3D) -> Vector3: return mover.global_position))
-	_sun_camera.look_at_from_position(SUN_AT + _sun_drawn * SUN_FAR, SUN_AT)
+	var middle := _shadows_round()
+	_sun_camera.look_at_from_position(middle + _sun_drawn * SUN_FAR, middle)
 	var view := _sun_camera.global_transform.affine_inverse()
 	_set_global(&"ward_shadow_x", _row(view, 0, 1.0 / SUN_REACH, 0.5))
 	_set_global(&"ward_shadow_y", _row(view, 1, -1.0 / SUN_REACH, 0.5))
 	var depth := SUN_FAR_CLIP - SUN_NEAR_CLIP
 	_set_global(&"ward_shadow_z", _row(view, 2, -1.0 / depth, -SUN_NEAR_CLIP / depth))
 	_sun_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+func _shadows_round() -> Vector3:
+	return SUN_AT
 
 static func _row(view: Transform3D, axis: int, scale: float, offset: float) -> Vector4:
 	return Vector4(view.basis.x[axis] * scale, view.basis.y[axis] * scale, view.basis.z[axis] * scale, view.origin[axis] * scale + offset)

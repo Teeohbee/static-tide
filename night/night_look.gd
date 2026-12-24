@@ -1,0 +1,114 @@
+class_name NightLook
+extends WardLook
+# The ward's look over the whole flooded ward, with still water over what lies below and the lamp she sweeps
+
+const SHADOW_STEP := 2.0
+const ALONE_FROM := 70.0  # Metres from home where the night starts to close in...
+const ALONE_BY := 360.0  # ...and where it's as dark as it gets
+const ALONE := Color(0.36, 0.43, 0.58)
+const CITY_ALONE := 0.4
+const SIGNS := 8  # still_water.glslinc has room for this many
+const SHOWS := 0.85  # How much of a sign shows without the lamp
+const BEAM_REACH := 62.0
+
+var surface := ShaderMaterial.new()
+var sea: NightSea
+var still: Array[Vector3] = []  # x, z, how wide
+var beam_way := Vector2(0, -1)
+var beam := 1.0  # How bright the lamp she sweeps is
+var work_lamp := Vector4.ZERO  # Where the lamp over the line is, and how bright
+var sonar_light := Vector4.ZERO  # The same for the light off the sonar's screen
+var console_lamp := Vector4.ZERO  # The same for the lamp over the console
+var at_work := 0.0  # 0 sailing to 1 at the console
+var _sea_buffer: RID
+var _still_buffer: RID
+
+func _init() -> void:
+	_picture = NightPicture.new()
+	surface.shader = preload("res://night/night_surface.gdshader")
+	for texture: StringName in [&"noise_map", &"advert_sheet"]:
+		surface.set_shader_parameter(texture, SURFACE.get_shader_parameter(texture))
+	dress(surface)
+
+# Out far the night is darker and colder, and the city's glow doesn't reach
+func _apply() -> void:
+	super()
+	_set_global(&"ward_work_lamp", work_lamp)
+	_set_global(&"ward_sonar_light", sonar_light)
+	if tug == null:
+		return
+	var away := Vector2(tug.global_position.x, tug.global_position.z).length()
+	var alone := smoothstep(ALONE_FROM, ALONE_BY, away) * smoothstep(0.5, 1.0, state.night)
+	var cast := Color.WHITE.lerp(ALONE, alone)
+	for colour: StringName in [&"zenith", &"horizon", &"light_up", &"light_down", &"shallow", &"deep", &"fog"]:
+		state.set(colour, (state.get(colour) as Color) * cast)
+	state.city *= lerpf(1.0, CITY_ALONE, alone)
+	state.adverts *= lerpf(1.0, CITY_ALONE, alone)
+	_set_global(&"ward_light_up", _with(state.light_up, state.night))
+	_set_global(&"ward_light_down", _with(state.light_down, state.day))
+	_set_global(&"ward_zenith", _with(state.zenith, state.lamps))
+	_set_global(&"ward_horizon", _with(state.horizon, state.city))
+	_set_global(&"ward_sun", Vector4(state.towards_sun.x, state.towards_sun.y, state.towards_sun.z, state.adverts))
+
+func _tug_lamp() -> Vector4:
+	return super().lerp(console_lamp, at_work)
+
+# The sun's shadows go with the tug
+func _shadows_round() -> Vector3:
+	return SUN_AT if tug == null else tug.global_position.snappedf(SHADOW_STEP) + Vector3(0, 4, 0)
+
+# The mirror lies level with the water round the tug
+func _place_mirror() -> void:
+	super()
+	if _followed == null or tug == null:
+		return
+	var level := sea.height(Vector2(tug.global_position.x, tug.global_position.z))
+	var seen := _followed.global_transform
+	seen.origin.y -= level
+	seen = mirrored(seen)
+	seen.origin.y += level
+	_mirror_camera.global_transform = seen
+
+# Draws nothing of the ward while something covers it
+func rest(covered: bool) -> void:
+	get_viewport().disable_3d = covered
+	_mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED if covered else SubViewport.UPDATE_ALWAYS
+
+func _exit_tree() -> void:
+	get_viewport().disable_3d = false
+	super()
+
+# --- Render thread ---
+
+# What night_sea.glslinc reads
+func sea_uniforms() -> RID:
+	var turn := tug.global_basis.get_euler().y
+	_sea_buffer = _fill(_sea_buffer, PackedFloat32Array([sea.swell, sea.time, 0.0, 0.0,
+		tug.global_position.x, tug.global_position.z, sin(turn), cos(turn),
+		work_lamp.x, work_lamp.y, work_lamp.z, work_lamp.w]))
+	return _sea_buffer
+
+# What still_water.glslinc reads: the signs, then the lamp
+func still_uniforms() -> RID:
+	var numbers := PackedFloat32Array()
+	for i in SIGNS:
+		var it := still[i] if i < still.size() else Vector3.ZERO
+		numbers.append_array([it.x, it.y, it.z, 0.0])
+	numbers.append_array([beam_way.x, beam_way.y, beam * (1.0 - at_work), BEAM_REACH])
+	numbers.append_array([tug.global_position.x, tug.global_position.z, SHOWS, 0.0])
+	_still_buffer = _fill(_still_buffer, numbers)
+	return _still_buffer
+
+static func _fill(buffer: RID, numbers: PackedFloat32Array) -> RID:
+	var rd := RenderingServer.get_rendering_device()
+	var bytes := numbers.to_byte_array()
+	if not buffer.is_valid():
+		buffer = rd.uniform_buffer_create(bytes.size())
+	rd.buffer_update(buffer, 0, bytes.size(), bytes)
+	return buffer
+
+func _free_all() -> void:
+	super()
+	for buffer: RID in [_sea_buffer, _still_buffer]:
+		if buffer.is_valid():
+			RenderingServer.get_rendering_device().free_rid(buffer)

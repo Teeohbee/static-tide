@@ -1,0 +1,59 @@
+// Still water over whatever lies below, and the tug's lamp on the sea. Needs nz(), falling() and hash().
+
+const int SIGNS = 8;
+
+layout(set = 0, binding = 8, std140) uniform Still {
+	vec4 signs[SIGNS];  // x, z, how wide (0 for none)
+	vec4 beam;          // Which way the lamp points: x, z, then how bright and how far
+	vec4 beam_from;     // x, z, then how much of a sign shows without the lamp
+} still_water;
+
+struct Sign {
+	float still;
+	float lee;  // Round it, where the swell dies down
+	float foam;
+	float glint;
+};
+
+float in_beam(vec2 at) {
+	vec2 q = at - still_water.beam_from.xy;
+	float away = length(q);
+	float across = acos(clamp(dot(q / max(away, 0.1), still_water.beam.xy), -1.0, 1.0));
+	float reach = still_water.beam.w;
+	return still_water.beam.z * falling(0.21, 0.17, across) * falling(reach, reach * 0.75, away) * smoothstep(2.0, 6.0, away);
+}
+
+Sign sign_at(vec2 at, float to_water, float beam) {
+	Sign s = Sign(0.0, 0.0, 0.0, 0.0);
+	for (int i = 0; i < SIGNS; i++) {
+		vec3 it = still_water.signs[i].xyz;
+		vec2 q = at - it.xy;
+		if (it.z <= 0.0 || dot(q, q) > it.z * it.z * 9.0) {
+			continue;
+		}
+		float ragged = nz(at * 0.045).r - 0.5;
+		float d = length(q) / it.z + ragged * 0.5;
+		s.still = max(s.still, falling(1.0, 0.86, d));
+		s.lee = max(s.lee, falling(2.6, 1.3, d));
+		float line = max(0.24, to_water * 0.022) / it.z;  // Seen so flat, a thinner line would be less than a pixel
+		s.foam = max(s.foam, falling(line, line * 0.6, abs(d - 1.0 - line)) * step(0.42, nz(at * 0.05).g) * 0.7);
+		float age = fract(uT * 0.17 + it.x * 0.37);
+		float wander = length(q) / it.z + (nz(at * 0.11 + it.x).g - 0.5) * 0.7;
+		float parts = step(0.50, nz(at * 0.07 + age * 0.4).b);
+		s.foam = max(s.foam, falling(line, line * 0.5, abs(wander - age)) * (1.0 - age) * step(0.12, age) * parts * 0.8);
+		if (d < 1.0) {
+			vec2 g = at * 1.1;
+			float h = hash(floor(g));
+			float size = 0.26 + 0.007 * to_water;
+			vec2 off = (fract(g) - 0.5) * vec2(1.0, 0.55);
+			s.glint = max(s.glint, step(0.55, h) * falling(size, size * 0.4, length(off)) * step(0.25, sin(uT * (2.0 + h * 3.0) + h * 40.0)));
+		}
+	}
+	float close = smoothstep(9.0, 20.0, to_water);
+	float shows = max(still_water.beam_from.z, beam);
+	s.foam *= close * mix(0.55, 1.0, smoothstep(18.0, 45.0, to_water)) * shows;
+	s.still *= mix(0.6, 1.0, close) * shows;
+	s.lee *= min(shows * 1.3, 1.0);
+	s.glint *= step(0.2, beam);
+	return s;
+}

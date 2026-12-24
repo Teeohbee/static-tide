@@ -355,6 +355,24 @@ func mesh_of(part_name: String) -> ArrayMesh:
 	return mesh
 
 # Triangles wound the way Godot expects (clockwise from the front), whichever way the shape was poured
+# Every part built so far, ready to put in a scene
+func to_pieces(surface: Material) -> Array[WardPiece]:
+	var made: Array[WardPiece] = []
+	for part_name: String in parts:
+		var part: Part = parts[part_name]
+		if part.points.is_empty():
+			continue
+		var piece := WardPiece.new()
+		piece.name = part_name
+		piece.mesh = mesh_of(part_name)
+		piece.material_override = surface
+		piece.glows = part.glows
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piece.extra_cull_margin = 1.0
+		piece.transform = part.frame
+		made.append(piece)
+	return made
+
 static func _facing_out(part: Part) -> PackedInt32Array:
 	var turned := part.indices.duplicate()
 	for i in range(0, turned.size(), 3):

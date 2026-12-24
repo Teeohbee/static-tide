@@ -14,6 +14,9 @@ global uniform vec4 ward_shadow_x;   // World to shadow map: each row dots with 
 global uniform vec4 ward_shadow_y;
 global uniform vec4 ward_shadow_z;
 global uniform vec4 ward_tug_lamp;   // Where the tug's lamps are, and how strong: they light what the volume doesn't reach
+#ifdef OUT_AT_SEA
+#include "res://night/night_lights.gdshaderinc"
+#endif
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D shadow_map : filter_nearest, repeat_disable;
 uniform sampler2D advert_sheet : filter_linear_mipmap, repeat_disable;
@@ -79,11 +82,19 @@ vec3 lamplight(vec3 p, out vec3 from) {
 		light += textureLod(lamp_light, q, 0.0).rgb * inside;
 		from = normalize(textureLod(lamp_direction, q, 0.0).xyz * inside + to_tug * (1.0 - inside) * 0.1 + vec3(1e-4));
 	}
+#ifdef OUT_AT_SEA
+	light += night_lights(p);
+#endif
 	return light;
 }
 
 float in_sun(vec3 n, vec2 pixel) {
-	if (v_world.z < -75.0) {
+#ifdef OUT_AT_SEA
+	const float SHADOWS_END = -235.0;
+#else
+	const float SHADOWS_END = -75.0;
+#endif
+	if (v_world.z < SHADOWS_END) {
 		return 1.0;
 	}
 	vec4 at = vec4(v_world + n * 0.09, 1.0);
@@ -144,7 +155,12 @@ vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
 	if (r == AD) {
 		vec3 a = advert(clamp(uv / v_size, 0.0, 1.0), v_extra.z, distance_away);
 		vec3 by_day = mix(vec3(dot(a, vec3(0.33))), a, 0.62) * vec3(0.60, 0.53, 0.44) + vec3(0.22, 0.19, 0.15);
-		return n.z > 0.6 ? mix(by_day, mix(vec3(dot(a, vec3(0.33))), a, 0.90) * vec3(1.08, 0.94, 0.90), ward_sun.a) * mix(1.0, 0.90, ward_sunlight.a) : day;
+#ifdef OUT_AT_SEA
+		bool faces_us = abs(n.y) < 0.4;  // The city is on three sides out there
+#else
+		bool faces_us = n.z > 0.6;
+#endif
+		return faces_us ? mix(by_day, mix(vec3(dot(a, vec3(0.33))), a, 0.90) * vec3(1.08, 0.94, 0.90), ward_sun.a) * mix(1.0, 0.90, ward_sunlight.a) : day;
 	}
 	if (r == STRIP) {
 		return mix(day * 1.04, show(v_world.y) * 0.9 + vec3(0.22, 0.13, 0.06), city) * (1.0 + 0.12 * sin(ward_time * 2.1) * city);
