@@ -2,11 +2,13 @@ name: Linux build
 
 # Pull requests check the export works; pushing a v* tag publishes a
 # GitHub Release, which steam-tools' launch.sh picks up on the next launch.
-# Both run the tests first (tests.yml).
+# Pushing a proto/<name> branch publishes it as the prerelease proto-<name>.
+# All of them run the tests first (tests.yml).
 on:
   pull_request:
   push:
     tags: ["v*"]
+    branches: ["proto/**"]
 
 env:
   # Must match the editor version exactly, or the export templates won't load
@@ -15,6 +17,8 @@ env:
 jobs:
   # Nothing is built, or released, unless the tests pass
   tests:
+    # A prototype's push has already built it
+    if: ${{ !startsWith(github.head_ref, 'proto/') }}
     uses: ./.github/workflows/tests.yml
 
   build:
@@ -58,3 +62,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" build/StaticTide.x86_64 --generate-notes
+
+      - name: Publish prototype
+        if: startsWith(github.ref, 'refs/heads/proto/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="proto-${GITHUB_REF_NAME#proto/}"
+          [[ "$tag" =~ ^proto-[a-z0-9-]+$ ]] || { echo "Name the branch proto/<lower-case-name>"; exit 1; }
+          title="$(sed -n 's/^config\/name="\(.*\)"$/\1/p' project.godot)"
+          notes="Prototype, built from $GITHUB_SHA"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release edit "$tag" --title "$title" --notes "$notes" --prerelease
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --notes "$notes" --prerelease
+          fi
+          gh release upload "$tag" build/StaticTide.x86_64 --clobber

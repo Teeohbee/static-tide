@@ -39,7 +39,7 @@ func _init() -> void:
 	visible = false
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not holding and allowed.call():
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not get_tree().paused and allowed.call():
 		hold()
 
 func hold() -> void:

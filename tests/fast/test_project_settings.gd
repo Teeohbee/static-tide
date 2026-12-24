@@ -15,3 +15,11 @@ func test_the_export_keeps_text_resources_as_text() -> void:
 func test_the_move_actions_keep_a_firm_deadzone_for_menus_and_the_reel() -> void:
 	for action: String in ["move_left", "move_right", "move_up", "move_down"]:
 		assert_float(InputMap.action_get_deadzone(action)).override_failure_message(action).is_equal_approx(0.3, 0.0001)
+
+func test_the_dev_notes_are_left_out_of_every_build() -> void:
+	var presets := ConfigFile.new()
+	assert_int(presets.load("res://export_presets.cfg")).is_equal(OK)
+	for section in presets.get_sections():
+		if section.ends_with(".options"):
+			continue
+		assert_str(str(presets.get_value(section, "exclude_filter"))).override_failure_message(section).contains("tools/dev_notes/*")
