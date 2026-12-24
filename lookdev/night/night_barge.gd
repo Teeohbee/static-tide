@@ -6,8 +6,8 @@ signal slammed(force: float)  # The bow dug into a wave, 0 to 1
 
 const BOW_AT := 3.4
 const SIDE_AT := 1.4
-const SPRING := 26.0
-const DAMPING := 7.0
+const SPRING := 38.0
+const DAMPING := 8.5
 const HARD_UP := 2.4  # Share of the throttle lost for each unit of slope
 const RUNS_DOWN := 1.1
 const HEADWIND := 0.14
@@ -16,6 +16,7 @@ const STEADY_SET := 0.35  # ...and the share of it that never lets up
 const SLIDES := 2.2  # Down a wave's side
 const DIGS_IN := 0.16  # Metres of green water over the bow's line that make a slam
 const SLAM_GAP := 1.1  # Seconds
+const LOSES := 0.22  # Share of her way a hard slam takes
 
 var sea: NightSea
 var weather: NightWeather
@@ -27,6 +28,23 @@ var set_by := 0.0  # How hard the wind shoves her now
 var _speeds := Vector3.ZERO
 var _since_slam := 9.0
 var _bow_was := 0.0
+
+func _ready() -> void:
+	super()
+	wake.queue_free()
+	var over_the_swell := NightWake.new()
+	over_the_swell.name = "NightWake"
+	over_the_swell.sea = sea
+	over_the_swell.weather = weather
+	wake = over_the_swell
+	add_child(wake)
+	slammed.connect(_on_slammed)
+
+func _on_slammed(force: float) -> void:
+	if weather.has("strain"):
+		velocity *= 1.0 - LOSES * force
+	if weather.has("spray"):
+		(wake as NightWake).throw_water(force)
 
 func drive(rudder: float, throttle: float, delta: float) -> void:
 	var at := Vector2(position.x, position.z)

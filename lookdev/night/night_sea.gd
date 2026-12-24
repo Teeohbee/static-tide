@@ -4,9 +4,9 @@ extends RefCounted
 
 const WIND := Vector2(0.954, 0.298)  # The way it blows: from Washline toward home
 # Radians off the wind, metres from crest to crest, metres high at full swell, metres a second
-const WAVES: Array[Vector4] = [Vector4(0.0, 54.0, 0.62, 7.6), Vector4(0.42, 35.0, 0.36, 6.2), Vector4(-0.55, 22.0, 0.20, 4.9), Vector4(1.0, 13.0, 0.08, 3.8)]
+const WAVES: Array[Vector4] = [Vector4(0.0, 54.0, 0.86, 7.6), Vector4(0.42, 35.0, 0.48, 6.2), Vector4(-0.55, 22.0, 0.25, 4.9), Vector4(1.0, 13.0, 0.09, 3.8)]
 const SHARP := 0.22  # How far the crests are pinched and the troughs flattened
-const HIGHEST := 1.55  # Metres, at full swell
+const HIGHEST := 2.1  # Metres, at full swell
 const LEE := Vector3(35.0, 210.0, 0.10)  # Home's shelter: from, to and what is left of the swell inside
 const REEF := Vector3(25.0, 120.0, 0.45)  # The same for Washline, whose roofs break the sea
 const GUST_EVERY := 190.0  # Metres between gusts

@@ -411,18 +411,47 @@ Marks marks_at(vec3 at, float to_water, vec3 rd, float gap) {
 	return a;
 }
 
-// The swell in three flat tones: dark in the troughs and on the backs, green where the light comes through a crest
+vec3 foam_light() {
+	return mix(ward.light_up.rgb, vec3(0.62, 0.70, 0.74), 0.42 * uNight);
+}
+
+// The swell in flat tones: dark in the troughs and on the faces, green where the light comes through a crest
 vec3 swell_shade(vec3 c, vec3 at, vec3 wave, float to_water) {
 	if (uSwell < 0.001) {
 		return c;
 	}
-	float wobble = (nz(at.xz * 0.045).r - 0.5) * 0.5;
-	float up = wave.x / uSwell + wobble;
-	float faces = dot(wave.yz, WIND) / uSwell + wobble * 0.10;
-	c *= mix(1.0, 0.62, step(0.035, faces) * smoothstep(0.0, 0.25, uSwell));
-	c *= mix(1.0, 0.78, step(up, -0.42));
-	c = mix(c, ward.shallow.rgb * vec3(0.92, 1.12, 1.05), step(0.40, up) * 0.45);
-	return mix(c, ward.shallow.rgb * vec3(1.15, 1.40, 1.30), step(0.74, up) * step(faces, 0.02) * 0.45);
+	float open_sea = shelter(at.xz);
+	float wobble = (nz(at.xz * 0.045).r - 0.5) * 0.6;
+	float up = wave.x / uSwell + wobble * open_sea;
+	float faces = dot(wave.yz, WIND) + wobble * 0.08 * uSwell;
+	vec3 lit = ward.shallow.rgb + foam_light() * 0.05;
+	c = mix(c, c * 0.55, step(0.045, faces));
+	c *= mix(1.0, 0.75, step(up, -0.50));
+	c = mix(c, lit * vec3(0.95, 1.18, 1.12), step(faces, -0.03) * 0.42 * open_sea);
+	c = mix(c, lit * vec3(1.10, 1.50, 1.40), step(0.62, up) * 0.45);
+	return mix(c, lit * vec3(1.35, 2.00, 1.80), step(1.05, up) * 0.50);
+}
+
+// White water: torn along the crests, then lace on the backs and long streaks down the wind
+vec3 white_water(vec3 c, vec3 at, vec3 wave, float to_water, float gust) {
+	float rough = sea.swell.w * shelter(at.xz);
+	if (rough < 0.02) {
+		return c;
+	}
+	vec2 p = at.xz - WIND * uSea * 1.3;
+	vec2 q = vec2(dot(p, WIND), dot(p, vec2(-WIND.y, WIND.x)));
+	float near = 1.0 - smoothstep(60.0, 240.0, to_water);
+	float torn = nz(q * vec2(0.110, 0.045)).r * 0.6 + nz(q * vec2(0.31, 0.17)).g * 0.4;
+	float fine = nz(q * 0.62).b;
+	float crest = wave.x / uSwell - 0.92 + (rough - 1.0) * 0.6;
+	float breaks = crest * 0.55 + (torn - 0.5) * 1.5;
+	float cap = step(0.20, breaks) * step(0.36, fine + breaks * 0.6);
+	float lace = step(0.02, breaks) * step(abs(nz(q * vec2(0.16, 0.24) + torn * 0.2).r - 0.5), 0.030 + 0.03 * near);
+	float streak = step(0.70 - 0.13 * gust, nz(q * vec2(0.012, 0.21)).g) * step(0.50 - 0.10 * gust, nz(q * vec2(0.05, 0.33) + 3.7).r);
+	vec3 white = foam_light();
+	c = mix(c, white, streak * (0.20 + 0.30 * gust) * rough * near);
+	c = mix(c, white * 0.80, lace * 0.55 * rough);
+	return mix(c, white, cap * min(rough * 1.5, 0.95));
 }
 
 vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
@@ -460,7 +489,13 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 stroke = mix(deep * 0.62, mix(vec3(1.0, 0.70, 0.27), g / level, 0.35), step(0.14, level) * (1.0 - uDay));
 	c = mix(c, stroke, w.pen * mix(0.70, 0.85, uNight));
 	c = mix(c, mix(ward.light_up.rgb * 1.1, back + 0.2, uNight * 0.6), step(0.3, ring) * 0.8);
-	float touching = step(abs(depth_below(u)), 0.16) * step(to_water, 100.0);
+	float gust = gust_at(at.xz);
+	float ruffled = step(0.45, gust + (nz(at.xz * 0.03).g - 0.5) * 0.7) * shelter(at.xz);
+	c = mix(c, deep * 0.55, ruffled * 0.55);
+	c = white_water(c, at, wave, to_water, gust);
+	float lip = fwidth(to_water) * abs(eye().y - at.y) / (to_water * to_water * ward.lens.y * 2.0 / ward.size.y);
+	c = mix(c, foam_light() * 0.75, step(9.0, lip) * step(0.05, uSwell) * (1.0 - smoothstep(40.0, 150.0, to_water)) * 0.7);
+	float touching = step(abs(depth_below(u)), 0.16 + 0.12 * uSwell) * step(to_water, 100.0);
 	c = mix(c, mix(vec3(1.0), shallow, 0.2) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight, touching);
 	return mix(c, ward.fog.rgb + dome(rd) * 0.2, stepped_fog(fog_at(to_water)));
 }

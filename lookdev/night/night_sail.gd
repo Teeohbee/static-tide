@@ -192,6 +192,7 @@ func _pass_the_night(delta: float) -> void:
 		var due := lerpf(SMALL_HOURS, DAWN, clampf(_furthest / DAWN_BY, 0.0, 1.0))
 		hour = move_toward(hour, due, (NIGHT_PASSES if hour < SMALL_HOURS else LIGHT_CHANGES) * delta)
 	show_hour(hour)
+	(barge.wake as NightWake).light = look.foam()
 	var daylight := clampf(smoothstep(5.0, 8.0, look.hour) - smoothstep(17.5, 20.0, look.hour), 0.0, 1.0)
 	Ambience.set_music_state(Score.state_for(false, false, false, daylight))
 

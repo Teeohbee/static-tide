@@ -51,6 +51,10 @@ func _draw_shadows() -> void:
 	_set_global(&"ward_shadow_z", _row(view, 2, -1.0 / depth, -SUN_NEAR_CLIP / depth))
 	_sun_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
+# Foam holds a little light of its own, or a black night would swallow the sea
+func foam() -> Color:
+	return state.light_up.lerp(Color(0.62, 0.70, 0.74), 0.42 * state.night) if state != null else Color.WHITE
+
 # The mirror lies level with the water round the tug
 func _place_mirror() -> void:
 	super()

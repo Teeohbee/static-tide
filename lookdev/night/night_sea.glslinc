@@ -12,16 +12,16 @@ layout(set = 0, binding = 7, std140) uniform Sea {
 
 const vec2 WIND = vec2(0.954, 0.298);
 const int WAVE_COUNT = 4;
-const vec4 WAVES[WAVE_COUNT] = vec4[](vec4(0.0, 54.0, 0.62, 7.6), vec4(0.42, 35.0, 0.36, 6.2), vec4(-0.55, 22.0, 0.20, 4.9), vec4(1.0, 13.0, 0.08, 3.8));
+const vec4 WAVES[WAVE_COUNT] = vec4[](vec4(0.0, 54.0, 0.86, 7.6), vec4(0.42, 35.0, 0.48, 6.2), vec4(-0.55, 22.0, 0.25, 4.9), vec4(1.0, 13.0, 0.09, 3.8));
 const float SHARP = 0.22;
-const float HIGHEST = 1.55;
+const float HIGHEST = 2.1;
 const vec3 LEE = vec3(35.0, 210.0, 0.10);
 const vec3 REEF = vec3(25.0, 120.0, 0.45);
 const vec2 LANTERN = vec2(-538.5, 183.0);
 const float GUST_EVERY = 190.0;
 const float GUST_SPEED = 15.0;
 const vec3 HULL = vec3(1.35, 4.0, 2.0);  // Half her width and length, inside the planking, and how far the sea is pushed down within
-const int STEPS = 16;
+const int STEPS = 18;
 
 float shelter(vec2 p) {
 	return mix(LEE.z, 1.0, smoothstep(LEE.x, LEE.y, length(p))) * mix(REEF.z, 1.0, smoothstep(REEF.x, REEF.y, distance(p, LANTERN)));
