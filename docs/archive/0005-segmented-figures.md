@@ -1,6 +1,8 @@
+> **Outdated: the game's cast is no longer built this way.** See [ADR 0012](../adr/0012-the-ward-is-1974-with-people-uninked.md).
+
 # The named cast are rigid segments in a node tree, not skinned meshes
 
-Status: accepted (2026-12-14); its choice against skinned meshes is superseded by [0012](0012-the-ward-is-1974-with-people-uninked.md), whose cast models are skinned (`HarbourFigure`). They are still posed through `FigureKit.SEGMENTS` and `FigurePose`.
+Status: superseded by [0012](../adr/0012-the-ward-is-1974-with-people-uninked.md) (accepted 2026-12-14)
 
 Figures were solid sculptures: `FigureKit.emit()` bakes a pose into one merged mesh, so the fisher's walk was a two-frame flipbook and the named cast could only snap. They need to walk, turn, gesture and fish. Two ways to move them: a `Skeleton3D` with the mesh skinned to it, or rigid parts parented in a node tree with pivots at the joints.
 
