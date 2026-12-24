@@ -4,7 +4,7 @@ extends NightPilot
 #   --blind=<folder>  signs at random, some stills with none; the answers go in answers.json
 #   --show=<folder>   the same sign at set distances, by dusk, night and dawn, near and far out
 #   --night           a whole night played with pressed buttons; --sort=, --haul= and --way= pick the ideas
-#   --try=<sort>      with --blind, which sort of sign
+#   --close           one haul, starting beside a big thing; --newcomer hooks it in the middle first
 
 const HOURS := {"dusk": 19.4, "night": 21.8, "dawn": 29.9}
 const WHERE := {"near": [[Vector2(-60, 135), 260.0], [Vector2(-35, 85), 180.0], [Vector2(-60, 110), 160.0]],
@@ -40,7 +40,11 @@ func _ready() -> void:
 		_blind.call_deferred()
 	elif asked.has("show"):
 		_show.call_deferred()
-	elif asked.has("night") or asked.has("film"):
+	elif asked.has("mash"):
+		_mash.call_deferred()
+	elif asked.has("close"):
+		_close_up.call_deferred()
+	elif asked.has("night"):
 		_play.call_deferred()
 	else:
 		super()
@@ -106,6 +110,7 @@ func _blind() -> void:
 		for find: Dictionary in night.spots:
 			night._clear(find)
 		night.spots.clear()
+		night.finds_look().sort = int(String(asked.get("sort", "1,2")).split(",")[i % String(asked.get("sort", "1,2")).split(",").size()])
 		var hour: String = HOURS.keys()[rng.randi_range(0, 2)]
 		var where: String = WHERE.keys()[rng.randi_range(0, 1)]
 		var view: Array = WHERE[where][rng.randi_range(0, 2)]
@@ -113,16 +118,18 @@ func _blind() -> void:
 		var at: Vector2 = view[0]
 		var laid := []
 		for n: int in range([0, 1, 1, 1, 2][rng.randi_range(0, 4)]):
-			var off := rng.randf_range(-19.0, 19.0)
+			var off := rng.randf_range(-22.0, 22.0) if n == 0 else -signf(laid[0].off) * rng.randf_range(8.0, 22.0)
 			var away := rng.randf_range(18.0, 95.0)
 			var big := rng.randf() < 0.5
 			var way := Vector2.from_angle(deg_to_rad(bearing + off - 90.0))
 			_put(at + way * away, big, rng)
-			laid.append({"off": roundi(off), "metres": roundi(away), "big": big})
+			laid.append({"off": roundi(off), "metres": roundi(away), "big": big, "at": at + way * away})
 		night._show_signs()
 		_pose(at, bearing, HOURS[hour])
 		await _snap("%s/%02d.png" % [asked.blind, i])
-		answers.append({"picture": i, "hour": hour, "where": where, "signs": laid})
+		for it: Dictionary in laid:  # Where it is across the picture
+			it.x = roundi(night.rig.camera.unproject_position(Vector3(it.at.x, 0, it.at.y)).x)
+		answers.append({"picture": i, "sort": night.finds_look().sort, "hour": hour, "where": where, "signs": laid})
 	var file := FileAccess.open("%s/answers.json" % asked.blind, FileAccess.WRITE)
 	file.store_string(JSON.stringify(answers, "\t"))
 	get_tree().quit()
@@ -236,6 +243,54 @@ func _play() -> void:
 			Input.action_release(push[0])
 	await _frames_go(60)
 	print("Seconds: ", night.seconds, " hour ", snappedf(night.look.hour, 0.1))
+	get_tree().quit()
+
+# Presses anything at all for a few minutes of game time, jumping about, and checks nothing comes loose
+func _mash() -> void:
+	const BUTTONS := ["move_left", "move_right", "move_up", "move_down", "throttle", "astern", "act", "back", "look_left", "look_right", "look_up", "look_down",
+		"fish_log", "next_target", "rest"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(asked.mash)
+	var seen := {}
+	var landed := 0
+	for turn in 700:
+		var button: String = BUTTONS[rng.randi_range(0, BUTTONS.size() - (1 if rng.randf() < 0.03 else 2))]
+		if rng.randf() < 0.5:
+			button = ["act", "throttle", "astern", "move_left"][rng.randi_range(0, 3)]
+		Input.action_press(button)
+		await _frames_go(rng.randi_range(1, 25))
+		if rng.randf() < 0.8:
+			Input.action_release(button)
+		if turn % 40 == 0 and not night.spots.is_empty() and night.doing == 0:
+			night.barge.position = Vector3(night.spots[0].at.x + 3.0, 0, night.spots[0].at.y)
+			night.barge.velocity = Vector3.ZERO
+		seen[night.doing] = seen.get(night.doing, 0) + 1
+		landed = maxi(landed, night.book.aboard.size())
+		var at: Vector3 = night.barge.position
+		if not at.is_finite() or not night.rig.camera.global_transform.is_finite():
+			print("BROKEN: lost at turn ", turn)
+			break
+		if night.map.clearance(Vector2(at.x, at.z)) < 0.5:
+			print("BROKEN: inside a wall at ", at, " while doing ", night.doing)
+			break
+		if night.book.used() > FindsBook.HOLD:
+			print("BROKEN: hold overfull")
+			break
+		if night.doing == 1 and night.haul == null:
+			print("BROKEN: hauling nothing")
+			break
+	print("Mashed: turns in each state ", seen, ", most aboard ", landed, ", nights ", night.book.night)
+	get_tree().quit()
+
+# Starts beside the nearest big thing, for filming one haul
+func _close_up() -> void:
+	var find: Dictionary = night.spots.filter(func(it: Dictionary) -> bool: return it.big)[0]
+	_pose(find.at + Vector2(2.5, 6.5), float(asked.get("bearing", "300")), HOURS[asked.get("hour", "night")])
+	night.hour = HOURS[asked.get("hour", "night")]
+	night.has_turned = asked.get("hour", "night") == "dawn"
+	await _frames_go(20)
+	await _bring_up()
+	await _frames_go(30)
 	get_tree().quit()
 
 func _bring_up() -> void:

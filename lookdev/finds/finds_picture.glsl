@@ -440,7 +440,7 @@ Sign sign_at(vec3 at, float to_water) {
 			float d = length(q) / it.z + ragged * 0.5;
 			s.still = max(s.still, falling(1.0, 0.86, d));
 			float line = max(0.24, to_water * 0.022) / it.z;  // Seen so flat, a thinner line would be less than a pixel
-			s.foam = max(s.foam, falling(line, line * 0.6, abs(d - 1.0 - line)) * step(0.34, nz(at.xz * 0.05).g) * 0.8);
+			s.foam = max(s.foam, falling(line, line * 0.6, abs(d - 1.0 - line)) * step(0.42, nz(at.xz * 0.05).g) * 0.7);
 			float age = fract(uT * 0.17 + it.x * 0.37);
 			s.foam = max(s.foam, falling(line, line * 0.5, abs(length(q) / it.z - age)) * (1.0 - age) * step(0.05, age));
 		} else if (it.w == TIDE) {
@@ -454,6 +454,11 @@ Sign sign_at(vec3 at, float to_water) {
 			float round_it = length(vec2(along, across)) - it.z * 0.5;
 			s.foam = max(s.foam, falling(wide, wide * 0.5, abs(across - arm)) * step(0.0, along) * step(t, 1.0) * broken);
 			s.foam = max(s.foam, falling(wide, wide * 0.5, abs(round_it)) * step(along, 0.0));
+			if (it.z > 4.5) {  // Something big throws a second V inside the first, so near and small can't pass for far and big
+				float inner = along - it.z * 1.6;
+				float second = it.z * 0.12 + max(inner, 0.0) * 0.10 + ragged * t;
+				s.foam = max(s.foam, falling(wide, wide * 0.5, abs(across - second)) * step(0.0, inner) * step(t, 0.7) * broken);
+			}
 			s.still = max(s.still, falling(arm, arm * 0.8, across) * step(-it.z * 0.4, along) * falling(1.0, 0.3, t) * 0.75);
 		} else if (it.w == GLINT) {
 			float d = length(q) / it.z;
