@@ -133,11 +133,15 @@ func _lantern() -> void:
 	begin_part("lantern")
 	push(at.x, 0, at.y)
 	pillar(Vector3(0, -0.4, 0), 1.0, 0.9, 1.0, "hull", Role.TANK, {"sides": 12})
-	pillar(Vector3(0, 0.6, 0), 0.2, 0.12, 10.2, "steel")
-	ball(Vector3(0, 11.4, 0), Vector3(0.95, 1.15, 0.95), "njade", Role.NEON, {"sides": 12, "random": 0.05})
-	for y: float in [10.2, 12.5]:
-		pillar(Vector3(0, y, 0), 0.6, 0.6, 0.15, "steel", Role.METAL, {"sides": 10})
+	pillar(Vector3(0, 0.6, 0), 0.2, 0.12, 12.9, "steel")
+	box(Vector3(0.6, 13.3, 0), Vector3(1.7, 0.12, 0.12), "steel", Role.METAL)
 	pop()
+	end_part()
+	begin_part("lantern_lamp")
+	pillar(Vector3(0, -0.8, 0), 0.05, 0.05, 0.8, "steel")
+	for y: float in [-0.85, -3.1]:
+		pillar(Vector3(0, y, 0), 0.6, 0.6, 0.15, "steel", Role.METAL, {"sides": 10})
+	ball(Vector3(0, -1.9, 0), Vector3(0.95, 1.15, 0.95), "njade", Role.NEON, {"sides": 12, "random": 0.05})
 	end_part()
 
 # --- Barriers ---

@@ -22,6 +22,7 @@ var streak_length := 0.3
 var bob := 0.85
 var swell := 0.0
 var gusts := 0.0
+var front := 0.0  # Whether a storm front stands in the sky
 
 func has(idea: String) -> bool:
 	return not off.has(idea)
@@ -49,6 +50,7 @@ func advance(from_home: float, delta: float, at_once := false) -> void:
 	swell = lerpf(swell, SEA[name].x, share)
 	gusts = lerpf(gusts, SEA[name].y * here if has("gusts") else 0.0, share)
 	sky = mixed(sky, mixed(WeatherLook.sky("sunset"), WeatherLook.sky(LOOKS[name]), here), share)
+	front = lerpf(front, 1.0 if name == "storm" and has("front") else 0.0, share)
 	Ambience.rain = rain
 
 static func mixed(a: Dictionary, b: Dictionary, share: float) -> Dictionary:

@@ -179,6 +179,54 @@ float stars(vec3 d) {
 	return step(0.80, h) * falling(size, size * 0.4, length(fract(q) - at)) * twinkle * smoothstep(0.06, 0.32, d.y);
 }
 
+const float FRONT_AT = -1.268;  // Radians round from north: the storm comes from upwind
+
+float round_from(vec3 d, float azimuth) {
+	float a = atan(d.x, -d.z) - azimuth;
+	return abs(mod(a + 3.14159265, 6.2831853) - 3.14159265);
+}
+
+// The front: a shelf of cloud that stands in the west, then closes over the whole sky
+vec3 storm_front(vec3 c, vec3 d) {
+	float shows = sea.weather.y;
+	if (shows < 0.01) {
+		return c;
+	}
+	float near = sea.weather.x;
+	float off = round_from(d, FRONT_AT);
+	vec2 q = vec2(atan(d.x, -d.z) * 1.6, d.y * 3.0);
+	float billow = nz(q * 0.21 + vec2(uT * 0.0011, 0.3)).r * 0.65 + nz(q * 0.62 + vec2(uT * 0.0017, 0.0)).g * 0.35 - 0.5;
+	float top = mix(0.30, 1.9, smoothstep(0.0, 0.8, near)) * (1.0 - smoothstep(0.55 + near * 2.2, 1.25 + near * 2.6, off)) + billow * 0.34;
+	float inside = top - d.y;
+	if (inside < 0.0) {
+		return mix(c, ward.light_up.rgb * 1.05, falling(0.012, 0.004, -inside) * 0.5 * shows * (1.0 - near));
+	}
+	vec3 slate = mix(ward.horizon.rgb, ward.zenith.rgb, 0.8) * vec3(0.36, 0.38, 0.50) + vec3(0.012, 0.014, 0.024);
+	float shade = floor(clamp(inside * 3.2 + billow * 1.6, 0.0, 0.99) * 4.0) / 4.0;
+	vec3 cloud = slate * mix(1.55, 0.72, shade);
+	cloud = mix(cloud, slate * 0.45, falling(0.010, 0.003, abs(inside - 0.10 - billow * 0.25)) * 0.7);
+	float hangs = falling(0.15, 0.02, d.y);  // Rain under it, and a last slit of light along the sea
+	float curtain = nz(vec2(atan(d.x, -d.z) * 2.6 + d.y * 0.6, 0.4)).r;
+	cloud = mix(cloud, mix(slate * 0.8, ward.horizon.rgb * 0.62, step(0.52, curtain) * 0.55), hangs * (1.0 - near));
+	return mix(c, cloud, shows * mix(1.0, 0.55, near));
+}
+
+// One bolt behind the city, for as long as the flash lasts
+vec3 bolt(vec3 c, vec3 d) {
+	float lit = sea.weather.z;
+	if (lit < 0.30 || d.y < 0.0) {
+		return c;
+	}
+	float a = mod(atan(d.x, -d.z) - sea.weather.w + 3.14159265, 6.2831853) - 3.14159265;
+	float seed = sea.weather.w * 7.0;
+	float bends = (nz(vec2(d.y * 0.55 + seed, 0.2)).r - 0.5) * 0.42 + (nz(vec2(d.y * 2.6 + seed, 0.7)).g - 0.5) * 0.07;
+	float fork = (nz(vec2(d.y * 0.9 + seed, 0.9)).r - 0.5) * 0.55 + (d.y - 0.30) * -0.5;
+	float line = falling(0.0046, 0.0020, abs(a - bends)) * step(d.y, 0.62);
+	line = max(line, falling(0.0026, 0.0010, abs(a - bends - fork * step(d.y, 0.30) * (0.30 - d.y) * 2.0)) * step(d.y, 0.30) * step(0.09, d.y));
+	float halo = falling(0.10, 0.0, abs(a - bends)) * step(d.y, 0.62) * 0.35;
+	return mix(c, vec3(1.0), max(line, halo) * smoothstep(0.30, 0.55, lit));
+}
+
 vec3 sky(vec3 d) {
 	float y = d.y;
 	vec3 zenith = ward.zenith.rgb;
@@ -191,6 +239,7 @@ vec3 sky(vec3 d) {
 	vec3 cloud = min(mix(vec3(1.0), horizon, 0.42) * (ward.light_up.rgb + ward.sunlight.rgb * 0.7), vec3(1.0)) * vec3(0.97, 0.94, 0.88);
 	c = mix(c, cloud, step(0.0, m) * mix(0.80, 0.45, uNight));
 	c = mix(c, mix(ward.light_down.rgb * 0.62, horizon * 0.72, 0.4), falling(0.006, 0.002, abs(m)) * 0.6);
+	c = bolt(storm_front(c, d), d);
 	vec3 g = dome(d);
 	float k = max(g.r, g.b);
 	c += show(y * 170.0) * (step(0.22, k) * 0.10 + step(0.42, k) * 0.12 + step(0.66, k) * 0.12);
@@ -441,17 +490,20 @@ vec3 white_water(vec3 c, vec3 at, vec3 wave, float to_water, float gust) {
 	vec2 p = at.xz - WIND * uSea * 1.3;
 	vec2 q = vec2(dot(p, WIND), dot(p, vec2(-WIND.y, WIND.x)));
 	float near = 1.0 - smoothstep(60.0, 240.0, to_water);
-	float torn = nz(q * vec2(0.110, 0.045)).r * 0.6 + nz(q * vec2(0.31, 0.17)).g * 0.4;
-	float fine = nz(q * 0.62).b;
-	float crest = wave.x / uSwell - 0.92 + (rough - 1.0) * 0.6;
-	float breaks = crest * 0.55 + (torn - 0.5) * 1.5;
-	float cap = step(0.20, breaks) * step(0.36, fine + breaks * 0.6);
-	float lace = step(0.02, breaks) * step(abs(nz(q * vec2(0.16, 0.24) + torn * 0.2).r - 0.5), 0.030 + 0.03 * near);
-	float streak = step(0.70 - 0.13 * gust, nz(q * vec2(0.012, 0.21)).g) * step(0.50 - 0.10 * gust, nz(q * vec2(0.05, 0.33) + 3.7).r);
+	float torn = nz(q * vec2(0.110, 0.045)).r * 0.55 + nz(q * vec2(0.34, 0.19)).g * 0.45;
+	float holes = nz(q * vec2(0.40, 0.30) + torn * 0.35).r;
+	float crest = wave.x / uSwell - 1.0 + (rough - 1.0) * 0.6;
+	float breaks = crest * 0.60 + (torn - 0.5) * 1.5;
+	float web = abs(holes - 0.5);
+	float cap = step(0.16, breaks) * step(web, 0.035 + max(breaks - 0.16, 0.0) * 0.42);
+	float shade = step(0.10, breaks) * step(web, 0.075 + max(breaks - 0.10, 0.0) * 0.5);
+	float lace = step(-0.16, breaks) * step(web, 0.016) * near;
+	float streak = step(0.74 - 0.10 * gust, nz(q * vec2(0.010, 0.36)).g) * step(0.54 - 0.12 * gust, nz(q * vec2(0.06, 0.62) + 3.7).r);
 	vec3 white = foam_light();
-	c = mix(c, white, streak * (0.20 + 0.30 * gust) * rough * near);
-	c = mix(c, white * 0.80, lace * 0.55 * rough);
-	return mix(c, white, cap * min(rough * 1.5, 0.95));
+	c = mix(c, white, streak * (0.12 + 0.42 * gust) * rough * near);
+	c = mix(c, white * 0.75, lace * 0.45 * rough);
+	c = mix(c, white * vec3(0.52, 0.62, 0.66), shade * min(rough * 1.5, 0.9));
+	return mix(c, white * 1.12, cap * min(rough * 1.5, 0.95));
 }
 
 vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {

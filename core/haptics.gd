@@ -26,6 +26,9 @@ const CUES := {
 	"dock": {"weak": 0.1, "strong": 0.35, "seconds": 0.2},
 	"hull_bump": {"weak": 0.2, "strong": 0.5, "seconds": 0.15},
 	"thunder": {"weak": 0.05, "strong": 0.4, "seconds": 0.8},
+	"bow_slam": {"weak": 0.3, "strong": 0.7, "seconds": 0.22},
+	"gust": {"weak": 0.22, "strong": 0.05, "seconds": 0.7},
+	"climb": {"weak": 0.0, "strong": 0.16, "continuous": true, "min_strength": 2},
 	"engine": {"weak": 0.0, "strong": 0.06, "continuous": true, "min_strength": 2},
 }
 

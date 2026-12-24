@@ -404,6 +404,36 @@ static func hull_bump() -> AudioStreamWAV:
 	_mix(samples, _noise_burst(350.0, 0.01, 0.3, 71), 0, 0.45)
 	return _to_wav(_fade_out(samples), false)
 
+# A bow dropping into a wave: a deep thud, then the sheet of water it throws falling back
+static func bow_slam() -> AudioStreamWAV:
+	var samples := _thump(42.0, 0.5)
+	_mix(samples, _noise_burst(240.0, 0.02, 0.45, 83), 0, 0.7)
+	_mix(samples, _noise_burst(1500.0, 0.10, 0.85, 84), int(0.05 * MIX_RATE), 0.55)
+	return _to_wav(_fade_out(samples), false)
+
+const GUST_SECONDS := 4.0
+
+# Wind that swells and passes: noise through a band that climbs as it blows, with a faint whistle in the rigging
+static func gust(howls: bool) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 97 if howls else 98
+	var samples := PackedFloat32Array()
+	var low := 0.0
+	var band := 0.0
+	var phase := 0.0
+	for frame in int(GUST_SECONDS * MIX_RATE):
+		var seconds := frame / MIX_RATE
+		var blow := pow(sin(PI * seconds / GUST_SECONDS), 2.0)
+		var hz := lerpf(190.0, 620.0 if howls else 300.0, blow) + 40.0 * sin(seconds * 5.1)
+		var f := 2.0 * sin(PI * hz / MIX_RATE)
+		var high := (rng.randf() * 2.0 - 1.0) - low - 0.35 * band
+		band += f * high
+		low += f * band
+		phase += (hz * 1.5) / MIX_RATE
+		var whistle := sin(TAU * phase) * pow(blow, 4.0) * 0.05 if howls else 0.0
+		samples.append((band * 0.55 + whistle) * blow)
+	return _to_wav(_fade_out(samples), false)
+
 static func _noise_burst(filter_hz: float, attack: float, decay: float, noise_seed: int) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = noise_seed

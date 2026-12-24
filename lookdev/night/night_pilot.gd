@@ -2,7 +2,7 @@ class_name NightPilot
 extends Node
 # Sails the trip by itself, to time it, photograph it or measure it, and checks what the tug can reach. After `--`:
 # --start=<0 to 1> begins that far along, --home begins it already turned, --view=side|low|front watches from the water,
-# --only=<text> takes just the stills with that in their names.
+# --strike=<seconds> calls down lightning, --only=<text> takes just the stills with that in their names.
 
 const NEAR := 9.0
 const GRID := 3.0
@@ -26,6 +26,7 @@ var only := ""
 var view := ""
 var start := 0.0
 var starts_home := false
+var strikes_at := INF
 var _way: Array[Vector2] = []
 var _next := 1
 var _seconds := 0.0
@@ -51,6 +52,8 @@ static func asked_for(for_sail: Node3D) -> NightPilot:
 			pilot.pictures = arg.trim_prefix("--stills=")
 		if arg.begins_with("--only="):
 			pilot.only = arg.trim_prefix("--only=")
+		if arg.begins_with("--strike="):
+			pilot.strikes_at = arg.trim_prefix("--strike=").to_float()
 		if arg.begins_with("--view="):
 			pilot.view = arg.trim_prefix("--view=")
 		if arg.begins_with("--start="):
@@ -106,6 +109,9 @@ func _begin_along() -> void:
 
 func _process(_delta: float) -> void:
 	_watch_the_waterline()
+	if _seconds > strikes_at:
+		strikes_at = INF
+		sail.strike(1.0)
 	if view == "":
 		return
 	var from: Vector3 = VIEWS[view]
@@ -201,6 +207,8 @@ func _take_pictures() -> void:
 		sail.sea.time = 40.0
 		sail._blow(0.0, true)
 		sail.rig.snap(CameraRig.Shot.SAIL)
+		if strikes_at < INF:
+			sail.strike(1.0)
 		for frame in SETTLES:
 			await get_tree().process_frame
 		sail.rig.snap(CameraRig.Shot.SAIL)

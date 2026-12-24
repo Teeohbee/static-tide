@@ -16,6 +16,9 @@ const NIGHT_PASSES := 0.5  # Hours a second, at most
 const LIGHT_CHANGES := 0.12
 const HOME_AGAIN := 25.0
 const TRAM_TRACK := 1000.0
+const LAMP_HANGS := Vector3(1.3, 13.3, 0)  # From the foot of the lantern's mast
+const WIND_EVERY := 2.4  # Seconds
+const FLASH_FADES := 4.5  # A second
 
 var map := NightMap.new()
 var look := NightLook.new()
@@ -29,6 +32,11 @@ var has_turned := false
 var _furthest := 0.0
 var _trams: Array[Node3D] = []
 var _airship: Node3D
+var _lamp: Node3D
+var _lamp_swing := Vector2.ZERO  # Along the wind and across it, in radians
+var _lamp_speed := Vector2.ZERO
+var _until_wind := 0.0
+var _gust_was := 0.0
 var _autopilot: NightPilot
 var _label: Label
 var _label_left := 0.0
@@ -58,6 +66,9 @@ func _ready() -> void:
 	look.follow(camera)
 	rig = NightCamera.new(camera, barge, map)
 	rig.steadiness = NightCamera.EFFECTS[settings.screen_effects]
+	look.steadiness = rig.steadiness
+	barge.slammed.connect(_on_slammed)
+	Ambience.lightning.connect(strike)
 	var painter := WardPainter.new(look)
 	add_child(painter)
 	painter.paint_all(self)
@@ -118,6 +129,8 @@ func _build() -> void:
 	for i in 3:
 		_trams.append(_baked("tram"))
 	_airship = _baked("airship")
+	_lamp = get_node("lantern_lamp")
+	_lamp.position = Vector3(NightMap.LANTERN.x, 0, NightMap.LANTERN.y) + LAMP_HANGS
 
 func _baked(part: String) -> Node3D:
 	var made: Node3D = (load("res://world_v2/parts/baked/%s.tscn" % part) as PackedScene).instantiate()
@@ -148,6 +161,51 @@ func _blow(delta: float, at_once := false) -> void:
 	look.slant = weather.slant
 	look.streak_length = weather.streak_length
 
+func strike(closeness: float) -> void:
+	if weather.has("lightning"):
+		look.lightning(closeness * lerpf(0.3, 1.0, weather.closeness), rig.camera.global_rotation.y)
+
+func _on_slammed(force: float) -> void:
+	if weather.has("camera"):
+		rig.kick(0.012 * force * rig.steadiness)
+	if weather.has("lens") and force > 0.45:
+		look.soak(force)
+	if weather.has("sound"):
+		Audio.play_cue("bow_slam", lerpf(1.15, 0.9, force), lerpf(-9.0, 0.0, force))
+	if weather.has("rumble"):
+		Haptics.play("bow_slam", force)
+
+# What the wind does to everything that isn't the boat
+func _weather_effects(delta: float) -> void:
+	var at := Vector2(barge.position.x, barge.position.z)
+	var gust := sea.gust(at)
+	look.strike = 0.0 if look.strike < 0.02 else look.strike * exp(-FLASH_FADES * delta)
+	var into_it := maxf(0.0, -NightSea.WIND.dot(Vector2(-rig.camera.global_basis.z.x, -rig.camera.global_basis.z.z)))
+	look.wet_the_lens(weather.rain * weather.gusts * (0.25 + 0.55 * into_it) if weather.has("lens") else 0.0, delta)
+	look.surface.set_shader_parameter(&"blow", (0.45 * weather.gusts + 0.55 * gust) if weather.has("wind") else 0.0)
+	_swing_the_lamp(delta)
+	if weather.has("rumble"):
+		if gust > 0.4 and _gust_was <= 0.4:
+			Haptics.play("gust", gust)
+		if barge.uphill > 0.05 and barge.velocity.length() > 1.0:
+			Haptics.hold("climb", clampf(barge.uphill * 5.0, 0.0, 1.0))
+	if weather.has("sound"):
+		if gust > 0.4 and _gust_was <= 0.4:
+			Audio.play_cue("gust")
+		_until_wind -= delta
+		if weather.gusts > 0.08 and _until_wind <= 0.0:
+			_until_wind = WIND_EVERY
+			Audio.play_cue("wind", lerpf(0.85, 1.1, weather.gusts), linear_to_db(weather.gusts))
+	_gust_was = gust
+
+func _swing_the_lamp(delta: float) -> void:
+	var gust := sea.gust(NightMap.LANTERN)
+	var blow := weather.gusts if weather.has("wind") else 0.0
+	var pull := Vector2(0.18 * blow + 0.42 * gust * blow + 0.10 * blow * sin(sea.time * 1.7), 0.14 * blow * sin(sea.time * 2.3 + 1.0))
+	_lamp_speed += ((pull - _lamp_swing) * 6.0 - _lamp_speed * 0.6) * delta
+	_lamp_swing += _lamp_speed * delta
+	_lamp.basis = Basis(Vector3(-NightSea.WIND.y, 0, NightSea.WIND.x).normalized(), _lamp_swing.x) * Basis(Vector3(NightSea.WIND.x, 0, NightSea.WIND.y).normalized(), _lamp_swing.y)
+
 func _process(delta: float) -> void:
 	var input := WardInput.for_frame(false, false)
 	_blow(delta)
@@ -164,6 +222,7 @@ func _process(delta: float) -> void:
 	rig.update(delta, CameraRig.Shot.SAIL)
 	_pass_the_night(delta)
 	_move_the_city()
+	_weather_effects(delta)
 	_label_left -= delta
 	_label.modulate.a = clampf(_label_left, 0.0, 1.0)
 	if input.just_pressed("next_target"):
@@ -194,7 +253,7 @@ func _pass_the_night(delta: float) -> void:
 	show_hour(hour)
 	(barge.wake as NightWake).light = look.foam()
 	var daylight := clampf(smoothstep(5.0, 8.0, look.hour) - smoothstep(17.5, 20.0, look.hour), 0.0, 1.0)
-	Ambience.set_music_state(Score.state_for(false, false, false, daylight))
+	Ambience.set_music_state(Score.state_for(false, false, Ambience.storming and weather.closeness > 0.5, daylight))
 
 # Home leaves its lamps on till the sky is light
 func show_hour(at: float) -> void:

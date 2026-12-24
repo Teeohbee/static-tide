@@ -4,7 +4,7 @@ extends BargeWake
 
 const LIFT := 0.05
 const SPLASHES := 2
-const DROPS := 46
+const DROPS := 90
 
 var sea: NightSea
 var weather: NightWeather
@@ -34,7 +34,6 @@ func _sheet(side: float, turn: int) -> CPUParticles3D:
 	sheet.local_coords = false
 	sheet.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	sheet.emission_box_extents = Vector3(0.12, 0.1, 0.9)
-	sheet.direction = Vector3(side * 0.75, 1.0, -0.15)
 	sheet.spread = 20.0
 	sheet.gravity = Vector3(0, -9.0, 0)
 	sheet.angle_max = 360.0
@@ -44,8 +43,8 @@ func _sheet(side: float, turn: int) -> CPUParticles3D:
 	ball.radial_segments = 6
 	ball.rings = 3
 	sheet.mesh = ball
-	sheet.scale_amount_min = 0.05
-	sheet.scale_amount_max = 0.24
+	sheet.scale_amount_min = 0.06
+	sheet.scale_amount_max = 0.42
 	var shrinks := Curve.new()
 	shrinks.add_point(Vector2(0, 0.5))
 	shrinks.add_point(Vector2(0.2, 1.0))
@@ -63,11 +62,13 @@ func throw_water(force: float) -> void:
 		var other: int = _sheets.find(sheet) % SPLASHES
 		if other == 0 or not _sheets[_sheets.find(sheet) - 1].emitting:
 			var side: float = sheet.get_meta("side")
-			var at := Vector3(side * 0.75, 0.0, BOW + 0.7)
+			var at := Vector3(side * 0.7, 0.0, BOW + 0.2)
 			var world := get_parent_node_3d().global_transform * at
 			sheet.global_position = Vector3(world.x, sea.height(Vector2(world.x, world.z)) + 0.35, world.z)
-			sheet.initial_velocity_min = lerpf(1.6, 3.6, force)
-			sheet.initial_velocity_max = lerpf(3.4, 7.8, force)
+			var way: float = get_parent_node_3d().velocity.length()
+			sheet.direction = Vector3(side * 0.62, 1.0, -way * 0.17)
+			sheet.initial_velocity_min = lerpf(2.2, 4.6, force)
+			sheet.initial_velocity_max = lerpf(4.6, 9.5, force)
 			sheet.restart()
 
 func update(speed_share: float, delta: float) -> void:

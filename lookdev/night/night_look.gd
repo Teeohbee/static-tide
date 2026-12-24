@@ -11,10 +11,17 @@ const CITY_ALONE := 0.4
 var surface := ShaderMaterial.new()
 var sea: NightSea
 var weather: NightWeather
+var strike := 0.0  # Lightning, 1 as it hits and gone in a third of a second
+var struck_at := 0.0  # Which way, in radians round from north
+var steadiness := 1.0
+var wet := 0.0  # The lens, 0 to 1
+var soaked := 0.0  # A sheet of spray running down it
+var _seed := 0.0
 var _sea_buffer: RID
 
 func _init() -> void:
 	_picture = NightPicture.new()
+	_finish = NightFinish.new()
 	surface.shader = preload("res://lookdev/night/night_surface.gdshader")
 	for texture: StringName in [&"noise_map", &"advert_sheet"]:
 		surface.set_shader_parameter(texture, SURFACE.get_shader_parameter(texture))
@@ -32,6 +39,8 @@ func _apply() -> void:
 		state.set(colour, (state.get(colour) as Color) * cast)
 	state.city *= lerpf(1.0, CITY_ALONE, alone)
 	state.adverts *= lerpf(1.0, CITY_ALONE, alone)
+	if strike > 0.0:
+		_light_the_sky(strike * steadiness)
 	_set_global(&"ward_light_up", _with(state.light_up, state.night))
 	_set_global(&"ward_light_down", _with(state.light_down, state.day))
 	_set_global(&"ward_zenith", _with(state.zenith, state.lamps))
@@ -50,6 +59,30 @@ func _draw_shadows() -> void:
 	var depth := SUN_FAR_CLIP - SUN_NEAR_CLIP
 	_set_global(&"ward_shadow_z", _row(view, 2, -1.0 / depth, -SUN_NEAR_CLIP / depth))
 	_sun_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+const LIT_SKY := {&"zenith": Color(0.50, 0.58, 0.72), &"horizon": Color(0.80, 0.88, 0.96), &"light_up": Color(0.80, 0.88, 1.0),
+	&"light_down": Color(0.05, 0.06, 0.09), &"fog": Color(0.13, 0.16, 0.23), &"shallow": Color(0.42, 0.52, 0.58), &"deep": Color(0.10, 0.15, 0.20)}
+
+# The whole city goes black against a white sky
+func _light_the_sky(amount: float) -> void:
+	for colour: StringName in LIT_SKY:
+		state.set(colour, (state.get(colour) as Color).lerp(LIT_SKY[colour], amount))
+	state.city *= 1.0 - amount
+	state.adverts *= 1.0 - 0.7 * amount
+
+func lightning(closeness: float, facing: float) -> void:
+	strike = lerpf(0.55, 1.0, closeness)
+	struck_at = -facing + randf_range(-0.4, 0.4)
+
+# Rain and spray on the lens: rain only when it's looking into the wind
+func wet_the_lens(rain_in_it: float, delta: float) -> void:
+	wet = lerpf(wet, rain_in_it, 1.0 - exp(-0.7 * delta))
+	soaked = move_toward(soaked, 0.0, delta / 1.1)
+
+func soak(force: float) -> void:
+	wet = minf(1.0, wet + 0.45 * force)
+	soaked = maxf(soaked, force)
+	_seed = randf() * 50.0
 
 # Foam holds a little light of its own, or a black night would swallow the sea
 func foam() -> Color:
@@ -75,7 +108,8 @@ func sea_uniforms() -> RID:
 	var turn := tug.global_basis.get_euler().y
 	var shows := 1.0 if weather.has("waves") else 0.0
 	var numbers := PackedFloat32Array([sea.swell * shows, sea.time, sea.gusts, sea.swell if weather.has("foam") else 0.0,
-		tug.global_position.x, tug.global_position.z, sin(turn), cos(turn), 0, 0, 0, 0, 0, 0, 0, 0])
+		tug.global_position.x, tug.global_position.z, sin(turn), cos(turn),
+		weather.closeness, weather.front, strike * steadiness, struck_at, wet * steadiness, soaked * steadiness, _seed, 0])
 	var bytes := numbers.to_byte_array()
 	if not _sea_buffer.is_valid():
 		_sea_buffer = rd.uniform_buffer_create(bytes.size())

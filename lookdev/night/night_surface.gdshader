@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, world_vertex_coords;
 #include "night_surface.gdshaderinc"
 
+uniform float blow = 0.0;  // The wind, 0 to 1: washing streams out along it and snaps
+
 void vertex() {
 	v_extra = CUSTOM0;
 	v_size = UV2;
@@ -12,6 +14,9 @@ void vertex() {
 		p.z += s * gust * 0.26 * sin(ward_time * 1.55 + p.x * 1.1 + p.y * 0.8 + CUSTOM0.z * 2.0);
 		p.x += s * 0.09 * sin(ward_time * 1.15 + p.x * 0.6 + CUSTOM0.z * 5.0);
 		p.y += s * s * 0.03 * sin(ward_time * 1.6 + p.x);
+		float snap = sin(ward_time * 9.0 + p.y * 3.0 + CUSTOM0.z * 9.0) * 0.16 + sin(ward_time * 5.3 + p.x * 0.7) * 0.12;
+		p += vec3(0.954, 0.0, 0.298) * s * blow * (0.62 + snap);
+		p.y += s * blow * (0.34 + snap * 0.6);
 	}
 	if (int(CUSTOM0.x + 0.5) == CROWD) {
 		float stroll = abs(mod(ward_time * (0.05 + CUSTOM0.z * 0.12) + CUSTOM0.z * 17.0, 2.0) - 1.0);
