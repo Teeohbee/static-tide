@@ -3,8 +3,8 @@ extends NightBarge
 # The tug moored over a contact, with the fisher stood at the sonar instead of the tiller
 
 # In the console's frame
-const STANDS := Vector3(-0.66, 0.6, 0.98)
-const KEYS := [Vector3(-0.5, 1.56, 0.5), Vector3(-0.2, 1.56, 0.5)]
+const STANDS := Vector3(-0.60, 0.6, 0.90)
+const HANDLE := Vector3(0, 0.14, 0)
 
 func _ready() -> void:
 	super()
@@ -21,4 +21,5 @@ func _pose_the_fisher(_delta: float) -> void:
 	FigurePose.apply(fisher_figure, {"torso": Vector3(-0.12, 0, 0), "head": Vector3(-0.08, -0.3, 0)})
 	var here := fisher.transform.affine_inverse()
 	for i in 2:
-		FigurePose.reach(fisher_figure, ["l", "r"][i], here * (DeckKit.console() * (KEYS[i] as Vector3)), ELBOW_HINTS[["l", "r"][i]])
+		var side: String = ["l", "r"][i]
+		HarbourFigure.grip(fisher_figure, side, here * (DeckKit.console() * (DeckKit.LEVERS[i] + HANDLE)), Vector3.UP, ELBOW_HINTS[side])

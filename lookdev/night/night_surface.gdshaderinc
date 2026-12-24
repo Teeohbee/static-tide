@@ -72,6 +72,12 @@ const int LAMP_COUNT = 5;
 const vec4 LAMPS[LAMP_COUNT] = {vec4(-538.5, 5.0, 183.0, 16.0), vec4(-29.0, 6.0, 20.0, 5.0), vec4(-46.0, 5.0, 28.0, 4.0), vec4(-58.0, 7.0, 10.0, 6.0), vec4(34.0, 6.0, 6.0, 5.0)};
 
 // Lights too far apart for the lamp volume: the lantern at Washline, then home
+// What the sonar's screen throws on whoever stands at it
+vec3 sonar_light(vec3 p) {
+	vec3 to_screen = vec3(-466.75, 1.95, 135.19) - p;
+	return vec3(1.0, 0.58, 0.20) * 1.5 / (1.0 + dot(to_screen, to_screen) * 3.0);
+}
+
 // Over the deck sonar's line, where the tug is moored (DeckKit.WORK_LAMP)
 vec3 work_lamp(vec3 p) {
 	vec3 to_lamp = vec3(-468.23, 2.35, 132.47) - p;
@@ -92,13 +98,13 @@ vec3 lamplight(vec3 p, out vec3 from) {
 	vec3 e = smoothstep(vec3(0.0), vec3(0.04), q) * (1.0 - smoothstep(vec3(0.96), vec3(1.0), q));
 	float inside = e.x * e.y * e.z;
 	vec3 to_tug = ward_tug_lamp.xyz - p;
-	vec3 light = vec3(1.0, 0.78, 0.45) * ward_tug_lamp.w * (1.0 - inside) / (1.0 + dot(to_tug, to_tug) * 0.22);
+	vec3 light = vec3(1.0, 0.78, 0.45) * ward_tug_lamp.w * (1.0 - inside) / (1.0 + dot(to_tug, to_tug) * 0.85);
 	from = normalize(to_tug + vec3(1e-4));
 	if (inside > 0.0) {
 		light += textureLod(lamp_light, q, 0.0).rgb * inside;
 		from = normalize(textureLod(lamp_direction, q, 0.0).xyz * inside + to_tug * (1.0 - inside) * 0.1 + vec3(1e-4));
 	}
-	return light + far_lamps(p, ward_zenith.a) + work_lamp(p);
+	return light + far_lamps(p, ward_zenith.a) + work_lamp(p) + sonar_light(p);
 }
 
 float in_sun(vec3 n, vec2 pixel) {
@@ -252,7 +258,7 @@ vec3 ward_colour(vec3 c, vec3 n, int r, float sun) {
 	float a = smoothstep(0.05, 1.5, t) * 0.62;
 	o += c * h * vec3(1.1, 0.95, 0.8) * a * (1.0 - ward_light_down.a);
 	if (r == TUG || r == PERSON) {
-		o += c * c * vec3(0.42, 0.30, 0.24) * night;
+		o += c * c * vec3(0.10, 0.09, 0.10) * night;
 	}
 	return o;
 }

@@ -4,18 +4,27 @@ extends NightLook
 
 const FOG := Color(0.205, 0.245, 0.285)
 const SKY := Color(0.125, 0.155, 0.195)
-const THICK := 0.0175
+const DEEP := Color(0.055, 0.085, 0.110)
+const SHALLOW := Color(0.120, 0.165, 0.195)
+const THICK := 0.034
+const DIM := Color(0.62, 0.76, 0.95)
 const CITY := 0.3
-const LAMP := 0.62
+const LAMP := 0.95
 
 func _apply() -> void:
 	super()
 	state.fog = FOG
 	state.fog_density = THICK
 	state.zenith = SKY
+	state.deep = DEEP
+	state.shallow = SHALLOW
 	state.horizon = FOG
+	state.light_up *= DIM
+	state.light_down *= DIM
 	state.city *= CITY
 	state.adverts = 0.0
+	_set_global(&"ward_light_up", _with(state.light_up, state.night))
+	_set_global(&"ward_light_down", _with(state.light_down, state.day))
 	_set_global(&"ward_zenith", _with(state.zenith, state.lamps))
 	_set_global(&"ward_horizon", _with(state.horizon, state.city))
 	_set_global(&"ward_sun", Vector4(state.towards_sun.x, state.towards_sun.y, state.towards_sun.z, state.adverts))

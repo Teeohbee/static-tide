@@ -141,7 +141,7 @@ vec3 lamplight(vec3 p) {
 	float inside = e.x * e.y * e.z;
 	vec3 to_tug = ward.tug_lamp.xyz - p;
 	return textureLod(lamp_light, clamp(q, 0.0, 1.0), 0.0).rgb * inside
-		+ vec3(1.0, 0.78, 0.45) * ward.tug_lamp.w * (1.0 - inside) / (1.0 + dot(to_tug, to_tug) * 0.22)
+		+ vec3(1.0, 0.78, 0.45) * ward.tug_lamp.w * (1.0 - inside) / (1.0 + dot(to_tug, to_tug) * 0.85)
 		+ far_lamps(p, ward.zenith.a) + work_lamp(p);
 }
 
@@ -268,6 +268,13 @@ float stepped_fog(float k) {
 	return floor(k * 6.0 + 0.5) / 6.0;
 }
 
+// Mist lying on the water, in drifting layers
+float bank(vec3 at, float d) {
+	float drift = nz(vec2(at.x + at.z, at.y * 5.0) * 0.004 + vec2(uT * 0.0012, 0.0)).r - 0.5;
+	float k = 0.94 * exp(-max(at.y, 0.0) / 7.5 + drift * 1.6) * smoothstep(9.0, 46.0, d + drift * 16.0);
+	return floor(clamp(k, 0.0, 0.94) * 9.0 + 0.5) / 9.0;
+}
+
 // --- Ink ---
 
 struct Edges {
@@ -339,12 +346,14 @@ vec3 thing(vec2 u, vec3 rd, float to_thing) {
 	if (city && !shining) {
 		fog = max(fog, (0.14 + 0.14 * step(rd.y * c.depth + 6.0, 38.0)) * (1.0 - 0.55 * uDay));
 	}
+	fog = max(fog, bank(at, c.depth) * (c.kind == LIGHT && !city ? 0.2 : 1.0));
 	vec3 o = mix(under, ward.fog.rgb + dome(rd) * 0.25, fog);
 	float k = city ? max(e.depth * 0.7, e.normal * 0.3)
 		: max(e.depth, max(e.id * 0.72 * step(c.depth, 55.0), e.normal * 0.55 * step(c.depth, 34.0)));
 	if ((city && c.kind == LIT) || (!city && c.kind == LIGHT)) {
 		k *= 0.25;
 	}
+	k *= 1.0 - fog;
 	bool thin = c.kind == THIN || a.kind == THIN || b.kind == THIN || d.kind == THIN || f.kind == THIN;
 	vec4 z = vec4(a.depth, b.depth, d.depth, f.depth);
 	vec4 jump = mix(vec4(1.0), abs(c.depth / max(z, 0.1) - 1.0), step(0.001, z));
@@ -561,7 +570,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	c = mix(c, foam_light() * 0.75, step(9.0, lip) * step(0.05, uSwell) * (1.0 - smoothstep(40.0, 150.0, to_water)) * 0.7);
 	float touching = step(abs(depth_below(u)), 0.16 + 0.12 * uSwell) * step(to_water, 100.0);
 	c = mix(c, mix(vec3(1.0), shallow, 0.2) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight, touching);
-	return mix(c, ward.fog.rgb + dome(rd) * 0.2, stepped_fog(fog_at(to_water)));
+	return mix(c, ward.fog.rgb + dome(rd) * 0.2, max(stepped_fog(fog_at(to_water)), bank(at, to_water)));
 }
 
 // Home's lamps in the wet air, in steps like the rest of the sky's light
@@ -576,6 +585,17 @@ vec3 home_glow(vec3 rd, float far) {
 	return vec3(1.0, 0.46, 0.16) * glow * sea.lens.w * uNight * smoothstep(0.35, 0.8, far / away) * 0.34;
 }
 
+// A lamp's bloom in the fog, in steps, wherever the ray passes near it before it hits something
+vec3 bloom(vec3 lamp, vec3 rd, float far, float power) {
+	vec3 to_lamp = lamp - eye();
+	float along = clamp(dot(to_lamp, rd), 0.0, far);
+	vec3 off = rd * along - to_lamp;
+	float wisps = nz(vec2(rd.x + rd.z, rd.y * 2.2) * 0.35 + vec2(uT * 0.003, 0.0)).r - 0.5;
+	float near = 1.0 / (1.0 + dot(off, off) * (5.5 + 9.0 * wisps));
+	float glow = mix(near * near, floor(near * near * 5.0 + 0.5) / 5.0, 0.35);
+	return vec3(1.0, 0.60, 0.26) * glow * power;
+}
+
 void main() {
 	vec3 rd = ray(uv);
 	vec3 at;
@@ -583,5 +603,7 @@ void main() {
 	float to_thing;
 	bool wet = meets_water(rd, depth_of(uv), at, to_water, to_thing);
 	vec3 c = wet ? water(uv, at, to_water, rd) : thing(uv, rd, to_thing);
+	float far = wet ? to_water : to_thing > 0.0 ? to_thing : 1000.0;
+	c += bloom(ward.tug_lamp.xyz, rd, far, 0.22) + bloom(vec3(-468.23, 2.35, 132.47), rd, far, 0.30);
 	out_colour = vec4(to_linear(c + home_glow(rd, wet ? to_water : to_thing)), 1.0);
 }
