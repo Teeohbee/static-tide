@@ -34,10 +34,10 @@ passersby.
 The roamed half of the calendar day: sail and walk the ward, fish, sell, talk, buy.
 
 **Dusk**:
-The moment between day and night when the player chooses tonight's site by sailing the barge there.
+The moment between day and night when the player chooses tonight's site by sailing the barge there, or goes out hauling from the cabin.
 
 **Night**:
-The half of the day with one site to dive, from the terminal. The barge can still roam and fish until the player rests.
+The half of the day with one site to dive, from the terminal, or a **night's hauling** instead. The barge can still roam and fish until the player rests.
 
 **Rest**:
 Sleeping on the barge, which ends the night and starts the next day with its messages.
@@ -103,13 +103,31 @@ _Avoid_: clue, file, document
 A haul that lands its record with some underlined words redacted, until a later haul at that site.
 
 **Salvage**:
-A record with no story value that Hex buys: the night's income.
+What a night brings up only to sell. On the terminal it's a record with no story value, which Hex buys; out hauling it's a thing off
+the drowned streets, paid for by its condition.
+_Avoid_: loot, treasure
 
 **Lore**:
 A record about ward life. Some of its words go to the bank and act as decoys on later boards.
 
 **Junk**:
 A corrupt record worth nothing, or scrap.
+
+## Out hauling (by night)
+
+**Night's hauling**:
+A whole night out over the drowned ward in the barge, instead of a night at a site. It starts from the cabin at dusk and ends tied up
+at home.
+
+**Still water**:
+A smooth patch on the sea with something lying under it.
+
+**Hold**:
+The barge's room for what comes up: four things a night.
+
+**Deck sonar**:
+The screen, dials and levers the barge is steered and the winch is worked from out there. The terminal isn't used.
+_Avoid_: console
 
 **Shard**:
 One of TIDEWARDEN's six logs, which tell why the ward flooded. They're records now, hauled by night: three for the

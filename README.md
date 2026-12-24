@@ -41,6 +41,10 @@ Godot 4.8 for SteamOS (controller first).
 - **The night.** Three hauls at the site you moored at, on the terminal's SIGNAL TRACE: hold A to haul, let go on amber.
   A clean haul lands a record whole, a messy one blacks out some of its words. The words fill the blanks on a job's
   BOARD, RELAY brings the calls, and the ship log keeps the jobs and records.
+- **Out hauling.** At dusk the cabin offers a night at sea instead. Sail out, sweep the lamp with the right stick and look for
+  still water; stop over it and press A. On the deck sonar, the stick moves the hook, holding A lifts, and the stick steers the load through
+  the gaps; LB fills the screen with it. Knocks cost some of its worth. Home with up to four things, tie up, and you're paid and it's
+  morning. Clear days leave the sea calm. Leaving partway puts you back at dusk with nothing.
 - **The reel.** Reeling raises line tension, far faster while the fish runs if you don't push the stick against it.
   Each kind fights its own way (darters, sulkers, jumpers, glitchy ones that flip mid-run) and every run is
   told a beat early: the chevrons flicker by the float. Let go before the arc reaches the red line; reel while it
@@ -106,7 +110,9 @@ Screenshots without a controller (uses a virtual display; needs a Vulkan driver)
     xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --set=foot   # just the on-foot shots
     tools/review_shots.sh /tmp/shots   # the look review's night, day and on-foot sets, pad glyphs, for before/after
 
-Frame time: a scripted tour (sail, fish, haul, walk on a downpour night) on the Deck preset at 800p, writing
+    godot --path . --fixed-fps 60 res://tools/haul_shots.tscn -- --out=/tmp/night --takes=2   # a night out hauling, played by a simulated pad
+
+Frame time: a scripted tour (sail, fish, haul, walk on a downpour night, then a night out hauling) on the Deck preset at 800p, writing
 `frames.csv`, `summary.csv` and a still per leg. Needs a real display, not `--headless`; on macOS `open -g -n -W -a
 Godot --args ...` keeps it out of the way.
 
@@ -126,6 +132,7 @@ Prototypes: a push to a `proto/<name>` branch publishes a `proto-<name>` prerele
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
 | `dive/` | `DiveSession`: one night's dive at one site, a state machine over its hauls (which record comes up, the pity rule, clean/messy/snap landings, what stays redacted); `HaulSim`: the rules of one haul by night (load, hits, snap), with no nodes; its dials are in `data/haul_dials.json`, and `tools/haul_balance.gd` prints how simulated players fare. Each site's records are in `data/dive_sites.json` |
+| `night/` | A night out hauling, as its own scene: `NightOut` runs it. `HaulNight` (the night's rules), `SteerHaul` (one lift), `HaulPlaces` and `NightMap` have no nodes; `NightSea` is the swell the tug rides, with its twin in `night_sea.glslinc`; things and the map are in `data/salvage.json` and `data/night_map.json`. The ward hands over at dusk and takes back in the morning with `SceneSwap` |
 | `relay/` | The relay's rules, with no nodes: `RelayRunner` steps through one call or text, `RelayDirector` decides which are due, reading the game through a `RelayState`; `RelayScripts` loads the lines from `data/relay/`. `GameRelayState` answers the director from GameState. The game plays `data/relay/static_tide_scripts.json`; Deadcast's scripts are only test data |
 | `deduce/` | `DeduceBoard`: a job's board, the fill-in lines answered from the bank and checked as a batch (a wrong check says only "one of these is wrong"), with no nodes; boards are in `data/boards/`. `JobBook`: which jobs are open, solved or told, from `data/jobs/`; `WordBank`: the words landed so far |
 | `terminal/` | The barge's terminal, in its own green look (IBM Plex Mono, OFL, licence beside it): `TerminalScreen` draws it in a SubViewport shown on the cabin's aft wall and, while in use, fullscreen through `TerminalView` with the CRT over it; `TerminalStyle` is its palette. `TraceApp` (rules) and `TraceView` (drawing) are the Signal trace app, tonight's dive played on the terminal; `RelayApp` and `RelayView` are RELAY, the calls and texts due; `BoardApp` and `BoardView` are BOARD, the open jobs' boards; the trace's CAM 02 shows the ward's camera on the night rig at the stern. `ReelApp` is the rules for day fishing at a spot; `FishMode` plays it from the bow (ADR 0004) |

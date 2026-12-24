@@ -16,15 +16,16 @@ A cosy, finite detective fishing game. You live on a **barge** in Saltlight **Wa
 
 1. **Home.** The barge and the ward are a place you come back to: the same regulars, the rain, the stall, your own boat getting better.
 2. **Discovery.** You work out what happened from records you hauled yourself. Nobody tells you the answer; the **board** only tells you when you're wrong.
-3. **Two trades, one line.** Fish by **day** (cover, money, the fish log), data by **night** (the real trade). You fish from the bow, in the world; you haul at the terminal (ADR 0004).
+3. **Two trades, one line.** Fish by **day** (cover, money, the fish log), data by **night** (the real trade). You fish from the bow, in the world; you haul records at the terminal (ADR 0004) and salvage out at sea (ADR 0015).
 
 ## A day
 
 | Part | What you do | The decision |
 |---|---|---|
 | **Day** | Roam the ward by boat and on foot. Fish from the bow, sell to Rui, buy upgrades, talk to regulars and passersby, read the day's messages | What to spend the day and the money on |
-| **Dusk** | Sail the barge to tonight's **site**. The barge's location *is* the site | **Which site.** This is the decision that matters most |
+| **Dusk** | Sail the barge to tonight's **site**. The barge's location *is* the site. Or go out hauling from the cabin | **Which site, or the sea.** This is the decision that matters most |
 | **Night** | At the terminal: one **dive**, two or three **hauls** with the **Signal trace**. The barge stays free to roam and fish before you sleep | How well you haul |
+| **Night, out hauling** | Sail out over the drowned ward, find **still water**, and steer up to four things past the wreckage on the **deck sonar**. Home by daybreak | How far to go, and what to risk on the way up |
 | **Rest** | Sleep on the barge. The next day brings new messages and visitors | - |
 
 Nights differ through new messages and visitors, weather and season, the state of the site (sites reveal more as you return) and story beats. The seasons and weather stay for mood.
@@ -78,7 +79,7 @@ Y opens the ship log: jobs, records and fish. A job's page says who asked, how m
   - **Winch:** each record lies at a depth (1 to 3). The hand winch reaches 1, the geared winch 2, the deep-line winch 3. Records out of reach never come up, and the pity rule only counts records in reach. Job records sit at depth 1, except two of job 5's at depth 2, so that job needs the geared winch.
   - **Antenna:** a relay call can need an antenna to reach the barge. The seawall's call, which offers job 8, needs the relay mast.
   - **Perks:** the reel (tension), rod (bites), cooler (space and price) and sonar. **Comfort:** cabin decor brings bites a little sooner. The tank is for watching.
-- **Money comes from** fish sales by day, salvage by night and job pay. It buys home, access and upgrades.
+- **Money comes from** fish sales by day, salvage by night, from the terminal or the sea, and job pay. A full hold pays more than a day's fish and less than any job. It buys home, access and upgrades.
 - **Cut from the original game:** angler ranks (their perks became upgrades), Rui's order board and the aquarium tip jar.
 
 ## Regulars
