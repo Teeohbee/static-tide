@@ -72,6 +72,12 @@ const int LAMP_COUNT = 5;
 const vec4 LAMPS[LAMP_COUNT] = {vec4(-538.5, 5.0, 183.0, 16.0), vec4(-29.0, 6.0, 20.0, 5.0), vec4(-46.0, 5.0, 28.0, 4.0), vec4(-58.0, 7.0, 10.0, 6.0), vec4(34.0, 6.0, 6.0, 5.0)};
 
 // Lights too far apart for the lamp volume: the lantern at Washline, then home
+// Over the deck sonar's line, where the tug is moored (DeckKit.WORK_LAMP)
+vec3 work_lamp(vec3 p) {
+	vec3 to_lamp = vec3(-468.23, 2.35, 132.47) - p;
+	return vec3(1.0, 0.72, 0.38) * 2.6 / (1.0 + dot(to_lamp, to_lamp) * 0.34);
+}
+
 vec3 far_lamps(vec3 p, float on) {
 	vec3 light = vec3(0.0);
 	for (int i = 0; i < LAMP_COUNT; i++) {
@@ -92,7 +98,7 @@ vec3 lamplight(vec3 p, out vec3 from) {
 		light += textureLod(lamp_light, q, 0.0).rgb * inside;
 		from = normalize(textureLod(lamp_direction, q, 0.0).xyz * inside + to_tug * (1.0 - inside) * 0.1 + vec3(1e-4));
 	}
-	return light + far_lamps(p, ward_zenith.a);
+	return light + far_lamps(p, ward_zenith.a) + work_lamp(p);
 }
 
 float in_sun(vec3 n, vec2 pixel) {

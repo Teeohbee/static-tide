@@ -115,6 +115,12 @@ const int LAMP_COUNT = 5;
 const vec4 LAMPS[LAMP_COUNT] = vec4[](vec4(-538.5, 5.0, 183.0, 16.0), vec4(-29.0, 6.0, 20.0, 5.0), vec4(-46.0, 5.0, 28.0, 4.0), vec4(-58.0, 7.0, 10.0, 6.0), vec4(34.0, 6.0, 6.0, 5.0));
 
 // Lights too far apart for the lamp volume: the lantern at Washline, then home
+// Over the deck sonar's line, where the tug is moored (DeckKit.WORK_LAMP)
+vec3 work_lamp(vec3 p) {
+	vec3 to_lamp = vec3(-468.23, 2.35, 132.47) - p;
+	return vec3(1.0, 0.72, 0.38) * 2.6 / (1.0 + dot(to_lamp, to_lamp) * 0.34);
+}
+
 vec3 far_lamps(vec3 p, float on) {
 	vec3 light = vec3(0.0);
 	for (int i = 0; i < LAMP_COUNT; i++) {
@@ -136,7 +142,7 @@ vec3 lamplight(vec3 p) {
 	vec3 to_tug = ward.tug_lamp.xyz - p;
 	return textureLod(lamp_light, clamp(q, 0.0, 1.0), 0.0).rgb * inside
 		+ vec3(1.0, 0.78, 0.45) * ward.tug_lamp.w * (1.0 - inside) / (1.0 + dot(to_tug, to_tug) * 0.22)
-		+ far_lamps(p, ward.zenith.a);
+		+ far_lamps(p, ward.zenith.a) + work_lamp(p);
 }
 
 vec3 show(float y) {
@@ -255,7 +261,7 @@ float spill(vec3 p) {
 }
 
 float fog_at(float d) {
-	return 1.0 - exp(-max(d - 26.0, 0.0) * ward.fog.a);
+	return 1.0 - exp(-max(d - 9.0, 0.0) * ward.fog.a);
 }
 
 float stepped_fog(float k) {
@@ -543,6 +549,8 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 g = lamplight(at);
 	float level = max(max(g.r, g.g), g.b) + 1e-4;
 	vec3 stroke = mix(deep * 0.62, mix(vec3(1.0, 0.70, 0.27), g / level, 0.35), step(0.14, level) * (1.0 - uDay));
+	float pool = work_lamp(at).r + (nz(at.xz * 0.06 + uT * 0.004).r - 0.5) * 0.16;
+	c = mix(c, vec3(0.19, 0.31, 0.27), floor(smoothstep(0.16, 0.85, pool) * 4.0 + 0.3) / 4.0 * 0.85);
 	c = mix(c, stroke, w.pen * mix(0.70, 0.85, uNight));
 	c = mix(c, mix(ward.light_up.rgb * 1.1, back + 0.2, uNight * 0.6), step(0.3, ring) * 0.8);
 	float gust = gust_at(at.xz);
