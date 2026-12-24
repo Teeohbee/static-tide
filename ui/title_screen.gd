@@ -125,15 +125,17 @@ func _draw() -> void:
 	draw_string(UiKit.BOLD_FONT, Vector2(18, band.position.y + 32), "WARD NEWS", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UiKit.INK)
 	draw_rect(Rect2(150, band.position.y, 20, band.size.y), Color(0, 0, 0, 1))
 
-# The act button as the player's device shows it, its left edge at x: the Steam Deck A on a pad, its key on a
-# keyboard. Returns the glyph's right edge, so the words after it start clear of a wide keycap.
+static func act_glyph() -> Dictionary:
+	return PromptBar.glyph_for_button("A")
+
+# The act button as the player's device shows it, its left edge at x. Returns the glyph's right edge, so the
+# words after it start clear of a wide keycap.
 func _draw_act_glyph(x: float, center_y: float, color: Color) -> float:
-	var icon := InputGlyphs.pad_icon("A")
-	if icon:
+	var glyph := act_glyph()
+	if glyph.kind == "pad_icon":
 		var drawn := PromptBar.PAD_ICON_DRAWN_SIZE * 1.1
-		draw_texture_rect(icon, Rect2(Vector2(x, center_y - drawn / 2.0), Vector2.ONE * drawn), false, color)
+		draw_texture_rect(glyph.icon, Rect2(Vector2(x, center_y - drawn / 2.0), Vector2.ONE * drawn), false, color)
 		return x + drawn
-	var key := InputGlyphs.keycap("A")
-	var width := UiKit.keycap_width(key, 17.0)
-	UiKit.draw_keycap(self, Vector2(x + width / 2.0, center_y), key, 17.0, color)
+	var width := UiKit.keycap_width(glyph.text, 17.0)
+	UiKit.draw_keycap(self, Vector2(x + width / 2.0, center_y), glyph.text, 17.0, color)
 	return x + width

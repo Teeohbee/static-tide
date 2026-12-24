@@ -35,6 +35,6 @@ const TOKENS := {"act": "A", "back": "B", "reel": "RT", "log": "Y"}
 static func resolve(text: String, device_mode: int) -> String:
 	for token: String in TOKENS:
 		var label: String = TOKENS[token]
-		var glyph := label if device_mode == InputGlyphs.Mode.PAD else InputGlyphs.keycap(label)
+		var glyph := InputGlyphs.pad_label(label) if device_mode == InputGlyphs.Mode.PAD else InputGlyphs.keycap(label)
 		text = text.replace("{%s}" % token, "[%s]" % (glyph if glyph != "" else label))
 	return text

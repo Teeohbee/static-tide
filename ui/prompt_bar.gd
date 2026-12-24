@@ -38,7 +38,7 @@ func set_prompts(p: Array) -> void:
 
 # How a button label draws right now: {"kind": "pad_icon", "icon": Texture2D}, {"kind": "pad_label", "text": ...}
 # or {"kind": "keycap", "text": ...}. A label the input map doesn't know draws as written.
-func glyph_for_button(button: String) -> Dictionary:
+static func glyph_for_button(button: String) -> Dictionary:
 	if InputGlyphs.mode == InputGlyphs.Mode.PAD:
 		var pad_icon := InputGlyphs.pad_icon(button)
 		if pad_icon:
