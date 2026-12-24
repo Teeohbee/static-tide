@@ -2,6 +2,8 @@ class_name SonarFace
 extends Control
 # What the deck's sonar shows: an echo sounder's picture, lit by each ping as it goes down and fading behind it
 
+signal pinged
+
 const FONT := preload("res://terminal/fonts/IBMPlexMono-Regular.otf")
 const SIZE := Vector2i(960, 720)
 const DARK := Color("170b04")
@@ -111,6 +113,8 @@ func _furnish(storey: SteerHaul.Storey, rows: PackedVector3Array, glow: PackedFl
 		add.call(x - 0.16, x + 0.16, storey.bottom - 0.25 - step * 0.26, FAINT)
 
 func _process(delta: float) -> void:
+	if floorf((time + delta) / PING) > floorf(time / PING):
+		pinged.emit()
 	time += delta
 	jolt *= exp(-5.0 * delta)
 	if haul != null:

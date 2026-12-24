@@ -68,6 +68,7 @@ func _ready() -> void:
 	look.hour = HOUR
 	_blow(0.0, true)
 	add_child(hud)
+	face.pinged.connect(_on_pinged)
 	rng.randomize()
 	run = SonarRun.new(rng)
 	_look_below()
@@ -195,26 +196,52 @@ func _haul(delta: float) -> void:
 	var move := Input.get_axis("move_left", "move_right")
 	machine.follow(haul, hold, move, delta)
 	var event := haul.step(minf(delta, 0.05), hold, move)
+	barge.pulled = haul.tension if haul.hooked else 0.0
+	if haul.hooked:
+		Audio.reel_winch(haul.motor * 0.8, haul.hurt * 0.6)
+		Audio.strain_cable(clampf(haul.tension * 0.7 + haul.hurt * 0.3, 0.0, 1.0))
+		Haptics.hold("strain", haul.motor * 0.16 + haul.hurt * 0.5)
 	match event:
 		&"hooked":
+			Audio.play_cue("hook_thunk")
+			Haptics.play("hook", 0.6)
 			hud.quiet()
 			hud.hint("")
+		&"free":
+			Audio.play_cue("hull_bump")
+			Haptics.play("load_free")
+			barge.knock(0.4 + haul.thing.buried)
 		&"down":
+			Audio.play_cue("hull_bump", 0.7, -5.0)
 			hud.say("Set down. Move the hook, then lift again.")
 		&"bumped":
 			face.dent(1.0)
+			Audio.play_cue("line_hit")
+			Audio.play_cue("hull_bump")
+			Haptics.play("load_bump")
+			barge.knock(1.0)
 			hud.say("Too wide for that gap. Let it down and hook it nearer one end." if haul.too_wide else "That's knocked some value off it.")
 		&"scraped":
 			face.dent(0.5)
+			Audio.play_cue("load_scrape")
+			Haptics.play("load_scrape")
+			barge.knock(0.3)
 			hud.say("Scraped it.")
 		&"landed":
 			_surface()
 	if event != &"":
 		_offer()
 
+func _on_pinged() -> void:
+	if run.stage == SonarRun.Stage.HAUL and not run.haul.hooked:
+		Audio.play_cue("sonar_ping")
+
 func _surface() -> void:
 	run.land()
 	since = 0.0
+	barge.pulled = 0.35
+	Audio.play_cue("land_splash")
+	Haptics.play("haul_land")
 	hud.quiet()
 	hud.hint("")
 	var catch := Node3D.new()
@@ -225,6 +252,7 @@ func _wait_for_a(delta: float) -> void:
 	machine.hold_up(run.haul, delta)
 	if run.stage == SonarRun.Stage.UP and since > CARD_AFTER and not hud.card.visible:
 		hud.show_card(run.haul.thing, run.results[-1])
+		Audio.play_cue("sell")
 	if since < CARD_AFTER or not Input.is_action_just_pressed("act"):
 		return
 	run.go_on()
@@ -235,6 +263,7 @@ func _wait_for_a(delta: float) -> void:
 	machine.drop()
 	hud.clear()
 	hud.show_tally(run)
+	barge.pulled = 0.0
 	_offer()
 
 func _blow(delta: float, at_once := false) -> void:

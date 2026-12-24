@@ -92,6 +92,11 @@ const CUES := {
 	"bow_slam": {"sound": "bow_slam", "bus": SFX_BUS, "volume_db": -7.0, "pitch": 1.0, "pitch_variation": 0.1},
 	"wind": {"sound": "gust", "howls": false, "bus": AMBIENT_BUS, "volume_db": -12.0, "pitch": 1.0, "pitch_variation": 0.08},
 	"gust": {"sound": "gust", "howls": true, "bus": AMBIENT_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.1},
+	# The deck's sonar
+	"sonar_ping": {"sound": "chime", "notes": [1150.0], "note_length": 0.12, "volume": 0.05,
+		"bus": SFX_BUS, "volume_db": -14.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"load_scrape": {"sound": "noise_burst", "filter_hz": 900.0, "attack": 0.03, "decay": 0.28,
+		"bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.12},
 	# Ashore
 	"footstep": {"sound": "footstep", "variations": 4,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
