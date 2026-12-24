@@ -1,7 +1,7 @@
 extends Node3D
 # Throwaway: hooking by sonar from the open deck in fog, with the water in view.
 # After `--`: --stills=<folder> takes pictures, --fps measures, --plays=<skill> plays by itself through a made-up pad,
-# and --film=<folder> keeps a picture every half second of that.
+# --full starts with the sonar filling the screen, and --film=<folder> keeps a picture every half second of that.
 
 const MOORED := Vector2(-470, 137)
 const HEADING := 238.0  # Degrees, 90 east
@@ -40,6 +40,8 @@ var waits_for_release := true
 var pretend: PretendPad
 var lean := 0.0
 var looks_up := 0.0
+var full := FullSonar.new()
+var wants_full := false
 
 func _ready() -> void:
 	look.sea = sea
@@ -67,12 +69,16 @@ func _ready() -> void:
 	weather.turn_to("fog")
 	look.hour = HOUR
 	_blow(0.0, true)
+	add_child(full)
+	full.show_these(face, gauges)
 	add_child(hud)
 	face.pinged.connect(_on_pinged)
 	rng.randomize()
 	run = SonarRun.new(rng)
 	_look_below()
 	for arg in OS.get_cmdline_user_args():
+		if arg == "--full":
+			wants_full = true
 		if arg == "--fps":
 			_measure.call_deferred()
 		if arg.begins_with("--plays="):
@@ -143,6 +149,7 @@ func _mount(panel: Control, pixels: Vector2i, at: Vector3, size: Vector2) -> Sha
 	view.size = pixels
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.disable_3d = true
+	view.transparent_bg = true
 	panel.size = pixels
 	view.add_child(panel)
 	add_child(view)
@@ -171,7 +178,7 @@ func _look_below() -> void:
 func _offer() -> void:
 	match run.stage:
 		SonarRun.Stage.HAUL:
-			hud.prompts.set_prompts([["STICK", "Steer" if run.haul.hooked else "Move the hook"], ["A", "Hold to lift"], ["X", "Start again"]])
+			hud.prompts.set_prompts([["STICK", "Steer" if run.haul.hooked else "Move the hook"], ["A", "Hold to lift"], ["LB", "Back to the deck" if wants_full else "Fill the screen"], ["X", "Start again"]])
 		SonarRun.Stage.UP:
 			hud.prompts.set_prompts([["A", "Next" if run.results.size() < SonarRun.THINGS else "What it fetched"]])
 		SonarRun.Stage.TALLY:
@@ -182,6 +189,12 @@ func _play(delta: float) -> void:
 	if Input.is_action_just_pressed("rest"):
 		run.restart()
 		_look_below()
+	if Input.is_action_just_pressed("next_target"):
+		wants_full = not wants_full
+		Audio.play_cue("ui_select")
+		_offer()
+	# What comes up is always seen from the deck
+	full.visible = wants_full and run.stage == SonarRun.Stage.HAUL
 	if run.stage == SonarRun.Stage.HAUL:
 		_haul(delta)
 	else:

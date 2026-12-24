@@ -28,7 +28,7 @@ func _draw() -> void:
 	for i in 9:
 		var out := Vector2.from_angle(_angle(i / 8.0))
 		draw_line(middle + out * (74 if i % 2 == 0 else 86), middle + out * 102, INK, 10.0 if i % 2 == 0 else 6.0)
-	draw_string(SonarFace.FONT, Vector2(0, 206), title, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 40, INK)
+	draw_string(SonarFace.FONT, Vector2(0, 206), title, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 34, INK)
 	var needle := Vector2.from_angle(_angle(_shown))
 	draw_line(middle - needle * 20, middle + needle * 92, RED.darkened(0.25), 13.0)
 	draw_circle(middle, 20, INK)
