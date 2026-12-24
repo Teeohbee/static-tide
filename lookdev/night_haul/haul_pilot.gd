@@ -87,6 +87,15 @@ func _take_pictures() -> void:
 			for at_night: bool in [false, true]:
 				for lit in SIGNS.size():
 					await _still_water(signs, sea, at_night, lit)
+	for sea: String in ["calm", "swell"]:
+		for look_back: Array in [["washline", Vector2(-470, 137), 74.0, NIGHT], ["halfway", Vector2(-250, 72), 78.0, NIGHT], ["close", Vector2(-90, 48), 62.0, 29.3]]:
+			var picture := "home-%s-%s" % [look_back[0], sea]
+			if only != "" and not only in picture:
+				continue
+			_put_the_tug(look_back[1], look_back[2])
+			(sail.look as HaulLook).still.clear()
+			sail.weather.turn_to(sea)
+			await _snap(picture, look_back[3])
 	get_tree().quit()
 
 func _still_water(signs: HaulLook.Signs, sea: String, at_night: bool, lit: int) -> void:

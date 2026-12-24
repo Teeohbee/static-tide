@@ -9,6 +9,7 @@ const SHOWS := {Signs.FROM_AFAR: 0.85, Signs.LAMP_ONLY: 0.0}  # How much of a si
 const MOST := 8
 const BEAM_REACH := 62.0
 const LAMP := 0.95
+const HOME_GLOWS := 0.9
 const UNDER_WAY := 0.25  # What the console's lights are turned down to while she sails
 
 var signs := Signs.FROM_AFAR
@@ -25,6 +26,10 @@ func _apply() -> void:
 
 func _tug_lamp() -> Vector4:
 	return super() if tug == null else super().lerp(DeckKit.light_on(tug, DeckKit.lamp_at(), LAMP), at_work)
+
+# Home's lamps hang in the air whatever the weather, so there's always a way back
+func _home_glow() -> float:
+	return maxf(super(), HOME_GLOWS)
 
 func _still_numbers() -> PackedFloat32Array:
 	var numbers := PackedFloat32Array()

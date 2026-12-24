@@ -80,7 +80,7 @@ func _pass_the_night(delta: float) -> void:
 	var was_homeward := night.is_homeward
 	night.sail_to(at())
 	if night.is_homeward and not was_homeward:
-		hud.say("Homeward. It'll be light by the time you're in.")
+		hud.say("Homeward. Make for the lights under the red sign.")
 	var due := lerpf(SMALL_HOURS, DAWN, clampf(night.daybreak() / DAWN_BY, 0.0, 1.0)) if night.is_homeward else lerpf(DUSK, NIGHT, night.darkness())
 	hour = move_toward(hour, maxf(hour, due), (NIGHT_PASSES if night.is_homeward and hour < SMALL_HOURS else LIGHT_CHANGES) * delta)
 	_show_the_night()
@@ -270,7 +270,7 @@ func _stow() -> void:
 	Audio.play_cue("fish_flop")
 	night.stow(at())
 	_leave_the_console()
-	hud.say("The hold's full. Take it home." if night.is_full() else "Stowed. Room for %d more." % (HaulNight.HOLD - night.results.size()))
+	hud.say("The hold's full. Home is the lights under the red sign." if night.is_full() else "Stowed. Room for %d more." % (HaulNight.HOLD - night.results.size()))
 
 func _offer() -> void:
 	var says: Array = []
