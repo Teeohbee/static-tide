@@ -6,4 +6,4 @@ With the cast in place, Toby asked for the ward outside Rui's stall and shop to 
 
 The alternative was to cool the whole palette halfway, which gave neither.
 
-What follows from it: every place gets a period shape and one powered thing as its focal point. The city's light lives in `show()` in both `ward_surface.gdshaderinc` and `ward_picture.glsl`, which must match. Rui's stall and shop stay as they were approved.
+What follows from it: every place gets a period shape and one powered thing as its focal point. The city's light lives in `show()` in both `ward_surface.gdshaderinc` and `ward_picture_parts.glslinc`, which must match. Rui's stall and shop stay as they were approved.
