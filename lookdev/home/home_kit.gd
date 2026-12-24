@@ -154,7 +154,7 @@ func _kitchen() -> void:
 	lamp(Vector3(3.2, up - 0.45, -0.8), 0.14, "lamp", 1.4)
 	lamp(Vector3(5.0, up - 0.45, -0.8), 0.14, "lamp", 1.4)
 	lamp(Vector3(5.2, up - 0.45, -3.6), 0.14, "lamp", 1.4)
-	neon_text("SOUP", Vector3(3.3, up + 0.12, 0.12), 0.6, "nred", {"comes_on": 0.1})
+	neon_text("SOUP", Vector3(3.3, plan.awning_y() + 0.08, HomePlan.AWNING.end.y - 0.05), 0.6, "nred", {"comes_on": 0.1})
 	push(6.12, up + 0.12, -2.6, PI / 2.0)
 	neon_text("TOOLS", Vector3.ZERO, 0.5, "njade", {"comes_on": 0.1})
 	pop()

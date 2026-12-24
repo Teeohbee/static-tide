@@ -39,7 +39,7 @@ const SOUTH := PI
 const EAST := -PI / 2.0
 # Where each stands in the deck's frame, whether up on the terrace, which way they face, and where you'd stand to talk
 const PEOPLE := {
-	"rui": {"at": Vector2(4.1, -0.7), "up": false, "faces": SOUTH, "from": Vector2(4.1, 1.45)},
+	"rui": {"at": Vector2(4.1, -0.5), "up": false, "faces": SOUTH, "from": Vector2(4.1, 1.45)},
 	"hex": {"at": Vector2(5.1, -3.5), "up": false, "faces": EAST, "from": Vector2(6.5, -3.5)},
 	"courier": {"at": Vector2(9.6, 0.4), "up": false, "faces": WEST, "from": Vector2(8.6, 0.9)},
 	"bo": {"at": Vector2(9.6, 7.9), "up": false, "faces": WEST, "from": Vector2(8.6, 7.5)},
