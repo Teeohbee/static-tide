@@ -6,7 +6,7 @@ extends RefCounted
 #   gear   the reel and rod, from Auntie Rui's stall
 #   barge  the cooler (Rui), and the engine, sonar, winch, antenna and aquarium tank (Hex's workshop). The engine
 #          decides which sites the barge can hold a night at, the winch how deep a record it can bring up, and the
-#          antenna which relay calls reach it (docs/spec.md, "Home and upgrades")
+#          antenna which relay calls reach it (docs/spec.md, "Home and money")
 #   decor  cabin things from the catalogue on the cabin terminal; each adds comfort, and a cosy barge means you
 #          go out rested, so bites come a little sooner
 #

@@ -1,5 +1,5 @@
 extends JobSuite
-# Job 4, flowers for the shrine (2026-12-14-spec-job-4-flowers.md): the day after Marta rings for Ines she rings for
+# Job 4, flowers for the shrine: the day after Marta rings for Ines she rings for
 # Pell, who has carried flowers to the drowned shrine every 03-14 for six years and wants to know who sends them.
 # Aurel Venn, the night supervisor at Floodgate Ops who passed the order for an operator down. Records at the
 # Market's courier dispatch and the Canal's shrine. It runs alongside job 3.

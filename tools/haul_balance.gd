@@ -2,7 +2,7 @@ extends SceneTree
 # Prints how often simulated players snap the line, land a haul clean, and land it inside par, for every dial
 # profile at every difficulty. Balance against the simulated humans, not the perfect bot: the bot never misses.
 #   godot --headless --path . -s res://tools/haul_balance.gd
-# Ported from Deadcast's planning/deadcast/tools/haul-human-sim.js. Seeded, so two runs print the same report;
+# Ported from Deadcast's haul-human-sim.js. Seeded, so two runs print the same report;
 # the JS used Math.random, so its numbers wobble by a few points from run to run.
 
 const STEP_SECONDS := 1.0 / 60.0

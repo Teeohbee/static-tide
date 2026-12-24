@@ -46,16 +46,16 @@ static func _price_across_sizes(fish: Dictionary) -> float:
 		total += FishDb.price(fish, weight)
 	return total / SAMPLES
 
-# The cheapest salvage the hand winch reaches at these sites, on average
-static func night_salvage(sites: Array) -> float:
-	var total := 0.0
-	for site: String in sites:
-		var cheapest := 0
-		for record: Dictionary in Upgrades.records_in_reach(DiveSession.site_pool(site), {}):
-			if record.kind == "salvage" and (cheapest == 0 or int(record.credits) < cheapest):
-				cheapest = int(record.credits)
-		total += cheapest
-	return total / maxf(sites.size(), 1.0)
+# What one salvage haul at a site pays: the cheapest record in the winch's reach that isn't in landed, which it then
+# joins, or nothing once they're all up
+static func land_salvage(site: String, levels: Dictionary, landed: Dictionary) -> int:
+	var waiting := Upgrades.records_in_reach(DiveSession.site_pool(site), levels).filter(
+		func(record: Dictionary) -> bool: return record.kind == "salvage" and not landed.has(record.id))
+	if waiting.is_empty():
+		return 0
+	waiting.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.credits) < int(b.credits))
+	landed[waiting[0].id] = true
+	return int(waiting[0].credits)
 
 # The access upgrades (entry id, tier) a job needs: the engine for its sites, the winch for its deepest record, the
 # antenna for the relay call that offers it
@@ -88,6 +88,7 @@ static func access_needed(job_id: String) -> Array[Dictionary]:
 static func story_run() -> Dictionary:
 	var run := {"job_pay": 0, "fish": 0, "salvage": 0, "earned": 0, "gates": []}
 	var levels := {}
+	var landed := {}
 	var cash := 0.0
 	for job_id in JobBook.job_ids():
 		for need in access_needed(job_id):
@@ -105,7 +106,9 @@ static func story_run() -> Dictionary:
 		var sites := job_sites(job_id)
 		var nights := sites.size() + 1  # One night a site, and one more for a messy haul or a wrong guess
 		var fish := int(nights * LIGHT_DAY_CATCH * day_catch_price(sites))
-		var salvage := int(nights * SALVAGE_A_NIGHT * night_salvage(sites))
+		var salvage := 0
+		for haul in nights * SALVAGE_A_NIGHT:
+			salvage += land_salvage(sites[haul % sites.size()], levels, landed)
 		var pay := int(JobBook.load_job(job_id).get("pay", 0))
 		run.fish += fish
 		run.salvage += salvage

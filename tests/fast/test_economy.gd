@@ -20,6 +20,24 @@ func test_a_player_cant_buy_everything_so_spending_is_a_choice() -> void:
 	var run := EconomyModel.story_run()
 	assert_int(run.earned).is_less(EconomyModel.everything_costs())
 
+func test_the_run_earns_no_more_salvage_than_the_sites_hold() -> void:
+	var held := 0
+	for site: String in FishDb.SPOTS:
+		for record: Dictionary in DiveSession.site_pool(site):
+			if record.kind == "salvage":
+				held += int(record.credits)
+	assert_int(EconomyModel.story_run().salvage).is_between(1, held)
+
+func test_a_salvage_record_pays_once() -> void:
+	var landed := {}
+	assert_int(EconomyModel.land_salvage("market", {}, landed)).is_equal(40)
+	assert_int(EconomyModel.land_salvage("market", {}, landed)).is_equal(0)
+
+func test_deep_salvage_waits_for_a_better_winch() -> void:
+	var landed := {"canal_ferry_log": true}
+	assert_int(EconomyModel.land_salvage("canal", {}, landed)).is_equal(0)
+	assert_int(EconomyModel.land_salvage("canal", {"winch": 1}, landed)).is_equal(90)
+
 func test_a_job_pays_more_than_a_day_of_fishing() -> void:
 	for job_id in JobBook.job_ids():
 		var sites := EconomyModel.job_sites(job_id)

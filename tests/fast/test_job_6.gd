@@ -1,5 +1,5 @@
 extends JobSuite
-# Job 6, the voice on the tide line (2026-12-14-spec-job-6-tide-line.md): the day after Marta rings with her own job she
+# Job 6, the voice on the tide line: the day after Marta rings with her own job she
 # rings for Old Bo, who listens every night to MARIANA reading the tides on a station that closed in the flood. The
 # recordings are real; the transmitter at the estuary light runs on the seawall's reserve, routed by TIDEWARDEN.
 # Records at the Arcade's old radio booth and the Estuary light, which needs the twin ion drives. It runs alongside
