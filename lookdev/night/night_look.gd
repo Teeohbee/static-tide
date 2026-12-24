@@ -109,7 +109,7 @@ func sea_uniforms() -> RID:
 	var shows := 1.0 if weather.has("waves") else 0.0
 	var numbers := PackedFloat32Array([sea.swell * shows, sea.time, sea.gusts, sea.swell if weather.has("foam") else 0.0,
 		tug.global_position.x, tug.global_position.z, sin(turn), cos(turn),
-		weather.closeness, weather.front, strike * steadiness, struck_at, wet * steadiness, soaked * steadiness, _seed, 0])
+		weather.closeness, weather.front, strike * steadiness, struck_at, wet * steadiness, soaked * steadiness, _seed, weather.murk() if weather.has("glow") else 0.0])
 	var bytes := numbers.to_byte_array()
 	if not _sea_buffer.is_valid():
 		_sea_buffer = rd.uniform_buffer_create(bytes.size())

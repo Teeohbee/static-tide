@@ -4,7 +4,7 @@ layout(set = 0, binding = 7, std140) uniform Sea {
 	vec4 swell;    // How high, 0 to 1; its clock; gusts; crests and streaks of foam
 	vec4 tug;      // Where she is (x, z), then the sine and cosine of her heading
 	vec4 weather;  // The front: how near it is, 0 to 1, and whether it shows; lightning, 0 to 1, and which way it struck
-	vec4 lens;     // How wet the lens is, then the last soaking and its seed
+	vec4 lens;     // How wet the lens is, then the last soaking and its seed; how far home's lights glow through the murk
 } sea;
 
 #define uSwell sea.swell.x

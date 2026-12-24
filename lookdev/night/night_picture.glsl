@@ -326,7 +326,7 @@ vec3 thing(vec2 u, vec3 rd, float to_thing) {
 	bool city = off_the_city(at) < 9.0;
 	bool shining = city && c.kind >= LIT;
 	vec3 under = texelFetch(colour_map, p, 0).rgb;
-	float fog = stepped_fog(fog_at(c.depth) * (shining ? 0.42 : c.kind == LIGHT && !city ? 0.2 : 1.0));
+	float fog = stepped_fog(fog_at(c.depth) * (shining ? 0.42 : c.kind == LIGHT && !city ? 0.2 : c.kind == LIT && !city ? 0.45 : 1.0));
 	if (c.depth > 40.0 && !city && c.kind != LIGHT) {
 		fog = max(fog, 0.22);
 	}
@@ -556,11 +556,24 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	return mix(c, ward.fog.rgb + dome(rd) * 0.2, stepped_fog(fog_at(to_water)));
 }
 
+// Home's lamps in the wet air, in steps like the rest of the sky's light
+vec3 home_glow(vec3 rd, float far) {
+	vec2 to_home = -eye().xz;
+	float away = length(to_home);
+	vec2 aside = vec2(atan(rd.x * to_home.y - rd.z * to_home.x, dot(rd.xz, to_home)), rd.y - 9.0 / away);
+	float size = 16.0 / away + 0.035;
+	float glow = falling(size * 2.4, 0.0, length(aside * vec2(0.65, rd.y > 0.0 ? 1.0 : 2.0)));
+	glow = floor(glow * glow * 5.0 + 0.4 * nz(aside * 3.0).r) / 5.0;
+	glow *= 0.35 + 0.65 * glow;
+	return vec3(1.0, 0.46, 0.16) * glow * sea.lens.w * uNight * smoothstep(0.35, 0.8, far / away) * 0.34;
+}
+
 void main() {
 	vec3 rd = ray(uv);
 	vec3 at;
 	float to_water;
 	float to_thing;
 	bool wet = meets_water(rd, depth_of(uv), at, to_water, to_thing);
-	out_colour = vec4(to_linear(wet ? water(uv, at, to_water, rd) : thing(uv, rd, to_thing)), 1.0);
+	vec3 c = wet ? water(uv, at, to_water, rd) : thing(uv, rd, to_thing);
+	out_colour = vec4(to_linear(c + home_glow(rd, wet ? to_water : to_thing)), 1.0);
 }

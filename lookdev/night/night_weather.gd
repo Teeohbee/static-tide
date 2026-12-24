@@ -8,7 +8,7 @@ const SEA := {"calm": Vector2(0.0, 0.0), "rain": Vector2(0.30, 0.25), "fog": Vec
 const AT_HOME := {"calm": 0.0, "rain": 0.55, "fog": 0.35, "storm": 0.0}  # How much of it has reached home
 const CLOSES_IN := Vector2(50.0, 260.0)  # Metres from home
 const CHANGES_IN := 4.0  # Seconds
-const IDEAS: Array[String] = ["waves", "motion", "camera", "push", "strain", "foam", "gusts", "spray", "wake", "front", "lightning", "lens", "wind", "sound", "rumble"]
+const IDEAS: Array[String] = ["waves", "motion", "camera", "push", "strain", "foam", "gusts", "spray", "wake", "front", "lightning", "lens", "glow", "wind", "sound", "rumble"]
 
 var name := "calm"
 var off := {}  # Idea -> true while switched off
@@ -58,3 +58,7 @@ static func mixed(a: Dictionary, b: Dictionary, share: float) -> Dictionary:
 	for key: String in a:
 		out[key] = (a[key] as Color).lerp(b[key], share) if a[key] is Color else lerpf(a[key], b[key], share)
 	return out
+
+# How much home's lights hang in the air, 0 to 1
+func murk() -> float:
+	return 0.0 if name == "calm" else closeness
