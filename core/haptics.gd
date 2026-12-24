@@ -22,6 +22,9 @@ const CUES := {
 	"haul_hit": {"weak": 0.5, "strong": 0.3, "seconds": 0.12},
 	"haul_snap": {"weak": 0.9, "strong": 0.7, "seconds": 0.35},
 	"haul_land": {"weak": 0.3, "strong": 0.35, "seconds": 0.2},
+	"load_free": {"weak": 0.15, "strong": 0.5, "seconds": 0.16},
+	"load_scrape": {"weak": 0.4, "strong": 0.1, "seconds": 0.12},
+	"load_bump": {"weak": 0.5, "strong": 1.0, "seconds": 0.26},
 	# The barge and the weather
 	"dock": {"weak": 0.1, "strong": 0.35, "seconds": 0.2},
 	"hull_bump": {"weak": 0.2, "strong": 0.5, "seconds": 0.15},
