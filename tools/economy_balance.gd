@@ -11,6 +11,7 @@ func _init() -> void:
 			int(EconomyModel.LIGHT_DAY_CATCH * EconomyModel.day_catch_price(sites))])
 	for gate: Dictionary in run.gates:
 		print("%-6s needs %-18s %4d   cash in hand %5d" % [gate.job, gate.upgrade, gate.cost, gate.cash_before])
+	print("a night out hauling, hold full: %d" % EconomyModel.full_hold_pay())
 	print("jobs %d  fish %d  salvage %d  earned %d  everything costs %d" % [run.job_pay, run.fish, run.salvage,
 		run.earned, EconomyModel.everything_costs()])
 	quit()

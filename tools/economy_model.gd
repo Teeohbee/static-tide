@@ -6,6 +6,7 @@ extends RefCounted
 
 const LIGHT_DAY_CATCH := 5  # Fish sold a day by someone who fishes between the story's errands
 const SALVAGE_A_NIGHT := 1  # Of the three hauls, one is salvage
+const TYPICAL_CONDITION := 0.93  # How whole an average player lands salvage (test_steer_players)
 const IMPOSSIBLE := 1 << 30  # The cost of a gate no tier meets
 
 # The sites a job's records lie at
@@ -56,6 +57,11 @@ static func land_salvage(site: String, levels: Dictionary, landed: Dictionary) -
 	waiting.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.credits) < int(b.credits))
 	landed[waiting[0].id] = true
 	return int(waiting[0].credits)
+
+# What an average player is paid for a full hold on a night out hauling. story_run never goes, so no job relies on it.
+static func full_hold_pay() -> float:
+	var worth: int = SalvageThing.records().reduce(func(sum: int, record: Dictionary) -> int: return sum + int(record.worth), 0)
+	return float(worth) / SalvageThing.records().size() * HaulNight.HOLD * TYPICAL_CONDITION
 
 # The access upgrades (entry id, tier) a job needs: the engine for its sites, the winch for its deepest record, the
 # antenna for the relay call that offers it

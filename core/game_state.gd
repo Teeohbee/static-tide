@@ -309,6 +309,15 @@ func rest() -> String:
 	changed.emit()
 	return "morning" if to.hour == int(Clock.DAY_START) else "dusk"
 
+# A night out hauling ends: the hold is paid for, the morning comes and both are saved together. False by day.
+func come_home_with(pay: int) -> bool:
+	if phase() == Clock.Phase.DAY:
+		return false
+	credits += pay
+	rest()
+	save()
+	return true
+
 func clock_text() -> String:
 	var h := int(hour)
 	@warning_ignore("integer_division")
