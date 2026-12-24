@@ -11,6 +11,9 @@ func _run(hud: Hud, seconds: float) -> void:
 	for i in roundi(seconds / DT):
 		hud._process(DT)
 
+func after_test() -> void:
+	UiKit.text_scale = 1.0
+
 func test_no_hud_text_is_under_20_px_at_800p() -> void:
 	for part: String in Hud.TEXT:
 		assert_int(Hud.TEXT[part]).override_failure_message(part).is_greater_equal(20)
@@ -115,3 +118,24 @@ func test_every_lead_fits_the_hud() -> void:
 			.override_failure_message(text).is_less_equal(Hud.LEAD_MAX_WIDTH)
 		assert_float(UiKit.MONO_FONT.get_string_size(String(job.title).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, Hud.TEXT.log).x) \
 			.override_failure_message(job.title).is_less_equal(Hud.LEAD_MAX_WIDTH)
+
+func test_a_toast_wraps_to_the_text_size_even_when_it_changes_mid_toast() -> void:
+	var hud := _hud()
+	hud.toast(Onboarding.HINTS[Onboarding.FIRST_MORNING], 60.0)
+	for text_scale: float in GameSettings.TEXT_SCALES:
+		UiKit.text_scale = text_scale
+		hud.apply_text_size()
+		for line in hud._toast_lines:
+			assert_float(UiKit.BOLD_FONT.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(Hud.TOAST_FONT_SIZE)).x) \
+				.is_less_equal(Hud.toast_text_width(hud.size.x))
+
+func test_the_prompts_grow_with_the_text_size_until_the_row_is_full() -> void:
+	var hud := _hud()
+	hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	hud.size = Vector2(1280, 800)
+	UiKit.text_scale = GameSettings.TEXT_SCALES[-1]
+	hud.set_prompts([["A", "Talk"]])
+	assert_int(hud.prompt_bar.font_size).is_equal(UiKit.px(Hud.PROMPT_FONT_SIZE))
+	hud.set_prompts([["A", "Dive from the terminal"], ["LB", "Next in reach"], ["X", "Cabin"], ["Y", "Ship log"], ["RT", "Throttle"], ["LT", "Astern"]])
+	assert_int(hud.prompt_bar.font_size).is_between(Hud.PROMPT_FONT_SIZE, UiKit.px(Hud.PROMPT_FONT_SIZE) - 1)
+	assert_float(hud.prompt_bar.total_width()).is_less_equal(1280.0)

@@ -179,6 +179,7 @@ func apply_settings() -> void:
 	builder.markers.show_outlines = settings.spot_outlines
 	InputRemap.apply(settings.bindings)
 	UiKit.text_scale = GameSettings.TEXT_SCALES[settings.text_size]
+	hud.apply_text_size()
 	fx.set_effects(settings.screen_effects)
 	_leave_the_picture_alone()
 	title.effects = settings.screen_effects
