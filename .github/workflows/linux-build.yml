@@ -14,6 +14,11 @@ env:
   # Must match the editor version exactly, or the export templates won't load
   GODOT_VERSION: "4.8"
 
+# A newer push to a prototype cancels the older build, which could otherwise finish last and be the one published
+concurrency:
+  group: linux-build-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/proto/') }}
+
 jobs:
   # Nothing is built, or released, unless the tests pass
   tests:
