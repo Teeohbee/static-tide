@@ -88,6 +88,10 @@ const CUES := {
 	"neon_buzz": {"sound": "buzz_up", "bus": AMBIENT_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.0},
 	# A storm (Ambience plays it as each strike's thunder arrives, quieter the farther off)
 	"thunder": {"sound": "thunder", "bus": AMBIENT_BUS, "volume_db": -2.0, "pitch": 1.0, "pitch_variation": 0.12},
+	# A storm at sea: the bow digging in, and the wind behind it and in its gusts
+	"bow_slam": {"sound": "bow_slam", "bus": SFX_BUS, "volume_db": -7.0, "pitch": 1.0, "pitch_variation": 0.1},
+	"wind": {"sound": "gust", "howls": false, "bus": AMBIENT_BUS, "volume_db": -12.0, "pitch": 1.0, "pitch_variation": 0.08},
+	"gust": {"sound": "gust", "howls": true, "bus": AMBIENT_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.1},
 	# Ashore
 	"footstep": {"sound": "footstep", "variations": 4,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
@@ -371,6 +375,10 @@ func _render_cue_variation(cue: Dictionary, variation_number: int) -> AudioStrea
 			return SoundKit.pluck(cue.freq, cue.decay)
 		"hull_bump":
 			return SoundKit.hull_bump()
+		"bow_slam":
+			return SoundKit.bow_slam()
+		"gust":
+			return SoundKit.gust(cue.howls)
 		"thunder":
 			return SoundKit.thunder()
 		"buzz_up":
