@@ -11,6 +11,11 @@ const DIM := Color(0.62, 0.76, 0.95)
 const CITY := 0.3
 const LAMP := 0.95
 
+# Draws nothing of the ward while something covers it
+func rest(covered: bool) -> void:
+	get_viewport().disable_3d = covered
+	_mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED if covered else SubViewport.UPDATE_ALWAYS
+
 func _apply() -> void:
 	super()
 	state.fog = FOG

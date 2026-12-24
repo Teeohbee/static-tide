@@ -194,7 +194,10 @@ func _play(delta: float) -> void:
 		Audio.play_cue("ui_select")
 		_offer()
 	# What comes up is always seen from the deck
-	full.visible = wants_full and run.stage == SonarRun.Stage.HAUL
+	var covered := wants_full and run.stage == SonarRun.Stage.HAUL
+	if covered != full.visible:
+		full.visible = covered
+		look.rest(covered)
 	if run.stage == SonarRun.Stage.HAUL:
 		_haul(delta)
 	else:
