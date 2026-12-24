@@ -263,6 +263,9 @@ func _pass_the_night(delta: float) -> void:
 		_furthest = maxf(_furthest, 1.0 - maxf(at.length() - HOME_AGAIN, 0.0) / (out - HOME_AGAIN))
 		var due := lerpf(SMALL_HOURS, DAWN, clampf(_furthest / DAWN_BY, 0.0, 1.0))
 		hour = move_toward(hour, due, (NIGHT_PASSES if hour < SMALL_HOURS else LIGHT_CHANGES) * delta)
+	_show_the_night()
+
+func _show_the_night() -> void:
 	show_hour(hour)
 	(barge.wake as NightWake).light = look.foam()
 	var daylight := clampf(smoothstep(5.0, 8.0, look.hour) - smoothstep(17.5, 20.0, look.hour), 0.0, 1.0)

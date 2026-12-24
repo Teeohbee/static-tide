@@ -68,6 +68,10 @@ func drop() -> void:
 		_catch.queue_free()
 		_catch = null
 
+# The catch stays where it's put, and the line lets it go
+func hand_over() -> void:
+	_catch = null
+
 func _bring_up(haul: SteerHaul, delta: float) -> void:
 	_time += delta
 	_rose = minf(_rose + delta / RISES, 1.0)

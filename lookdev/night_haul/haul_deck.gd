@@ -79,10 +79,13 @@ func _mount(panel: Control, pixels: Vector2i, at: Vector3, size: Vector2) -> Sha
 	barge.hull.add_child(glass)
 	return shine
 
-# The screen and dials are only drawn while somebody's at them
+# The screen and dials are only drawn while somebody's at them, and go dark when they leave
 func power(is_on: bool) -> void:
+	if not is_on:
+		face.haul = null
+		face.queue_redraw()
 	for view in _views:
-		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_on else SubViewport.UPDATE_DISABLED
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_on else SubViewport.UPDATE_ONCE
 		view.process_mode = Node.PROCESS_MODE_INHERIT if is_on else Node.PROCESS_MODE_DISABLED
 
 func fill_the_screen(is_full: bool) -> void:
