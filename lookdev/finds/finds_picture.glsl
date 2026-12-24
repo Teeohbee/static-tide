@@ -439,14 +439,17 @@ Sign sign_at(vec3 at, float to_water) {
 		if (it.w == STILL) {
 			float d = length(q) / it.z + ragged * 0.5;
 			s.still = max(s.still, falling(1.0, 0.86, d));
-			s.foam = max(s.foam, falling(0.07, 0.03, abs(d - 1.04)) * step(0.36, nz(at.xz * 0.11).g) * 0.7);
+			float line = max(0.24, to_water * 0.022) / it.z;  // Seen so flat, a thinner line would be less than a pixel
+			s.foam = max(s.foam, falling(line, line * 0.6, abs(d - 1.0 - line)) * step(0.34, nz(at.xz * 0.05).g) * 0.8);
+			float age = fract(uT * 0.17 + it.x * 0.37);
+			s.foam = max(s.foam, falling(line, line * 0.5, abs(length(q) / it.z - age)) * (1.0 - age) * step(0.05, age));
 		} else if (it.w == TIDE) {
 			float along = dot(q, finds.tide.xy);
 			float across = abs(dot(q, vec2(-finds.tide.y, finds.tide.x)));
 			float reach = it.z * 14.0;
 			float t = along / reach;
 			float arm = it.z * 0.45 + max(along, 0.0) * 0.17 + ragged * 1.6 * t;
-			float wide = (0.28 + 0.012 * to_water) * mix(1.0, 0.6, t);
+			float wide = max(0.30, to_water * 0.026) * mix(1.0, 0.6, t);
 			float broken = step(mix(0.10, 0.50, t), nz(vec2(along * 0.045 - uT * 0.02, it.x)).r + 0.12);
 			float round_it = length(vec2(along, across)) - it.z * 0.5;
 			s.foam = max(s.foam, falling(wide, wide * 0.5, abs(across - arm)) * step(0.0, along) * step(t, 1.0) * broken);
@@ -507,7 +510,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	c = mix(c, stroke, w.pen * mix(0.70, 0.85, uNight));
 	c = mix(c, mix(ward.light_up.rgb * 1.1, back + 0.2, uNight * 0.6), step(0.3, ring) * 0.8);
 	vec3 calm = mix(ward.horizon.rgb, ward.zenith.rgb, 0.35);
-	c = mix(c, calm, sign.still * 0.42 * smoothstep(14.0, 34.0, to_water));
+	c = mix(c, calm, sign.still * 0.72 * smoothstep(10.0, 30.0, to_water));
 	vec3 froth = mix(vec3(1.0), shallow, 0.35) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight;
 	c = mix(c, froth, sign.foam);
 	float beam = in_beam(at);

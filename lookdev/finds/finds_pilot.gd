@@ -7,7 +7,8 @@ extends NightPilot
 #   --try=<sort>      with --blind, which sort of sign
 
 const HOURS := {"dusk": 19.4, "night": 21.8, "dawn": 29.9}
-const WHERE := {"near": [Vector2(-115, 55), 250.0], "far": [Vector2(-385, 105), 250.0]}
+const WHERE := {"near": [[Vector2(-60, 135), 260.0], [Vector2(-35, 85), 180.0], [Vector2(-60, 110), 160.0]],
+	"far": [[Vector2(-385, -15), 180.0], [Vector2(-410, 210), 100.0], [Vector2(-385, 10), 120.0]]}  # Open water for 90 m ahead
 const FROM := [20.0, 30.0, 40.0, 60.0, 80.0, 110.0]
 
 var asked := {}
@@ -27,6 +28,7 @@ static func asked_for(for_sail: Node3D) -> NightPilot:
 	return pilot
 
 func _ready() -> void:
+	print("Ready after %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if asked.has("sort"):
 		night.finds_look().sort = int(asked.sort)
 	if asked.has("haul"):
@@ -62,7 +64,7 @@ func _pose(at: Vector2, bearing: float, hour: float) -> void:
 	night.finds_look().beam_way = Vector2(-sin(from), -cos(from))
 
 func _snap(file: String) -> void:
-	for frame in 6:
+	for frame in 3:
 		await get_tree().process_frame
 	RenderingServer.force_draw(false)
 	await RenderingServer.frame_post_draw
@@ -92,8 +94,9 @@ func _blind() -> void:
 		night.spots.clear()
 		var hour: String = HOURS.keys()[rng.randi_range(0, 2)]
 		var where: String = WHERE.keys()[rng.randi_range(0, 1)]
-		var bearing: float = WHERE[where][1] + rng.randf_range(-12, 12)
-		var at: Vector2 = WHERE[where][0]
+		var view: Array = WHERE[where][rng.randi_range(0, 2)]
+		var bearing: float = view[1] + rng.randf_range(-6, 6)
+		var at: Vector2 = view[0]
 		var laid := []
 		for n: int in range([0, 1, 1, 1, 2][rng.randi_range(0, 4)]):
 			var off := rng.randf_range(-19.0, 19.0)
@@ -114,19 +117,21 @@ func _show() -> void:
 	_clear_the_water()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
-	for hour: String in String(asked.get("hours", "dusk,night,dawn")).split(","):
-		for where: String in String(asked.get("where", "near,far")).split(","):
-			for metres: float in (FROM if not asked.has("at") else [float(asked.at)]):
-				for find: Dictionary in night.spots:
-					night._clear(find)
-				night.spots.clear()
-				var bearing: float = WHERE[where][1]
-				for side: float in [-1.0, 1.0]:  # Small to port, big to starboard
-					var way := Vector2.from_angle(deg_to_rad(bearing + side * 11.0 - 90.0))
-					_put((WHERE[where][0] as Vector2) + way * metres, side > 0.0, rng)
-				night._show_signs()
-				_pose(WHERE[where][0], bearing, HOURS[hour])
-				await _snap("%s/%s-%s-%03d.png" % [asked.show, hour, where, int(metres)])
+	for sort: String in String(asked.get("sort", "0,1,2,3")).split(","):
+		night.finds_look().sort = int(sort)
+		for hour: String in String(asked.get("hours", "dusk,night,dawn")).split(","):
+			for where: String in String(asked.get("where", "near,far")).split(","):
+				for metres: float in (FROM if not asked.has("at") else Array(String(asked.at).split(",")).map(func(m: String) -> float: return float(m))):
+					for find: Dictionary in night.spots:
+						night._clear(find)
+					night.spots.clear()
+					var bearing: float = WHERE[where][0][1]
+					for side: float in [-1.0, 1.0]:  # Small to port, big to starboard
+						var way := Vector2.from_angle(deg_to_rad(bearing + side * 15.0 - 90.0))
+						_put((WHERE[where][0][0] as Vector2) + way * metres, side > 0.0, rng)
+					night._show_signs()
+					_pose(WHERE[where][0][0], bearing, HOURS[hour])
+					await _snap("%s/%s-%s-%s-%03d.png" % [asked.show, sort, hour, where, int(metres)])
 	get_tree().quit()
 
 # --- A night with pressed buttons ---
