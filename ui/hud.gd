@@ -16,6 +16,8 @@ const TEXT := {
 	"comms": 20, "toast": 26, "place": 40, "place_kana": 20,
 }
 const TOAST_FONT_SIZE: int = TEXT.toast
+const PROMPT_FONT_SIZE := 24
+const PROMPT_MARGIN := 34.0
 const DIM_ALPHA := 0.3  # Under a menu, dialogue or the log: one thing to read at a time
 const LEAD_MAX_WIDTH := 420.0
 const DIM_RATE := 4.0
@@ -81,6 +83,23 @@ func _init() -> void:
 
 func _ready() -> void:
 	GameState.changed.connect(_forget_lead)
+	InputGlyphs.device_changed.connect(func(_mode: int) -> void: _fit_prompts())
+	resized.connect(apply_text_size)
+	apply_text_size()
+
+func apply_text_size() -> void:
+	_fit_prompts()
+	_toast_lines = wrap_toast(toast_text, toast_text_width(_width()))
+
+# The player's text size, or as near to it as leaves every prompt on the screen
+func _fit_prompts() -> void:
+	prompt_bar.font_size = UiKit.px(PROMPT_FONT_SIZE)
+	while prompt_bar.font_size > PROMPT_FONT_SIZE and prompt_bar.total_width() > _width() - PROMPT_MARGIN * 2.0:
+		prompt_bar.font_size -= 1
+	prompt_bar.queue_redraw()
+
+func _width() -> float:
+	return size.x if size.x > 0.0 else 1280.0
 
 func _forget_lead() -> void:
 	_lead_is_stale = true
@@ -112,12 +131,15 @@ func set_prompt(text: String) -> void:
 
 func set_prompts(p: Array) -> void:
 	prompt_label.text = UiKit.hint(p)
+	if p == prompt_bar.prompts:
+		return
 	prompt_bar.set_prompts(p)
+	_fit_prompts()
 
 func toast(text: String, seconds := 3.5) -> void:
 	toast_label.text = text
 	toast_text = text
-	var width := toast_text_width(size.x if size.x > 0.0 else 1280.0)
+	var width := toast_text_width(_width())
 	_toast_lines = wrap_toast(text, width)
 	_toast_len = toast_seconds(text, seconds, width)
 	_toast_t = 0.0
@@ -155,7 +177,7 @@ static func toast_seconds(text: String, seconds: float, width: float) -> float:
 	return seconds + EXTRA_LINE_SECONDS * maxi(0, wrap_toast(text, width).size() - 1)
 
 static func _toast_text_size(text: String) -> float:
-	return UiKit.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TOAST_FONT_SIZE).x
+	return UiKit.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TOAST_FONT_SIZE)).x
 
 static func cooler_text() -> String:
 	var text := "COOLER %d/%d" % [GameState.cooler.size(), GameState.cooler_slots()]
@@ -176,6 +198,7 @@ func show_place(id: String, title: String) -> void:
 
 # The readout top left and the fish log's cells top right
 func _draw_readout_and_log(mono: Font, bold: Font) -> void:
+	var k := UiKit.text_scale
 	# --- Readout, top left ---
 	var x := 34.0
 	var y := 30.0
@@ -188,27 +211,27 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 		weather_text += "  %d%%" % roundi(Calendar.RAIN[w] * 100)
 	var cooler := GameState.cooler.size()
 	var cooler_line := cooler_text()
-	var readout_right := maxf(maxf(x + mono.get_string_size(date, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.date).x,
-			x + 160 + mono.get_string_size(weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.weather).x),
-			x + 130 + bold.get_string_size(cooler_line, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler).x)
-	_plate.draw(readout.get_canvas_item(), Rect2(x - 24, y - 14, readout_right - x + 46, 152))
-	readout.draw_rect(Rect2(x - 14, y - 6, 4, 136), UiKit.RED)
-	readout.draw_string(mono, Vector2(x, y + 14), date, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.date, UiKit.AMBER if Calendar.is_festival(GameState.day) else SECONDARY)
+	var readout_right := maxf(maxf(x + mono.get_string_size(date, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.date)).x,
+			x + 160 * k + mono.get_string_size(weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.weather)).x),
+			x + 130 * k + bold.get_string_size(cooler_line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.cooler)).x)
+	_plate.draw(readout.get_canvas_item(), Rect2(x - 24, y - 14, readout_right - x + 46, 152 * k))
+	readout.draw_rect(Rect2(x - 14, y - 6, 4, 152 * k - 16), UiKit.RED)
+	readout.draw_string(mono, Vector2(x, y + 14 * k), date, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.date), UiKit.AMBER if Calendar.is_festival(GameState.day) else SECONDARY)
 	var h := int(GameState.hour)
 	@warning_ignore("integer_division")
 	var m := int((GameState.hour - h) * 60.0) / 10 * 10
 	var colon := ":" if fmod(_time, 1.0) < 0.6 else " "
-	readout.draw_string(mono, Vector2(x - 2, y + 66), "%02d%s%02d" % [h, colon, m], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.time, UiKit.BONE)
+	readout.draw_string(mono, Vector2(x - 2, y + 66 * k), "%02d%s%02d" % [h, colon, m], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.time), UiKit.BONE)
 	var night := GameState.is_night()
 	var tag := "NIGHT" if night else "DAY"
 	var tag_col := UiKit.TEAL if night else UiKit.AMBER
-	var tag_w := bold.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.tag).x
-	readout.draw_rect(Rect2(x + 160, y + 30, tag_w + 16, 26), tag_col)
-	readout.draw_string(bold, Vector2(x + 168, y + 50), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.tag, UiKit.INK)
-	readout.draw_string(mono, Vector2(x + 160, y + 76), weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.weather, UiKit.TEAL if w == "storm" else SECONDARY)
-	readout.draw_string(bold, Vector2(x, y + 104), "%d CR" % roundi(_shown_credits), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.credits, UiKit.AMBER)
+	var tag_w := bold.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.tag)).x
+	readout.draw_rect(Rect2(x + 160 * k, y + 30 * k, tag_w + 16, 26 * k), tag_col)
+	readout.draw_string(bold, Vector2(x + 160 * k + 8, y + 50 * k), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.tag), UiKit.INK)
+	readout.draw_string(mono, Vector2(x + 160 * k, y + 76 * k), weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.weather), UiKit.TEAL if w == "storm" else SECONDARY)
+	readout.draw_string(bold, Vector2(x, y + 104 * k), "%d CR" % roundi(_shown_credits), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.credits), UiKit.AMBER)
 	var cooler_col := Color(UiKit.RED, full_pulse(_time)) if GameState.cooler_full() else (UiKit.BONE if cooler > 0 else SECONDARY)
-	readout.draw_string(bold, Vector2(x + 130, y + 104), cooler_line, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.cooler, cooler_col)
+	readout.draw_string(bold, Vector2(x + 130 * k, y + 104 * k), cooler_line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.cooler), cooler_col)
 	# --- Fish log cells, top right ---
 	var fish_list := []
 	for f: Dictionary in FishDb.all():
@@ -220,16 +243,16 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	var cx := right - fish_list.size() * (cell + gap)
 	var lead_text: String = lead.get("text", "")
 	var lead_title := String(lead.get("title", "")).to_upper()
-	var lead_width := minf(maxf(bold.get_string_size(lead_text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.lead).x,
-			mono.get_string_size(lead_title, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.log).x), LEAD_MAX_WIDTH)
+	var lead_width := minf(maxf(bold.get_string_size(lead_text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.lead)).x,
+			mono.get_string_size(lead_title, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.log)).x), LEAD_MAX_WIDTH * k)
 	cx = minf(cx, right - lead_width)
-	_plate.draw(readout.get_canvas_item(), Rect2(cx - 18, 16, right - cx + 30, 72 if lead.is_empty() else 142))
+	_plate.draw(readout.get_canvas_item(), Rect2(cx - 18, 16, right - cx + 30, 40 + 32 * k if lead.is_empty() else 142 * k))
 	if not lead.is_empty():
-		readout.draw_string(mono, Vector2(cx, 108), lead_title, HORIZONTAL_ALIGNMENT_LEFT, right - cx, TEXT.log, UiKit.AMBER)
-		readout.draw_string(bold, Vector2(cx, 138), lead_text, HORIZONTAL_ALIGNMENT_LEFT, right - cx, TEXT.lead, UiKit.BONE)
-	readout.draw_string(mono, Vector2(cx, 44), "FISH LOG  %02d/%02d" % [GameState.species_caught(), GameState.species_total()], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.log, SECONDARY)
+		readout.draw_string(mono, Vector2(cx, 16 + 92 * k), lead_title, HORIZONTAL_ALIGNMENT_LEFT, right - cx, UiKit.px(TEXT.log), UiKit.AMBER)
+		readout.draw_string(bold, Vector2(cx, 16 + 122 * k), lead_text, HORIZONTAL_ALIGNMENT_LEFT, right - cx, UiKit.px(TEXT.lead), UiKit.BONE)
+	readout.draw_string(mono, Vector2(cx, 16 + 28 * k), "FISH LOG  %02d/%02d" % [GameState.species_caught(), GameState.species_total()], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.log), SECONDARY)
 	for i in fish_list.size():
-		var r := Rect2(cx + i * (cell + gap), 56 + (18.0 - cell) * 0.5, cell, cell)
+		var r := Rect2(cx + i * (cell + gap), 16 + 40 * k + (18.0 - cell) * 0.5, cell, cell)
 		if GameState.caught.has(fish_list[i].id):
 			var c: Array = fish_list[i].color
 			readout.draw_rect(r, Color(c[0], c[1], c[2]))
@@ -238,6 +261,7 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 			readout.draw_rect(r, UiKit.FAINT, false, 2.0)
 
 func _draw_toast_and_place(mono: Font, bold: Font) -> void:
+	var k := UiKit.text_scale
 	# --- Toast: a comms strip that drops in from the top ---
 	if toast_showing():
 		var t_in := clampf(_toast_t / 0.2, 0.0, 1.0)
@@ -247,21 +271,21 @@ func _draw_toast_and_place(mono: Font, bold: Font) -> void:
 		for line in _toast_lines:
 			widest = maxf(widest, _toast_text_size(line))
 		var tw := minf(widest + 60, size.x - 120)
-		var th := 62.0 + TOAST_LINE_HEIGHT * maxi(0, _toast_lines.size() - 1)
+		var th := 62.0 * k + TOAST_LINE_HEIGHT * k * maxi(0, _toast_lines.size() - 1)
 		var tx := (size.x - tw) / 2.0
-		var ty := lerpf(110, 150, ease(t_in, 0.4))
+		var ty := lerpf(110, 150, ease(t_in, 0.4)) * k
 		_overlay.draw_rect(Rect2(tx, ty, tw, th), Color(0.02, 0.02, 0.04, 0.9 * a))
 		_overlay.draw_rect(Rect2(tx, ty, 6, th), Color(UiKit.AMBER, a))
 		_overlay.draw_rect(Rect2(tx, ty + th - 1, tw * clampf(1.0 - _toast_t / _toast_len, 0, 1), 1), Color(UiKit.AMBER, 0.6 * a))
-		_overlay.draw_string(mono, Vector2(tx + 22, ty + 23), "COMMS", HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.comms, Color(UiKit.AMBER, a))
+		_overlay.draw_string(mono, Vector2(tx + 22, ty + 23 * k), "COMMS", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.comms), Color(UiKit.AMBER, a))
 		for i in _toast_lines.size():
-			_overlay.draw_string(bold, Vector2(tx + 22, ty + 51 + TOAST_LINE_HEIGHT * i), _toast_lines[i], HORIZONTAL_ALIGNMENT_LEFT, tw - 40, TOAST_FONT_SIZE, Color(UiKit.BONE, a))
+			_overlay.draw_string(bold, Vector2(tx + 22, ty + (51 + TOAST_LINE_HEIGHT * i) * k), _toast_lines[i], HORIZONTAL_ALIGNMENT_LEFT, tw - 40, UiKit.px(TOAST_FONT_SIZE), Color(UiKit.BONE, a))
 	# --- Place card, bottom left, when you arrive somewhere ---
 	if place_showing():
 		var a := clampf(_place_t / 0.25, 0, 1) * clampf((PLACE_SECONDS - _place_t) / 0.5, 0, 1)
 		var slide := (1.0 - ease(clampf(_place_t / 0.35, 0, 1), 0.3)) * -40.0
-		var py := size.y - 190
+		var py := size.y - 106 - 84 * k
 		_overlay.draw_rect(Rect2(34 + slide, py, 60, 4), Color(UiKit.RED, a))
-		_overlay.draw_string(UiKit.DISPLAY_FONT, Vector2(34 + slide, py + 52), place_name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.place, Color(UiKit.BONE, a))
-		_overlay.draw_string(UiKit.DISPLAY_FONT, Vector2(36 + slide, py + 84), place_kana, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT.place_kana, Color(UiKit.RED, a))
+		_overlay.draw_string(UiKit.DISPLAY_FONT, Vector2(34 + slide, py + 52 * k), place_name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.place), Color(UiKit.BONE, a))
+		_overlay.draw_string(UiKit.DISPLAY_FONT, Vector2(36 + slide, py + 84 * k), place_kana, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.place_kana), Color(UiKit.RED, a))
 

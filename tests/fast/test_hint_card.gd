@@ -52,3 +52,10 @@ func test_the_card_shows_who_is_calling() -> void:
 
 func test_hexs_first_night_call_tells_the_premise() -> void:
 	assert_str(Onboarding.HINTS[Onboarding.FIRST_NIGHT]).contains("ward's memory went into the canal")
+
+func test_a_hint_names_the_pad_button_an_action_was_moved_to() -> void:
+	for button: int in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_X]:
+		InputRemap.bind_pad("act", button)
+		assert_str(Onboarding.resolve("Press {act}.", InputGlyphs.Mode.PAD)).is_equal("Press [%s]." % InputRemap.pad_name(button))
+		assert_str(Onboarding.resolve("Press {act}.", InputGlyphs.Mode.KEY)).is_equal("Press [%s]." % InputGlyphs.keycap("A"))
+		InputRemap.reset()
