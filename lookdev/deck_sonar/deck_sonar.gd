@@ -1,6 +1,7 @@
 extends Node3D
 # Throwaway: hooking by sonar from the open deck in fog, with the water in view.
-# After `--`: --stills=<folder> takes pictures, --fps measures.
+# After `--`: --stills=<folder> takes pictures, --fps measures, --plays=<skill> plays by itself through a made-up pad,
+# and --film=<folder> keeps a picture every half second of that.
 
 const MOORED := Vector2(-470, 137)
 const HEADING := 238.0  # Degrees, 90 east
@@ -9,6 +10,10 @@ const HOUR := 21.8
 const DROWNED := [[Vector2(20, -52), Vector2(17, 12), 21.0], [Vector2(44, -78), Vector2(22, 16), 34.0], [Vector2(-20, -70), Vector2(20, 18), 28.0], [Vector2(58, -46), Vector2(12, 14), 12.0]]
 const EYE := Vector3(0.45, 2.15, 3.05)  # In the console's frame, over the fisher's shoulder
 const LOOKS_AT := Vector3(0.82, 1.62, -1.0)
+# Closer in while something's on the hook, with the line still in the picture
+const LEANS_TO := Vector3(0.80, 2.16, 2.42)
+const LEANS_AT := Vector3(0.90, 1.70, -1.0)
+const LEAN_TAKES := 0.7  # Seconds, about
 
 const SHOTS := {"amber": [EYE, LOOKS_AT], "close": [Vector3(0.15, 2.1, 1.75), Vector3(0.12, 1.88, 0)], "later": [Vector3(0.15, 2.1, 1.75), Vector3(0.12, 1.88, 0)], "tech": [Vector3(3.4, 2.6, 3.6), Vector3(0.6, 1.5, -0.2)]}
 
@@ -22,6 +27,12 @@ var barge := DeckBarge.new()
 var camera := Camera3D.new()
 var face := SonarFace.new()
 var gauges: Array[GaugeFace] = []
+var rng := RandomNumberGenerator.new()
+var haul: SteerHaul
+var index := -1
+var waits_for_release := true
+var pretend: PretendPad
+var lean := 0.0
 
 func _ready() -> void:
 	look.sea = sea
@@ -49,10 +60,16 @@ func _ready() -> void:
 	weather.turn_to("fog")
 	look.hour = HOUR
 	_blow(0.0, true)
-	_dummy_echo()
+	rng.randomize()
+	_next_thing()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--fps":
 			_measure.call_deferred()
+		if arg.begins_with("--plays="):
+			rng.seed = 11
+			pretend = PretendPad.new(SteerPlayer.Skill[arg.trim_prefix("--plays=").to_upper()], rng)
+		if arg.begins_with("--film="):
+			_film.call_deferred(arg.trim_prefix("--film="))
 		if arg.begins_with("--stills="):
 			_take_pictures.call_deferred(arg.trim_prefix("--stills="))
 
@@ -125,20 +142,23 @@ func _mount(panel: Control, pixels: Vector2i, at: Vector3, size: Vector2) -> Sha
 	barge.hull.add_child(glass)
 	return shine
 
-# Stands in for a contact until the hooking is built
-func _dummy_echo() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4
-	face.strokes = SonarFace.echo_of(_outboard, -1.8, 1.8, 1.4, rng)
-	face.top_at = func(x: float) -> float: return 1.2 if x > 0.35 else 0.62
+func _next_thing() -> void:
+	index = wrapi(index + 1, 0, SalvageThing.records().size())
+	haul = SteerHaul.new(SalvageThing.new(SalvageThing.records()[index], rng.randf() < 0.5), rng)
+	waits_for_release = true
+	face.watch(haul, index + 1)
 
-func _outboard(x: float, y: float) -> float:
-	var top := 1.2 - 0.9 * maxf(0.0, absf(x - 0.95) - 0.38)
-	if x > 0.4 and x < 1.5 and y < top and y > 0.12:
-		return 1.0
-	if x > -1.35 and x <= 0.4 and absf(y - 0.52) < 0.11:
-		return 0.35
-	return 0.3 if absf(x + 1.45) < 0.1 + 0.12 * y and y < 1.0 else 0.0
+func _play(delta: float) -> void:
+	var hold := Input.is_action_pressed("act")
+	if not hold:
+		waits_for_release = false
+	match haul.step(minf(delta, 0.05), hold and not waits_for_release, Input.get_axis("move_left", "move_right")):
+		&"bumped":
+			face.dent(1.0)
+		&"scraped":
+			face.dent(0.5)
+		&"landed":
+			_next_thing()
 
 func _blow(delta: float, at_once := false) -> void:
 	sea.time += delta
@@ -155,13 +175,18 @@ func _blow(delta: float, at_once := false) -> void:
 
 func _process(delta: float) -> void:
 	_blow(delta)
+	if pretend != null:
+		pretend.press(haul, delta)
+	_play(delta)
+	lean = lerpf(lean, 1.0 if haul.hooked else 0.0, 1.0 - exp(-delta * 3.0 / LEAN_TAKES))
 	_place_camera()
 	if Input.is_action_just_pressed("pause"):
 		get_tree().quit()
 
 func _place_camera() -> void:
 	var steady := Transform3D(Basis(Vector3.UP, barge.heading), barge.position) * DeckKit.console()
-	camera.look_at_from_position(steady * eye, steady * aim)
+	var eased := smoothstep(0.0, 1.0, lean)
+	camera.look_at_from_position(steady * eye.lerp(LEANS_TO, eased), steady * aim.lerp(LEANS_AT, eased))
 
 func _measure() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -189,3 +214,12 @@ func _take_pictures(folder: String) -> void:
 		picture.resize(1280, roundi(1280.0 * picture.get_height() / picture.get_width()), Image.INTERPOLATE_LANCZOS)
 		picture.save_png(folder.path_join(shot + ".png"))
 	get_tree().quit()
+
+func _film(folder: String) -> void:
+	get_window().size = Vector2i(1280, 800)
+	for shot in 400:
+		for frame in 30:
+			await get_tree().process_frame
+		var picture := get_viewport().get_texture().get_image()
+		picture.resize(1280, roundi(1280.0 * picture.get_height() / picture.get_width()), Image.INTERPOLATE_BILINEAR)
+		picture.save_jpg(folder.path_join("%03d.jpg" % shot))
