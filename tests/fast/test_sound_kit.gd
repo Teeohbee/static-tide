@@ -2,12 +2,22 @@ extends GdUnitTestSuite
 # SoundKit makes every sound effect in code: chimes, footsteps and the engine, water and winch loops. These check
 # the shape of what it renders (length, loop points, no click at the loop seam), not how it sounds.
 
+var _held: AudioStreamWAV
+var _held_bytes: PackedByteArray
+
+# AudioStreamWAV.data copies the whole sound on every read
+func _bytes(wav: AudioStreamWAV) -> PackedByteArray:
+	if wav != _held:
+		_held = wav
+		_held_bytes = wav.data
+	return _held_bytes
+
 func _sample(wav: AudioStreamWAV, index: int) -> int:
-	return wav.data.decode_s16(index * 2)
+	return _bytes(wav).decode_s16(index * 2)
 
 func _frame_count(wav: AudioStreamWAV) -> int:
 	@warning_ignore("integer_division")
-	return wav.data.size() / 2
+	return _bytes(wav).size() / 2
 
 func _loudest_sample(wav: AudioStreamWAV) -> int:
 	var loudest := 0
@@ -175,7 +185,7 @@ func _repeats_every(wav: AudioStreamWAV, freq: float) -> float:
 	return stray / level
 
 func _channel(wav: AudioStreamWAV, frame: int, right: bool) -> int:
-	return wav.data.decode_s16(frame * 4 + (2 if right else 0))
+	return _bytes(wav).decode_s16(frame * 4 + (2 if right else 0))
 
 func test_each_rain_loop_is_wide_full_rate_and_loops_without_a_click() -> void:
 	for kind: String in SoundKit.RAIN_KINDS:
@@ -184,7 +194,7 @@ func test_each_rain_loop_is_wide_full_rate_and_loops_without_a_click() -> void:
 		assert_int(wav.mix_rate).is_equal(44100)
 		assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
 		@warning_ignore("integer_division")
-		var frames := wav.data.size() / 4
+		var frames := _bytes(wav).size() / 4
 		assert_int(wav.loop_end).is_equal(frames)
 		var left_and_right := 0.0
 		var left_only := 0.0

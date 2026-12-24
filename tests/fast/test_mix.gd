@@ -53,8 +53,9 @@ func test_a_muted_bus_ducks_nothing() -> void:
 func _reduction(duck: AudioEffectCompressor, cue_name: String) -> float:
 	var peak := 0.0
 	for stream: AudioStreamWAV in Audio.streams_for_cue(cue_name):
-		for i in range(0, stream.data.size() - 1, 2):
-			peak = maxf(peak, absf(stream.data.decode_s16(i) / 32768.0))
+		var data := stream.data
+		for i in range(0, data.size() - 1, 2):
+			peak = maxf(peak, absf(data.decode_s16(i) / 32768.0))
 	var level := linear_to_db(peak) + float(Audio.CUES[cue_name].volume_db)
 	return maxf(0.0, level - duck.threshold) * (1.0 - 1.0 / duck.ratio)
 
