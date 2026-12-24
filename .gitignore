@@ -13,3 +13,6 @@ addons/*
 
 # gdUnit4 test reports
 /reports/
+
+# Notes sent from the game with F1 (tools/dev_notes)
+/.devnotes/

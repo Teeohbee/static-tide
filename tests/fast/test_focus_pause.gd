@@ -110,3 +110,12 @@ func test_the_title_carries_on_when_focus_goes() -> void:
 	await _lose_focus()
 	assert_bool(ward.get_tree().paused).is_false()
 	assert_bool(ward.focus_pause.visible).is_false()
+
+func test_losing_focus_while_something_else_holds_the_game_leaves_it_to_that() -> void:
+	await _start_new_game()
+	ward.get_tree().paused = true
+	await _lose_focus()
+	await _get_focus_back()
+	await _press("act")
+	assert_bool(ward.focus_pause.visible).is_false()
+	assert_bool(ward.get_tree().paused).is_true()

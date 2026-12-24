@@ -120,6 +120,12 @@ func _ready() -> void:
 	_apply_time_of_day(true)
 	snap_camera()
 	_open_title()
+	if OS.has_feature("editor"):
+		_add_dev_notes()
+
+# By path: exports leave the script out, so nothing here may name its class
+func _add_dev_notes() -> void:
+	add_child((load("res://tools/dev_notes/dev_notes.gd") as GDScript).new(self) as Node)
 
 # --- Scene ---
 
