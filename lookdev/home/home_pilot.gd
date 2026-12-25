@@ -25,6 +25,7 @@ const PICTURES := [
 var home: Node3D
 var folder := ""
 var plays := false
+var measures := false  # Plays it as the ward's own probe does: a clear night, the Deck preset, 800p
 var failed := false
 var _visits: Array[String] = []
 var _stroller := HomeStroller.new()
@@ -44,7 +45,8 @@ static func asked_for(rough: Node3D) -> HomePilot:
 			pilot.folder = arg.trim_prefix("--stills=")
 		elif arg.begins_with("--layout="):
 			rough.lay_out(arg.trim_prefix("--layout=").to_int() - 1)
-		pilot.plays = pilot.plays or arg == "--play"
+		pilot.measures = pilot.measures or arg == "--measure"
+		pilot.plays = pilot.plays or pilot.measures or arg == "--play"
 	if pilot.folder == "" and not pilot.plays:
 		pilot.free()
 		return null
@@ -55,6 +57,27 @@ func _ready() -> void:
 	_visits.assign(HomePlan.PEOPLE.keys())
 	if folder != "":
 		_take_pictures()
+	elif measures:
+		_set_up_to_measure()
+
+func _set_up_to_measure() -> void:
+	plays = false
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	home.look.light_touch = true
+	home.set_light(1)
+	for attempt in 6:
+		for frame in 90:
+			await get_tree().process_frame
+		if _is_800p():
+			break
+		get_window().mode = Window.MODE_WINDOWED
+		get_window().size = Vector2i(1280, 800)
+	home.frames = HomeFrames.new()
+	plays = true
+
+func _is_800p() -> bool:
+	return get_window().mode == Window.MODE_WINDOWED and get_viewport().get_texture().get_image().get_size() == Vector2i(1280, 800)
 
 func _take_pictures() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
@@ -136,6 +159,8 @@ func _afloat() -> void:
 
 func _finish(wrong: String) -> void:
 	plays = false
+	if measures and not _is_800p():
+		wrong = "not drawn at 800p"
 	print("PLAYED in %.1f s: %s" % [_seconds, "everyone, out and back" if wrong == "" else wrong])
 	home.frames.save()
 	for part: String in home.frames.parts():
