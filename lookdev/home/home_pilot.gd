@@ -30,6 +30,7 @@ var failed := false
 var _visits: Array[String] = []
 var _stroller := HomeStroller.new()
 var _bound_for := ""
+var _routes := {}  # Found before it sets off: a search takes up to 100 ms, which would count as a slow frame
 var _sent := {}
 var _since := 0.0
 var _seconds := 0.0
@@ -55,10 +56,20 @@ static func asked_for(rough: Node3D) -> HomePilot:
 func _ready() -> void:
 	process_priority = -10
 	_visits.assign(HomePlan.PEOPLE.keys())
+	if plays:
+		_find_routes()
 	if folder != "":
 		_take_pictures()
 	elif measures:
 		_set_up_to_measure()
+
+func _find_routes() -> void:
+	var step := HomePlan.at(HomePlan.STEP, HomePlan.DECK_Y)
+	var from := step
+	for id in _visits:
+		_routes[id] = HomeStroller.find(home.decks, from, home.plan.talks_from(id))
+		from = home.plan.talks_from(id)
+	_routes["boat"] = HomeStroller.find(home.decks, from, step)
 
 func _set_up_to_measure() -> void:
 	plays = false
@@ -133,7 +144,7 @@ func _ashore(delta: float) -> void:
 	var next: String = "boat" if _visits.is_empty() else _visits[0]
 	if next != _bound_for:
 		_bound_for = next
-		_stroller.way = HomeStroller.find(home.decks, home.walker.position, HomePlan.at(HomePlan.STEP, HomePlan.DECK_Y) if next == "boat" else home.plan.talks_from(next))
+		_stroller.way = _routes[next]
 	var push := _stroller.push(home.walker.position)
 	_stick(push.rotated(home.rig.yaw))
 	if push == Vector2.ZERO:
