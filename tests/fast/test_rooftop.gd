@@ -35,18 +35,33 @@ func _closest(to: Vector3) -> float:
 			best = minf(best, Vector2(here.x, here.z).distance_to(Vector2(to.x, to.z)))
 	return best
 
-func _standing_room() -> String:
-	var room := ""
-	for y: float in [RooftopPlan.DECK_Y, RooftopPlan.GARDEN_Y]:
-		decks.near_y = y
-		for i in 71:
-			for j in 111:
-				room += "1" if decks.can_stand(Vector2(-11 + j * CELL, -7 + i * CELL)) else "0"
-	return room
+# Points on everything drawn between shin and head height where you can stand
+func _in_your_way(kit: RooftopKit) -> Array[String]:
+	const SHIN := 0.15
+	const HEAD := 1.5
+	const STEPS := 6
+	var found: Array[String] = []
+	for part: WardMesher.Part in kit.parts.values():
+		for i in range(0, part.indices.size(), 3):
+			var a := part.points[part.indices[i]]
+			var b := part.points[part.indices[i + 1]]
+			var c := part.points[part.indices[i + 2]]
+			for y: float in [RooftopPlan.DECK_Y, RooftopPlan.GARDEN_Y]:
+				if maxf(a.y, maxf(b.y, c.y)) < y + SHIN or minf(a.y, minf(b.y, c.y)) > y + HEAD:
+					continue
+				decks.near_y = y
+				for u in STEPS + 1:
+					for v in STEPS + 1 - u:
+						var p := a + (b - a) * u / STEPS + (c - a) * v / STEPS
+						var at := Vector2(p.x, p.z)
+						if RooftopPlan.DECK.has_point(at) and decks.can_stand(at) and p.y > decks.floor_at(at) + SHIN and p.y < decks.floor_at(at) + HEAD:
+							found.append("%s %s" % [part.name, p.snappedf(0.01)])
+	return found
 
-func test_dressing_the_roof_never_takes_floor_from_you() -> void:
-	assert_int(_standing_room().count("1")).is_equal(3873)
-	assert_str(_standing_room().md5_text()).is_equal("3072cbae86a2c0e79fa66b447d725e87")
+func test_nothing_drawn_stands_where_you_can() -> void:
+	var kit := RooftopKit.new()
+	kit.build()
+	assert_array(_in_your_way(kit)).is_empty()
 
 func test_you_can_walk_up_to_everyone() -> void:
 	for id: String in RooftopPlan.PEOPLE:
