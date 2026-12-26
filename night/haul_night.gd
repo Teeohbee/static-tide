@@ -68,7 +68,7 @@ func _turn_home(away: float) -> void:
 func darkness() -> float:
 	return clampf(maxf(_furthest / DARK_BY, results.size() * DARKENS), 0.0, 1.0)
 
-# 0 where she turned for home to 1 at the pontoon. It never goes back.
+# 0 where she turned for home to 1 at the buoy. It never goes back.
 func daybreak() -> float:
 	return _daybreak
 

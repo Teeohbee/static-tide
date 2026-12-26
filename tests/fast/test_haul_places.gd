@@ -41,3 +41,13 @@ func test_a_night_has_some_near_home_and_some_far_out() -> void:
 func test_nothing_lies_at_home() -> void:
 	for at in _places.all:
 		assert_float(at.length()).is_greater(HaulNight.HAS_LEFT)
+
+func test_home_is_seen_and_never_reached() -> void:
+	assert_float(_map.clearance(Vector2(NightMap.EAST - 10.0, 0))).is_greater(WardPlaces.HULL_RADIUS)
+	assert_float(_map.clearance(Vector2(NightMap.EAST + 10.0, 0))).is_less(0.0)
+	assert_float(NightMap.HOME.x - NightMap.EAST).is_greater(300.0)
+
+func test_theres_room_to_stop_by_the_buoy_and_none_to_sail_through_it() -> void:
+	assert_float(_map.clearance(NightMap.BUOY)).is_less(0.0)
+	assert_float(NightMap.BUOY.length()).is_less(HaulNight.HOME_WITHIN)
+	assert_bool(_places.can_sail_to(Vector2.ZERO)).is_true()

@@ -1,6 +1,6 @@
 class_name NightKit
 extends WardKit
-# Builds the flooded ward from NightMap's data: plain blocks, the home towers, the expressway and the city round it
+# Builds the flooded ward from NightMap's data: plain blocks, the buoy, the expressway, home far off and the city round it
 
 const CHUNK := 250.0
 const SEEN_DOWN_TO := -15.0
@@ -24,6 +24,7 @@ func build() -> void:
 	_walls()
 	_shrine()
 	_home()
+	_buoy()
 	_lantern()
 	_city()
 
@@ -223,49 +224,34 @@ func _shrine() -> void:
 
 # --- Home ---
 
+# Far off, with its open side to Washline. Its lamps are far too big, or they'd be too small to see.
 func _home() -> void:
-	const FLOORS := [8, 7, 9]
-	for i in 3:
-		var tower: Dictionary = map.data.towers[i]
-		var at := NightMap.point(tower.at)
-		begin_part("home_%d" % i)
-		push(at.x, 0, at.y, -deg_to_rad(tower.turn))
-		_tower(FLOORS[i], 300 + i * 17)
-		if i == 0:
-			push(-NightMap.TOWER_HALF.x - 0.6, FLOORS[i] * STOREY + 1.2, -NightMap.TOWER_HALF.y + 0.6, -PI / 2.0)
-			neon_text("HARBOUR", Vector3.ZERO, 3.2, "nred", {"comes_on": 0.1})
-			pop()
-		pop()
-		end_part()
-	begin_part("pontoon")
-	var deck := NightMap.PONTOON
-	var middle_of := deck.get_center()
-	box(Vector3(middle_of.x, 0.3, middle_of.y), Vector3(deck.size.x, 0.5, deck.size.y), "wood", Role.WOOD, EXACT)
-	for i in 5:
-		var z := deck.end.y - 1.0 - i * 8.0
-		pillar(Vector3(deck.end.x - 0.2, 0.5, z), 0.08, 0.06, 3.2, "wood2", Role.WOOD)
-		lamp(Vector3(deck.end.x - 0.4, 3.5, z), 0.2, "lamp", 2.0)
-		if i > 0:
-			cable(Vector3(deck.end.x - 0.2, 3.7, z), Vector3(deck.end.x - 0.2, 3.7, z + 8.0), 0.5)
-		pot(Vector3(deck.end.x - 0.6, 0.55, z - 3.0), 0.8, i)
+	const LAMPS: Array[Vector3] = [Vector3(-9, 5.4, 6), Vector3(-5, 4.6, 6), Vector3(-0.5, 4.2, 6), Vector3(4, 4.6, 6), Vector3(8.5, 5.4, 6), Vector3(-6, 7.0, -3),
+		Vector3(-21, 11.0, -6), Vector3(-25, 5.5, -6), Vector3(20, 7.0, -9)]
+	begin_part("far_home")
+	push(NightMap.HOME.x, 0, NightMap.HOME.y, -PI / 2.0)
+	for solid: AABB in [_standing(RooftopPlan.DECK, RooftopPlan.DECK_Y), _standing(RooftopPlan.PENTHOUSE, RooftopPlan.GARDEN_Y)] + RooftopPlan.NEIGHBOURS:
+		box(solid.get_center(), solid.size, "wallB", Role.WALL, EXACT)
+	for at in LAMPS:
+		ball(at, Vector3.ONE * 0.8, "lamp", Role.LAMP, {"sides": 6, "random": 0.05})
+	ball(RooftopPlan.RUIS_BAR + Vector3(0, 4.2, 1.6), Vector3.ONE * 0.8, "nred", Role.LAMP, {"sides": 6, "random": 0.05})
+	pop()
 	end_part()
 
-func _tower(floors: int, seed_value: int) -> void:
-	var half := NightMap.TOWER_HALF
-	var top := floors * STOREY + 0.6
-	box(Vector3(0, top * 0.5 - 8.0, 0), Vector3(half.x * 2.0, top + 16.0, half.y * 2.0), rng.pick(["wallA", "wallB", "wallC"]), Role.WALL, EXACT)
-	for side in 4:
-		var width := half.x * 2.0 if side % 2 == 0 else half.y * 2.0
-		var out := half.y if side % 2 == 0 else half.x
-		push(0, 0, 0, side * PI / 2.0)
-		push(-width / 2.0, 0, out)
-		facade(width, -1, floors - 1, seed_value + side)
-		pop()
-		pop()
-	push(-half.x, 0, half.y)
-	roof(half.x * 2.0, half.y * 2.0, top, seed_value, {"tanks": [[6.0, -7.0, 1.8], [18.0, -15.0, 1.4]], "huts": [[13.0, -10.0, 4.0, 3.0, "sheet2"]],
-		"masts": [[21.0, -4.0, 7.0]], "trees": [[4.0, -17.0, 2.2]]})
-	pop()
+static func _standing(on: Rect2, top: float) -> AABB:
+	return AABB(Vector3(on.position.x, RooftopPlan.SEABED_Y, on.position.y), Vector3(on.size.x, top - RooftopPlan.SEABED_Y, on.size.y))
+
+func _buoy() -> void:
+	begin_part("buoy")
+	pillar(Vector3(0, -0.6, 0), 0.6, 0.66, 0.95, "hull", Role.TANK, {"sides": 10, "exact": true})
+	for i in 3:
+		var foot := Vector3(0.5, 0, 0).rotated(Vector3.UP, i * TAU / 3.0)
+		tube(foot + Vector3(0, 0.3, 0), foot * 0.3 + Vector3(0, 2.3, 0), 0.05, 0.04, "steel")
+	pillar(Vector3(0, 2.25, 0), 0.24, 0.24, 0.1, "steel", Role.METAL, {"sides": 10})
+	end_part()
+	begin_part("buoy_lamp")
+	ball(Vector3(0, 2.6, 0), Vector3.ONE * 0.26, "ncream", Role.LAMP, {"sides": 8, "random": 0.0})
+	end_part()
 
 # --- The city ---
 
@@ -275,9 +261,6 @@ func _city() -> void:
 	pop()
 	push(-810.0, 0, 0, PI / 2.0)
 	_front("city_w", -560.0, 300.0, false)
-	pop()
-	push(1165.0, 0, 0, -PI / 2.0)
-	_front("city_e", -300.0, 560.0, false)
 	pop()
 
 # A stretch of city along local x, facing local z
