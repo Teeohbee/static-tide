@@ -5,6 +5,7 @@ extends WardKit
 const BULBS := ["namber", "ncream", "namber", "nred"]
 const DEEP := -16.0
 const RAIL_HIGH := 1.02
+const CUSHIONS := {"cloth2": ["cloth4", "cloth1"], "cloth5": ["sheet2", "cloth4", "cloth1"], "cloth4": ["cloth2", "sheet1"]}  # By sofa
 const Y := RooftopPlan.DECK_Y
 const UP := RooftopPlan.GARDEN_Y
 
@@ -12,8 +13,8 @@ func _init() -> void:
 	super(1974)
 
 func build() -> void:
-	for part: Array in [["roof", _roof_deck], ["floor", _floor], ["edges", _edges], ["garden", _garden], ["rui", _rui], ["hex", _hex], ["middle", _middle],
-			["neighbours", _neighbours], ["ruins", _drowned_ward]]:
+	for part: Array in [["roof", _roof_deck], ["floor", _floor], ["edges", _edges], ["garden", _garden], ["rui", _rui], ["hex", _hex], ["walls", _walls],
+			["middle", _middle], ["neighbours", _neighbours], ["ruins", _drowned_ward]]:
 		begin_part(part[0])
 		(part[1] as Callable).call()
 		end_part()
@@ -111,6 +112,62 @@ func _edges() -> void:
 	for jar: Array in [[0.55, 0.06], [0.74, 0.042], [1.75, 0.05]]:
 		HomeProps.jar(self, Vector3(-10.85, WALL_TOP, jar[0]), jar[1], 0.2)
 
+func _walls() -> void:
+	_climbing_stripes()
+	# Rui's
+	push(RooftopPlan.RUIS_BAR.x, Y, RooftopPlan.RUIS_BAR.z)
+	tube(Vector3(-2.7, 2.62, -0.55), Vector3(2.7, 2.62, -0.55), 0.022, 0.022, "steel")
+	for i: int in [0, 1, 4, 7, 8, 13, 14, 16, 17, 21]:
+		var at := Vector3(-2.55 + i * 0.243, 2.6, -0.55)
+		if absf(absf(at.x) - 1.5) < 0.22:
+			continue
+		match i % 6:
+			0, 3:
+				tube(at + Vector3(0, 0.02, -0.03), at + Vector3(0, 0.02, 0.03), 0.012, 0.012, "steel")
+				HomeProps.chillies(self, at, 0.42)
+			1:
+				HomeProps.pan(self, at, 0.12, "nboard")
+			2, 5:
+				HomeProps.dried_fish(self, at, 0.3, "cloth1" if i % 2 else "tarp3")
+			4:
+				HomeProps.ladle(self, at, 0.32)
+	HomeProps.picture_menu(self, Vector3(0, 2.47, -2.17), 4)
+	pillar(Vector3(0.1, 1.1, -0.3), 0.055, 0.055, 0.14, "cloth4", Role.TANK, {"sides": 8, "exact": true})  # Chopsticks
+	for i in 5:
+		tube(Vector3(0.1, 1.15, -0.3), Vector3(0.1 + 0.03 * cos(i * 1.3), 1.38, -0.3 + 0.03 * sin(i * 1.3)), 0.006, 0.006, "wood", Role.WOOD)
+	for x: float in [-2.05, -1.8]:
+		HomeProps.cup(self, Vector3(x, 1.1, -0.2), "sheet1" if x < -2 else "sheet2")
+	pop()
+	# Hex's
+	push(RooftopPlan.HEXS_BAR.x, Y, RooftopPlan.HEXS_BAR.z)
+	HomeProps.drawers(self, Vector3(0, 0.1, 0.105), 12, 4, Vector2(0.37, 0.22))
+	HomeProps.stripped_set(self, Vector3(-0.95, 1.1, -0.25), 0.5)
+	for i in 3:  # Hoses, on pegs along the back wall
+		var peg := Vector3(-1.5 + i * 0.42, 2.45, -2.18)
+		tube(peg, peg + Vector3(0, 0, 0.14), 0.02, 0.02, "steel")
+		HomeProps.ring(self, peg - Vector3(0, 0.13, -0.08), 0.15, 0.03, ["cloth4", "cable", "cloth2"][i], true)
+	pop()
+	push(RooftopPlan.HEXS_BAR.x - RooftopPlan.HEXS_WIDE / 2.0, Y, RooftopPlan.HEXS_BAR.z - 1.2, -PI / 2.0)
+	HomeProps.pegboard(self, Vector3(0, 1.55, 0.02), Vector2(1.7, 1.0))
+	pop()
+	# Pipes and meters on the lift house
+	push(RooftopPlan.LIFT_HOUSE.position.x, Y, -5.75, -PI / 2.0)
+	for i in 3:
+		tube(Vector3(-0.45 + i * 0.16, 0, 0.06), Vector3(-0.45 + i * 0.16, 2.8, 0.06), 0.05, 0.05, ["rust", "sheet3", "tank"][i], Role.METAL, EXACT)
+	_block(Rect2(0.1, 0.0, 0.4, 0.12), 1.2, 1.75, "sheet1", Role.TANK)
+	tube(Vector3(0.3, 1.52, 0.12), Vector3(0.3, 1.52, 0.15), 0.12, 0.12, "frame", Role.TANK, {"sides": 12, "exact": true})
+	pop()
+
+const STAIR_SIDE := -3.585
+
+# Three bands that climb the side of the stairs with you
+func _climbing_stripes() -> void:
+	push(0, Y, STAIR_SIDE)
+	for i in 3:
+		var y := 2.4 - i * 0.34
+		WardPeriod.ribbon(self, PackedVector2Array([Vector2(1.95 - i * 0.44, 0.03), Vector2(-1.3, y), Vector2(-1.7, y)]), 0.25, WardPeriod.STRIPES[i], 0.0, 0.0, Role.WOOD)
+	pop()
+
 # --- The penthouse, with the garden on it ---
 
 func _garden() -> void:
@@ -146,7 +203,7 @@ func _rui() -> void:
 	const TOP := 1.1
 	_bar(RooftopPlan.RUIS_BAR, RooftopPlan.RUIS_WIDE, "tarp2", ["cloth4", "sheet1", "cloth2", "cloth4", "leaf2"])
 	for stool in RooftopPlan.stools(RooftopPlan.RUIS_BAR, RooftopPlan.RUIS_WIDE):
-		pillar(Vector3(stool.x, Y, stool.y), 0.07, 0.2, 0.7, "wood", Role.WOOD)
+		HomeProps.pouffe(self, Vector3(stool.x, Y, stool.y), 0.7, "cloth2")
 	push(RooftopPlan.RUIS_BAR.x, Y, RooftopPlan.RUIS_BAR.z)
 	WardPeriod.stripes(self, Vector3(0, 0.78, 0.12), RooftopPlan.RUIS_WIDE - 0.1, 0.16)
 	WardPeriod.tin_stack(self, Vector3(-HALF + 0.5, TOP, -0.3), 3, ["cloth2", "cloth4", "sheet1"])
@@ -159,10 +216,18 @@ func _rui() -> void:
 		pillar(Vector3(x * 0.95, 0.92, -1.75), 0.26, 0.28, 0.34, "steel", Role.METAL, {"sides": 12, "exact": true})
 		_block(Rect2(x * 0.95 - 0.42, -2.1, 0.84, 0.66), 0.0, 0.92, "frame", Role.TANK)
 	_block(Rect2(-1.2, 1.5, 2.4, 0.08), 2.2, 2.74, "nboard")  # Low, to keep the view over it
+	_board_back(Rect2(-1.2, 2.2, 2.4, 0.54), 1.5)
 	neon_text("SOUP", Vector3(-0.9, 2.27, 1.66), 0.38, "nred", {"comes_on": 0.1})
 	pop()
 	var box_at := RooftopPlan.JUKEBOX
 	WardPeriod.jukebox(self, Vector3(box_at.get_center().x, Y, box_at.position.y), box_at.size.x, 0.42)
+
+# Battens behind a sign. face: its width and height, z: its back
+func _board_back(face: Rect2, z: float) -> void:
+	for y: float in [face.position.y + 0.08, face.end.y - 0.08]:
+		box(Vector3(face.get_center().x, y, z - 0.02), Vector3(face.size.x, 0.09, 0.04), "wood", Role.WOOD, EXACT)
+	for i in 4:
+		box(Vector3(face.position.x + 0.1 + i * (face.size.x - 0.2) / 3.0, face.get_center().y, z - 0.045), Vector3(0.09, face.size.y, 0.04), "wood2", Role.WOOD, EXACT)
 
 func _hex() -> void:
 	const HALF := RooftopPlan.HEXS_WIDE / 2.0
@@ -177,10 +242,13 @@ func _hex() -> void:
 	tube(Vector3(0.75, 1.13, -0.25), Vector3(1.15, 1.13, -0.4), 0.025, 0.04, "steel")
 	pillar(Vector3(HALF - 1.0, 1.1, -0.35), 0.13, 0.13, 0.07, "cable", Role.METAL, {"sides": 12, "exact": true})
 	_block(Rect2(-1.66, 1.44, 3.32, 0.08), 2.95, 3.8, "nboard")
-	neon_text("TOOLS", Vector3(-1.29, 3.05, 1.6), 0.62, "njade", {"comes_on": 0.1})
+	_board_back(Rect2(-1.66, 2.95, 3.32, 0.85), 1.44)
+	neon_text("TOOLS", Vector3(-1.29, 3.05, 1.6), 0.62, "njade", {"comes_on": 0.1, "failing": [3]})
 	pop()
 	_block(RooftopPlan.LIFT_HOUSE, Y, Y + RooftopPlan.LIFT_HOUSE_HIGH, "wallC")
-	_roof_tank(Vector3(7.6, Y + RooftopPlan.LIFT_HOUSE_HIGH, -5.7), 1.5, WardRng.new(4))
+	push(7.6, Y + RooftopPlan.LIFT_HOUSE_HIGH, -5.25)  # Its pipe runs down the front
+	_roof_tank(Vector3(0, 0, -0.45), 1.5, WardRng.new(4))
+	pop()
 
 # on_the_shelves: paints for the tins there, or none for no shelves
 func _bar(at: Vector3, wide: float, cover: String, on_the_shelves: Array) -> void:
@@ -239,17 +307,30 @@ func _bulbs(a: Vector3, b: Vector3, count: int, sag: float) -> void:
 
 func _sofa(at: Vector3, turn: float, paint: String) -> void:
 	push(at.x, at.y, at.z, turn)
-	_block(Rect2(-1.1, -0.4, 2.2, 0.85), 0.08, 0.45, paint)
-	_block(Rect2(-1.1, -0.5, 2.2, 0.25), 0.45, 0.95, paint)
-	for x: float in [-1.2, 0.98]:
-		_block(Rect2(x, -0.5, 0.22, 0.95), 0.08, 0.65, paint)
+	HomeProps.sofa(self, paint, CUSHIONS[paint], "sheet2" if paint == "cloth5" else "")
 	pop()
 
 func _table(at: Vector2) -> void:
-	pillar(Vector3(at.x, Y, at.y), 0.06, 0.06, 0.7, "wood2", Role.WOOD)
-	pillar(Vector3(at.x, Y + 0.7, at.y), 0.55, 0.55, 0.06, "wood", Role.WOOD)
+	HomeProps.round_table(self, Vector3(at.x, Y, at.y))
+	var seat := 0
 	for stool in RooftopPlan.table_stools(at):
-		pillar(Vector3(stool.x, Y, stool.y), 0.08, 0.2, 0.45, "cloth4", Role.WOOD)
+		HomeProps.pouffe(self, Vector3(stool.x, Y, stool.y), 0.45, ["cloth4", "cloth2", "sheet1"][seat])
+		seat += 1
+	var top := Vector3(at.x, Y + 0.75, at.y)
+	if at.x > 0:  # A hand of cards, left where it was
+		for hand in 3:
+			for i in 3:
+				var a := hand * 2.1
+				HomeProps.card(self, top + Vector3(cos(a) * 0.36 - sin(a) * (i - 1) * 0.07, i * 0.004, sin(a) * 0.36 + cos(a) * (i - 1) * 0.07), -a + PI / 2.0 + (i - 1) * 0.2, "cloth1" if hand == 0 else "cloth2")
+			HomeProps.cup(self, top + Vector3(cos(hand * 2.1 + 0.7) * 0.42, 0, sin(hand * 2.1 + 0.7) * 0.42), ["sheet1", "cloth4", "sheet2"][hand])
+		for i in 4:
+			HomeProps.card(self, top + Vector3(0.03 * i - 0.05, i * 0.005, 0.02 * i), 0.3 * i, "cloth1" if i < 3 else "cloth4")
+	else:  # Supper, nearly done
+		WardPeriod.bowls(self, top + Vector3(0.2, 0, 0.12), 1)
+		WardPeriod.bowls(self, top + Vector3(-0.24, 0, 0.2), 2)
+		HomeProps.jar(self, top + Vector3(0, 0, -0.1))
+		HomeProps.cup(self, top + Vector3(-0.1, 0, -0.34), "sheet2")
+		HomeProps.cup(self, top + Vector3(0.36, 0, -0.14), "sheet1")
 
 func _telescope(at: Vector3, turn: float) -> void:
 	push(at.x, at.y, at.z, turn)

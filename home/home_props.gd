@@ -118,3 +118,128 @@ static func gull(b: WardKit, at: Vector3, turn: float) -> void:
 	b.ball(Vector3(0, 0.31, 0.12), Vector3(0.062, 0.062, 0.07), "cloth1", Role.TANK, {"sides": 8})
 	b.tube(Vector3(0, 0.3, 0.17), Vector3(0, 0.285, 0.26), 0.02, 0.006, "sheet3", Role.TANK, {"sides": 5})
 	b.pop()
+
+# --- Kitchen and workshop ---
+
+static func pan(b: WardKit, at: Vector3, radius: float, paint: String) -> void:  # Hung by its handle from `at`
+	b.tube(at, at - Vector3(0, 0.2, 0), 0.014, 0.018, "wood2", Role.WOOD, EXACT)
+	b.tube(at - Vector3(0, 0.2 + radius, 0.025), at - Vector3(0, 0.2 + radius, -0.025), radius, radius * 0.86, paint, Role.METAL, {"sides": 12, "exact": true})
+
+static func ladle(b: WardKit, at: Vector3, long: float) -> void:
+	b.tube(at, at - Vector3(0, long, 0), 0.012, 0.012, "steel", Role.METAL, EXACT)
+	b.ball(at - Vector3(0, long + 0.03, -0.02), Vector3(0.055, 0.04, 0.055), "steel", Role.METAL, {"sides": 7})
+
+static func chillies(b: WardKit, at: Vector3, long: float) -> void:
+	b.tube(at, at - Vector3(0, long, 0), 0.008, 0.008, "rope", Role.CABLE, {"sides": 3})
+	for i in roundi(long / 0.05):
+		var a := i * 2.4
+		var on := at - Vector3(0, 0.08 + i * 0.045, 0)
+		b.tube(on, on + Vector3(cos(a) * 0.05, -0.085, sin(a) * 0.05), 0.02, 0.005, "nred" if i % 3 == 0 else "cloth2", Role.TANK, {"sides": 5, "exact": true})
+
+static func dried_fish(b: WardKit, at: Vector3, long: float, paint: String) -> void:  # Hung by its tail
+	b.tube(at, at - Vector3(0, 0.06, 0), 0.008, 0.008, "rope", Role.CABLE, {"sides": 3})
+	b.tube(at - Vector3(0, 0.05, 0), at - Vector3(0, 0.13, 0), 0.06, 0.018, paint, Role.TANK, {"sides": 5, "exact": true})
+	b.ball(at - Vector3(0, 0.12 + long / 2.0, 0), Vector3(0.055, long / 2.0, 0.03), paint, Role.TANK, {"sides": 7})
+
+static func cup(b: WardKit, at: Vector3, paint: String) -> void:
+	b.pillar(at, 0.035, 0.045, 0.085, paint, Role.TANK, {"sides": 8, "exact": true})
+	b.pillar(at + Vector3(0, 0.085, 0), 0.036, 0.036, 0.004, "wood2", Role.TANK, {"sides": 8, "exact": true})
+
+static func card(b: WardKit, at: Vector3, turn: float, paint: String) -> void:
+	b.box(at + Vector3(0, 0.004, 0), Vector3(0.075, 0.006, 0.11), paint, Role.TANK, {"turn_y": turn, "exact": true})
+
+# A picture menu: a dish to a square, no words
+static func picture_menu(b: WardKit, at: Vector3, columns: int) -> void:
+	const CELL := 0.36
+	b.box(at, Vector3(columns * CELL + 0.1, CELL + 0.12, 0.03), "wood2", Role.WOOD, EXACT)
+	for i in columns:
+		var on := at + Vector3((i - (columns - 1) / 2.0) * CELL, 0, 0.018)
+		b.box(on, Vector3(CELL * 0.9, CELL * 0.92, 0.012), ["cloth1", "cloth4", "frame", "sheet1"][i % 4], Role.WOOD, EXACT)
+		var arc := PackedVector2Array()
+		for k in 9:
+			var a := PI + PI * k / 8.0
+			arc.append(Vector2(on.x + cos(a) * 0.06, on.y + sin(a) * 0.06))
+		WardPeriod.ribbon(b, arc, 0.11, ["cloth2", "wood2", "sheet2", "cloth1"][i % 4], on.z + 0.012, 0.0, Role.WOOD)
+		b.box(on + Vector3(0, 0.01, 0.01), Vector3(0.25, 0.025, 0.008), "nboard", Role.WOOD, EXACT)
+		for k in 2:
+			b.box(on + Vector3(0.05 + 0.03 * k, 0.065, 0.01), Vector3(0.014, 0.17, 0.006), "wood2", Role.WOOD, {"turn_z": -0.6 - 0.12 * k, "exact": true})
+
+# Rows of little drawers for parts, their front at +z
+static func drawers(b: WardKit, at: Vector3, columns: int, rows: int, cell: Vector2) -> void:
+	const PAINTS := ["cabin2", "cabin2", "586b38", "cabin2", "586b38", "tarp1", "cabin2"]
+	for row in rows:
+		for i in columns:
+			var on := at + Vector3((i - (columns - 1) / 2.0) * cell.x, (row + 0.5) * cell.y, 0)
+			b.box(on, Vector3(cell.x * 0.9, cell.y * 0.86, 0.04), PAINTS[(i * 3 + row * 5) % PAINTS.size()], Role.TANK, EXACT)
+			b.box(on + Vector3(0, 0, 0.03), Vector3(cell.x * 0.32, 0.025, 0.025), "nboard", Role.METAL, EXACT)
+
+# A board of tools, hung on a wall at z = 0
+static func pegboard(b: WardKit, at: Vector3, size: Vector2) -> void:
+	b.box(at, Vector3(size.x, size.y, 0.03), "sheet3", Role.WOOD, EXACT)
+	b.box(at + Vector3(0, 0, 0.004), Vector3(size.x - 0.12, size.y - 0.12, 0.034), "wallB", Role.WOOD, EXACT)
+	var n := roundi(size.x / 0.24)
+	for i in n:
+		var top := at + Vector3((i - (n - 1) / 2.0) * 0.22, size.y * 0.34, 0.045)
+		match i % 4:
+			0:  # A hammer
+				b.box(top, Vector3(0.15, 0.06, 0.05), "steel", Role.METAL, EXACT)
+				b.box(top - Vector3(0, 0.2, 0), Vector3(0.035, 0.36, 0.03), "wood", Role.WOOD, EXACT)
+			1:  # A spanner
+				b.box(top - Vector3(0, 0.15, 0), Vector3(0.04, 0.34, 0.025), "tank", Role.METAL, EXACT)
+				ring(b, top + Vector3(0, 0.03, 0), 0.045, 0.018, "tank", true, Role.METAL, 8)
+			2:  # A saw
+				b.box(top - Vector3(0, 0.17, 0), Vector3(0.1, 0.34, 0.015), "steel", Role.METAL, EXACT)
+				b.box(top + Vector3(0, 0.04, 0), Vector3(0.12, 0.1, 0.035), "sheet2", Role.WOOD, EXACT)
+			3:  # A coil of wire
+				ring(b, top - Vector3(0, 0.08, 0), 0.085, 0.022, "cloth2", true, Role.TANK, 10)
+	for i in roundi(size.x / 0.2) - 1:
+		b.pillar(at + Vector3(-size.x / 2.0 + 0.2 + i * 0.2, -size.y * 0.42, 0.06), 0.045, 0.045, 0.11, ["sheet1", "cloth4", "cloth2"][i % 3], Role.TANK, {"sides": 8, "exact": true})
+
+# A machine with its lid off, somebody halfway through it
+static func stripped_set(b: WardKit, at: Vector3, size: float) -> void:
+	b.box(at + Vector3(0, 0.03, 0), Vector3(size, 0.06, size * 0.7), "sheet2", Role.TANK, EXACT)
+	b.box(at + Vector3(0, size * 0.3, -size * 0.32), Vector3(size, size * 0.55, 0.03), "sheet2", Role.TANK, EXACT)
+	b.box(at + Vector3(0, 0.07, 0), Vector3(size * 0.84, 0.02, size * 0.54), "sheet1", Role.TANK, EXACT)
+	for i in 4:
+		b.pillar(at + Vector3((i - 1.5) * size * 0.2, 0.08, (i % 2 - 0.5) * size * 0.2), 0.03, 0.03, 0.1 + 0.03 * (i % 3), ["namber", "steel", "cloth2", "steel"][i], Role.LAMP if i == 0 else Role.TANK, {"sides": 7, "exact": true, "random": 0.05})
+	b.tube(at + Vector3(size * 0.2, 0.1, 0.05), at + Vector3(size * 0.62, 0.02, size * 0.3), 0.012, 0.012, "nred", Role.CABLE)
+	b.tube(at + Vector3(size * 0.1, 0.1, 0.08), at + Vector3(size * 0.5, 0.02, size * 0.42), 0.012, 0.012, "cloth4", Role.CABLE)
+
+# --- Furniture ---
+
+# A fat sofa in the footprint of a plain one, its seat facing +z
+static func sofa(b: WardKit, paint: String, cushions: Array, throw_paint := "") -> void:
+	var role := Role.SHEET
+	b.box(Vector3(0, 0.22, 0.02), Vector3(2.2, 0.26, 0.82), paint, role, EXACT)
+	for x: float in [-0.95, 0.95]:
+		for z: float in [-0.35, 0.36]:
+			b.pillar(Vector3(x, 0, z), 0.035, 0.05, 0.1, "wood2", Role.WOOD)
+	b.box(Vector3(0, 0.6, -0.36), Vector3(2.0, 0.52, 0.22), paint, role, EXACT)
+	b.tube(Vector3(-1.0, 0.86, -0.36), Vector3(1.0, 0.86, -0.36), 0.13, 0.13, paint, role, {"sides": 12, "exact": true, "joined": true})
+	for x: float in [-1.07, 1.07]:
+		b.box(Vector3(x, 0.32, 0.0), Vector3(0.22, 0.44, 0.88), paint, role, EXACT)
+		b.tube(Vector3(x, 0.56, -0.45), Vector3(x, 0.56, 0.45), 0.13, 0.13, paint, role, {"sides": 12, "exact": true, "joined": true})
+	for x: float in [-0.48, 0.48]:
+		b.box(Vector3(x, 0.41, 0.09), Vector3(0.93, 0.14, 0.7), paint, role, EXACT)
+		b.tube(Vector3(x - 0.465, 0.41, 0.43), Vector3(x + 0.465, 0.41, 0.43), 0.07, 0.07, paint, role, {"sides": 10, "exact": true, "joined": true})
+	for i in cushions.size():
+		var x: float = [-0.72, 0.68, -0.32][i]
+		b.box(Vector3(x, 0.67, -0.08), Vector3(0.36, 0.34, 0.11), cushions[i], role, {"turn_x": -0.14, "turn_z": [0.12, -0.16, 0.7][i], "exact": true})
+	if throw_paint != "":
+		for i in 3:
+			var stripe: String = [throw_paint, "cloth1", throw_paint][i]
+			b.box(Vector3(0.12 + i * 0.16, 1.0, -0.36), Vector3(0.158, 0.025, 0.24), stripe, Role.CLOTH, EXACT)
+			b.box(Vector3(0.12 + i * 0.16, 0.76, -0.5), Vector3(0.158, 0.48, 0.025), stripe, Role.CLOTH, EXACT)
+			b.box(Vector3(0.12 + i * 0.16, 0.77, -0.225), Vector3(0.158, 0.45, 0.025), stripe, Role.CLOTH, EXACT)
+
+static func round_table(b: WardKit, at: Vector3) -> void:
+	b.pillar(at, 0.26, 0.1, 0.12, "wood2", Role.WOOD, {"sides": 14, "exact": true})
+	b.pillar(at + Vector3(0, 0.1, 0), 0.07, 0.07, 0.6, "wood2", Role.WOOD, {"sides": 10, "exact": true})
+	b.pillar(at + Vector3(0, 0.69, 0), 0.55, 0.55, 0.06, "wood", Role.WOOD, {"sides": 20, "exact": true})
+	b.pillar(at + Vector3(0, 0.7, 0), 0.565, 0.565, 0.04, "cloth4", Role.METAL, {"sides": 20, "exact": true})
+
+static func pouffe(b: WardKit, at: Vector3, high: float, paint: String) -> void:
+	b.pillar(at, 0.15, 0.1, high * 0.3, "wood2", Role.WOOD, {"sides": 12, "exact": true})
+	b.pillar(at + Vector3(0, high * 0.3, 0), 0.08, 0.17, high * 0.42, "wood", Role.WOOD, {"sides": 12, "exact": true})
+	b.pillar(at + Vector3(0, high * 0.72, 0), 0.2, 0.21, high * 0.2, paint, Role.SHEET, {"sides": 14, "exact": true})
+	b.pillar(at + Vector3(0, high * 0.92, 0), 0.21, 0.15, high * 0.08, paint, Role.SHEET, {"sides": 14, "exact": true, "joined": true})
