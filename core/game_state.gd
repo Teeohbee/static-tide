@@ -38,6 +38,7 @@ var relay_played_days: Dictionary = {}  # Relay script id -> the day it was hear
 var hints_seen: Array = []  # Onboarding hints already shown (optional v3 key)
 var dive_found: Dictionary = {}  # site -> record id -> words still redacted, saved so a landed record stays landed
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
+var haul: Array = []  # [{name, worth, fetched, condition}] salvage brought home but not yet sold (optional v3 key)
 var caught: Dictionary = {}  # id -> {count, best}
 var flags: Dictionary = {}
 var talked_to: Dictionary = {}
@@ -68,6 +69,7 @@ func reset() -> void:
 	word_bank = []
 	jobs = {}
 	cooler = []
+	haul = []
 	caught = {}
 	flags = {}
 	talked_to = {}
@@ -116,7 +118,7 @@ func keep_previous_save() -> String:
 
 func to_dict() -> Dictionary:
 	return {
-		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "hour": hour, "day": day, "cooler": cooler,
+		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "hour": hour, "day": day, "cooler": cooler, "haul": haul,
 		"caught": caught, "flags": flags,
 		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "friendship": friendship,
 		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded,
@@ -189,6 +191,7 @@ func load_from_disk() -> void:
 	for script_id: String in saved_days:
 		relay_played_days[script_id] = int(saved_days[script_id])
 	cooler = data.get("cooler", [])
+	haul = data.get("haul", [])
 	caught = data.get("caught", {})
 	flags = data.get("flags", {})
 	talked_to = data.get("talked_to", {})
@@ -200,6 +203,9 @@ func load_from_disk() -> void:
 	# JSON reads every number back as a float: put the counts back to whole numbers
 	for id: String in caught:
 		caught[id].count = int(caught[id].count)
+	for find: Dictionary in haul:
+		find.worth = int(find.worth)
+		find.fetched = int(find.fetched)
 	for d: Dictionary in [bait, friendship, gifted_day, hearts_rewarded]:
 		for k: String in d:
 			d[k] = int(d[k])
@@ -322,6 +328,16 @@ func come_home_with(pay: int) -> bool:
 	rest()
 	save()
 	return true
+
+func haul_value() -> int:
+	return haul.reduce(func(sum: int, find: Dictionary) -> int: return sum + int(find.fetched), 0)
+
+func sell_haul() -> int:
+	var total := haul_value()
+	credits += total
+	haul = []
+	changed.emit()
+	return total
 
 func clock_text() -> String:
 	var h := int(hour)
