@@ -35,6 +35,34 @@ func _closest(to: Vector3) -> float:
 			best = minf(best, Vector2(here.x, here.z).distance_to(Vector2(to.x, to.z)))
 	return best
 
+# Points on everything drawn between shin and head height where you can stand
+func _in_your_way(kit: RooftopKit) -> Array[String]:
+	const SHIN := 0.15
+	const HEAD := 1.5
+	const STEPS := 6
+	var found: Array[String] = []
+	for part: WardMesher.Part in kit.parts.values():
+		for i in range(0, part.indices.size(), 3):
+			var a := part.points[part.indices[i]]
+			var b := part.points[part.indices[i + 1]]
+			var c := part.points[part.indices[i + 2]]
+			for y: float in [RooftopPlan.DECK_Y, RooftopPlan.GARDEN_Y]:
+				if maxf(a.y, maxf(b.y, c.y)) < y + SHIN or minf(a.y, minf(b.y, c.y)) > y + HEAD:
+					continue
+				decks.near_y = y
+				for u in STEPS + 1:
+					for v in STEPS + 1 - u:
+						var p := a + (b - a) * u / STEPS + (c - a) * v / STEPS
+						var at := Vector2(p.x, p.z)
+						if RooftopPlan.DECK.has_point(at) and decks.can_stand(at) and p.y > decks.floor_at(at) + SHIN and p.y < decks.floor_at(at) + HEAD:
+							found.append("%s %s" % [part.name, p.snappedf(0.01)])
+	return found
+
+func test_nothing_drawn_stands_where_you_can() -> void:
+	var kit := RooftopKit.new()
+	kit.build()
+	assert_array(_in_your_way(kit)).is_empty()
+
 func test_you_can_walk_up_to_everyone() -> void:
 	for id: String in RooftopPlan.PEOPLE:
 		assert_float(_closest(RooftopPlan.PEOPLE[id][0])).override_failure_message(id).is_less(REACH)
@@ -67,3 +95,11 @@ func test_nobody_stands_in_anything() -> void:
 		var at: Vector3 = RooftopPlan.PEOPLE[id][0]
 		for box in RooftopPlan.solids():
 			assert_bool(box.has_point(at + Vector3(0, 1.0, 0))).override_failure_message(id).is_false()
+
+func test_nothing_that_moves_ever_comes_in_over_the_deck_at_head_height() -> void:
+	var life: HomeLife = auto_free(HomeLife.new())
+	for i in 200:
+		life.move(i * 0.7)
+		for thing: Node3D in life.get_children():
+			if RooftopPlan.DECK.has_point(Vector2(thing.position.x, thing.position.z)):
+				assert_float(thing.position.y).is_greater(RooftopPlan.DECK_Y + 1.2)

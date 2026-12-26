@@ -8,6 +8,7 @@ const CITY := ["city_wall", "city_towers", "city_front", "city_crowd", "wheel", 
 const WELCOME := "Home, at dusk. Have a look round and say hello. Your tug's at the edge when you want to head out."
 
 var city: Node3D
+var life: HomeLife
 
 func _enter_tree() -> void:
 	Parked.is_on = true
@@ -25,6 +26,8 @@ func _build_place() -> void:
 	kit.build()
 	for piece in kit.to_pieces(WardLook.SURFACE):
 		add_child(piece)
+	life = HomeLife.new()
+	add_child(life)
 	walk_map = RooftopDecks.new()
 	for id: String in RooftopPlan.PEOPLE:
 		_add_person(id)
@@ -105,6 +108,7 @@ func _run_place(_delta: float) -> void:
 func _animate_world(delta: float) -> void:
 	super(delta)
 	WardSet.move_the_city(city, look.time)
+	life.move(look.time)
 
 # The day waits for you
 func pass_time(_seconds: float) -> void:
