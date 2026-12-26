@@ -3,7 +3,7 @@ name: Linux build
 # Pull requests check the export works; pushing a v* tag publishes a
 # GitHub Release, which steam-tools' launch.sh picks up on the next launch.
 # Pushing a proto/<name> branch publishes it as the prerelease proto-<name>.
-# All of them run the tests first (tests.yml).
+# The tests (tests.yml) run alongside the build, and nothing is published unless both pass.
 on:
   pull_request:
   push:
@@ -14,43 +14,32 @@ env:
   # Must match the editor version exactly, or the export templates won't load
   GODOT_VERSION: "4.8"
 
-# A newer push to a prototype cancels the older build, which could otherwise finish last and be the one published
+# A newer push to a pull request or prototype cancels the older run; an older prototype build could otherwise finish
+# last and be the one published
 concurrency:
   group: linux-build-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/proto/') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/proto/') }}
 
 jobs:
-  # Nothing is built, or released, unless the tests pass
   tests:
     # A prototype's push has already built it
     if: ${{ !startsWith(github.head_ref, 'proto/') }}
     uses: ./.github/workflows/tests.yml
 
   build:
-    needs: tests
+    if: ${{ !startsWith(github.head_ref, 'proto/') }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-
-      - name: Install Godot and export templates
-        run: |
-          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
-          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          unzip -q godot.zip
-          sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
-          dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          mkdir -p "$dest"
-          unzip -q templates.tpz -d templates
-          mv templates/templates/* "$dest/"
-          rm -rf godot.zip templates.tpz templates
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          template: true
 
       - name: Export
         run: |
           mkdir -p build
-          godot --headless --import --path .
           godot --headless --path . --export-release "Linux" build/StaticTide.x86_64
           test -s build/StaticTide.x86_64
 
@@ -61,6 +50,28 @@ jobs:
           if grep -E "SCRIPT ERROR|Failed loading resource" boot.log | sort | uniq -c | sort -rn | head -20 | grep .; then
             exit 1
           fi
+
+      - name: Keep the build for publishing
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-build
+          path: build/StaticTide.x86_64
+          compression-level: 1
+          retention-days: 1
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [tests, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-build
+          path: build
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
