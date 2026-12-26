@@ -105,6 +105,16 @@ func test_the_tug_always_offers_the_sea_and_a_bed() -> void:
 		assert_array(_rows()).contains(["haul", "rest", "catalogue"])
 		assert_array(_rows()).not_contains(["terminal"])
 
+func test_resting_shuts_the_menu_and_brings_dusk() -> void:
+	GameState.hour = 10.0
+	home.open_menu(home.cabin_menu())
+	home.current_menu.choose("rest")
+	for i in 600:
+		await get_tree().process_frame
+	assert_bool(home.menu.is_open()).is_false()
+	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
+	assert_int(home.mode).is_equal(Zone.Mode.WALK)
+
 func test_the_terminal_is_there_for_a_job_already_begun() -> void:
 	GameState.jobs = {"job_1": {"state": JobBook.OPEN}}
 	home.open_menu(home.cabin_menu())

@@ -232,7 +232,7 @@ func _walk() -> void:
 		_push_stick_toward(away))
 
 func _home() -> void:
-	const ROUND_THE_DECK := [Vector2(3.4, 5.6), Vector2(4.9, 0.4), Vector2(2.4, -0.6), Vector2(-3.0, 0.4), Vector2(-4.9, 3.0)]
+	const ROUND_THE_DECK := [Vector2(3.4, 5.6), Vector2(5.6, 3.0), Vector2(3.4, 0.2), Vector2(-4.9, 0.4)]
 	var next := [0]
 	await _record("home_deck", func(_delta: float) -> void:
 		var here := Vector2(home.walker.position.x, home.walker.position.z)
