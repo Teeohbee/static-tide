@@ -1,11 +1,12 @@
 extends Node
 # A scripted tour for frame time, on the Deck preset at 800p unless told otherwise:
 #   godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=deck|high]
-#     [--seconds=15] [--settle=30] [--weather=downpour]
+#     [--seconds=15] [--settle=30] [--weather=downpour] [--place=home|ward]
 # Start it windowed: the game starts fullscreen, and leaving fullscreen on macOS doesn't always stick. A frame drawn
 # at any size but 800p is left out and the window put back; if a leg loses more than a tenth of its frames that
 # way, or the run ends at the wrong size, summary.csv says INVALID and it exits with 1.
-# Seven legs on a downpour night (--weather=clear or any other for another): sail between the towers and round the ward, fight a fish at the Neon
+# Home by default: walk the deck, look out from the garden, talk at Rui's bar, then out hauling.
+# --place=ward has seven legs on a downpour night (--weather=clear or any other for another): sail between the towers and round the ward, fight a fish at the Neon
 # Canal, haul at the canal on the terminal, walk from the landing up through the towers to Rui's door and into her shop, then out hauling: under way,
 # at the console and with the sonar filling the screen. Each records every frame's time, draw calls and
 # VRAM to frames.csv and a still from halfway to <leg>.png, then writes summary.csv (one row per leg and one for the whole tour) and prints it.
@@ -19,6 +20,8 @@ var seconds_per_leg := 15.0
 var settle_frames := 30
 var weather_name := "downpour"
 
+var place := "home"
+var home: Home
 var ward: Ward
 var _leg := ""
 var _legs := {}
@@ -30,7 +33,7 @@ const OUT_AT_SEA := Vector3(-270, 0, 45)
 const MOST_RESIZED := 0.1  # A leg that loses more than this share of its frames to resizing doesn't count
 
 func _ready() -> void:
-	Ward.cold_open = false
+	Zone.cold_open = false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out_dir = arg.trim_prefix("--out=")
@@ -40,6 +43,8 @@ func _ready() -> void:
 			seconds_per_leg = float(arg.trim_prefix("--seconds="))
 		elif arg.begins_with("--weather="):
 			weather_name = arg.trim_prefix("--weather=")
+		elif arg.begins_with("--place="):
+			place = arg.trim_prefix("--place=")
 		elif arg.begins_with("--settle="):
 			settle_frames = int(arg.trim_prefix("--settle="))
 	DirAccess.make_dir_recursive_absolute(out_dir)
@@ -69,27 +74,32 @@ func _process(delta: float) -> void:
 func _run() -> void:
 	await _size_window()
 	GameState.save_file_path = "user://perf_probe_save.json"
-	Ward.settings_path = "user://perf_probe_settings.cfg"
+	Zone.settings_path = "user://perf_probe_settings.cfg"
 	GameState.reset()
-	ward = load("res://world/ward.tscn").instantiate()
-	add_child(ward)
-	ward.focus_pause.allowed = func() -> bool: return false
-	ward.settings.quality = quality
-	ward.settings.retro_filter = false
-	ward.apply_settings()
+	var zone: Zone = load("res://world/ward.tscn" if place == "ward" else Home.SCENE).instantiate()
+	ward = zone as Ward
+	home = zone as Home
+	add_child(zone)
+	zone.focus_pause.allowed = func() -> bool: return false
+	zone.settings.quality = quality
+	zone.settings.retro_filter = false
+	zone.apply_settings()
 	Engine.max_fps = 0  # Measure the frame's cost, not the player's cap
-	ward._start_game(true)
+	zone._start_game(true)
 	GameState.day = _first_day_of(weather_name)
 	GameState.hour = 21.0
-	ward._apply_time_of_day(true)
-	ward.hud.toast("", 0.0)
+	zone._apply_time_of_day(true)
+	zone.hud.toast("", 0.0)
 	_frames_csv = FileAccess.open("%s/frames.csv" % out_dir, FileAccess.WRITE)
 	_frames_csv.store_line("leg,frame_ms,draw_calls,vram_bytes")
-	await _sail()
-	await _fish()
-	await _haul()
-	await _walk()
-	await _night_out()
+	if home:
+		await _home()
+	else:
+		await _sail()
+		await _fish()
+		await _haul()
+		await _walk()
+	await _night_out(zone)
 	_frames_csv.close()
 	get_tree().quit(0 if _write_summary() else 1)
 
@@ -126,7 +136,9 @@ func _record(leg: String, steer := Callable()) -> void:
 
 # Holds the stick toward a direction on the ground, as a player would: the modes turn it by the camera's yaw
 func _push_stick_toward(direction: Vector2) -> void:
-	var stick := direction.normalized().rotated(ward.camera_rig.yaw)
+	_push_stick(direction.normalized().rotated(ward.camera_rig.yaw))
+
+func _push_stick(stick: Vector2) -> void:
 	Input.action_press("move_right", maxf(stick.x, 0.0))
 	Input.action_press("move_left", maxf(-stick.x, 0.0))
 	Input.action_press("move_down", maxf(stick.y, 0.0))
@@ -219,9 +231,29 @@ func _walk() -> void:
 			return
 		_push_stick_toward(away))
 
-func _night_out() -> void:
-	ward.settings.save()
-	ward.queue_free()
+func _home() -> void:
+	const ROUND_THE_DECK := [Vector2(3.4, 5.6), Vector2(4.9, 0.4), Vector2(2.4, -0.6), Vector2(-3.0, 0.4), Vector2(-4.9, 3.0)]
+	var next := [0]
+	await _record("home_deck", func(_delta: float) -> void:
+		var here := Vector2(home.walker.position.x, home.walker.position.z)
+		if here.distance_to(ROUND_THE_DECK[next[0]]) < 0.5:
+			next[0] = (next[0] + 1) % ROUND_THE_DECK.size()
+		var stick: Vector2 = (ROUND_THE_DECK[next[0]] - here).normalized().rotated(home.camera_rig.yaw)
+		_push_stick(stick))
+	print("walked to ", home.walker.position)
+	home.walker.place(home.walk_map, Vector3(-3.0, RooftopPlan.GARDEN_Y, -4.4), 0.0)
+	home.camera_rig.yaw = 0.0
+	home.snap_camera()
+	await _record("home_garden", func(delta: float) -> void: home.camera_rig.yaw += delta * TAU / seconds_per_leg)
+	var rui: Vector3 = RooftopPlan.PEOPLE.rui[0]
+	home.walker.place(home.walk_map, rui + Vector3(0, 0, 1.9), 0.0)
+	home.walking.talk_on_foot("rui")
+	home.snap_camera()
+	await _record("home_talk")
+
+func _night_out(zone: Zone) -> void:
+	zone.settings.save()
+	zone.queue_free()
 	await get_tree().process_frame
 	var out: NightOut = (load(NightOut.SCENE) as PackedScene).instantiate()
 	add_child(out)
