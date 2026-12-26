@@ -20,6 +20,7 @@ jobs:
       - uses: ./.github/actions/setup-godot
         with:
           version: ${{ env.GODOT_VERSION }}
+          addons: true
       - name: GDScript lint
         run: tests/lint.sh
       - name: Tests

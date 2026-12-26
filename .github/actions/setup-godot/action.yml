@@ -1,20 +1,26 @@
-name: Set up Godot and the test addons
-description: Installs a cached headless Godot, installs gdUnit4 with gd-plug, and imports the project.
+name: Set up Godot and the project
+description: Installs a cached headless Godot and imports the project, with the test addons or the Linux export template if asked.
 inputs:
   version:
     description: Godot version, like 4.8
     required: true
+  addons:
+    description: "'true' to install gdUnit4 with gd-plug"
+    default: "false"
+  template:
+    description: "'true' to install the Linux release export template"
+    default: "false"
 runs:
   using: composite
   steps:
     - name: Cache Godot
-      id: cache
-      uses: actions/cache@v4
+      id: godot
+      uses: actions/cache@v6
       with:
         path: ~/godot
         key: godot-${{ inputs.version }}-linux
     - name: Download Godot
-      if: steps.cache.outputs.cache-hit != 'true'
+      if: steps.godot.outputs.cache-hit != 'true'
       shell: bash
       run: |
         mkdir -p ~/godot
@@ -25,17 +31,41 @@ runs:
     - name: Put Godot on the path
       shell: bash
       run: echo "$HOME/godot" >> "$GITHUB_PATH"
-    # A fresh clone has no class cache, so the autoloads can't find class_names like FishDb until it's imported
-    - name: Import the project
+
+    - name: Cache the export template
+      if: inputs.template == 'true'
+      id: template
+      uses: actions/cache@v6
+      with:
+        path: ~/.local/share/godot/export_templates/${{ inputs.version }}.stable
+        key: godot-template-${{ inputs.version }}-linux-release
+    - name: Download the export template
+      if: inputs.template == 'true' && steps.template.outputs.cache-hit != 'true'
       shell: bash
-      run: godot --headless --path . --import
+      run: |
+        dest="$HOME/.local/share/godot/export_templates/${{ inputs.version }}.stable"
+        mkdir -p "$dest"
+        curl -fsSL -o templates.tpz "https://github.com/godotengine/godot-builds/releases/download/${{ inputs.version }}-stable/Godot_v${{ inputs.version }}-stable_export_templates.tpz"
+        unzip -q -j templates.tpz templates/linux_release.x86_64 -d "$dest"
+        rm templates.tpz
+
+    # Only the imported files: Godot checks each against its source's hash, and rebuilds the class cache itself
+    - name: Cache imported assets
+      uses: actions/cache@v6
+      with:
+        path: .godot/imported
+        key: imported-${{ inputs.version }}-${{ hashFiles('**/*.import', '**/*.png', '**/*.svg', '**/*.glb', '**/*.glsl', '**/*.ttf', '**/*.otf') }}
+        restore-keys: imported-${{ inputs.version }}-
+
     # gd-plug always exits 255 after installing (its request_quit() defaults to -1), so check the result
     # instead of the exit code
     - name: Install addons
+      if: inputs.addons == 'true'
       shell: bash
       run: |
         godot --headless -s plug.gd install || true
         test -f addons/gdUnit4/plugin.cfg || { echo "gd-plug didn't install gdUnit4" >&2; exit 1; }
-    - name: Refresh the class cache after installing addons
+    # A fresh clone has no class cache, so the autoloads can't find class_names like FishDb until it's imported
+    - name: Import the project
       shell: bash
       run: godot --headless --path . --import
