@@ -1,0 +1,69 @@
+extends GdUnitTestSuite
+
+const CELL := 0.2
+const REACH := 2.2
+
+var decks: RooftopDecks
+var walked: Array[Vector3] = []
+
+func before() -> void:
+	decks = RooftopDecks.new()
+	walked = _walk_everywhere(RooftopPlan.STARTS_AT)
+
+func _walk_everywhere(from: Vector3) -> Array[Vector3]:
+	var seen := {}
+	var edge: Array[Vector3] = [from]
+	var found: Array[Vector3] = []
+	while not edge.is_empty():
+		var here: Vector3 = edge.pop_back()
+		var cell := Vector3i(((here - from) / CELL).round())
+		if seen.has(cell):
+			continue
+		seen[cell] = true
+		found.append(here)
+		for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			decks.near_y = here.y
+			var p := Vector2(here.x, here.z) + way * CELL
+			if decks.can_stand(p):
+				edge.append(Vector3(p.x, decks.floor_at(p), p.y))
+	return found
+
+func _closest(to: Vector3) -> float:
+	var best := INF
+	for here in walked:
+		if absf(here.y - to.y) < 0.7:
+			best = minf(best, Vector2(here.x, here.z).distance_to(Vector2(to.x, to.z)))
+	return best
+
+func test_you_can_walk_up_to_everyone() -> void:
+	for id: String in RooftopPlan.PEOPLE:
+		assert_float(_closest(RooftopPlan.PEOPLE[id][0])).override_failure_message(id).is_less(REACH)
+
+func test_the_garden_is_up_the_stairs() -> void:
+	assert_bool(walked.any(func(p: Vector3) -> bool: return is_equal_approx(p.y, RooftopPlan.GARDEN_Y))).is_true()
+
+func test_nobody_walks_off_the_roof() -> void:
+	for p in walked:
+		assert_bool(RooftopPlan.DECK.has_point(Vector2(p.x, p.z))).is_true()
+
+func test_the_walk_never_drops_or_climbs_more_than_a_step() -> void:
+	var walker: Walker = auto_free(Walker.new())
+	walker.place(decks, Vector3(RooftopPlan.STAIR_FOOT.x + 0.8, RooftopPlan.DECK_Y, RooftopPlan.STAIR_FOOT.y), 0.0)
+	var was := walker.position.y
+	for i in 240:
+		walker.walk(Vector2(-1, 0), 1.0 / 60.0)
+		assert_float(absf(walker.position.y - was)).is_less(0.1)
+		was = walker.position.y
+	assert_float(was).is_equal_approx(RooftopPlan.GARDEN_Y, 0.01)
+
+func test_the_stairs_side_is_a_rail() -> void:
+	decks.near_y = RooftopPlan.DECK_Y
+	var beside := Vector2(1.6, RooftopPlan.stair_rect().end.y + 0.35)
+	assert_bool(decks.can_stand(beside)).is_true()
+	assert_bool(decks.can_stand(beside - Vector2(0, 0.4))).is_false()
+
+func test_nobody_stands_in_anything() -> void:
+	for id: String in ["courier", "bo", "yuki", "watcher"]:
+		var at: Vector3 = RooftopPlan.PEOPLE[id][0]
+		for box in RooftopPlan.solids():
+			assert_bool(box.has_point(at + Vector3(0, 1.0, 0))).override_failure_message(id).is_false()
