@@ -1,32 +1,83 @@
 #!/usr/bin/env bash
-# Runs the gdUnit4 suites headless, failing fast: gdUnit stops at the first failing test.
+# Runs the gdUnit4 suites headless, several at once, failing fast: no new job starts after a failure.
 #   tests/run.sh          fast suites, then the slow suites if those passed
 #   tests/run.sh fast     just tests/fast
 #   tests/run.sh slow     just tests/slow
 #   tests/run.sh res://tests/fast/test_mixing.gd   one suite (or folder)
-# Set CONTINUE=1 to run everything and see every failure instead of stopping at the first.
-# Each run gets a throwaway HOME, which on macOS and Linux moves Godot's user://, so tests never touch the
+# Set CONTINUE=1 to run everything and see every failure, and JOBS=1 to run one job at a time.
+# Each job gets a throwaway HOME, which on macOS and Linux moves Godot's user://, so tests never touch the
 # real save.json. --fixed-fps 60 makes every frame 1/60s of game time however fast the machine is.
+set -o pipefail
 cd "$(dirname "$0")/.." || exit 1
+
+# Suites worth a job of their own, longest first; the rest share SHARED_JOBS between them.
+HEAVY=(test_ward test_ward_routes test_ward_audit test_night_out test_campaign test_home test_barge_hull test_ward_modes)
+SHARED_JOBS=6
+
+godot_tests() {  # $1 job number, the rest suites or folders
+	local home="$RUN_DIR/home-$1" reports="res://reports/job-$1" suite args=()
+	shift
+	mkdir -p "$home"
+	for suite in "$@"; do args+=(-a "$suite"); done
+	HOME="$home" godot --headless --fixed-fps 60 --path . -s -d --remote-debug tcp://127.0.0.1:0 \
+		res://addons/gdUnit4/bin/GdUnitCmdTool.gd "${args[@]}" ${CONTINUE:+-c} --ignoreHeadlessMode \
+		-rd "$reports" -rc 1
+}
+
+# One job: $1 is its number, the rest its suites. xargs calls back into this script to run it.
+if [ "${1:-}" = --job ]; then
+	number=$2
+	shift 2
+	log="$RUN_DIR/$number.log"
+	started=$SECONDS
+	godot_tests "$number" "$@" >"$log" 2>&1
+	status=$?
+	if ((status)); then
+		cat "$log"
+		echo "== FAILED ($status) in $((SECONDS - started))s: $*"
+		[ -n "${CONTINUE:-}" ] && exit 1
+		exit 255  # tells xargs to start no more jobs
+	fi
+	echo "== passed in $((SECONDS - started))s: $*"
+	exit 0
+fi
+
 if [ ! -d addons/gdUnit4 ]; then
 	echo "gdUnit4 isn't installed. Run: godot --headless -s plug.gd install" >&2
 	exit 1
 fi
 
-home=$(mktemp -d)
-trap 'rm -rf "$home"' EXIT
+RUN_DIR=$(mktemp -d)
+export RUN_DIR
+trap 'rm -rf "$RUN_DIR"' EXIT
 # HOME moves user:// but also the editor settings, so import with the real HOME: it only reads res://
 godot --headless --path . --import >/dev/null 2>&1
 
-run() {  # $1 suite or folder
+cores() { nproc 2>/dev/null || sysctl -n hw.ncpu; }
+
+# Prints one job per line: its number, then its suites
+plan() {  # $1 folder
+	local suite name number=0 i=0 shared=()
+	for name in "${HEAVY[@]}"; do
+		[ -f "$1/$name.gd" ] && echo "$((number += 1)) res://$1/$name.gd"
+	done
+	for suite in "$1"/test_*.gd; do
+		name=$(basename "$suite" .gd)
+		[[ " ${HEAVY[*]} " == *" $name "* ]] && continue
+		shared[i % SHARED_JOBS]+=" res://$suite"
+		((i += 1))
+	done
+	for suite in "${shared[@]}"; do echo "$((number += 1))$suite"; done
+}
+
+run() {  # $1 folder
 	echo "== $1"
-	HOME="$home" godot --headless --fixed-fps 60 --path . -s -d --remote-debug tcp://127.0.0.1:0 \
-		res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a "$1" ${CONTINUE:+-c} --ignoreHeadlessMode -rc 1
+	plan "$1" | xargs -P "${JOBS:-$(cores)}" -L 1 tests/run.sh --job
 }
 
 case "${1:-all}" in
-	all) run res://tests/fast && { ls tests/slow/*.gd >/dev/null 2>&1 || exit 0; run res://tests/slow; } ;;
-	fast) run res://tests/fast ;;
-	slow) run res://tests/slow ;;
-	*) run "$1" ;;
+	all) run tests/fast && run tests/slow ;;
+	fast) run tests/fast ;;
+	slow) run tests/slow ;;
+	*) godot_tests 1 "$1" ;;
 esac
