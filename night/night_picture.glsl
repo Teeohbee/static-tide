@@ -182,6 +182,9 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 stroke = mix(deep * 0.62, mix(vec3(1.0, 0.70, 0.27), g / level, 0.35), step(0.14, level) * (1.0 - uDay));
 	float pool = work_lamp(at).r + (nz(at.xz * 0.06 + uT * 0.004).r - 0.5) * 0.16;
 	c = mix(c, vec3(0.19, 0.31, 0.27), floor(smoothstep(0.16, 0.85, pool) * 4.0 + 0.3) / 4.0 * 0.85);
+	vec3 to_tug = ward.tug_lamp.xyz - at;
+	float round_her = ward.tug_lamp.w / (1.0 + dot(to_tug, to_tug) * 0.022) + (nz(at.xz * 0.11 + uT * 0.006).r - 0.5) * 0.24;
+	c += vec3(0.21, 0.10, 0.025) * floor(smoothstep(0.10, 0.90, round_her) * 5.0 + 0.3) / 5.0 * (0.22 + 0.5 * w.band) * uNight;
 	c = mix(c, stroke, w.pen * mix(0.70, 0.85, uNight));
 	c = mix(c, mix(ward.light_up.rgb * 1.1, back + 0.2, uNight * 0.6), step(0.3, ring) * 0.8);
 	c = mix(white_water(c, at, wave, to_water), c, sign.still);

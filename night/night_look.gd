@@ -4,9 +4,9 @@ extends WardLook
 
 const SHADOW_STEP := 2.0
 const ALONE_FROM := 70.0  # Metres from home where the night starts to close in...
-const ALONE_BY := 360.0  # ...and where it's as dark as it gets
-const ALONE := Color(0.36, 0.43, 0.58)
-const CITY_ALONE := 0.4
+const ALONE_BY := 260.0  # ...and where it's as dark as it gets
+const ALONE := Color(0.15, 0.22, 0.30)
+const CITY_ALONE := 0.3
 const SIGNS := 8  # still_water.glslinc has room for this many
 const SHOWS := 0.85  # How much of a sign shows without the lamp
 const BEAM_REACH := 62.0
