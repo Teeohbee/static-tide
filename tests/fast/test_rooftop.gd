@@ -35,6 +35,19 @@ func _closest(to: Vector3) -> float:
 			best = minf(best, Vector2(here.x, here.z).distance_to(Vector2(to.x, to.z)))
 	return best
 
+func _standing_room() -> String:
+	var room := ""
+	for y: float in [RooftopPlan.DECK_Y, RooftopPlan.GARDEN_Y]:
+		decks.near_y = y
+		for i in 71:
+			for j in 111:
+				room += "1" if decks.can_stand(Vector2(-11 + j * CELL, -7 + i * CELL)) else "0"
+	return room
+
+func test_dressing_the_roof_never_takes_floor_from_you() -> void:
+	assert_int(_standing_room().count("1")).is_equal(3873)
+	assert_str(_standing_room().md5_text()).is_equal("3072cbae86a2c0e79fa66b447d725e87")
+
 func test_you_can_walk_up_to_everyone() -> void:
 	for id: String in RooftopPlan.PEOPLE:
 		assert_float(_closest(RooftopPlan.PEOPLE[id][0])).override_failure_message(id).is_less(REACH)
