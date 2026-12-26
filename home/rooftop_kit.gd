@@ -12,8 +12,8 @@ func _init() -> void:
 	super(1974)
 
 func build() -> void:
-	for part: Array in [["roof", _roof_deck], ["floor", _floor], ["edges", _edges], ["garden", _garden], ["green", _green], ["rui", _rui], ["hex", _hex],
-			["walls", _walls], ["middle", _middle], ["overhead", _overhead], ["neighbours", _neighbours], ["ruins", _drowned_ward]]:
+	for part: Array in [["roof", _roof_deck], ["roof", _floor], ["roof", _edges], ["garden", _garden], ["roof", _green], ["rui", _rui], ["hex", _hex],
+			["roof", _walls], ["middle", _middle], ["roof", _overhead], ["neighbours", _neighbours], ["ruins", _drowned_ward]]:
 		begin_part(part[0])
 		(part[1] as Callable).call()
 		end_part()
