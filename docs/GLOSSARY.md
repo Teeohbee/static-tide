@@ -8,6 +8,17 @@ The words the game, the code and the plans use for its world and its loop. One w
 Saltlight Ward, the flooded neon district at the bottom of the hill, where the game takes place.
 _Avoid_: Sump, city
 
+**Home**:
+The rooftop above the flood where the player lives between nights, on foot, with the tug moored alongside.
+_Avoid_: hub, base
+
+**Zone**:
+A place the player lives in: Home, or the old ward. In code, both extend `Zone`.
+_Avoid_: level, map
+
+**Parked**:
+Still in the game's files but not offered at Home, until it moves there or is dropped.
+
 **Upper Halcyon**:
 The dry district up the hill, where Axiom runs things and the flood was decided.
 _Avoid_: the hill (fine in dialogue, not in docs)
@@ -16,7 +27,7 @@ _Avoid_: the hill (fine in dialogue, not in docs)
 The corporation behind Upper Halcyon. It ordered the flood.
 
 **Barge**:
-The player's boat and home: where they sleep, keep the terminal and fit upgrades.
+The player's boat, a tug: where they sleep, keep the terminal and fit upgrades.
 _Avoid_: trawler, rig (a rig is the winch and line gear on the barge)
 
 **Regular**:
@@ -31,10 +42,10 @@ passersby.
 ## The rhythm
 
 **Day**:
-The roamed half of the calendar day: sail and walk the ward, fish, sell, talk, buy.
+The half of the calendar day spent at Home: talk, buy, rest. Its clock stands still until the player rests or casts off.
 
 **Dusk**:
-The moment between day and night when the player chooses tonight's site by sailing the barge there, or goes out hauling from the cabin.
+The moment between day and night. Casting off from Home starts it.
 
 **Night**:
 The half of the day with one site to dive, from the terminal, or a **night's hauling** instead. The barge can still roam and fish until the player rests.
@@ -116,7 +127,7 @@ A corrupt record worth nothing, or scrap.
 ## Out hauling (by night)
 
 **Night's hauling**:
-A whole night out over the drowned ward in the barge, instead of a night at a site. It starts from the cabin at dusk and ends tied up
+A whole night out over the drowned ward in the barge, instead of a night at a site. It starts from the tug at Home and ends tied up
 at home.
 
 **Still water**:

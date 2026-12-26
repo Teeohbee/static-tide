@@ -2,6 +2,8 @@
 
 Status: the design as decided on 2026-12-13, kept up to date as it's built. The whole loop is in the game: the days, the nights, all eight jobs, the finale and the epilogue. Words in **bold** on first use are defined in [GLOSSARY.md](GLOSSARY.md); the why behind the big calls is in [adr/](adr/).
 
+**Changing:** the player now lives at **Home** and works out at sea ([ADR 0016](adr/0016-home-is-a-new-zone.md)). The ward's fishing, dives, jobs and ending below are **parked** until they move or are dropped.
+
 This is the design and what it's for; [the README](../README.md) describes the game on `main`. Where a detail is still open it says so.
 
 ## The pitch

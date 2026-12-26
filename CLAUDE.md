@@ -2,7 +2,8 @@
 
 A cosy cyberpunk fishing RPG for SteamOS in Godot 4.8 (GDScript, Forward+). Read `README.md` first.
 
-World and art direction: the world lives in world_v2/ (see WORLD_V2.md). reference/ward/ is the
+World and art direction: the world lives in world_v2/ (see WORLD_V2.md). The game opens at Home (`home/`, ADR 0016);
+the ward in `world/` is parked, and deleted only when Toby says so. reference/ward/ is the
 source of truth for how it is built and drawn; its colours, props and people follow docs/style-guide.md and ADRs 0012 and 0013. Don't use the old environment, assets or docs/archive/ as a guide.
 
 ## Working rules
@@ -18,7 +19,7 @@ source of truth for how it is built and drawn; its colours, props and people fol
 - **Controller first.** Every action has a gamepad binding (Steam Deck / Steam Machine), and UI is driven by
   `move_*`, `act` and `back`, never the mouse. Keyboard bindings mirror them.
 - **Rules live in nodeless classes** (`FishingSession`, `FishDb`, `Story`, `GameState`) so tests can play them.
-  The ward and UI only draw and route input.
+  The zones (`world/zone.gd`: Home and the ward) and UI only draw and route input.
 - **Fish and shards are data**: fish in `data/fish.json`, shards in `data/dive_sites.json`. After changing strength, heavy, a `fight` block or the reel
   maths, run `tools/reel_balance.gd` and keep `tests/fast/test_fishing_session.gd` and `tests/run.sh slow` (the
   D3 landing targets, played by `ReelPlayer`) green.

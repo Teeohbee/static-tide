@@ -1,12 +1,12 @@
 # Static Tide
 
-A cosy cyberpunk fishing story. Live on a little barge in the Saltlight Ward, a flooded neon district where it
-hardly ever stops raining. Fish the canals by day, fill your fish log and sell your catch to Auntie Rui at her noodle
-stall. By night, haul up the records that tell the story of why the ward flooded.
+A cosy cyberpunk story about living on the edge of a drowned city. Home is a rooftop above the flood in the Saltlight Ward,
+where it hardly ever stops raining: Auntie Rui's bar, Hex's workshop, a few neighbours, and your tug moored at the edge.
+Take the tug out at night to haul up what the water kept.
 
-The ward: the Saltlight canals, the Washline Cut and its flooded arcade, the Floodgate and the estuary beyond,
-with twenty-one fish, jobs to solve from the records you haul by night, three regulars and more on the quays, gear and barge upgrades, and a story with an ending and an epilogue. The sound and music are made in code. Built with
-Godot 4.8 for SteamOS (controller first).
+The game is moving from the old ward to Home (ADR 0016). You play Home and the night's hauling. The ward, with its fishing, dives,
+jobs and ending, is still in the repo but nothing leads to it; `core/parked.gd` says what is parked until it moves.
+The sound and music are made in code. Built with Godot 4.8 for SteamOS (controller first).
 
 ## Controls
 
@@ -32,6 +32,15 @@ Godot 4.8 for SteamOS (controller first).
 
 ## How it plays
 
+- **Home.** On foot only. Talk to six neighbours, buy work on the tug from Hex, climb to the garden for the view. The clock doesn't
+  run. At the edge, your tug's menu has the sea, a rest, things to order and, with a job already begun, the terminal.
+- **Out hauling.** Head out from the tug at any hour and it's dusk. Sail out, sweep the lamp with the right stick and look for
+  still water; stop over it and press A. On the deck sonar, the stick moves the hook, holding A lifts, and the stick steers the load through
+  the gaps; LB fills the screen with it. Knocks cost some of its worth. Home with up to four things, tie up, and you're paid and it's
+  morning. Clear days leave the sea calm. Leaving partway puts you back at dusk with nothing.
+
+### In the ward (parked)
+
 - **The barge.** You steer from the tiller in the stern. The stick is the rudder, left and right; RT opens the
   throttle and LT runs the motor astern, slowly. The barge carries its way, turns tighter at speed, and still comes
   round at a standstill. To fish, you take the rod up to the bow.
@@ -41,10 +50,6 @@ Godot 4.8 for SteamOS (controller first).
 - **The night.** Three hauls at the site you moored at, on the terminal's SIGNAL TRACE: hold A to haul, let go on amber.
   A clean haul lands a record whole, a messy one blacks out some of its words. The words fill the blanks on a job's
   BOARD, RELAY brings the calls, and the ship log keeps the jobs and records.
-- **Out hauling.** At dusk the cabin offers a night at sea instead. Sail out, sweep the lamp with the right stick and look for
-  still water; stop over it and press A. On the deck sonar, the stick moves the hook, holding A lifts, and the stick steers the load through
-  the gaps; LB fills the screen with it. Knocks cost some of its worth. Home with up to four things, tie up, and you're paid and it's
-  morning. Clear days leave the sea calm. Leaving partway puts you back at dusk with nothing.
 - **The reel.** Reeling raises line tension, far faster while the fish runs if you don't push the stick against it.
   Each kind fights its own way (darters, sulkers, jumpers, glitchy ones that flip mid-run) and every run is
   told a beat early: the chevrons flicker by the float. Let go before the arc reaches the red line; reel while it
@@ -104,7 +109,11 @@ Dev notes: in a game run from source, F1 (fn+F1 on a Mac) holds the game, takes 
 sends, Escape cancels. The note lands in `.devnotes/`, which isn't committed; `/devnotes` in Claude Code, in the same checkout,
 fixes each new one in its own commit. Exported builds leave it out (`tools/dev_notes/`).
 
-Screenshots without a controller (uses a virtual display; needs a Vulkan driver):
+Stills of Home, on a real display:
+
+    godot --path . --resolution 1280x800 res://tools/home_shots.tscn -- --out=/tmp/home [--only=title,walk,talk,menus,open]
+
+Screenshots of the ward without a controller (uses a virtual display; needs a Vulkan driver):
 
     xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --hour=21
     xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --set=foot   # just the on-foot shots
@@ -112,7 +121,7 @@ Screenshots without a controller (uses a virtual display; needs a Vulkan driver)
 
     godot --path . --fixed-fps 60 res://tools/haul_shots.tscn -- --out=/tmp/night --takes=2   # a night out hauling, played by a simulated pad
 
-Frame time: a scripted tour (sail, fish, haul, walk on a downpour night, then a night out hauling) on the Deck preset at 800p, writing
+Frame time: a scripted tour (Home on a downpour night, then a night out hauling; `--place=ward` tours the ward instead) on the Deck preset at 800p, writing
 `frames.csv`, `summary.csv` and a still per leg. Needs a real display, not `--headless`; on macOS `open -g -n -W -a
 Godot --args ...` keeps it out of the way.
 
@@ -132,13 +141,14 @@ Prototypes: a push to a `proto/<name>` branch publishes a `proto-<name>` prerele
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
 | `dive/` | `DiveSession`: one night's dive at one site, a state machine over its hauls (which record comes up, the pity rule, clean/messy/snap landings, what stays redacted); `HaulSim`: the rules of one haul by night (load, hits, snap), with no nodes; its dials are in `data/haul_dials.json`, and `tools/haul_balance.gd` prints how simulated players fare. Each site's records are in `data/dive_sites.json` |
-| `night/` | A night out hauling, as its own scene: `NightOut` runs it. `HaulNight` (the night's rules), `SteerHaul` (one lift), `HaulPlaces` and `NightMap` have no nodes; `NightSea` is the swell the tug rides, with its twin in `night_sea.glslinc`; things and the map are in `data/salvage.json` and `data/night_map.json`. The ward hands over at dusk and takes back in the morning with `SceneSwap` |
+| `night/` | A night out hauling, as its own scene: `NightOut` runs it. `HaulNight` (the night's rules), `SteerHaul` (one lift), `HaulPlaces` and `NightMap` have no nodes; `NightSea` is the swell the tug rides, with its twin in `night_sea.glslinc`; things and the map are in `data/salvage.json` and `data/night_map.json`. Home hands over at dusk and takes back in the morning with `SceneSwap` |
 | `relay/` | The relay's rules, with no nodes: `RelayRunner` steps through one call or text, `RelayDirector` decides which are due, reading the game through a `RelayState`; `RelayScripts` loads the lines from `data/relay/`. `GameRelayState` answers the director from GameState. The game plays `data/relay/static_tide_scripts.json`; Deadcast's scripts are only test data |
 | `deduce/` | `DeduceBoard`: a job's board, the fill-in lines answered from the bank and checked as a batch (a wrong check says only "one of these is wrong"), with no nodes; boards are in `data/boards/`. `JobBook`: which jobs are open, solved or told, from `data/jobs/`; `WordBank`: the words landed so far |
 | `terminal/` | The barge's terminal, in its own green look (IBM Plex Mono, OFL, licence beside it): `TerminalScreen` draws it in a SubViewport shown on the cabin's aft wall and, while in use, fullscreen through `TerminalView` with the CRT over it; `TerminalStyle` is its palette. `TraceApp` (rules) and `TraceView` (drawing) are the Signal trace app, tonight's dive played on the terminal; `RelayApp` and `RelayView` are RELAY, the calls and texts due; `BoardApp` and `BoardView` are BOARD, the open jobs' boards; the trace's CAM 02 shows the ward's camera on the night rig at the stern. `ReelApp` is the rules for day fishing at a spot; `FishMode` plays it from the bow (ADR 0004) |
 | `story/` | `Story`: what Rui, Hex, Yuki and the dock regulars say as the story moves on, as `StoryBeat`s whose `StoryEffect`s `GameState.apply_story_effects` performs |
 | `world_v2/` | The ward: `kit/` builds its shapes, baked into `parts/`; `look/` draws ink, water, light and weather; `ward_places.gd` says where things are and what the tug can't go through, `ward_decks.gd` where you can walk. `WORLD_V2.md` has the decisions and how to rebuild it |
-| `world/` | The game in the ward: `ward.gd` runs it, `camera_rig.gd` points the camera, `menus/` has one object per menu, `modes/` one controller per mode. The barge and what its upgrades look like, walking ashore, and the fish as faceted models. `part_kit.gd` has the shapes and materials the tug's fittings are built from |
+| `home/` | Home: `home.gd` runs it, `rooftop_plan.gd` says where everything is, `rooftop_decks.gd` where you can walk, `rooftop_kit.gd` draws it with the ward's kit |
+| `world/` | `zone.gd`, what every place you live in shares (menus, talk, sleep, the hour and the weather), and the game in the ward: `ward.gd` runs it, `camera_rig.gd` points the camera, `menus/` has one object per menu, `modes/` one controller per mode. The barge and what its upgrades look like, walking ashore, and the fish as faceted models. `part_kit.gd` has the shapes and materials the tug's fittings are built from |
 | `world/look/` | Shaders for the picture's grade, the wake, bites and rises; `ProcMesh`, which builds and merges meshes; the ward's own script (`WardScript`) |
 | `assets/kenney/` | Steam Deck input glyphs (CC0) |
 | `ui/` | HUD, dialogue, menus, the ship log (`ship_log_view.gd` and its jobs, records and fish pages); `InputGlyphs` (pad or keyboard: Steam Deck glyphs or keycaps in `PromptBar`, and the cursor hides on a pad) |
