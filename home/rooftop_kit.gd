@@ -12,7 +12,8 @@ func _init() -> void:
 	super(1974)
 
 func build() -> void:
-	for part: Array in [["roof", _roof_deck], ["garden", _garden], ["rui", _rui], ["hex", _hex], ["middle", _middle], ["neighbours", _neighbours], ["ruins", _drowned_ward]]:
+	for part: Array in [["roof", _roof_deck], ["floor", _floor], ["edges", _edges], ["garden", _garden], ["rui", _rui], ["hex", _hex], ["middle", _middle],
+			["neighbours", _neighbours], ["ruins", _drowned_ward]]:
 		begin_part(part[0])
 		(part[1] as Callable).call()
 		end_part()
@@ -36,7 +37,7 @@ func _roof_deck() -> void:
 	const EDGE := RooftopPlan.PARAPET
 	var deck := RooftopPlan.DECK
 	_block(deck, DEEP, Y, "wallA")
-	_block(deck, Y - 0.02, Y + 0.02, "slab")
+	_block(deck, Y - 0.02, Y + 0.02, "slab", Role.SHEET)
 	for r: Rect2 in [Rect2(deck.position, Vector2(deck.size.x, EDGE.x)), Rect2(deck.position, Vector2(EDGE.x, deck.size.y)),
 			Rect2(deck.end.x - EDGE.x, deck.position.y, EDGE.x, deck.size.y),
 			Rect2(deck.position.x, deck.end.y - EDGE.x, RooftopPlan.GAP.x - deck.position.x, EDGE.x),
@@ -45,6 +46,70 @@ func _roof_deck() -> void:
 	var foot := Vector3(RooftopPlan.ABOARD.x, Y + 0.05, 6.5)
 	for side: float in [-0.25, 0.0, 0.25]:
 		tube(foot + Vector3(side, 0, 0), RooftopPlan.ABOARD + Vector3(side, 0, 0), 0.07, 0.07, "wood", Role.WOOD)
+
+const FLOOR := Y + 0.02
+
+func _floor() -> void:
+	for i in 3:
+		var aside := i * 0.34
+		HomeProps.floor_band(self, FLOOR + 0.006, PackedVector2Array([Vector2(3.06 + aside, 6.98), Vector2(3.06 + aside, 6.3), Vector2(4.75 + aside, 5.0),
+			Vector2(4.75 + aside, 0.0 - aside), Vector2(4.1 + aside * 0.3, -0.85 - aside), Vector2(-2.9, -0.85 - aside)]), 0.3, WardPeriod.STRIPES[i])
+	var r := WardRng.new(12)
+	for i in 34:  # Where feet and weather have had the paint
+		var t := r.next()
+		var on := Vector2(4.5 - t * 7.4, -0.8 - r.next() * 0.8) if i % 3 else Vector2(4.65 + r.next() * 0.9, 5.2 - t * 5.4)
+		if i > 26:
+			on = Vector2(-2.9 + r.next() * 1.1, -0.8 - r.next() * 0.9)
+		HomeProps.blot(self, Vector3(on.x, FLOOR + 0.01, on.y), Vector2(0.08 + r.next() * 0.24, 0.05 + r.next() * 0.13), "slab", i, Role.SHEET, 0.5)
+	push(7.9, FLOOR + 0.006, 1.4, 0, -PI / 2.0)
+	_worn_mark(1.55)
+	pop()
+	for i in 13:
+		var a := r.next() * TAU
+		var out := 0.5 + r.next() * 1.1
+		HomeProps.blot(self, Vector3(7.9 + cos(a) * out, FLOOR + 0.024, 1.4 + sin(a) * out), Vector2(0.1 + r.next() * 0.25, 0.06 + r.next() * 0.14), "slab", 60 + i, Role.SHEET, 0.5)
+	for patch: Array in [[Rect2(8.9, 2.6, 1.5, 1.1), "c9b48c"], [Rect2(1.5, -2.6, 1.7, 1.0), "c4ae84"], [Rect2(-10.2, 0.2, 1.3, 1.2), "c9b48c"], [Rect2(4.5, 3.2, 1.3, 0.6), "c4ae84"]]:
+		_block(patch[0], FLOOR, FLOOR + 0.02, patch[1], Role.SHEET)
+	HomeProps.drain(self, Vector3(-7.4, FLOOR, 1.7))
+	HomeProps.drain(self, Vector3(9.9, FLOOR, -1.6))
+	HomeProps.puddle(self, Vector3(-7.0, FLOOR + 0.004, 2.0), Vector2(1.0, 0.42), 4)
+	HomeProps.puddle(self, Vector3(9.6, FLOOR + 0.004, -0.7), Vector2(0.6, 0.45), 7)
+
+# The low sun over a wave, painted on the slab long ago
+func _worn_mark(size: float) -> void:
+	var rim := PackedVector2Array()
+	var sun := PackedVector2Array()
+	var wave := PackedVector2Array()
+	for i in 25:
+		rim.append(Vector2(cos(TAU * i / 24.0), sin(TAU * i / 24.0)) * size)
+	for i in 13:
+		var a := PI * i / 12.0
+		sun.append(Vector2(cos(a), sin(a)) * size * 0.25)
+		wave.append(Vector2((i / 6.0 - 1.0) * size * 0.74, -size * 0.34 + sin(i * TAU / 6.0) * size * 0.09))
+	WardPeriod.ribbon(self, rim, 0.12, "a98560", 0.0, 0.0, Role.SHEET)
+	WardPeriod.ribbon(self, sun, size * 0.5, "b9744a", 0.004, 0.0, Role.SHEET)
+	WardPeriod.ribbon(self, wave, size * 0.13, "7d8268", 0.004, 0.0, Role.SHEET)
+
+const WALL_TOP := Y + 0.6
+
+func _edges() -> void:
+	push(1.85, Y + 0.3, 6.62, PI)
+	HomeProps.lifebuoy(self, Vector3(0, 0.05, 0.02), 0.26)
+	pop()
+	HomeProps.rope_coil(self, Vector3(0.9, WALL_TOP, 6.85), 0.14, 2)
+	HomeProps.net_drape(self, Vector3(-1.6, WALL_TOP + 0.02, 6.68), 1.8, 0.5)
+	HomeProps.barrel(self, Vector3(10.42, Y, 5.85), 0.24, 0.8, "sheet1", true)
+	HomeProps.crate(self, Vector3(10.45, Y, 6.42), Vector3(0.45, 0.42, 0.45), "wood", 0.08)
+	for x: float in [-7.5, -4.5, -1.5, 6.5, 9.0]:  # Fenders
+		HomeProps.tyre(self, Vector3(x, Y - 0.35, 7.12))
+		tube(Vector3(x, WALL_TOP, 7.02), Vector3(x, Y - 0.05, 7.12), 0.02, 0.02, "rope", Role.CABLE)
+	HomeProps.gull(self, Vector3(8.4, WALL_TOP, 6.85), 2.6)
+	HomeProps.gull(self, Vector3(-10.85, WALL_TOP, -0.6), 1.9)
+	HomeProps.boots(self, Vector3(9.5, WALL_TOP, 6.85), 2.9, "tarp1")
+	for spot: Array in [[-1.5, 0.34], [-0.95, 0.26], [0.1, 0.38], [0.75, 0.3], [1.25, 0.24], [3.3, 0.36], [3.9, 0.28]]:
+		pot(Vector3(10.85, WALL_TOP, spot[0]), spot[1], roundi(spot[0] * 10) + 60)
+	for jar: Array in [[0.55, 0.06], [0.74, 0.042], [1.75, 0.05]]:
+		HomeProps.jar(self, Vector3(-10.85, WALL_TOP, jar[0]), jar[1], 0.2)
 
 # --- The penthouse, with the garden on it ---
 
