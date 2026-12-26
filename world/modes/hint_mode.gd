@@ -1,5 +1,5 @@
 class_name HintMode
-extends WardMode
+extends ZoneMode
 # A first-time hint card is up: the world waits, and act or back puts the card away
 
 func process(_delta: float, input: WardInput) -> void:
@@ -7,5 +7,5 @@ func process(_delta: float, input: WardInput) -> void:
 		put_away()
 
 func put_away() -> void:
-	ward.hint_card.dismiss()
-	ward._resume_free()
+	zone.hint_card.dismiss()
+	zone._resume_free()

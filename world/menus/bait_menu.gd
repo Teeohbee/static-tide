@@ -1,5 +1,5 @@
 class_name BaitMenu
-extends WardMenu
+extends ZoneMenu
 # Rui's bait: buying a pack puts it on the hook
 
 func open(keep_row := 0) -> void:
@@ -34,10 +34,10 @@ func choose(id: String) -> void:
 			GameState.current_bait = bait
 			GameState.save()
 			Audio.play_cue("buy")
-			ward.hud.toast("%s on the hook." % Bait.info(bait).name)
+			zone.hud.toast("%s on the hook." % Bait.info(bait).name)
 		open()
 	elif id == "back":
-		ward.open_menu(RuiMenu.new(ward))
+		zone.open_menu(RuiMenu.new(zone))
 
 func back() -> void:
 	choose("back")

@@ -1,5 +1,5 @@
 class_name CabinMenu
-extends WardMenu
+extends ZoneMenu
 # The cabin: rest, look after the tank and order things for the barge
 
 func open(keep_row := 0) -> void:
@@ -22,17 +22,17 @@ func choose(id: String) -> void:
 	match id:
 		"rest":
 			back()
-			ward.rest()
+			zone.rest()
 		"haul":
 			back()
-			ward.go_hauling()
+			zone.go_hauling()
 		"tank":
-			ward.open_menu(TankMenu.new(ward))
+			zone.open_menu(TankMenu.new(zone))
 		"catalogue":
-			ward.open_menu(ShopMenu.new(ward, "catalogue"))
+			zone.open_menu(ShopMenu.new(zone, "catalogue"))
 		"terminal":
 			back()
-			ward.open_terminal()
+			zone.open_terminal()
 		"close":
 			back()
 

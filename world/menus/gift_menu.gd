@@ -1,13 +1,13 @@
 class_name GiftMenu
-extends WardMenu
+extends ZoneMenu
 
 const ACCENT := UiKit.AMBER
 # The cooler as a list of gifts for Rui or Hex, the ones they'll like most first
 
 var local: String
 
-func _init(menu_ward: Ward, gift_for: String) -> void:
-	super(menu_ward)
+func _init(menu_zone: Zone, gift_for: String) -> void:
+	super(menu_zone)
 	local = gift_for
 
 func open(keep_row := 0) -> void:
@@ -38,7 +38,7 @@ func choose(id: String) -> void:
 	if id.begins_with("give_"):
 		_give(int(id.trim_prefix("give_")))
 	elif id == "back":
-		ward.open_menu(for_local(local, ward))
+		zone.open_menu(for_local(local, zone))
 
 func back() -> void:
 	choose("back")
@@ -55,5 +55,5 @@ func _give(cooler_index: int) -> void:
 	var lines := [{"who": who, "text": Locals.GIFT_LINES[local][result.taste]}]
 	for reward: Dictionary in result.rewards:
 		lines.append({"who": who, "text": reward.text})
-	ward.play_dialogue(lines, ward.open_menu.bind(for_local(local, ward)))
-	ward.hud.toast("%s  %s hearts" % [who, Locals.heart_text(GameState.friendship.get(local, 0))], 3.0)
+	zone.play_dialogue(lines, zone.open_menu.bind(for_local(local, zone)))
+	zone.hud.toast("%s  %s hearts" % [who, Locals.heart_text(GameState.friendship.get(local, 0))], 3.0)

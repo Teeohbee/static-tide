@@ -1,12 +1,12 @@
-class_name WardMenu
+class_name ZoneMenu
 extends RefCounted
-# One of the ward's menus: it builds its rows on the shared ChoiceMenu and handles what's picked. The ward keeps
-# whichever menu is open (Ward.current_menu) and hands it every pick and every press of back.
+# One of a zone's menus: it builds its rows on the shared ChoiceMenu and handles what's picked. The zone keeps
+# whichever menu is open (Zone.current_menu) and hands it every pick and every press of back.
 
-var ward: Ward
+var zone: Zone
 
-func _init(menu_ward: Ward) -> void:
-	ward = menu_ward
+func _init(menu_zone: Zone) -> void:
+	zone = menu_zone
 
 # Builds the rows and shows them. keep_row puts the highlight back where it was when a menu reopens (row 0 isn't
 # kept: the highlight goes to the first row you can pick, as it always has).
@@ -22,15 +22,15 @@ func tab(_step: int) -> void:
 
 # What back (B) does: by default the menu closes and you're back on the water or the quay
 func back() -> void:
-	ward.close_menu_and_resume()
+	zone.close_menu_and_resume()
 
 # --- Helpers the menus share ---
 
 func show_rows(title: String, rows: Array, accent: Color, subtitle: String, keep_row := 0) -> void:
-	ward.menu.open(title, rows, accent, subtitle)
+	zone.menu.open(title, rows, accent, subtitle)
 	if keep_row > 0:
-		ward.menu.select(keep_row)
-	ward._set_mode(Ward.Mode.MENU)
+		zone.menu.select(keep_row)
+	zone._set_mode(Zone.Mode.MENU)
 
 # How many things a shop has left that you can afford, for its row in a menu
 static func shop_value(shop: String) -> String:
@@ -63,5 +63,5 @@ static func friend_chat(local: String, usual: Array) -> Array:
 	return usual
 
 # The menu belonging to whoever runs this stall or workshop, for gifts and shops to go back to
-static func for_local(local: String, menu_ward: Ward) -> WardMenu:
-	return RuiMenu.new(menu_ward) if local == "rui" else HexMenu.new(menu_ward)
+static func for_local(local: String, menu_zone: Zone) -> ZoneMenu:
+	return RuiMenu.new(menu_zone) if local == "rui" else HexMenu.new(menu_zone)

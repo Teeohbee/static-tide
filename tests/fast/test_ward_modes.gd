@@ -23,7 +23,7 @@ func before_test() -> void:
 
 func test_every_mode_has_a_controller() -> void:
 	for mode_name: String in Ward.Mode:
-		var controller: WardMode = ward.mode_controllers.get(Ward.Mode[mode_name])
+		var controller: ZoneMode = ward.mode_controllers.get(Ward.Mode[mode_name])
 		assert_object(controller).override_failure_message("no controller for %s" % mode_name).is_not_null()
 
 func test_changing_mode_exits_the_old_controller_and_enters_the_new_one() -> void:

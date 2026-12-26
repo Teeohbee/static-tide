@@ -1,5 +1,5 @@
 class_name SettingsMenu
-extends WardMenu
+extends ZoneMenu
 # Settings, from the pause menu, in four tabs (← →). Act steps the chosen setting round to its next value, puts it
 # into effect at once and saves it; back returns to the pause menu.
 
@@ -19,7 +19,7 @@ var group := Group.SOUND
 
 func open(keep_row := 0) -> void:
 	var tabs := "  ".join(GROUP_NAMES.map(func(name: String) -> String: return "[%s]" % name if GROUP_NAMES.find(name) == group else name))
-	show_rows("Settings", group_rows(group, ward.settings, ward.on_a_deck_screen), UiKit.TEAL, "%s  ← →" % tabs, keep_row)
+	show_rows("Settings", group_rows(group, zone.settings, zone.on_a_deck_screen), UiKit.TEAL, "%s  ← →" % tabs, keep_row)
 
 func tab(step: int) -> void:
 	group = wrapi(group + step, 0, Group.size()) as Group
@@ -68,7 +68,7 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 	return rows
 
 func choose(id: String) -> void:
-	var settings := ward.settings
+	var settings := zone.settings
 	match id:
 		"music", "effects", "ambience", "voice":
 			settings.set(id, GameSettings.next_volume(settings.get(id)))
@@ -101,17 +101,17 @@ func choose(id: String) -> void:
 		"spot_outlines":
 			settings.spot_outlines = not settings.spot_outlines
 		"remap":
-			ward.open_menu(RemapMenu.new(ward))
+			zone.open_menu(RemapMenu.new(zone))
 			return
 		"back":
 			back()
 			return
-	ward.apply_settings()
+	zone.apply_settings()
 	settings.save()
-	open(ward.menu.selected)
+	open(zone.menu.selected)
 
 func back() -> void:
-	ward.open_menu(PauseMenu.new(ward), PauseMenu.SETTINGS_ROW)
+	zone.open_menu(PauseMenu.new(zone), PauseMenu.SETTINGS_ROW)
 
 static func _on(on: bool) -> String:
 	return "ON" if on else "OFF"

@@ -6,7 +6,7 @@ extends CanvasLayer
 const OVER_THE_FILM := 110
 const CLOSING_ACTIONS: Array[String] = ["act", "pause", "back"]  # Enter, Escape and Backspace play the game too
 
-var ward: Ward
+var zone: Zone
 var folder := ProjectSettings.globalize_path(DevNote.FOLDER)
 var grab_frame: Callable = _finished_frame
 var errors := DevErrorLog.new()
@@ -20,9 +20,9 @@ var _screenshot: Image
 var _context := {}
 var _mouse_mode := Input.MOUSE_MODE_VISIBLE
 
-func _init(in_ward: Ward) -> void:
+func _init(in_zone: Zone) -> void:
 	name = "DevNotes"
-	ward = in_ward
+	zone = in_zone
 	layer = OVER_THE_FILM
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_window()
@@ -93,17 +93,17 @@ func _close() -> void:
 	Input.mouse_mode = _mouse_mode
 
 func _describe_the_moment() -> Dictionary:
-	var ashore := ward.shore.is_ashore()
-	var player: Node3D = ward.walker if ashore else ward.barge
+	var ashore := zone.is_ashore()
+	var player: Node3D = zone.walker if ashore else zone.barge
 	return {
-		"scene": ward.scene_file_path,
-		"mode": Ward.Mode.keys()[ward.mode],
-		"player": "in Rui's shop" if ward.shore.inside else ("ashore" if ashore else "on the barge"),
+		"scene": zone.scene_file_path,
+		"mode": Zone.Mode.keys()[zone.mode],
+		"player": "in Rui's shop" if zone.is_indoors() else ("ashore" if ashore else "on the barge"),
 		"player_position": _numbers(player.global_position),
-		"player_heading_degrees": snappedf(rad_to_deg(ward.walker.heading if ashore else ward.barge.heading), 0.1),
-		"camera_position": _numbers(ward.camera.global_position),
-		"camera_rotation_degrees": _numbers(ward.camera.global_rotation_degrees),
-		"camera_fov": ward.camera.fov,
+		"player_heading_degrees": snappedf(rad_to_deg(zone.walker.heading if ashore else zone.barge.heading), 0.1),
+		"camera_position": _numbers(zone.camera.global_position),
+		"camera_rotation_degrees": _numbers(zone.camera.global_rotation_degrees),
+		"camera_fov": zone.camera.fov,
 		"day": GameState.day,
 		"hour": snappedf(GameState.hour, 0.01),
 		"weather": GameState.weather(),

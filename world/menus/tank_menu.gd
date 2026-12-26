@@ -1,5 +1,5 @@
 class_name TankMenu
-extends WardMenu
+extends ZoneMenu
 # The aquarium: move fish in from the cooler, or let them go
 
 enum Tab { ADD, LET_GO }
@@ -38,7 +38,7 @@ static func tab_rows(which: Tab) -> Array:
 
 func choose(id: String) -> void:
 	if id.begins_with("stock:") or id.begins_with("free:"):
-		var row := ward.menu.selected
+		var row := zone.menu.selected
 		var index := int(id.get_slice(":", 1))
 		if id.begins_with("stock:"):
 			GameState.stock_tank(index)
@@ -48,7 +48,7 @@ func choose(id: String) -> void:
 		Audio.play_cue("ui_select")
 		open(row)
 	elif id == "back":
-		ward.open_menu(CabinMenu.new(ward), 1)  # The aquarium row
+		zone.open_menu(CabinMenu.new(zone), 1)  # The aquarium row
 
 func back() -> void:
 	choose("back")

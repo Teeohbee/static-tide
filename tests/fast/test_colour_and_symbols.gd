@@ -23,7 +23,7 @@ func test_hearts_and_stars_read_as_counts_in_plain_text() -> void:
 	assert_str(FishDb.star_text(2)).is_equal("2/3")
 
 func test_menu_rows_carry_hearts_as_a_meter_to_draw() -> void:
-	var row := WardMenu.gift_row("rui")
+	var row := ZoneMenu.gift_row("rui")
 	assert_array(row.meter).is_equal(["heart", Locals.hearts(GameState.friendship.get("rui", 0)), Locals.MAX_HEARTS])
 	assert_str(row.get("value", "")).is_empty()
 

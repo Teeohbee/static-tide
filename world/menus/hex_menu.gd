@@ -1,5 +1,5 @@
 class_name HexMenu
-extends WardMenu
+extends ZoneMenu
 # Hex's workshop: barge work, a gift, a chat
 
 func open(keep_row := 0) -> void:
@@ -14,10 +14,10 @@ func open(keep_row := 0) -> void:
 func choose(id: String) -> void:
 	match id:
 		"work":
-			ward.open_menu(ShopMenu.new(ward, "hex"))
+			zone.open_menu(ShopMenu.new(zone, "hex"))
 		"gift":
-			ward.open_menu(GiftMenu.new(ward, "hex"))
+			zone.open_menu(GiftMenu.new(zone, "hex"))
 		"chat":
-			ward.play_dialogue(friend_chat("hex", [{"who": Story.HEX, "text": "I'm busy. I'm always busy. What."}]), ward.open_menu.bind(self))
+			zone.play_dialogue(friend_chat("hex", [{"who": Story.HEX, "text": "I'm busy. I'm always busy. What."}]), zone.open_menu.bind(self))
 		"leave":
 			back()

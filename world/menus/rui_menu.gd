@@ -1,5 +1,5 @@
 class_name RuiMenu
-extends WardMenu
+extends ZoneMenu
 # Auntie Rui's stall (or her shop, ashore): sell the cooler, her gear, bait, a gift, a chat
 
 func open(keep_row := 0) -> void:
@@ -17,7 +17,7 @@ func open(keep_row := 0) -> void:
 	rows.append({"id": "chat", "text": "Chat", "meter": Locals.heart_meter(GameState.friendship.get("rui", 0)),
 		"desc": "Rui always has something to say."})
 	rows.append({"id": "leave", "text": "Back"})
-	show_rows("Bait & Noodles", rows, UiKit.AMBER, "AUNTIE RUI'S %s  //  YOU HAVE %d CR" % ["SHOP" if ward.shore.inside else "STALL", GameState.credits], keep_row)
+	show_rows("Bait & Noodles", rows, UiKit.AMBER, "AUNTIE RUI'S %s  //  YOU HAVE %d CR" % ["SHOP" if zone.is_indoors() else "STALL", GameState.credits], keep_row)
 
 func choose(id: String) -> void:
 	match id:
@@ -25,14 +25,14 @@ func choose(id: String) -> void:
 			var total := GameState.sell_cooler()
 			GameState.save()
 			Audio.play_cue("sell")
-			ward.play_dialogue([{"who": Story.RUI, "text": "%d credits. Don't spend it all on noodles. Well. Do, actually." % total}], ward.open_menu.bind(self))
+			zone.play_dialogue([{"who": Story.RUI, "text": "%d credits. Don't spend it all on noodles. Well. Do, actually." % total}], zone.open_menu.bind(self))
 		"gear":
-			ward.open_menu(ShopMenu.new(ward, "rui"))
+			zone.open_menu(ShopMenu.new(zone, "rui"))
 		"bait":
-			ward.open_menu(BaitMenu.new(ward))
+			zone.open_menu(BaitMenu.new(zone))
 		"gift":
-			ward.open_menu(GiftMenu.new(ward, "rui"))
+			zone.open_menu(GiftMenu.new(zone, "rui"))
 		"chat":
-			ward.play_dialogue(friend_chat("rui", Story.rui_chat()), ward.open_menu.bind(self))
+			zone.play_dialogue(friend_chat("rui", Story.rui_chat()), zone.open_menu.bind(self))
 		"leave":
 			back()

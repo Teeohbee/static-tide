@@ -1095,7 +1095,7 @@ func test_every_menu_reads_cleanly_and_leaves_by_back() -> void:
 	GameState.credits = 30  # Some rows a few credits short, which adds to their descriptions
 	GameState.record_catch("chrome_carp", 1.2)
 	GameState.cooler.append({"id": "chrome_carp", "weight": 1.2})
-	for menu: WardMenu in [RuiMenu.new(ward), HexMenu.new(ward), CabinMenu.new(ward), GiftMenu.new(ward, "rui"),
+	for menu: ZoneMenu in [RuiMenu.new(ward), HexMenu.new(ward), CabinMenu.new(ward), GiftMenu.new(ward, "rui"),
 			BaitMenu.new(ward), PauseMenu.new(ward), ShopMenu.new(ward, "rui"), ShopMenu.new(ward, "hex"), ShopMenu.new(ward, "catalogue")]:
 		ward.open_menu(menu)
 		var heading := _menu_heading()

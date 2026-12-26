@@ -1,5 +1,5 @@
 class_name ShopMenu
-extends WardMenu
+extends ZoneMenu
 # A shop's upgrades: Rui's gear, Hex's barge work, or the Junk and Joy catalogue from the cabin
 
 const TITLES := {"rui": ["Tackle and gear", "AUNTIE RUI'S STALL"], "hex": ["Barge work", "HEX'S WORKSHOP"],
@@ -7,8 +7,8 @@ const TITLES := {"rui": ["Tackle and gear", "AUNTIE RUI'S STALL"], "hex": ["Barg
 
 var shop: String  # rui, hex or catalogue
 
-func _init(menu_ward: Ward, which_shop: String) -> void:
-	super(menu_ward)
+func _init(menu_zone: Zone, which_shop: String) -> void:
+	super(menu_zone)
 	shop = which_shop
 
 func open(keep_row := 0) -> void:
@@ -27,25 +27,25 @@ func choose(id: String) -> void:
 	elif id == "back":
 		match shop:
 			"rui":
-				ward.open_menu(RuiMenu.new(ward), 1)  # Back on the gear row
+				zone.open_menu(RuiMenu.new(zone), 1)  # Back on the gear row
 			"hex":
-				ward.open_menu(HexMenu.new(ward))
+				zone.open_menu(HexMenu.new(zone))
 			"catalogue":
-				ward.open_menu(CabinMenu.new(ward), 2 if GameState.owns("tank") else 0)
+				zone.open_menu(CabinMenu.new(zone), 2 if GameState.owns("tank") else 0)
 
 func back() -> void:
 	choose("back")
 
 func _buy(upgrade_id: String) -> void:
 	var tier := Upgrades.next_tier(GameState.upgrades, upgrade_id)
-	var row := ward.menu.selected
+	var row := zone.menu.selected
 	if not GameState.buy(upgrade_id):
 		return
 	GameState.save()
 	Audio.play_cue("buy")
 	var who: String = {"rui": Story.RUI, "hex": Story.HEX}.get(shop, "")
 	if who != "" and tier.has("says"):
-		ward.play_dialogue([{"who": who, "text": tier.says}], ward.open_menu.bind(self, row))
+		zone.play_dialogue([{"who": who, "text": tier.says}], zone.open_menu.bind(self, row))
 	else:
-		ward.hud.toast("%s delivered by drone. It's on the barge." % tier.name, 3.5)
+		zone.hud.toast("%s delivered by drone. It's on the barge." % tier.name, 3.5)
 		open(row)

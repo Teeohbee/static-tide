@@ -1,5 +1,5 @@
 class_name PauseMenu
-extends WardMenu
+extends ZoneMenu
 # The pause menu: the ship log, your friends, settings, the title and quitting
 
 const SETTINGS_ROW := 3
@@ -21,19 +21,19 @@ func choose(id: String) -> void:
 		"friends":
 			open()
 		"log":
-			ward.menu.close(false)
-			ward.current_menu = null
-			ward.open_log()
+			zone.menu.close(false)
+			zone.current_menu = null
+			zone.open_log()
 		"settings":
-			ward.open_menu(SettingsMenu.new(ward))
+			zone.open_menu(SettingsMenu.new(zone))
 		"title":
 			GameState.save()
-			ward.menu.close()
-			ward.fx.cut(ward.go_to_title)
+			zone.menu.close()
+			zone.fx.cut(zone.go_to_title)
 		"quit":
 			GameState.save()
 			Lifecycle.write("quit from the pause menu")  # quit() sends no close request, so say where it came from
-			ward.get_tree().quit()
+			zone.get_tree().quit()
 
 # How you stand with the locals
 func _friends_row() -> Dictionary:
