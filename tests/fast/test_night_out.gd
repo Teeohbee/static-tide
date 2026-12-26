@@ -1,5 +1,5 @@
 extends GameSuite
-# A night's hauling joined to the ward: out from the cabin at dusk, back paid in the morning or empty-handed at dusk
+# A night's hauling joined to Home: out on the tug, back paid in the morning or empty-handed at dusk
 
 var place: Node
 
@@ -9,15 +9,15 @@ func before_test() -> void:
 	add_child(place)
 
 func after_test() -> void:
-	Ward.back_from_sea = Ward.Back.TITLE
+	Zone.back_from_sea = Zone.Back.TITLE
 	for action: String in ["act", "back", "throttle"]:
 		Input.action_release(action)
 	super()
 
-func _ward() -> Ward:
-	var ward: Ward = (load(StartScreen.MAIN_SCENE) as PackedScene).instantiate()
-	place.add_child(ward)
-	return ward
+func _home() -> Home:
+	var home: Home = (load(StartScreen.MAIN_SCENE) as PackedScene).instantiate()
+	place.add_child(home)
+	return home
 
 func _night_out() -> NightOut:
 	GameState.save()
@@ -36,8 +36,9 @@ func _until(is_done: Callable, seconds := 15.0) -> bool:
 func _only_child() -> Node:
 	return place.get_child(place.get_child_count() - 1)
 
-func test_the_cabin_offers_hauling_only_at_dusk() -> void:
-	var ward := _ward()
+func test_the_wards_cabin_offers_hauling_only_at_dusk() -> void:
+	var ward: Ward = (load("res://world/ward.tscn") as PackedScene).instantiate()
+	place.add_child(ward)
 	ward._start_game(true)
 	ward.open_menu(CabinMenu.new(ward))
 	assert_array(ward.menu.options.map(func(o: Dictionary) -> String: return o.id)).contains(["haul"])
@@ -45,15 +46,17 @@ func test_the_cabin_offers_hauling_only_at_dusk() -> void:
 	ward.open_menu(CabinMenu.new(ward))
 	assert_array(ward.menu.options.map(func(o: Dictionary) -> String: return o.id)).not_contains(["haul"])
 
-func test_the_cabin_row_puts_to_sea() -> void:
-	var ward := _ward()
-	ward._start_game(true)
-	ward.open_menu(CabinMenu.new(ward))
-	ward.current_menu.choose("haul")
+func test_casting_off_by_day_puts_to_sea_at_dusk() -> void:
+	var home := _home()
+	home._start_game(true)
+	GameState.hour = 10.0
+	home.open_menu(home.cabin_menu())
+	home.current_menu.choose("haul")
+	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
 	assert_bool(await _until(func() -> bool: return _only_child() is NightOut)).is_true()
 	assert_int(place.get_child_count()).is_equal(1)
 
-func test_tying_up_pays_and_wakes_in_the_ward_next_morning() -> void:
+func test_tying_up_pays_and_wakes_at_home_next_morning() -> void:
 	var out := _night_out()
 	await _until(func() -> bool: return not out.fx.is_busy())
 	var day := GameState.day
@@ -63,9 +66,9 @@ func test_tying_up_pays_and_wakes_in_the_ward_next_morning() -> void:
 	assert_int(GameState.credits).is_equal(credits + 20)
 	assert_int(GameState.day).is_equal(day + 1)
 	out._go_home(true)
-	assert_bool(await _until(func() -> bool: return _only_child() is Ward)).is_true()
-	var ward := _only_child() as Ward
-	assert_int(ward.mode).is_not_equal(Ward.Mode.TITLE)
+	assert_bool(await _until(func() -> bool: return _only_child() is Home)).is_true()
+	var home := _only_child() as Home
+	assert_int(home.mode).is_not_equal(Zone.Mode.TITLE)
 	assert_int(GameState.credits).is_equal(credits + 20)
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
 
@@ -77,8 +80,8 @@ func test_giving_up_goes_back_to_the_same_dusk_unpaid() -> void:
 	out.night.results.append({"name": "Trunk", "condition": 1.0, "worth": 20, "fetched": 20})
 	out._open_the_menu()
 	out._on_chosen("give_up")
-	assert_bool(await _until(func() -> bool: return _only_child() is Ward)).is_true()
-	assert_int((_only_child() as Ward).mode).is_equal(Ward.Mode.ROAM)
+	assert_bool(await _until(func() -> bool: return _only_child() is Home)).is_true()
+	assert_int((_only_child() as Home).mode).is_equal(Zone.Mode.WALK)
 	assert_int(GameState.day).is_equal(day)
 	assert_int(GameState.credits).is_equal(credits)
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)

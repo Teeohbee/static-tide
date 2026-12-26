@@ -400,7 +400,7 @@ func _tie_up() -> void:
 func _go_home(slept: bool) -> void:
 	leaving = true
 	await fx.go_dark()
-	Ward.back_from_sea = Ward.Back.IN_THE_MORNING if slept else Ward.Back.AT_DUSK
+	Zone.back_from_sea = Zone.Back.IN_THE_MORNING if slept else Zone.Back.AT_DUSK
 	SceneSwap.to(self, StartScreen.MAIN_SCENE)
 
 func _open_the_menu() -> void:

@@ -3,7 +3,7 @@ extends Control
 # What the game opens on when steam-tools' launch.sh offers prototypes: the main game, or one of them. The launcher
 # runs the one written to NEXT_FILE once the game has quit. With none to offer it goes straight to the main game.
 
-const MAIN_SCENE := "res://world/ward.tscn"
+const MAIN_SCENE := "res://home/home.tscn"
 const LIST_FILE := "list"  # A line each: tag, title, updated and build id, separated by tabs
 const NEXT_FILE := "next"
 
