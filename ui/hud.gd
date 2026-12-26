@@ -12,7 +12,7 @@ const PLACE_KANA := {
 }
 
 const TEXT := {
-	"date": 20, "time": 54, "tag": 20, "weather": 20, "credits": 28, "cooler": 24, "log": 20, "lead": 24,
+	"date": 20, "time": 54, "part_of_day": 40, "tag": 20, "weather": 20, "credits": 28, "cooler": 24, "log": 20, "lead": 24,
 	"comms": 20, "toast": 26, "place": 40, "place_kana": 20,
 }
 const TOAST_FONT_SIZE: int = TEXT.toast
@@ -39,6 +39,7 @@ var _time := 0.0
 var _shown_credits := 0.0
 var credits_at_once := false  # Under a shop menu, which shows its own total: no counting up to it
 var dimmed := false
+var at_home := false  # No clock and no fishing: the part of the day stands for the hour
 var _overlay: Control  # Toasts and the place card, over the readout
 var lead: Dictionary = {}  # The ship log's next thing to do ({title, text}), under the fish log's cells
 var _lead_is_stale := true
@@ -119,6 +120,17 @@ func _process(delta: float) -> void:
 		_shown_credits = move_toward(_shown_credits, GameState.credits, maxf(1.0, absf(GameState.credits - _shown_credits)) * delta * 6.0)
 	readout.queue_redraw()
 	_overlay.queue_redraw()
+
+static func part_of_day(hour: float) -> String:
+	if hour < 10.0:
+		return "MORNING"
+	return "AFTERNOON" if hour < Clock.DUSK_START else "DUSK"
+
+func _draw_at_home(mono: Font, bold: Font, x: float, y: float, weather_text: String) -> void:
+	var k := UiKit.text_scale
+	readout.draw_string(bold, Vector2(x, y + 54 * k), part_of_day(GameState.hour), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.part_of_day), UiKit.BONE)
+	readout.draw_string(mono, Vector2(x, y + 78 * k), weather_text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.weather), UiKit.TEAL if GameState.weather() == "storm" else SECONDARY)
+	readout.draw_string(bold, Vector2(x, y + 106 * k), "%d CR" % shown_credits(), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.credits), UiKit.AMBER)
 
 # The credits the readout shows right now
 func shown_credits() -> int:
@@ -217,6 +229,9 @@ func _draw_readout_and_log(mono: Font, bold: Font) -> void:
 	_plate.draw(readout.get_canvas_item(), Rect2(x - 24, y - 14, readout_right - x + 46, 152 * k))
 	readout.draw_rect(Rect2(x - 14, y - 6, 4, 152 * k - 16), UiKit.RED)
 	readout.draw_string(mono, Vector2(x, y + 14 * k), date, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TEXT.date), UiKit.AMBER if Calendar.is_festival(GameState.day) else SECONDARY)
+	if at_home:
+		_draw_at_home(mono, bold, x, y, weather_text)
+		return
 	var h := int(GameState.hour)
 	@warning_ignore("integer_division")
 	var m := int((GameState.hour - h) * 60.0) / 10 * 10

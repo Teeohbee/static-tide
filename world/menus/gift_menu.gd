@@ -38,7 +38,7 @@ func choose(id: String) -> void:
 	if id.begins_with("give_"):
 		_give(int(id.trim_prefix("give_")))
 	elif id == "back":
-		zone.open_menu(for_local(local, zone))
+		zone.open_menu(zone.local_menu(local))
 
 func back() -> void:
 	choose("back")
@@ -55,5 +55,5 @@ func _give(cooler_index: int) -> void:
 	var lines := [{"who": who, "text": Locals.GIFT_LINES[local][result.taste]}]
 	for reward: Dictionary in result.rewards:
 		lines.append({"who": who, "text": reward.text})
-	zone.play_dialogue(lines, zone.open_menu.bind(for_local(local, zone)))
+	zone.play_dialogue(lines, zone.open_menu.bind(zone.local_menu(local)))
 	zone.hud.toast("%s  %s hearts" % [who, Locals.heart_text(GameState.friendship.get(local, 0))], 3.0)

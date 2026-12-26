@@ -10,7 +10,7 @@ var picker := TargetPicker.new()
 var first_person := false
 
 func process(delta: float, input: WardInput) -> void:
-	GameState.advance_time(delta)
+	zone.pass_time(delta)
 	if input.just_pressed("first_person") and not zone.is_indoors():
 		_set_first_person(not first_person)
 	elif first_person and input.just_pressed("back"):
@@ -87,7 +87,7 @@ func talk_on_foot(id: String) -> void:
 	if id in ["rui", "hex", "yuki"]:
 		zone.talk_to(id)
 	else:
-		zone.play_dialogue(Story.passerby(id), zone._resume_free)
+		zone.play_dialogue(zone.passerby(id), zone._resume_free)
 
 func take(link: Dictionary) -> void:
 	Audio.play_cue(link.cue)

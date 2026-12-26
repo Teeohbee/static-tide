@@ -6,7 +6,7 @@ const SETTINGS_ROW := 3
 
 func open(keep_row := 0) -> void:
 	show_rows("Paused", [
-		{"id": "resume", "text": "Back to the water"},
+		{"id": "resume", "text": zone.back_to},
 		{"id": "log", "text": "Ship log", "desc": "Your jobs, the records you've landed and the fish you've met."},
 		_friends_row(),
 		{"id": "settings", "text": "Settings", "desc": "Volumes, quality, the retro filter and the terminal's CRT."},

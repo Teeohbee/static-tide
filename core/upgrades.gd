@@ -158,7 +158,7 @@ static func _reel_tier(tier: int) -> Dictionary:
 static func offers(levels: Dictionary, shop: String, credits: int) -> Array:
 	var rows := []
 	for entry: Dictionary in all():
-		if entry.shop != shop:
+		if entry.shop != shop or not Parked.sells(entry.id):
 			continue
 		var tier := next_tier(levels, entry.id)
 		if tier.is_empty():
@@ -172,12 +172,12 @@ static func offers(levels: Dictionary, shop: String, credits: int) -> Array:
 		if entry.kind != "decor":
 			# Tiers count from the base, unless the base is having none at all
 			label += " " + roman(level(levels, entry.id) + (1 if entry.base.get("none", false) else 2))
-		var desc: String = tier.get("desc", "")
+		var desc: String = tier.get("desc_at_home" if Parked.is_on and tier.has("desc_at_home") else "desc", "")
 		if entry.kind == "decor":
 			desc += " +%d comfort." % int(tier.get("comfort", 0))
 		var row := {"id": "buy:" + entry.id, "text": label, "value": "%d CR" % int(tier.cost), "enabled": short <= 0, "desc": desc}
 		if short > 0:
-			row["why"] = "%d CR short. %s" % [short, tier.get("desc", "")]
+			row["why"] = "%d CR short. %s" % [short, desc]
 		rows.append(row)
 	return rows
 

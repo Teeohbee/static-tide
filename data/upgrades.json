@@ -50,10 +50,12 @@
 			{"name": "Rebuilt outboard", "cost": 300, "speed": 9.0, "accel": 6.2,
 				"sites": ["canal", "market", "drain", "arcade", "floodgate"],
 				"desc": "Hex strips the old motor, cleans thirty years of silt out of it and puts it back faster. Strong enough to hold the barge against the sluice current at the Floodgate all night.",
+				"desc_at_home": "Hex strips the old motor, cleans thirty years of silt out of it and puts it back faster.",
 				"says": "Your motor had a crab living in it. He's moved out. You go faster now."},
 			{"name": "Twin ion drives", "cost": 850, "speed": 11.5, "accel": 7.8,
 				"sites": ["canal", "market", "drain", "arcade", "floodgate", "estuary"],
 				"desc": "A pair of silent ion drives with cyan exhausts. The barge fairly skims along, and holds a mooring out on the open water at the Estuary Light.",
+				"desc_at_home": "A pair of silent ion drives with cyan exhausts. The barge fairly skims along.",
 				"says": "Ion drives. Quiet as rain. Try not to hit anything, they don't stop as quick as they go."}
 		]
 	},

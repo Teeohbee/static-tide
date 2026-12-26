@@ -309,6 +309,11 @@ func rest() -> String:
 	changed.emit()
 	return "morning" if to.hour == int(Clock.DAY_START) else "dusk"
 
+# Casting off from Home starts the night, whatever the hour
+func cast_off() -> void:
+	hour = Clock.DUSK_START
+	changed.emit()
+
 # A night out hauling ends: the hold is paid for, the morning comes and both are saved together. False by day.
 func come_home_with(pay: int) -> bool:
 	if phase() == Clock.Phase.DAY:

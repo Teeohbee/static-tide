@@ -57,6 +57,8 @@ static func missing(job_id: String) -> String:
 
 ## The waters still holding something for a job: {site, text, reachable, gear (what it takes, if not)}, those within reach tonight first
 static func leads(job_id: String) -> Array[Dictionary]:
+	if Parked.is_on:
+		return []
 	var reachable: Array[Dictionary] = []
 	var out_of_reach: Array[Dictionary] = []
 	var job := JobBook.load_job(job_id)
@@ -117,6 +119,8 @@ static func record(record_id: String) -> Dictionary:
 
 ## The one thing to do next, for the corner of the HUD: {title, text}, or {} with nothing to point at
 static func lead() -> Dictionary:
+	if Parked.is_on:
+		return {}
 	var visit := _visit()
 	if not visit.is_empty():
 		return visit

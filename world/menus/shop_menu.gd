@@ -27,11 +27,11 @@ func choose(id: String) -> void:
 	elif id == "back":
 		match shop:
 			"rui":
-				zone.open_menu(RuiMenu.new(zone), 1)  # Back on the gear row
+				zone.open_menu(zone.local_menu("rui"), 1)  # Back on the gear row
 			"hex":
-				zone.open_menu(HexMenu.new(zone))
+				zone.open_menu(zone.local_menu("hex"))
 			"catalogue":
-				zone.open_menu(CabinMenu.new(zone), 2 if GameState.owns("tank") else 0)
+				zone.open_menu(zone.cabin_menu(), 2 if GameState.owns("tank") else 0)
 
 func back() -> void:
 	choose("back")

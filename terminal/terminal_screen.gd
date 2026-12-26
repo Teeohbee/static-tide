@@ -16,6 +16,7 @@ const APPS := [
 	{"id": "board", "name": "BOARD", "about": "Piece together what the records say."},
 ]
 
+var apps := Parked.apps(APPS)
 var selected := 0
 var app_rows: Array[Label] = []
 var status_label: Label
@@ -60,9 +61,9 @@ func _home_row_text(app: Dictionary, relay_waiting: int) -> String:
 	return "%-14s %s   %s" % [app.name, app.about, status]
 
 func refresh_home_rows() -> void:
-	var relay_waiting := RelayApp.new(GameRelayState.new(), RelayScripts.all_scripts(), GameState.relay_flags()).queue.size()
-	for index in APPS.size():
-		app_rows[index].text = _home_row_text(APPS[index], relay_waiting)
+	var relay_waiting := RelayApp.new(GameRelayState.new(), Parked.relay_scripts(), GameState.relay_flags()).queue.size()
+	for index in apps.size():
+		app_rows[index].text = _home_row_text(apps[index], relay_waiting)
 
 # Holds its last picture while nobody is looking at it closely, so the console costs nothing on the Deck
 func sleep() -> void:
@@ -81,7 +82,7 @@ func move(step: int) -> void:
 		return
 	if trace_app != null:
 		return
-	selected = posmod(selected + step, APPS.size())
+	selected = posmod(selected + step, apps.size())
 	_show_focus()
 	_redraw()
 
@@ -96,7 +97,7 @@ func move_sideways(step: int) -> bool:
 
 # Opens an app by id, as if it had been picked on the home screen
 func open_app(app_id: String) -> void:
-	var index := APPS.find_custom(func(app: Dictionary) -> bool: return app.id == app_id)
+	var index := apps.find_custom(func(app: Dictionary) -> bool: return app.id == app_id)
 	if index == -1:
 		return
 	selected = index
@@ -104,7 +105,7 @@ func open_app(app_id: String) -> void:
 	pick()
 
 func pick() -> void:
-	var app: Dictionary = APPS[selected]
+	var app: Dictionary = apps[selected]
 	if app.id == "relay":
 		_open_relay()
 	elif app.id == "board":
@@ -158,7 +159,7 @@ func close_app() -> bool:
 	return true
 
 func _open_relay() -> void:
-	relay_app = RelayApp.new(GameRelayState.new(), RelayScripts.all_scripts(), GameState.relay_flags())
+	relay_app = RelayApp.new(GameRelayState.new(), Parked.relay_scripts(), GameState.relay_flags())
 	relay_app.played.connect(GameState.mark_relay_played)
 	relay_app.job_offered.connect(offer_job)
 	relay_app.start()
@@ -210,7 +211,7 @@ func _build_home_screen() -> void:
 	header.text = HEADER
 	TerminalStyle.apply_label(header, TerminalStyle.GREEN, TerminalStyle.SIZE_VALUE)
 	column.add_child(header)
-	for app: Dictionary in APPS:
+	for app: Dictionary in apps:
 		var row := Label.new()
 		row.text = _home_row_text(app, 0)
 		row.custom_minimum_size = Vector2(0, 44)

@@ -46,6 +46,7 @@ var settings: GameSettings
 var on_a_deck_screen := false
 
 var current_menu: ZoneMenu  # The menu that's open (see world/menus/), or null
+var back_to := "Back to the water"  # The pause menu's way out
 var _after_dialogue: Callable
 var _act_was_down := false
 var _rest_shot := 0.0  # Seconds of sailing the rest shot has left: INF while falling asleep
@@ -143,6 +144,18 @@ func _settle_people() -> void:
 
 func _run_place(_delta: float) -> void:
 	pass
+
+func pass_time(seconds: float) -> void:
+	GameState.advance_time(seconds)
+
+func local_menu(local: String) -> ZoneMenu:
+	return RuiMenu.new(self) if local == "rui" else HexMenu.new(self)
+
+func cabin_menu() -> CabinMenu:
+	return CabinMenu.new(self)
+
+func passerby(id: String) -> Array:
+	return Story.passerby(id)
 
 func _welcome_line() -> String:
 	return ""
@@ -616,11 +629,11 @@ func talk_to(local: String) -> void:
 		var lines := greeting.lines
 		GameState.save()
 		if lines.is_empty():
-			open_menu(RuiMenu.new(self))
+			open_menu(local_menu("rui"))
 		elif GameState.flag("ending_seen") and not ending_was_seen:
 			play_dialogue(lines, _set_mode.bind(Mode.CREDITS))  # The ending: the credits roll after her last line
 		else:
-			play_dialogue(lines, open_menu.bind(RuiMenu.new(self)))
+			play_dialogue(lines, open_menu.bind(local_menu("rui")))
 	elif local == "yuki":
 		var yuki := Story.yuki_visit()
 		GameState.apply_story_effects(yuki.effects)
@@ -630,7 +643,7 @@ func talk_to(local: String) -> void:
 		var visit := Story.hex_visit()
 		GameState.apply_story_effects(visit.effects)
 		GameState.save()
-		play_dialogue(visit.lines, open_menu.bind(HexMenu.new(self)))
+		play_dialogue(visit.lines, open_menu.bind(local_menu("hex")))
 
 # Stepping back from the terminal: a job whose board was just solved is told now (always tell), and pays when the
 # client has had their say. A telling cut short by quitting plays the next time

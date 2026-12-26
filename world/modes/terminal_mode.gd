@@ -39,7 +39,7 @@ func process(delta: float, input: WardInput) -> void:
 			zone.terminal_view.modulate = Color.WHITE
 			step = Step.AT_THE_SCREEN
 		return
-	GameState.advance_time(delta)
+	zone.pass_time(delta)
 	match step:
 		Step.PUSHING_IN:
 			push_progress = minf(push_progress + delta / PUSH_SECONDS, 1.0)

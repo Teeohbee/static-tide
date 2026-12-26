@@ -1,0 +1,126 @@
+extends GameSuite
+# Home, played without a controller: walk up to people, buy, sleep, cast off
+
+var home: Home
+
+func before_test() -> void:
+	super()
+	home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
+	add_child(home)
+	home._start_game(true)
+
+func after_test() -> void:
+	Input.action_release("act")
+	super()
+
+func _go_to(id: String) -> void:
+	var at: Vector3 = RooftopPlan.PEOPLE[id][0]
+	home.walk_map.near_y = at.y
+	for reach: float in [1.2, 1.6, 2.0, 2.4]:
+		for i in 16:
+			var p := Vector2(at.x, at.z) + Vector2.from_angle(i * TAU / 16.0) * reach
+			if home.walk_map.can_stand(p):
+				home.walker.place(home.walk_map, Vector3(p.x, at.y, p.y), atan2(p.x - at.x, p.y - at.z))
+				return
+
+func _press_act_on(id: String) -> void:
+	_go_to(id)
+	var target := home.walking.target_now()
+	assert_str(target.get("id", "")).is_equal(id)
+	target.do.call()
+
+func _rows() -> Array:
+	return home.menu.options.map(func(option: Dictionary) -> String: return option.id)
+
+func _said() -> String:
+	return " ".join(home.dialogue.lines.map(func(line: Dictionary) -> String: return line.text))
+
+func test_a_new_game_starts_on_foot_by_your_tug() -> void:
+	assert_int(home.mode).is_equal(Zone.Mode.WALK)
+	assert_bool(home.walker.visible).is_true()
+	assert_str(home.walking.target_now().get("id", "")).is_equal("tug")
+
+func test_everyone_can_be_talked_to() -> void:
+	for id: String in RooftopPlan.PEOPLE:
+		_press_act_on(id)
+		assert_int(home.mode).override_failure_message(id).is_equal(Zone.Mode.DIALOGUE)
+		home.dialogue.finished.emit()
+		home._resume_free()
+
+func test_the_talk_shot_sees_everyone() -> void:
+	for id: String in RooftopPlan.PEOPLE:
+		_press_act_on(id)
+		var eye := home.camera_rig.target(CameraRig.Shot.TALK)
+		var head: Vector3 = RooftopPlan.PEOPLE[id][0] + Vector3(0, 1.4, 0)
+		var seen := (-eye.basis.z).angle_to(head - eye.origin)
+		assert_float(seen).override_failure_message("%s is out of the picture" % id).is_less(0.6)
+		home.dialogue.finished.emit()
+		home._resume_free()
+
+func test_nobody_offers_a_job_that_cant_be_done_here() -> void:
+	for visit in 3:
+		for id: String in RooftopPlan.PEOPLE:
+			_press_act_on(id)
+			home.dialogue.finished.emit()
+			home._resume_free()
+	assert_dict(GameState.jobs).is_empty()
+	assert_array(Parked.relay_scripts()).is_empty()
+
+func test_nobody_sends_you_to_the_ward() -> void:
+	for day in range(1, 9):
+		GameState.day = day
+		for id: String in RooftopPlan.PEOPLE:
+			_press_act_on(id)
+			for place: String in ["drain", "canal,", "stall", "Bring me fish", "arcade"]:
+				assert_str(_said()).not_contains(place)
+			home.dialogue.finished.emit()
+			home._resume_free()
+
+func test_hex_sells_only_what_helps_at_sea() -> void:
+	home.open_menu(ShopMenu.new(home, "hex"))
+	assert_array(_rows()).is_equal(["buy:engine", "back"])
+	GameState.credits = 1000
+	home.current_menu.choose("buy:engine")
+	assert_int(Upgrades.level(GameState.upgrades, "engine")).is_equal(1)
+	assert_float(home.barge.max_speed).is_equal(9.0)
+
+func test_a_cooler_from_an_old_save_can_still_be_sold() -> void:
+	GameState.cooler = [{"id": "chrome_carp", "weight": 2.0}]
+	var worth := GameState.cooler_value()
+	home.open_menu(home.local_menu("rui"))
+	home.current_menu.choose("sell")
+	assert_int(GameState.credits).is_equal(worth)
+	assert_int(home.mode).is_equal(Zone.Mode.WALK)
+
+func test_the_day_waits_for_you() -> void:
+	GameState.hour = Clock.DAY_START
+	for i in 600:
+		home._process(1.0 / 60.0)
+	assert_float(GameState.hour).is_equal(Clock.DAY_START)
+
+func test_the_tug_always_offers_the_sea_and_a_bed() -> void:
+	for hour: float in [7.0, 13.0, 18.0]:
+		GameState.hour = hour
+		home.open_menu(home.cabin_menu())
+		assert_array(_rows()).contains(["haul", "rest", "catalogue"])
+		assert_array(_rows()).not_contains(["terminal"])
+
+func test_the_terminal_is_there_for_a_job_already_begun() -> void:
+	GameState.jobs = {"job_1": {"state": JobBook.OPEN}}
+	home.open_menu(home.cabin_menu())
+	assert_array(_rows()).contains(["terminal"])
+	home.current_menu.choose("terminal")
+	assert_int(home.mode).is_equal(Zone.Mode.TERMINAL)
+	assert_array(home.terminal.apps.map(func(app: Dictionary) -> String: return app.id)).is_equal(["board"])
+
+func test_a_shop_opened_from_the_tug_goes_back_to_the_tug() -> void:
+	home.open_menu(home.cabin_menu())
+	home.current_menu.choose("catalogue")
+	home.current_menu.back()
+	assert_object(home.current_menu).is_instanceof(TugMenu)
+
+func test_the_ward_isnt_parked_once_home_is_gone() -> void:
+	assert_bool(Parked.is_on).is_true()
+	remove_child(home)
+	assert_bool(Parked.is_on).is_false()
+	add_child(home)

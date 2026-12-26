@@ -81,7 +81,7 @@ static func rui_chat() -> Array:
 	if not GameState.jobs.is_empty():
 		return _lines([[RUI, "Hex says you keep bringing her junk from the water. Good. Keeps her out of trouble."]])
 	var chats := [
-		[[RUI, "The towers up there have sun lamps. We have neon. I know which I'd rather."]],
+		[[RUI, RUI_ON_THE_TOWERS]],
 		[[RUI, "Chrome Carp only bite in daylight. Vain fish. They like to see themselves."]],
 		[[RUI, "Static Eels come out at night in the drain. Wear gloves. Or don't, it's your hair."]],
 		[[RUI, "Can't sleep? Rest on your barge and the day turns over. Different hours, different fish."]],
@@ -90,6 +90,14 @@ static func rui_chat() -> Array:
 		[[RUI, "Thick fog tonight? Go looking for lanternfish. And when the storm lights up the towers, the gars come up."]],
 	]
 	return _lines(chats[(GameState.day + GameState.species_caught()) % chats.size()])
+
+const RUI_ON_THE_TOWERS := "The towers up there have sun lamps. We have neon. I know which I'd rather."
+const BO_ON_THE_DRAIN := "That barge yours? Mind the drain end, the current pulls."
+const HEX_MEETS_YOU := [
+	[HEX, "Mm. A fisher. Don't drip on the hardware."],
+	[HEX, "When the sluices opened, the ward's memory went into the canal with everything else."],
+	[HEX, "Pull up anything with a port on it and bring it to me. I'll see what it remembers."],
+]
 
 # Hex trades like she's been doing it forever, and makes her sayings up as she goes (Deadcast's Okeke folds in here)
 const HEX_SAYINGS := [
@@ -136,11 +144,7 @@ static func hex_visit() -> StoryBeat:
 		return StoryBeat.new(lines, effects)  # His last word on the letter is the whole visit
 	if not GameState.talked_to.get("hex", false):
 		effects.append(StoryEffect.meet("hex"))
-		lines.append_array(_lines([
-			[HEX, "Mm. A fisher. Don't drip on the hardware."],
-			[HEX, "When the sluices opened, the ward's memory went into the canal with everything else."],
-			[HEX, "Pull up anything with a port on it and bring it to me. I'll see what it remembers."],
-		]))
+		lines.append_array(_lines(HEX_MEETS_YOU))
 	for job_id in JobBook.ready_from("hex", GameState.jobs, GameState.flags):
 		lines.append_array(JobBook.load_job(job_id).get("offer", []))
 		effects.append(StoryEffect.open_job(job_id))
@@ -207,7 +211,7 @@ static func passerby(id: String) -> Array:
 				return _lines([[who, "Mariana read the tides again last night. Rui says she hates it. She hums along."]])
 			if GameState.species_caught() >= 5:
 				return _lines([[who, "Five kinds already? I've been fishing off this quay forty years and I've only met three."]])
-			return _lines([[who, "That barge yours? Mind the drain end, the current pulls."],
+			return _lines([[who, BO_ON_THE_DRAIN],
 				[who, "Day fish and night fish. Never the same. Like people."]])
 		"regular":
 			if ending:

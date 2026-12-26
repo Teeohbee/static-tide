@@ -61,7 +61,3 @@ static func friend_chat(local: String, usual: Array) -> Array:
 	if best > 0 and (GameState.day + GameState.species_caught()) % 2 == 0:
 		return [{"who": Locals.NAMES[local], "text": lines[best]}]
 	return usual
-
-# The menu belonging to whoever runs this stall or workshop, for gifts and shops to go back to
-static func for_local(local: String, menu_zone: Zone) -> ZoneMenu:
-	return RuiMenu.new(menu_zone) if local == "rui" else HexMenu.new(menu_zone)
