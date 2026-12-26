@@ -17,11 +17,12 @@ const STAIR_WIDE := 2.0
 const STAIR_STEPS := 11
 
 const GAP := Vector2(2.4, 4.4)  # In the parapet, for the gangplank
-const TUG := Vector3(3.4, 0, 9.0)
+const TUG := Vector3(1.4, 0, 9.0)
 const TUG_HEADING := -PI / 2.0
 const ABOARD := Vector3(3.4, 1.0, 8.0)  # Where the gangplank meets her
-const STARTS_AT := Vector3(3.4, DECK_Y, 5.7)
-const FACING_THE_SEA := PI
+const GANGPLANK := Vector3(3.4, DECK_Y, 6.4)
+const STARTS_AT := Vector3(2.9, DECK_Y, 5.7)
+const FACING_IN := 0.85
 
 # At the middle of each counter's front, customers on +z
 const RUIS_BAR := Vector3(-6, DECK_Y, -0.4)
@@ -41,7 +42,7 @@ const PEOPLE := {  # id: [where, turn]
 }
 const BODY := 0.4
 
-const POSTS: Array[Vector2] = [Vector2(-3.6, 1.6), Vector2(3.8, 1.2), Vector2(4.0, 5.6), Vector2(-3.8, 5.8), Vector2(-10.6, 6.4), Vector2(10.6, 6.4)]
+const POSTS: Array[Vector2] = [Vector2(-3.6, 1.6), Vector2(3.8, 1.2), Vector2(3.8, 4.9), Vector2(-3.8, 5.2), Vector2(-10.6, 6.4), Vector2(10.6, 6.4)]
 const TABLES: Array[Vector2] = [Vector2(0.6, 3.9), Vector2(-7.4, 4.6)]
 const SOFAS: Array[Rect2] = [Rect2(-1.42, 1.4, 2.42, 0.95), Rect2(-3.2, 2.5, 0.95, 2.4)]
 const BEDS: Array[Rect2] = [Rect2(5.4, 5.4, 4.8, 0.9), Rect2(-10.4, 2.0, 0.9, 4.0)]
@@ -50,7 +51,9 @@ const GARDEN_BEDS: Array[Rect2] = [Rect2(-9.8, -6.4, 0.9, 3.4), Rect2(-8.4, -6.4
 const TELESCOPE := Vector2(-6.4, -3.3)
 
 const CANVAS_Y := 4.9
-const CANVAS := Rect2(-3.85, 1.2, 7.9, 4.6)
+const CANVAS := Rect2(-3.85, 1.2, 7.9, 4.0)
+const BOARDS := Rect2(-4.2, 0.9, 8.4, 4.6)
+const JUKEBOX := Rect2(-2.85, -2.8, 0.86, 0.45)
 
 const NEIGHBOURS: Array[AABB] = [AABB(Vector3(-29, -16, -20), Vector3(14, 35.5, 13)), AABB(Vector3(15.5, -16, -21), Vector3(12, 26.5, 11))]
 

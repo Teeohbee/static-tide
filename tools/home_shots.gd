@@ -32,8 +32,9 @@ func _run() -> void:
 		home._start_game(true)
 		GameState.hour = HOURS[hour]
 		home._apply_time_of_day(true)
+		home.hud.toast("", 0.0)
 		if _wants("walk"):
-			await _stand("start-" + hour, RooftopPlan.STARTS_AT, 0.0)
+			await _stand("start-" + hour, RooftopPlan.STARTS_AT, RooftopPlan.FACING_IN)
 			await _stand("sea-" + hour, Vector3(1.4, 1.3, 1.0), PI + 0.3)
 			await _stand("canvas-" + hour, Vector3(2.4, 1.3, 3.2), 1.0)
 			await _stand("garden-" + hour, Vector3(-3.0, 4.3, -4.4), PI + 0.5)
@@ -49,6 +50,7 @@ func _run() -> void:
 			home.walking.talk_on_foot(id)
 			home.snap_camera()
 			await _shot("talk-" + id)
+			home.dialogue.visible = false
 			home.dialogue.finished.emit()
 			if home.mode == Zone.Mode.MENU:
 				home.snap_camera()

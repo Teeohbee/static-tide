@@ -95,8 +95,8 @@ func camera_shot() -> CameraRig.Shot:
 	return CameraRig.Shot.FIRST_PERSON if walking.first_person else CameraRig.Shot.WALK
 
 func _begin_here() -> void:
-	walker.place(walk_map, RooftopPlan.STARTS_AT, 0.0)
-	camera_rig.yaw = 0.0
+	walker.place(walk_map, RooftopPlan.STARTS_AT, RooftopPlan.FACING_IN)
+	camera_rig.yaw = RooftopPlan.FACING_IN
 	snap_camera()
 
 func _run_place(_delta: float) -> void:

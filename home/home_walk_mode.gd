@@ -14,7 +14,7 @@ func _offers() -> Array[Dictionary]:
 		if absf(at.y - here.y) < RooftopDecks.STOREY:
 			offers.append({"id": id, "text": "Talk to " + talker_name(id), "from": at, "reach": OVER_A_COUNTER if id in STALLS else TALK_RADIUS,
 				"at": at, "do": talk_on_foot.bind(id)})
-	var plank := Vector3(RooftopPlan.STARTS_AT.x, RooftopPlan.DECK_Y, 6.4)
+	var plank := RooftopPlan.GANGPLANK
 	if absf(plank.y - here.y) < RooftopDecks.STEP_UP:
 		offers.append({"id": "tug", "text": "Your tug", "from": plank, "reach": BY_THE_GANGPLANK, "at": RooftopPlan.TUG, "light": plank, "tall": 1.2,
 			"do": func() -> void: zone.open_menu(zone.cabin_menu())})

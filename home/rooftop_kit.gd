@@ -77,41 +77,67 @@ func _stairs() -> void:
 # --- The bars ---
 
 func _rui() -> void:
-	_bar(RooftopPlan.RUIS_BAR, RooftopPlan.RUIS_WIDE, "sheet2", "tarp2")
-	var at := RooftopPlan.RUIS_BAR
-	for stool in RooftopPlan.stools(at, RooftopPlan.RUIS_WIDE):
+	const HALF := RooftopPlan.RUIS_WIDE / 2.0
+	const TOP := 1.1
+	_bar(RooftopPlan.RUIS_BAR, RooftopPlan.RUIS_WIDE, "tarp2", ["cloth4", "sheet1", "cloth2", "cloth4", "leaf2"])
+	for stool in RooftopPlan.stools(RooftopPlan.RUIS_BAR, RooftopPlan.RUIS_WIDE):
 		pillar(Vector3(stool.x, Y, stool.y), 0.07, 0.2, 0.7, "wood", Role.WOOD)
-	push(at.x, at.y, at.z)
-	WardPeriod.bowls(self, Vector3(-0.7, 1.1, -0.2), 3)
+	push(RooftopPlan.RUIS_BAR.x, Y, RooftopPlan.RUIS_BAR.z)
+	WardPeriod.stripes(self, Vector3(0, 0.78, 0.12), RooftopPlan.RUIS_WIDE - 0.1, 0.16)
+	WardPeriod.tin_stack(self, Vector3(-HALF + 0.5, TOP, -0.3), 3, ["cloth2", "cloth4", "sheet1"])
+	WardPeriod.bowls(self, Vector3(-1.1, TOP, -0.25), 5)
+	WardPeriod.bowls(self, Vector3(-1.42, TOP, -0.3), 3)
+	WardPeriod.tub(self, Vector3(1.0, TOP, -0.3), 0.12, "sheet1")
+	WardPeriod.tub(self, Vector3(1.32, TOP, -0.28), 0.1, "cloth2")
+	WardPeriod.telly(self, Vector3(HALF - 0.6, TOP, -0.3), 0.42)
+	for x: float in [-1.0, 1.0]:  # The pots she cooks in
+		pillar(Vector3(x * 0.95, 0.92, -1.75), 0.26, 0.28, 0.34, "steel", Role.METAL, {"sides": 12, "exact": true})
+		_block(Rect2(x * 0.95 - 0.42, -2.1, 0.84, 0.66), 0.0, 0.92, "frame", Role.TANK)
 	_block(Rect2(-1.2, 1.5, 2.4, 0.08), 2.2, 2.74, "nboard")  # Low, to keep the view over it
 	neon_text("SOUP", Vector3(-0.9, 2.27, 1.66), 0.38, "nred", {"comes_on": 0.1})
 	pop()
+	var box_at := RooftopPlan.JUKEBOX
+	WardPeriod.jukebox(self, Vector3(box_at.get_center().x, Y, box_at.position.y), box_at.size.x, 0.42)
 
 func _hex() -> void:
-	_bar(RooftopPlan.HEXS_BAR, RooftopPlan.HEXS_WIDE, "sheet1", "tarp1")
-	var at := RooftopPlan.HEXS_BAR
-	push(at.x, at.y, at.z)
+	const HALF := RooftopPlan.HEXS_WIDE / 2.0
+	_bar(RooftopPlan.HEXS_BAR, RooftopPlan.HEXS_WIDE, "tarp1", [])
+	push(RooftopPlan.HEXS_BAR.x, Y, RooftopPlan.HEXS_BAR.z)
+	WardPeriod.crt_wall(self, Vector3(0, 0, -1.95), 7, 1.0, 0.52, [
+		[["sheet2", "wave"], ["cabin", "dead"], ["sheet1", "plain", "namber"], ["tank", "wave", "npink"], ["cabin", "bars"], ["sheet2", "dead"], ["tank", "wave"]],
+		[["tank", "bars"], ["sheet2", "wave", "namber"], ["cabin", "mark"], ["sheet1", "dead"], ["tank", "wave"], ["cabin", "plain"], ["sheet2", "wave", "npink"]],
+	])
+	WardPeriod.crt(self, Vector3(-HALF + 0.5, 1.1, -0.3), 0.42, "cabin", "wave", "npink")
+	WardPeriod.tin_stack(self, Vector3(HALF - 0.5, 1.1, -0.3), 2, ["steel", "rust", "frame"])
+	tube(Vector3(0.75, 1.13, -0.25), Vector3(1.15, 1.13, -0.4), 0.025, 0.04, "steel")
+	pillar(Vector3(HALF - 1.0, 1.1, -0.35), 0.13, 0.13, 0.07, "cable", Role.METAL, {"sides": 12, "exact": true})
 	_block(Rect2(-1.66, 1.44, 3.32, 0.08), 2.95, 3.8, "nboard")
 	neon_text("TOOLS", Vector3(-1.29, 3.05, 1.6), 0.62, "njade", {"comes_on": 0.1})
 	pop()
 	_block(RooftopPlan.LIFT_HOUSE, Y, Y + RooftopPlan.LIFT_HOUSE_HIGH, "wallC")
 	_roof_tank(Vector3(7.6, Y + RooftopPlan.LIFT_HOUSE_HIGH, -5.7), 1.5, WardRng.new(4))
 
-func _bar(at: Vector3, wide: float, front: String, cover: String) -> void:
+# on_the_shelves: paints for the tins there, or none for no shelves
+func _bar(at: Vector3, wide: float, cover: String, on_the_shelves: Array) -> void:
 	const DEEP_IN := RooftopPlan.BAR_DEEP
 	push(at.x, at.y, at.z)
-	_block(Rect2(-wide / 2.0, -DEEP_IN, wide, 0.2), 0, 2.7, "wallB")
+	_block(Rect2(-wide / 2.0, -DEEP_IN, wide, 0.2), 0, 2.7, "wood", Role.WOOD)
+	for i in roundi(wide / 0.4):
+		box(Vector3(-wide / 2.0 + (i + 0.5) * 0.4, 1.35, -DEEP_IN + 0.21), Vector3(0.03, 2.7, 0.03), "wood2", Role.WOOD, EXACT)
 	for x: float in [-wide / 2.0, wide / 2.0 - 0.2]:
-		_block(Rect2(x, -DEEP_IN, 0.2, DEEP_IN - 0.2), 0, 2.7, "wallB")
-	_block(Rect2(-wide / 2.0, -0.5, wide, 0.6), 0, 1.02, front)
-	_block(Rect2(-wide / 2.0 - 0.08, -0.55, wide + 0.16, 0.75), 1.02, 1.1, "wood", Role.WOOD)
-	for shelf in 2:
-		_block(Rect2(-wide / 2.0 + 0.3, -2.2, wide - 0.6, 0.3), 1.3 + shelf * 0.5, 1.35 + shelf * 0.5, "wood2", Role.WOOD)
-	for i in roundi(wide / 0.55) - 1:
-		ball(Vector3(-wide / 2.0 + 0.55 + i * 0.52, 1.48 + (i % 2) * 0.5, -2.05), Vector3(0.12, 0.14, 0.12), ["cloth4", "cloth2", "cloth1", "sheet1"][i % 4], Role.SHEET)
+		_block(Rect2(x, -DEEP_IN, 0.2, DEEP_IN - 0.2), 0, 2.7, "wood2", Role.WOOD)
+	_block(Rect2(-wide / 2.0, -0.5, wide, 0.6), 0, 1.02, "wood", Role.WOOD)
+	_block(Rect2(-wide / 2.0 - 0.08, -0.55, wide + 0.16, 0.75), 1.02, 1.1, "frame", Role.WOOD)
+	if not on_the_shelves.is_empty():
+		for shelf in 2:
+			var high := 1.42 + shelf * 0.5
+			_block(Rect2(-wide / 2.0 + 0.3, -2.2, wide - 0.6, 0.28), high, high + 0.04, "wood2", Role.WOOD)
+			for i in roundi((wide - 0.9) / 0.24):
+				if rng.next() < 0.78:
+					WardPeriod.tin(self, Vector3(-wide / 2.0 + 0.5 + i * 0.24, high + 0.04, -2.06), 0.07 + rng.next() * 0.03, 0.15 + rng.next() * 0.14, on_the_shelves[i % on_the_shelves.size()])
 	box(Vector3(0, 2.86, -0.4), Vector3(wide + 0.6, 0.12, 4.2), cover, Role.SHEET, {"turn_x": 0.05})
 	for x: float in [-wide / 4.0, wide / 4.0]:
-		lamp(Vector3(x, 2.3, -0.7), 0.15, "lamp", 1.5)
+		WardPeriod.globe(self, Vector3(x, 2.05, -0.5), 0.15, 2.75, "lamp", 1.2)
 	pop()
 
 # --- Under the canvas ---
@@ -129,8 +155,11 @@ func _middle() -> void:
 		_bulbs(tops[i] - Vector3(0, 0.25, 0), tops[(i + 1) % 4] - Vector3(0, 0.25, 0), 7, 0.3)
 	_bulbs(tops[0], tops[4], 6, 0.4)
 	_bulbs(tops[2], tops[5], 6, 0.4)
+	var boards := RooftopPlan.BOARDS
+	for i in roundi(boards.size.y / 0.46):
+		_block(Rect2(boards.position.x, boards.position.y + i * 0.46, boards.size.x, 0.43), Y, Y + 0.035, "wood" if rng.next() < 0.6 else "wood2", Role.WOOD)
 	for i in 3:
-		_block(Rect2(-2.6, 2.2, 5.0, 2.9).grow(-0.25 * i), Y + 0.02 + 0.012 * i, Y + 0.02 + 0.012 * (i + 1), ["cloth2", "cloth4", "cloth1"][i], Role.SHEET)
+		_block(Rect2(-2.6, 2.2, 5.0, 2.9).grow(-0.25 * i), Y + 0.036 + 0.012 * i, Y + 0.036 + 0.012 * (i + 1), ["cloth2", "cloth4", "cloth1"][i], Role.SHEET)
 	_sofa(Vector3(-0.2, Y, 1.9), 0.0, "cloth2")
 	_sofa(Vector3(-2.7, Y, 3.7), PI / 2.0, "cloth5")
 	for table in RooftopPlan.TABLES:
