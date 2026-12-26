@@ -6,10 +6,10 @@ const Role := WardPalette.Role
 const EXACT := {"exact": true}
 
 # A flat uneven patch on a floor, a hair above `at`
-static func blot(b: WardKit, at: Vector3, across: Vector2, paint: String, seed_value: int, role := Role.SHEET, uneven := 0.22, joined := false) -> void:
+static func blot(b: WardKit, at: Vector3, across: Vector2, paint: String, seed_value: int, uneven: float, joined := false) -> void:
 	const AROUND := 18
 	var r := WardRng.new(seed_value)
-	b.start(paint, role, {"random": 0.5, "joined": joined})
+	b.start(paint, Role.SHEET, {"random": 0.5, "joined": joined})
 	var middle := b.vertex(at, Vector3.UP, 0, 0)
 	var last := -1
 	var first := -1
@@ -27,57 +27,54 @@ static func blot(b: WardKit, at: Vector3, across: Vector2, paint: String, seed_v
 
 # Rain standing on a floor: a wet stain with the sky in it
 static func puddle(b: WardKit, at: Vector3, across: Vector2, seed_value: int) -> void:
-	blot(b, at, across, "a08c6c", seed_value, Role.SHEET, 0.35)
-	blot(b, at + Vector3(across.x * 0.05, 0.006, 0), across * 0.84, "8d8a7c", seed_value + 1, Role.SHEET, 0.35, true)
-	blot(b, at + Vector3(across.x * 0.2, 0.012, -across.y * 0.15), across * Vector2(0.5, 0.3), "b8a690", seed_value + 2, Role.SHEET, 0.4, true)
+	blot(b, at, across, "a08c6c", seed_value, 0.35)
+	blot(b, at + Vector3(across.x * 0.05, 0.006, 0), across * 0.84, "8d8a7c", seed_value + 1, 0.35, true)
+	blot(b, at + Vector3(across.x * 0.2, 0.012, -across.y * 0.15), across * Vector2(0.5, 0.3), "b8a690", seed_value + 2, 0.4, true)
 
 # A band of floor paint along a line of points (x, z), its corners mitred
-static func floor_band(b: WardKit, y: float, line: PackedVector2Array, width: float, paint: String, aside := 0.0) -> void:
+static func floor_band(b: WardKit, y: float, line: PackedVector2Array, width: float, paint: String) -> void:
 	b.push(0, y, 0, 0, PI / 2.0)
-	WardPeriod.ribbon(b, line, width, paint, 0.0, aside, Role.SHEET)
+	WardPeriod.ribbon(b, line, width, paint, 0.0, 0.0, Role.SHEET)
 	b.pop()
 
 static func ring(b: WardKit, at: Vector3, radius: float, thick: float, paint: String, upright := false, role := Role.TANK, sides := 12) -> void:
 	b.start(paint, role)
-	var last := Vector3.INF
-	for i in sides + 1:
+	var last := at + Vector3(radius, 0, 0)
+	for i in range(1, sides + 1):
 		var a := TAU * i / sides
 		var p := at + (Vector3(cos(a), sin(a), 0) if upright else Vector3(cos(a), 0, sin(a))) * radius
-		if last != Vector3.INF:
-			b.tube(last, p, thick, thick, paint, role, {"sides": 6, "keep": true, "open": true, "exact": true})
+		b.tube(last, p, thick, thick, paint, role, {"sides": 6, "keep": true, "open": true, "exact": true})
 		last = p
 
-static func rope_coil(b: WardKit, at: Vector3, radius: float, turns := 3) -> void:
+static func rope_coil(b: WardKit, at: Vector3, radius: float, turns: int) -> void:
 	for i in turns:
 		ring(b, at + Vector3(0.02 * (i % 2), 0.045 + i * 0.07, 0), radius - 0.02 * i, 0.042, "rope", false, Role.WOOD, 10)
 
-static func crate(b: WardKit, at: Vector3, size: Vector3, paint: String, turn := 0.0) -> void:
+static func crate(b: WardKit, at: Vector3, size: Vector3, paint: String, turn: float) -> void:
 	b.push(at.x, at.y, at.z, turn)
 	b.box(Vector3(0, size.y / 2.0, 0), size - Vector3.ONE * 0.05, "wood2", Role.WOOD, EXACT)
 	for i in 3:
 		b.box(Vector3(0, size.y * (0.18 + i * 0.32), 0), Vector3(size.x, size.y * 0.24, size.z), paint, Role.WOOD, EXACT)
 	b.pop()
 
-static func barrel(b: WardKit, at: Vector3, radius: float, high: float, paint: String, water := false) -> void:
+# A barrel of rainwater
+static func barrel(b: WardKit, at: Vector3, radius: float, high: float, paint: String) -> void:
 	b.pillar(at, radius * 0.88, radius, high * 0.5, paint, Role.TANK, {"sides": 12, "exact": true})
 	b.pillar(at + Vector3(0, high * 0.5, 0), radius, radius * 0.88, high * 0.5, paint, Role.TANK, {"sides": 12, "exact": true, "joined": true})
 	for y: float in [0.22, 0.72]:
 		b.pillar(at + Vector3(0, high * y, 0), radius * 1.03, radius * 1.03, 0.05, "rust", Role.METAL, {"sides": 12, "exact": true})
-	if water:
-		b.pillar(at + Vector3(0, high, 0), radius * 0.78, radius * 0.78, 0.012, "tank", Role.GLASS, {"sides": 12, "exact": true})
+	b.pillar(at + Vector3(0, high, 0), radius * 0.78, radius * 0.78, 0.012, "tank", Role.GLASS, {"sides": 12, "exact": true})
 
-static func tyre(b: WardKit, at: Vector3, radius := 0.32) -> void:
-	ring(b, at, radius, 0.1, "rubber", true)
+static func tyre(b: WardKit, at: Vector3) -> void:
+	ring(b, at, 0.32, 0.1, "rubber", true)
 
-static func lifebuoy(b: WardKit, at: Vector3, radius := 0.32) -> void:
-	for i in 4:
-		for half in 2:
-			var from := TAU * (i + half * 0.5) / 4.0
-			b.start("cloth1" if half else "sheet2", Role.TANK)
-			for k in 2:
-				var a := from + k * TAU / 16.0
-				var c := a + TAU / 16.0
-				b.tube(at + Vector3(cos(a), sin(a), 0) * radius, at + Vector3(cos(c), sin(c), 0) * radius, 0.075, 0.075, "", Role.TANK, {"sides": 8, "keep": true, "open": true, "exact": true})
+static func lifebuoy(b: WardKit, at: Vector3, radius: float) -> void:
+	for i in 8:
+		b.start("cloth1" if i % 2 else "sheet2", Role.TANK)
+		for k in 2:
+			var a := TAU * (i * 2 + k) / 16.0
+			var c := a + TAU / 16.0
+			b.tube(at + Vector3(cos(a), sin(a), 0) * radius, at + Vector3(cos(c), sin(c), 0) * radius, 0.075, 0.075, "", Role.TANK, {"sides": 8, "keep": true, "open": true, "exact": true})
 
 static func boots(b: WardKit, at: Vector3, turn: float, paint: String) -> void:
 	b.push(at.x, at.y, at.z, turn)
@@ -124,10 +121,6 @@ static func gull(b: WardKit, at: Vector3, turn: float) -> void:
 static func pan(b: WardKit, at: Vector3, radius: float, paint: String) -> void:  # Hung by its handle from `at`
 	b.tube(at, at - Vector3(0, 0.2, 0), 0.014, 0.018, "wood2", Role.WOOD, EXACT)
 	b.tube(at - Vector3(0, 0.2 + radius, 0.025), at - Vector3(0, 0.2 + radius, -0.025), radius, radius * 0.86, paint, Role.METAL, {"sides": 12, "exact": true})
-
-static func ladle(b: WardKit, at: Vector3, long: float) -> void:
-	b.tube(at, at - Vector3(0, long, 0), 0.012, 0.012, "steel", Role.METAL, EXACT)
-	b.ball(at - Vector3(0, long + 0.03, -0.02), Vector3(0.055, 0.04, 0.055), "steel", Role.METAL, {"sides": 7})
 
 static func chillies(b: WardKit, at: Vector3, long: float) -> void:
 	b.tube(at, at - Vector3(0, long, 0), 0.008, 0.008, "rope", Role.CABLE, {"sides": 3})
@@ -209,22 +202,22 @@ static func stripped_set(b: WardKit, at: Vector3, size: float) -> void:
 
 # A fat sofa in the footprint of a plain one, its seat facing +z
 static func sofa(b: WardKit, paint: String, cushions: Array, throw_paint := "") -> void:
-	var role := Role.SHEET
-	b.box(Vector3(0, 0.22, 0.02), Vector3(2.2, 0.26, 0.82), paint, role, EXACT)
+	const SOFT := Role.SHEET
+	b.box(Vector3(0, 0.22, 0.02), Vector3(2.2, 0.26, 0.82), paint, SOFT, EXACT)
 	for x: float in [-0.95, 0.95]:
 		for z: float in [-0.35, 0.36]:
 			b.pillar(Vector3(x, 0, z), 0.035, 0.05, 0.1, "wood2", Role.WOOD)
-	b.box(Vector3(0, 0.6, -0.36), Vector3(2.0, 0.52, 0.22), paint, role, EXACT)
-	b.tube(Vector3(-1.0, 0.86, -0.36), Vector3(1.0, 0.86, -0.36), 0.13, 0.13, paint, role, {"sides": 12, "exact": true, "joined": true})
+	b.box(Vector3(0, 0.6, -0.36), Vector3(2.0, 0.52, 0.22), paint, SOFT, EXACT)
+	b.tube(Vector3(-1.0, 0.86, -0.36), Vector3(1.0, 0.86, -0.36), 0.13, 0.13, paint, SOFT, {"sides": 12, "exact": true, "joined": true})
 	for x: float in [-1.07, 1.07]:
-		b.box(Vector3(x, 0.32, 0.0), Vector3(0.22, 0.44, 0.88), paint, role, EXACT)
-		b.tube(Vector3(x, 0.56, -0.45), Vector3(x, 0.56, 0.45), 0.13, 0.13, paint, role, {"sides": 12, "exact": true, "joined": true})
+		b.box(Vector3(x, 0.32, 0.0), Vector3(0.22, 0.44, 0.88), paint, SOFT, EXACT)
+		b.tube(Vector3(x, 0.56, -0.45), Vector3(x, 0.56, 0.45), 0.13, 0.13, paint, SOFT, {"sides": 12, "exact": true, "joined": true})
 	for x: float in [-0.48, 0.48]:
-		b.box(Vector3(x, 0.41, 0.09), Vector3(0.93, 0.14, 0.7), paint, role, EXACT)
-		b.tube(Vector3(x - 0.465, 0.41, 0.43), Vector3(x + 0.465, 0.41, 0.43), 0.07, 0.07, paint, role, {"sides": 10, "exact": true, "joined": true})
+		b.box(Vector3(x, 0.41, 0.09), Vector3(0.93, 0.14, 0.7), paint, SOFT, EXACT)
+		b.tube(Vector3(x - 0.465, 0.41, 0.43), Vector3(x + 0.465, 0.41, 0.43), 0.07, 0.07, paint, SOFT, {"sides": 10, "exact": true, "joined": true})
 	for i in cushions.size():
 		var x: float = [-0.72, 0.68, -0.32][i]
-		b.box(Vector3(x, 0.67, -0.08), Vector3(0.36, 0.34, 0.11), cushions[i], role, {"turn_x": -0.14, "turn_z": [0.12, -0.16, 0.7][i], "exact": true})
+		b.box(Vector3(x, 0.67, -0.08), Vector3(0.36, 0.34, 0.11), cushions[i], SOFT, {"turn_x": -0.14, "turn_z": [0.12, -0.16, 0.7][i], "exact": true})
 	if throw_paint != "":
 		for i in 3:
 			var stripe: String = [throw_paint, "cloth1", throw_paint][i]
@@ -278,8 +271,8 @@ static func cabbage(b: WardKit, at: Vector3, size: float, paint: String, seed_va
 		var a := TAU * i / 5.0 + seed_value
 		b.ball(at + Vector3(cos(a) * size * 0.85, size * 0.3, sin(a) * size * 0.85), Vector3(size * 0.5, size * 0.35, size * 0.5), "leaf2", Role.LEAF, {"sides": 5})
 
-# Leaves down or along a line, with a few flowers
-static func vine(b: WardKit, points: Array[Vector3], thick: float, seed_value: int, flower := "") -> void:
+# Leaves down or along a line, with a few pink flowers
+static func vine(b: WardKit, points: Array[Vector3], thick: float, seed_value: int) -> void:
 	var r := WardRng.new(seed_value * 7 + 1)
 	for i in points.size() - 1:
 		var steps := maxi(1, roundi(points[i].distance_to(points[i + 1]) / (thick * 1.25)))
@@ -287,8 +280,8 @@ static func vine(b: WardKit, points: Array[Vector3], thick: float, seed_value: i
 			var at := points[i].lerp(points[i + 1], float(k) / steps) + Vector3(r.next() - 0.5, r.next() - 0.5, r.next() - 0.5) * thick * 0.8
 			var size := thick * (0.6 + r.next() * 0.6)
 			b.ball(at, Vector3(size, size * 0.75, size), "leaf1" if r.next() < 0.6 else "leaf2", Role.LEAF, {"lump": 0.35, "sides": 5, "sway": 0.03})
-			if flower != "" and r.next() < 0.22:
-				b.ball(at + Vector3(0, 0, size * 0.9), Vector3.ONE * 0.05, flower, Role.TANK, {"sides": 6})
+			if r.next() < 0.22:
+				b.ball(at + Vector3(0, 0, size * 0.9), Vector3.ONE * 0.05, "npink", Role.TANK, {"sides": 6})
 
 static func tin_pot(b: WardKit, at: Vector3, size: float, paint: String, seed_value: int) -> void:
 	WardPeriod.tin(b, at, size * 0.45, size * 0.9, paint)

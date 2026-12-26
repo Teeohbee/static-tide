@@ -4,6 +4,7 @@ extends RefCounted
 
 const DECK_Y := 1.3
 const GARDEN_Y := 4.3
+const SEABED_Y := -16.0
 const DECK := Rect2(-11, -7, 22, 14)
 const PARAPET := Vector2(0.3, 0.6)  # Thick, high
 const GARDEN := Rect2(-10.2, -6.6, 8.4, 4.0)
@@ -27,6 +28,7 @@ const FACING_IN := 0.85
 # At the middle of each counter's front, customers on +z
 const RUIS_BAR := Vector3(-6, DECK_Y, -0.4)
 const RUIS_WIDE := 6.0
+const RUIS_POTS: Array[Vector3] = [RUIS_BAR + Vector3(-0.95, 0.92, -1.75), RUIS_BAR + Vector3(0.95, 0.92, -1.75)]
 const HEXS_BAR := Vector3(7.6, DECK_Y, -2.6)
 const HEXS_WIDE := 4.6
 const BAR_DEEP := 2.4
@@ -55,7 +57,7 @@ const CANVAS := Rect2(-3.85, 1.2, 7.9, 4.0)
 const BOARDS := Rect2(-4.2, 0.9, 8.4, 4.6)
 const JUKEBOX := Rect2(-2.85, -2.8, 0.86, 0.45)
 
-const NEIGHBOURS: Array[AABB] = [AABB(Vector3(-29, -16, -20), Vector3(14, 35.5, 13)), AABB(Vector3(15.5, -16, -21), Vector3(12, 26.5, 11))]
+const NEIGHBOURS: Array[AABB] = [AABB(Vector3(-29, SEABED_Y, -20), Vector3(14, 35.5, 13)), AABB(Vector3(15.5, SEABED_Y, -21), Vector3(12, 26.5, 11))]
 
 static func stools(bar: Vector3, wide: float) -> Array[Vector2]:
 	var found: Array[Vector2] = []
@@ -81,7 +83,7 @@ static func stair_rect() -> Rect2:
 # What the camera can't be in or see through
 static func solids() -> Array[AABB]:
 	var found: Array[AABB] = [
-		AABB(Vector3(DECK.position.x, -16, DECK.position.y), Vector3(DECK.size.x, 16 + DECK_Y, DECK.size.y)),
+		AABB(Vector3(DECK.position.x, SEABED_Y, DECK.position.y), Vector3(DECK.size.x, DECK_Y - SEABED_Y, DECK.size.y)),
 		_box(PENTHOUSE, DECK_Y, GARDEN_Y), _box(GARDEN, GARDEN_Y - 0.2, GARDEN_Y),
 		_box(LIFT_HOUSE, DECK_Y, DECK_Y + LIFT_HOUSE_HIGH + 2.6),
 		_box(CANVAS, CANVAS_Y - 0.2, CANVAS_Y + 0.2),

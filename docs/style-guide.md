@@ -44,7 +44,7 @@ Each place has one main colour and one focal point; the table is in [harbour-cas
 - New shapes in `WardPlan` and `WardKit` go inside `add_on`, and a replaced piece still runs under `mute`, or everything built after it shifts.
 - Bake after any change to the kit, then run `test_ward_audit`: nothing floats, no two faces share a plane, no deck is blocked.
 - Lamplight only reaches between the towers. Further out, a thing seen at night must be lit itself.
-- `Role.WALL` turns to dark slime below 1.35 m, the waterline. Home's floor is at 1.3 m, so paint floors and furniture there with another role.
+- `Role.WALL` turns to dark slime near the waterline, up to about 1.7 m. Home's floor is at 1.3 m, so paint floors and furniture there with another role.
 - The water round Home is about 16 m deep: only the tops of tall things show.
 - No pixelation, dithering or vertex jitter.
 - Rui's stall and shop are finished. Leave them.

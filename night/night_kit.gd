@@ -78,7 +78,7 @@ func _on_the_roof(at: Vector2, top: float) -> void:
 		box(Vector3(0, 1.3, 0), Vector3(2.6, 2.6 - minf(top, 0.0), 2.2), rng.pick(WALLS))
 		box(Vector3(0, 2.7 - minf(top, 0.0) * 0.5, 0), Vector3(3.0, 0.16, 2.6), "rust", Role.SHEET)
 	elif q < 0.7:
-		_roof_tank(Vector3.ZERO, 1.0, rng)
+		roof_tank(Vector3.ZERO, 1.0, rng)
 	if q > 0.55 or q < 0.15:
 		pillar(Vector3(1.8, 0, 0.8), 0.07, 0.04, 5.0, "steel")
 		for i in 3:

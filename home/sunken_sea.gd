@@ -1,13 +1,12 @@
 class_name SunkenSea
 extends RefCounted
-# What still shows of the ward round Home: the top storeys of what stood tallest in 16 metres of water, left to the
-# weather and the leaves
+# What still shows of the ward round Home: the top storeys of what stood tallest, left to the weather and the leaves
 
 const Role := WardPalette.Role
 const EXACT := {"exact": true}
-const BED := -16.0
+const BED := RooftopPlan.SEABED_Y
 const STOREY := WardKit.STOREY
-const CORNERS := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+const CORNERS := WardCrane.CORNERS
 
 static func build(b: WardKit) -> void:
 	# The one your eye goes to: flats with a wood growing out of them, and the crane that never finished the job
@@ -15,7 +14,7 @@ static func build(b: WardKit) -> void:
 	tower_crane(b, Vector2(54, 27), 21.0, 2.9, 0.06, 17.0, 0.12, true)
 	block(b, Vector2(-24, 62), Vector2(13, 9), 2.3, 0.25, 0.0, 31, "wallB", 0.5)
 	b.push(-24, 0, 62, 0.25)
-	b._roof_tank(Vector3(9.4, 2.3, -4.0), 1.3, WardRng.new(4))
+	b.roof_tank(Vector3(9.4, 2.3, -4.0), 1.3, WardRng.new(4))
 	b.pop()
 	block(b, Vector2(50, 66), Vector2(12, 12), 7.4, -0.2, -0.05, 34, "tarp3", 0.7)
 	block(b, Vector2(46, -30), Vector2(12, 10), 9.0, -0.2, 0.0, 36, "slab", 0.7)
@@ -30,8 +29,7 @@ static func build(b: WardKit) -> void:
 # lower: the height one half has fallen to, if any
 static func block(b: WardKit, at: Vector2, size: Vector2, top: float, turn: float, lean: float, seed_value: int, paint: String, green: float, lower := NAN) -> void:
 	var r := WardRng.new(seed_value)
-	b.push(at.x, 0, at.y, turn)
-	b.push(0, 0, 0, 0, 0, lean)
+	b.push(at.x, 0, at.y, turn, 0, lean)
 	var halves := [[0.0, size.x, top]] if is_nan(lower) else [[0.0, size.x * 0.58, top], [size.x * 0.58, size.x, lower]]
 	for half: Array in halves:
 		var from: float = half[0]
@@ -40,16 +38,12 @@ static func block(b: WardKit, at: Vector2, size: Vector2, top: float, turn: floa
 		b.push(from, 0, 0)
 		b.box(Vector3(wide / 2.0, (high + BED) / 2.0, -size.y / 2.0), Vector3(wide, high - BED, size.y), paint, Role.WALL, EXACT)
 		for side in 4:
-			var reach := wide if side % 2 == 0 else size.y
-			var corner: Vector3 = [Vector3.ZERO, Vector3(wide, 0, 0), Vector3(wide, 0, -size.y), Vector3(0, 0, -size.y)][side]
-			b.push(corner.x, 0, corner.z, side * PI / 2.0)
-			_dead_front(b, reach, high, r)
-			_broken_edge(b, reach, high, paint, r)
-			_creeper(b, reach, high, green, r)
-			b.pop()
+			b.on_side(Vector3(wide, 0, size.y), side, func(reach: float) -> void:
+				_dead_front(b, reach, high, r)
+				_broken_edge(b, reach, high, paint, r)
+				_creeper(b, reach, high, green, r))
 		_roof_wood(b, Vector2(wide, size.y), high, green, r)
 		b.pop()
-	b.pop()
 	b.pop()
 
 static func _dead_front(b: WardKit, wide: float, top: float, r: WardRng) -> void:
@@ -119,8 +113,7 @@ static func tree(b: WardKit, at: Vector3, high: float, r: WardRng) -> void:
 static func tower_crane(b: WardKit, at: Vector2, high: float, turn: float, lean: float, reach: float, droop: float, is_lit := false) -> void:
 	const HALF := 0.8
 	const STEP := 2.0
-	b.push(at.x, 0, at.y, turn)
-	b.push(0, 0, 0, 0, 0, lean)
+	b.push(at.x, 0, at.y, turn, 0, lean)
 	for corner: Vector2 in CORNERS:
 		b.box(Vector3(corner.x * HALF, (high - 4.0) / 2.0, corner.y * HALF), Vector3(0.2, high + 4.0, 0.2), "crane", Role.METAL, EXACT)
 	for i in roundi(high / STEP):
@@ -156,7 +149,6 @@ static func tower_crane(b: WardKit, at: Vector2, high: float, turn: float, lean:
 	for i in 5:
 		b.plant(Vector3((i - 2) * 0.5, 1.0 + i * high * 0.19, 0.8 - 0.4 * (i % 2)), 1.5 - i * 0.18, i + 60)
 	b.pop()
-	b.pop()
 	b.tube(hook, Vector3(hook.x, hook.y - 5.0, hook.z), 0.035, 0.035, "cable", Role.CABLE)
 	b.box(Vector3(hook.x, hook.y - 5.3, hook.z), Vector3(0.5, 0.7, 0.35), "rust", Role.METAL)
 
@@ -190,8 +182,7 @@ static func _harbour_crane(b: WardKit, at: Vector2, turn: float) -> void:
 
 static func _clock_tower(b: WardKit, at: Vector2, high: float, turn: float, lean: float) -> void:
 	const HALF := 2.3
-	b.push(at.x, 0, at.y, turn + PI)
-	b.push(0, 0, 0, 0, 0, lean)
+	b.push(at.x, 0, at.y, turn + PI, 0, lean)
 	b.box(Vector3(0, (high + BED) / 2.0, 0), Vector3(HALF * 2.0, high - BED, HALF * 2.0), "wallC", Role.WALL, EXACT)
 	for corner: Vector2 in CORNERS:
 		b.box(Vector3(corner.x * HALF, (high + BED) / 2.0, corner.y * HALF), Vector3(0.7, high - BED, 0.7), "wallB", Role.WALL, EXACT)
@@ -211,7 +202,6 @@ static func _clock_tower(b: WardKit, at: Vector2, high: float, turn: float, lean
 	var r := WardRng.new(5)
 	for i in 9:
 		b.ball(Vector3(-HALF + 0.3 + r.next() * 1.3, 0.6 + i * 1.25, HALF + 0.25), Vector3(1.15 - i * 0.08, 0.95, 0.5), "leaf1" if i % 2 else "leaf2", Role.LEAF, {"lump": 0.35, "sides": 6})
-	b.pop()
 	b.pop()
 
 # The top of a picture house: the steps of its front, and its sign with the lights out

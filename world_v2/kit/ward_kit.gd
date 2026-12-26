@@ -360,7 +360,7 @@ func roof(width: float, depth: float, y: float, seed_value: int, options := {}) 
 	box(Vector3(0.12, y + 0.35, -depth / 2.0), Vector3(0.24, 0.7, depth), "slab")
 	box(Vector3(width - 0.12, y + 0.35, -depth / 2.0), Vector3(0.24, 0.7, depth), "slab")
 	for tank: Array in options.get("tanks", []):
-		_roof_tank(Vector3(tank[0], y, tank[1]), tank[2], r)
+		roof_tank(Vector3(tank[0], y, tank[1]), tank[2], r)
 	for row: Array in options.get("solar", []):
 		for i: int in row[2]:
 			box(Vector3(row[0] + i * 1.5, y + 1.15, row[1]), Vector3(1.35, 0.07, 1.9), "panel", Role.PANEL, {"turn_x": 0.6})
@@ -391,7 +391,15 @@ func _panel_legs(at: Vector3) -> void:
 		box(at + Vector3(side, 0.75, -0.5), Vector3(0.07, 1.5, 0.07), "steel", Role.METAL)
 		box(at + Vector3(side, 0.38, 0.6), Vector3(0.07, 0.76, 0.07), "steel", Role.METAL)
 
-func _roof_tank(at: Vector3, s: float, r: WardRng) -> void:
+# Draws on one wall of a building whose front left corner is here, given how wide that wall is
+func on_side(size: Vector3, side: int, draw: Callable) -> void:
+	var from: Vector3 = [Vector3.ZERO, Vector3(size.x, 0, 0), Vector3(size.x, 0, -size.z), Vector3(0, 0, -size.z)][side]
+	push(from.x, 0, from.z, side * PI / 2.0)
+	draw.call(size.x if side % 2 == 0 else size.z)
+	pop()
+
+# Its pipe runs down the building's front, at z = 0
+func roof_tank(at: Vector3, s: float, r: WardRng) -> void:
 	for leg: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		box(at + Vector3(leg.x * s * 0.65, s * 0.5, leg.y * s * 0.65), Vector3(0.12, s, 0.12), "rust", Role.METAL)
 	box(at + Vector3(0, s, 0), Vector3(s * 2.0, 0.14, s * 2.0), "wood", Role.WOOD)
