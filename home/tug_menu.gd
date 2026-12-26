@@ -4,7 +4,7 @@ extends CabinMenu
 
 func open(keep_row := 0) -> void:
 	var rows := [
-		{"id": "haul", "text": "Head out hauling", "desc": "Out over the drowned ward till morning, for whatever's on the bed. It takes the whole night."},
+		{"id": "haul", "text": "Head out to Washline", "desc": "Out over the drowned ward till morning, for whatever's on the bed. It takes the whole night."},
 		{"id": "rest", "text": _rest_text(), "desc": _rest_description()},
 	]
 	if not GameState.tank.is_empty():

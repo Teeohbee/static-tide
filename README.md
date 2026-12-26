@@ -36,7 +36,7 @@ The sound and music are made in code. Built with Godot 4.8 for SteamOS (controll
   run. At the edge, your tug's menu has the sea, a rest, things to order and, with a job already begun, the terminal.
 - **Out hauling.** Head out from the tug at any hour and it's dusk. Sail out, sweep the lamp with the right stick and look for
   still water; stop over it and press A. On the deck sonar, the stick moves the hook, holding A lifts, and the stick steers the load through
-  the gaps; LB fills the screen with it. Knocks cost some of its worth. Home with up to four things, tie up, and you're paid and it's
+  the gaps; LB fills the screen with it. Knocks cost some of its worth. Turn back for Home's lights with up to four things, stop by the flashing buoy, and you're paid and it's
   morning. Clear days leave the sea calm. Leaving partway puts you back at dusk with nothing.
 
 ### In the ward (parked)

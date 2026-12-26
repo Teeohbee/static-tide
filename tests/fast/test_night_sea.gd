@@ -43,6 +43,11 @@ func test_the_picture_and_the_surfaces_have_the_same_lamps() -> void:
 	assert_array(lists[0]).is_not_empty()
 	assert_array(lists[0]).is_equal(lists[1])
 
+func test_the_shaders_have_the_buoy_and_home_where_the_map_does() -> void:
+	for path: String in ["res://night/night_picture.glsl", "res://night/night_lights.gdshaderinc"]:
+		assert_str(FileAccess.get_file_as_string(path)).contains("vec4(%.1f, 2.6, %.1f, " % [NightMap.BUOY.x, NightMap.BUOY.y]).contains("FLASH = vec2(%.1f, %.1f)" % [NightOut.FLASH.x, NightOut.FLASH.y])
+	assert_str(FileAccess.get_file_as_string("res://night/night_picture.glsl")).contains("HOME = vec2(%.1f, %.1f)" % [NightMap.HOME.x, NightMap.HOME.y])
+
 func test_the_picture_shaders_compile() -> void:
 	for path: String in ["res://night/night_picture.glsl", "res://world_v2/look/ward_picture.glsl"]:
 		assert_str((load(path) as RDShaderFile).get_spirv().compile_error_fragment).override_failure_message("%s doesn't compile" % path).is_empty()

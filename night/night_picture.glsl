@@ -37,9 +37,15 @@ float depth_below(vec2 u) {
 	return (uSwell < 0.001 ? 0.0 : wave_height(at.xz, far)) - at.y;
 }
 
-// Lights too far apart for the lamp volume: the lantern at Washline, then home. night_lights.gdshaderinc has them too
-const int LAMP_COUNT = 5;
-const vec4 LAMPS[LAMP_COUNT] = vec4[](vec4(-538.5, 5.0, 183.0, 16.0), vec4(-29.0, 6.0, 20.0, 5.0), vec4(-46.0, 5.0, 28.0, 4.0), vec4(-58.0, 7.0, 10.0, 6.0), vec4(34.0, 6.0, 6.0, 5.0));
+// Lights too far apart for the lamp volume: the lantern at Washline, then the buoy. night_lights.gdshaderinc has them too
+const int LAMP_COUNT = 2;
+const vec4 LAMPS[LAMP_COUNT] = vec4[](vec4(-538.5, 5.0, 183.0, 16.0), vec4(-1.8, 2.6, 9.8, 3.0));
+
+const vec2 FLASH = vec2(4.0, 0.5);  // As NightOut has it
+
+float flashing(float time) {
+	return step(mod(time, FLASH.x), FLASH.y);
+}
 
 vec3 work_lamp(vec3 p) {
 	vec3 to_lamp = sea.work_lamp.xyz - p;
@@ -50,14 +56,14 @@ vec3 far_lamps(vec3 p, float on) {
 	vec3 light = vec3(0.0);
 	for (int i = 0; i < LAMP_COUNT; i++) {
 		vec3 to_lamp = LAMPS[i].xyz - p;
-		light += (i == 0 ? vec3(0.18, 0.88, 0.82) : vec3(1.0, 0.65, 0.3)) * LAMPS[i].w * on / (1.0 + dot(to_lamp, to_lamp) * 0.10);
+		light += (i == 0 ? vec3(0.18, 0.88, 0.82) : vec3(1.0, 0.9, 0.7) * flashing(uT)) * LAMPS[i].w * on / (1.0 + dot(to_lamp, to_lamp) * 0.10);
 	}
 	return light;
 }
 
-// Metres from the city's walls, which stand on three sides
+// Metres from the city's walls, which stand to the north and west
 float off_the_city(vec3 p) {
-	return min(p.z + 240.0, min(p.x + 810.0, 1165.0 - p.x));
+	return min(p.z + 240.0, p.x + 810.0);
 }
 
 vec3 lamplight(vec3 p) {
@@ -176,6 +182,9 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 stroke = mix(deep * 0.62, mix(vec3(1.0, 0.70, 0.27), g / level, 0.35), step(0.14, level) * (1.0 - uDay));
 	float pool = work_lamp(at).r + (nz(at.xz * 0.06 + uT * 0.004).r - 0.5) * 0.16;
 	c = mix(c, vec3(0.19, 0.31, 0.27), floor(smoothstep(0.16, 0.85, pool) * 4.0 + 0.3) / 4.0 * 0.85);
+	vec3 to_tug = ward.tug_lamp.xyz - at;
+	float round_her = ward.tug_lamp.w / (1.0 + dot(to_tug, to_tug) * 0.022) + (nz(at.xz * 0.11 + uT * 0.006).r - 0.5) * 0.24;
+	c += vec3(0.21, 0.10, 0.025) * floor(smoothstep(0.10, 0.90, round_her) * 5.0 + 0.3) / 5.0 * (0.22 + 0.5 * w.band) * uNight;
 	c = mix(c, stroke, w.pen * mix(0.70, 0.85, uNight));
 	c = mix(c, mix(ward.light_up.rgb * 1.1, back + 0.2, uNight * 0.6), step(0.3, ring) * 0.8);
 	c = mix(white_water(c, at, wave, to_water), c, sign.still);
@@ -192,16 +201,26 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	return mix(c, ward.fog.rgb + dome(rd) * 0.2, stepped_fog(fog_at(to_water)));
 }
 
-// Home's lamps in the wet air, in steps like the rest of the sky's light
+const vec2 HOME = vec2(600.0, 60.0);
+
+// Home's lamps in the wet air, far off, in steps like the rest of the sky's light
 vec3 home_glow(vec3 rd, float far) {
-	vec2 to_home = -eye().xz;
+	vec2 to_home = HOME - eye().xz;
 	float away = length(to_home);
 	vec2 aside = vec2(atan(rd.x * to_home.y - rd.z * to_home.x, dot(rd.xz, to_home)), rd.y - 9.0 / away);
-	float size = 16.0 / away + 0.035;
+	float size = 9.0 / away + 0.006;
 	float glow = falling(size * 2.4, 0.0, length(aside * vec2(0.65, rd.y > 0.0 ? 1.0 : 2.0)));
 	glow = floor(glow * glow * 5.0 + 0.4 * nz(aside * 3.0).r) / 5.0;
 	glow *= 0.35 + 0.65 * glow;
-	return vec3(1.0, 0.46, 0.16) * glow * uNight * smoothstep(0.35, 0.8, far / away) * 0.31;
+	return vec3(1.0, 0.46, 0.16) * glow * uNight * smoothstep(0.35, 0.8, far / away) * 0.22;
+}
+
+// The buoy's flash, never smaller than a few pixels
+vec3 buoy_glint(vec3 rd, float far) {
+	vec3 to_buoy = LAMPS[1].xyz - eye();
+	float away = length(to_buoy);
+	float glow = dot(rd, to_buoy) > 0.0 ? falling(1.2 / away + 0.011, 0.0, length(cross(rd, to_buoy)) / away) : 0.0;
+	return vec3(1.0, 0.92, 0.74) * glow * glow * flashing(uT) * ward.zenith.a * step(away - 2.0, far) * 0.9;
 }
 
 // A lamp's bloom in the fog, in steps, wherever the ray passes near it before it hits something
@@ -224,5 +243,6 @@ void main() {
 	vec3 c = wet ? water(uv, at, to_water, rd) : thing(uv, rd, to_thing);
 	float far = wet ? to_water : to_thing > 0.0 ? to_thing : 1000.0;
 	c += bloom(sea.work_lamp.xyz, rd, far, 0.12 * sea.work_lamp.w);
+	c += buoy_glint(rd, far);
 	out_colour = vec4(to_linear(c + home_glow(rd, wet ? to_water : to_thing)), 1.0);
 }

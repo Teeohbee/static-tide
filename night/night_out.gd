@@ -13,7 +13,8 @@ const LIGHT_CHANGES := 0.12
 const LAMPS_OUT := Vector2(28.8, 30.3)
 const FAR := 3000.0
 const NEAR := 0.1
-const CASTS_OFF := atan2(30.0, -27.5)  # Out past the pontoon
+const CASTS_OFF := atan2(30.0, -27.5)  # Out past the buoy
+const FLASH := Vector2(4.0, 0.5)  # Seconds from one to the next, and how long each lasts
 const TRAM_TRACK := 1000.0
 const LAMP_HANGS := Vector3(1.3, 13.3, 0)  # From the foot of the lantern's mast
 const LAMP_TURNS := 1.5  # Radians a second
@@ -53,6 +54,8 @@ var _aside := 0.0  # 0 following the tug to 1 at the console
 var _sail_view := Transform3D.IDENTITY  # Where the sail's own camera has got to
 var _trams: Array[Node3D] = []
 var _airship: Node3D
+var _buoy: Node3D
+var _buoy_lamp: Node3D
 
 func _init() -> void:
 	rng.randomize()
@@ -124,6 +127,8 @@ func _build() -> void:
 	for i in 3:
 		_trams.append(_baked("tram"))
 	_airship = _baked("airship")
+	_buoy = get_node("buoy")
+	_buoy_lamp = get_node("buoy_lamp")
 	(get_node("lantern_lamp") as Node3D).position = Vector3(NightMap.LANTERN.x, 0, NightMap.LANTERN.y) + LAMP_HANGS
 
 func _baked(part: String) -> Node3D:
@@ -140,7 +145,7 @@ func cast_off(weather: String) -> void:
 	rig.snap(CameraRig.Shot.SAIL)
 	_sail_view = rig.camera.global_transform
 	night = HaulNight.new(rng, places.deal(rng, HaulNight.THINGS))
-	hud.hint("Look for still water. Something's under it.")
+	hud.hint("Look for still water. Something's under it. The flashing buoy is your way home.")
 	_show_signs()
 	_show_the_night()
 
@@ -157,6 +162,7 @@ func _process(delta: float) -> void:
 	_look(input, delta)
 	_pass_the_night(delta)
 	_move_the_city()
+	_flash_the_buoy()
 	deck.light_up(_aside)
 	hud.show_hold(night)
 	hud.hold.visible = not is_full_screen() and night.stage != HaulNight.Stage.HOME
@@ -213,7 +219,7 @@ func _pass_the_night(delta: float) -> void:
 	var was_homeward := night.is_homeward
 	night.sail_to(barge.at())
 	if night.is_homeward and not was_homeward:
-		hud.say("Homeward. Make for the lights under the red sign.")
+		hud.say("Homeward. Make for Home's lights and stop by the flashing buoy.")
 	var due := lerpf(DUSK, NIGHT, night.darkness())
 	if night.is_homeward:
 		due = lerpf(SMALL_HOURS, DAWN, clampf(night.daybreak() / DAWN_BY, 0.0, 1.0))
@@ -232,6 +238,14 @@ func _move_the_city() -> void:
 		var x := fposmod(look.time * (-12.0 if i == 1 else 14.0) + i * 340.0, TRAM_TRACK) - TRAM_TRACK / 2.0
 		_trams[i].position = Vector3(x, 33.8, -256.9 if i == 1 else -255.1)
 	_airship.position = Vector3(-160.0 + 60.0 * sin(look.time * 0.021), 104.0 + 2.0 * sin(look.time * 0.13), -300.0)
+
+func _flash_the_buoy() -> void:
+	_buoy.position = Vector3(NightMap.BUOY.x, sea.height(NightMap.BUOY), NightMap.BUOY.y)
+	_buoy_lamp.position = _buoy.position
+	_buoy_lamp.visible = is_flashing(look.time)
+
+static func is_flashing(time: float) -> bool:
+	return fposmod(time, FLASH.x) < FLASH.y
 
 func _show_signs() -> void:
 	look.still.clear()
@@ -359,16 +373,16 @@ func _stow() -> void:
 	Audio.play_cue("fish_flop")
 	night.stow(barge.at())
 	_leave_the_console()
-	hud.say("The hold's full. Home is the lights under the red sign." if night.is_full() else "Stowed. Room for %d more." % (HaulNight.HOLD - night.results.size()))
+	hud.say("The hold's full. Make for Home's lights and stop by the flashing buoy." if night.is_full() else "Stowed. Room for %d more." % (HaulNight.HOLD - night.results.size()))
 
 func _offer() -> void:
 	var says: Array = []
 	match night.stage:
 		HaulNight.Stage.SAILING:
 			if night.can_tie_up(barge.at(), barge.velocity.length()):
-				says.append(["A", "Tie up"])
+				says.append(["A", "Head home"])
 			elif night.is_by_home(barge.at()):
-				hud.say("Ease off to tie up.")
+				hud.say("Ease off to head home.")
 			elif night.can_hook(barge.at(), barge.velocity.length()):
 				says.append(["A", "Lower the line"])
 			elif not night.is_full() and night.nearest(barge.at()) != null:

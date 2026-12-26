@@ -7,7 +7,7 @@ const STOPS_IN := 13.0  # Metres off, it starts to ease down
 const NEAR := 5.0
 const TAPS := 0.15  # Seconds
 const READS_FOR := 1.5
-const PONTOON := Vector2(0, 4)
+const BY_THE_BUOY := Vector2.ZERO
 
 var takes := HaulNight.HOLD  # How many it brings up before going home
 var _way := PackedVector2Array()
@@ -72,7 +72,7 @@ func _sail(out: NightOut) -> void:
 
 func _next(night: HaulNight, at: Vector2) -> Vector2:
 	if night.results.size() >= takes:
-		return PONTOON
+		return BY_THE_BUOY
 	var found := Vector2.INF
 	for it in night.lying:
 		if found == Vector2.INF or it.at.distance_to(at) < found.distance_to(at):
