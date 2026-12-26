@@ -84,6 +84,31 @@ func test_hex_sells_only_what_helps_at_sea() -> void:
 	assert_int(Upgrades.level(GameState.upgrades, "engine")).is_equal(1)
 	assert_float(home.barge.max_speed).is_equal(9.0)
 
+func _finds(count: int) -> Array:
+	var finds := []
+	for i in count:
+		finds.append({"name": SalvageThing.records()[i].name, "worth": 20, "fetched": 10 + i, "condition": 0.5})
+	return finds
+
+func test_hex_buys_the_haul_and_then_offers_tug_work() -> void:
+	GameState.haul = _finds(2)
+	home.open_menu(home.local_menu("hex"))
+	assert_array(_rows()).is_equal(["sell_haul", "work", "leave"])
+	assert_str(home.menu.options[0].desc).contains("%s, 50%% intact: 11 CR" % GameState.haul[1].name)
+	home.current_menu.choose("sell_haul")
+	assert_int(GameState.credits).is_equal(21)
+	assert_array(_rows()).is_equal(["work", "leave"])
+	GameState.load_from_disk()
+	assert_int(GameState.credits).is_equal(21)
+	assert_array(GameState.haul).is_empty()
+
+func test_a_big_haul_lists_the_latest_and_counts_the_rest() -> void:
+	GameState.haul = _finds(6)
+	home.open_menu(home.local_menu("hex"))
+	assert_str(home.menu.options[0].value).is_equal("+75 CR")
+	assert_str(home.menu.options[0].desc).contains("And 2 more.")
+	assert_str(home.menu.options[0].desc).not_contains(GameState.haul[0].name)
+
 func test_a_cooler_from_an_old_save_can_still_be_sold() -> void:
 	GameState.cooler = [{"id": "chrome_carp", "weight": 2.0}]
 	var worth := GameState.cooler_value()
