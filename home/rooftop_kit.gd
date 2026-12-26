@@ -13,8 +13,8 @@ func _init() -> void:
 	super(1974)
 
 func build() -> void:
-	for part: Array in [["roof", _roof_deck], ["floor", _floor], ["edges", _edges], ["garden", _garden], ["rui", _rui], ["hex", _hex], ["walls", _walls],
-			["middle", _middle], ["neighbours", _neighbours], ["ruins", _drowned_ward]]:
+	for part: Array in [["roof", _roof_deck], ["floor", _floor], ["edges", _edges], ["garden", _garden], ["green", _green], ["rui", _rui], ["hex", _hex],
+			["walls", _walls], ["middle", _middle], ["overhead", _overhead], ["neighbours", _neighbours], ["ruins", _drowned_ward]]:
 		begin_part(part[0])
 		(part[1] as Callable).call()
 		end_part()
@@ -181,8 +181,6 @@ func _garden() -> void:
 	var d := Vector3(g.position.x, UP, g.end.y)
 	var stair := RooftopPlan.stair_rect()
 	_rails([Vector3(b.x, UP, stair.end.y), c, d, a, b, Vector3(b.x, UP, stair.position.y)])
-	_beds(RooftopPlan.GARDEN_BEDS[0], UP, 3)
-	_beds(RooftopPlan.GARDEN_BEDS[1], UP, 8)
 	_sofa(Vector3(-3.6, UP, -5.9), 0.0, "cloth4")
 	_telescope(Vector3(RooftopPlan.TELESCOPE.x, UP, RooftopPlan.TELESCOPE.y), 0.2)
 
@@ -297,8 +295,6 @@ func _middle() -> void:
 	_sofa(Vector3(-2.7, Y, 3.7), PI / 2.0, "cloth5")
 	for table in RooftopPlan.TABLES:
 		_table(table)
-	_beds(RooftopPlan.BEDS[0], Y, 5)
-	_beds(RooftopPlan.BEDS[1], Y, 6)
 
 func _bulbs(a: Vector3, b: Vector3, count: int, sag: float) -> void:
 	cable(a, b, sag, 0.018, "cable", 12)
@@ -339,13 +335,63 @@ func _telescope(at: Vector3, turn: float) -> void:
 	tube(Vector3(0, 1.1, -0.35), Vector3(0, 1.4, 0.65), 0.06, 0.09, "cloth4")
 	pop()
 
-func _beds(r: Rect2, y: float, seed_value: int) -> void:
-	_block(r, y, y + 0.42, "wood2")
-	var along := Vector2(r.size.x, 0) if r.size.x > r.size.y else Vector2(0, r.size.y)
-	var count := roundi(along.length() / 0.7)
-	for i in count:
-		var p := r.get_center() + along * ((i + 0.5) / count - 0.5)
-		plant(Vector3(p.x, y + 0.4, p.y), 0.62, seed_value + i)
+# A planter with a painted band and soil in it
+func _planter(r: Rect2, y: float, paint: String) -> void:
+	_block(r, y, y + 0.42, "wood2", Role.WOOD)
+	_block(r.grow(0.015), y + 0.13, y + 0.27, paint, Role.WOOD)
+	_block(r.grow(-0.07), y + 0.4, y + 0.44, "4a3226", Role.SHEET)
+
+func _green() -> void:
+	var west := RooftopPlan.GARDEN_BEDS[0]
+	var north := RooftopPlan.GARDEN_BEDS[1]
+	var sea := RooftopPlan.BEDS[0]
+	var side := RooftopPlan.BEDS[1]
+	for bed: Array in [[west, UP, "cloth4"], [north, UP, "sheet2"], [sea, Y, "cloth4"], [side, Y, "sheet2"]]:
+		_planter(bed[0], bed[1], bed[2])
+	const SOIL := 0.44
+	for i in 6:
+		HomeProps.tomato(self, Vector3(-9.35, UP + SOIL, -6.1 + i * 0.48), 0.95 + 0.1 * (i % 2), i)
+	tube(Vector3(-9.35, UP + SOIL + 1.05, -6.3), Vector3(-9.35, UP + SOIL + 1.05, -3.1), 0.014, 0.014, "wood", Role.WOOD)
+	for i in 6:
+		HomeProps.cabbage(self, Vector3(-8.05 + i * 0.5, UP + SOIL - 0.04, -5.85), 0.17, "7f9a5a" if i % 3 else "8a4a5e", i)
+	for i in 5:
+		plant(Vector3(-8.1 + i * 0.52, UP + SOIL - 0.05, -6.22), 0.42, 30 + i)
+	HomeProps.blades(self, Vector3(-9.35, UP + SOIL, -3.25), 0.5, 7, "leaf2", 3)
+	_block(Rect2(5.5, 5.5, 1.7, 0.7), Y + 0.42, Y + 0.62, "wood", Role.WOOD)  # A cold frame
+	box(Vector3(6.35, Y + 0.67, 5.85), Vector3(1.66, 0.03, 0.72), "a9b8a4", Role.TANK, {"turn_x": 0.12, "exact": true})
+	for x: float in [5.53, 6.35, 7.17]:
+		box(Vector3(x, Y + 0.68, 5.85), Vector3(0.05, 0.05, 0.74), "cloth1", Role.WOOD, {"turn_x": 0.12, "exact": true})
+	for i in 5:
+		HomeProps.tomato(self, Vector3(7.6 + i * 0.52, Y + SOIL, 5.85), 0.75 + 0.1 * (i % 2), 10 + i)
+	for i in 9:
+		var at := Vector3(-9.95, Y + SOIL - 0.03, 2.3 + i * 0.43)
+		match i % 3:
+			0:
+				HomeProps.blades(self, at, 0.55, 8, "leaf2", i)
+			1:
+				HomeProps.cabbage(self, at, 0.17, "7f9a5a", i)
+			2:
+				plant(at, 0.42, 90 + i)
+	for i in 3:
+		HomeProps.tin_pot(self, Vector3(-2.02, UP, -6.35 + i * 0.27), 0.2 + 0.03 * (i % 2), ["cloth2", "cloth4", "sheet1"][i], 80 + i)
+	HomeProps.watering_can(self, Vector3(-5.05, UP + 0.42, -6.1), 0.5)
+	HomeProps.vine(self, [Vector3(-2.75, UP + 0.05, -2.62), Vector3(-1.95, UP + 0.05, -2.62), Vector3(-1.98, UP - 0.75, -2.68)] as Array[Vector3], 0.14, 8, "npink")
+	HomeProps.vine(self, [Vector3(-2.35, UP, -2.66), Vector3(-2.2, Y + 1.6, -2.7)] as Array[Vector3], 0.13, 9, "npink")
+
+func _overhead() -> void:
+	var c := RooftopPlan.CANVAS
+	push(c.get_center().x, RooftopPlan.CANVAS_Y - 0.02, c.get_center().y, 0, 0.06)
+	for patch: Array in [[Rect2(-3.2, -1.5, 1.3, 1.1), "cloth4"], [Rect2(0.7, 0.2, 1.6, 1.2), "sheet2"], [Rect2(-1.0, 0.5, 0.8, 0.9), "tarp3"], [Rect2(2.3, -1.7, 1.0, 0.8), "cloth2"]]:
+		_block(patch[0], -0.05, 0.05, patch[1], Role.SHEET)
+	for z: float in [-c.size.y / 2.0, c.size.y / 2.0]:  # A hem that stirs
+		for i in 10:
+			cloth(Vector3(-c.size.x / 2.0 + (i + 0.5) * c.size.x / 10.0, 0.0, z), c.size.x / 10.0, 0.3, "cloth1" if i % 2 else "tarp2", {"sway": 0.8})
+	pop()
+	washing(Vector3(9.4, Y + 5.1, -5.6), Vector3(15.5, 8.6, -12.0), 0.4, 7, 21)
+	HomeProps.aerial(self, Vector3(9.4, Y + RooftopPlan.LIFT_HOUSE_HIGH, -5.6), 2.4, 0.6)
+	HomeProps.aerial(self, Vector3(5.7, Y + RooftopPlan.LIFT_HOUSE_HIGH, -5.9), 1.7, -0.4)
+	HomeProps.windsock(self, Vector3(-10.6, Y + 3.5, 6.4))
+	tube(Vector3(-10.6, Y + 3.2, 6.4), Vector3(-10.6, Y + 3.6, 6.4), 0.03, 0.03, "steel")
 
 # --- Round about ---
 

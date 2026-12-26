@@ -243,3 +243,77 @@ static func pouffe(b: WardKit, at: Vector3, high: float, paint: String) -> void:
 	b.pillar(at + Vector3(0, high * 0.3, 0), 0.08, 0.17, high * 0.42, "wood", Role.WOOD, {"sides": 12, "exact": true})
 	b.pillar(at + Vector3(0, high * 0.72, 0), 0.2, 0.21, high * 0.2, paint, Role.SHEET, {"sides": 14, "exact": true})
 	b.pillar(at + Vector3(0, high * 0.92, 0), 0.21, 0.15, high * 0.08, paint, Role.SHEET, {"sides": 14, "exact": true, "joined": true})
+
+# --- Growing things ---
+
+static func tomato(b: WardKit, at: Vector3, high: float, seed_value: int) -> void:
+	var r := WardRng.new(seed_value * 17 + 3)
+	for side: float in [-0.16, 0.16]:
+		b.tube(at + Vector3(0, 0, side), at + Vector3(0, high + 0.12, 0), 0.014, 0.012, "sheet3", Role.WOOD)
+	for i in 11:
+		var y := high * (0.08 + i * 0.085)
+		var out := 0.2 * (1.0 - 0.6 * y / high)
+		var a := i * 2.4 + r.next()
+		var size := 0.075 + r.next() * 0.06
+		b.ball(at + Vector3(cos(a) * out, y, sin(a) * out), Vector3(size * 1.35, size * 0.6, size), "leaf2" if r.next() < 0.5 else "leaf1", Role.LEAF, {"sides": 5, "sway": 0.06})
+	for i in 5:
+		var a := r.next() * TAU
+		b.ball(at + Vector3(cos(a) * 0.19, high * (0.15 + r.next() * 0.55), sin(a) * 0.19), Vector3.ONE * 0.04, "b8432c" if i % 3 else "sheet3", Role.TANK, {"sides": 7})
+
+# Long leaves from one root, leaning out
+static func blades(b: WardKit, at: Vector3, high: float, count: int, paint: String, seed_value: int) -> void:
+	var r := WardRng.new(seed_value * 13 + 5)
+	for i in count:
+		var a := TAU * i / count + r.next() * 0.5
+		var out := Vector3(cos(a), 0, sin(a))
+		var tall := high * (0.7 + r.next() * 0.4)
+		var knee := at + out * tall * 0.22 + Vector3(0, tall * 0.7, 0)
+		var tip := at + out * tall * 0.62 + Vector3(0, tall * (0.75 + r.next() * 0.2), 0)
+		b.tube(at, knee, 0.025, 0.055, paint, Role.LEAF, {"sides": 4, "exact": true, "sway": 0.05})
+		b.tube(knee, tip, 0.055, 0.006, paint, Role.LEAF, {"sides": 4, "exact": true, "joined": true, "sway": 0.1})
+
+static func cabbage(b: WardKit, at: Vector3, size: float, paint: String, seed_value: int) -> void:
+	b.ball(at + Vector3(0, size * 0.5, 0), Vector3(size, size * 0.7, size), paint, Role.LEAF, {"lump": 0.3, "sides": 7})
+	for i in 5:
+		var a := TAU * i / 5.0 + seed_value
+		b.ball(at + Vector3(cos(a) * size * 0.85, size * 0.3, sin(a) * size * 0.85), Vector3(size * 0.5, size * 0.35, size * 0.5), "leaf2", Role.LEAF, {"sides": 5})
+
+# Leaves down or along a line, with a few flowers
+static func vine(b: WardKit, points: Array[Vector3], thick: float, seed_value: int, flower := "") -> void:
+	var r := WardRng.new(seed_value * 7 + 1)
+	for i in points.size() - 1:
+		var steps := maxi(1, roundi(points[i].distance_to(points[i + 1]) / (thick * 1.25)))
+		for k in steps:
+			var at := points[i].lerp(points[i + 1], float(k) / steps) + Vector3(r.next() - 0.5, r.next() - 0.5, r.next() - 0.5) * thick * 0.8
+			var size := thick * (0.6 + r.next() * 0.6)
+			b.ball(at, Vector3(size, size * 0.75, size), "leaf1" if r.next() < 0.6 else "leaf2", Role.LEAF, {"lump": 0.35, "sides": 5, "sway": 0.03})
+			if flower != "" and r.next() < 0.22:
+				b.ball(at + Vector3(0, 0, size * 0.9), Vector3.ONE * 0.05, flower, Role.TANK, {"sides": 6})
+
+static func tin_pot(b: WardKit, at: Vector3, size: float, paint: String, seed_value: int) -> void:
+	WardPeriod.tin(b, at, size * 0.45, size * 0.9, paint)
+	b.plant(at + Vector3(0, size * 0.75, 0), size * 1.1, seed_value)
+
+static func watering_can(b: WardKit, at: Vector3, turn: float) -> void:
+	b.push(at.x, at.y, at.z, turn)
+	b.pillar(Vector3.ZERO, 0.13, 0.12, 0.24, "sheet2", Role.TANK, {"sides": 12, "exact": true})
+	b.tube(Vector3(0.1, 0.06, 0), Vector3(0.34, 0.28, 0), 0.03, 0.022, "sheet2", Role.TANK, EXACT)
+	b.tube(Vector3(0.33, 0.27, 0), Vector3(0.38, 0.31, 0), 0.03, 0.055, "funnel", Role.METAL, EXACT)
+	b.tube(Vector3(-0.1, 0.22, 0), Vector3(-0.22, 0.17, 0), 0.016, 0.016, "sheet2", Role.TANK)
+	b.tube(Vector3(-0.22, 0.17, 0), Vector3(-0.12, 0.05, 0), 0.016, 0.016, "sheet2", Role.TANK)
+	b.pop()
+
+static func windsock(b: WardKit, at: Vector3) -> void:
+	for i in 5:
+		var from := Vector3(0.2 + i * 0.24, -0.03 * i * i * 0.5, 0)
+		b.tube(at + from, at + Vector3(0.44 + i * 0.24, -0.03 * (i + 1) * (i + 1) * 0.5, 0), 0.17 - i * 0.02, 0.15 - i * 0.02, "sheet2" if i % 2 == 0 else "cloth1", Role.CLOTH, {"sides": 9, "open": true, "exact": true, "sway": 0.1 * i})
+	b.tube(at, at + Vector3(0.2, 0, 0), 0.015, 0.015, "steel")
+
+static func aerial(b: WardKit, at: Vector3, high: float, turn: float) -> void:
+	b.push(at.x, at.y, at.z, turn)
+	b.pillar(Vector3.ZERO, 0.03, 0.025, high, "steel")
+	b.tube(Vector3(-0.5, high * 0.92, 0), Vector3(0.5, high * 0.92, 0), 0.015, 0.015, "steel")
+	for i in 6:
+		var long := 0.34 - i * 0.035
+		b.tube(Vector3(-0.45 + i * 0.18, high * 0.92, -long), Vector3(-0.45 + i * 0.18, high * 0.92, long), 0.012, 0.012, "steel")
+	b.pop()
