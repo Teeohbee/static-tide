@@ -25,7 +25,6 @@ const CARD_AFTER := 1.1  # Seconds to see it come up
 const GOES_OVER := 3.5  # How fast the camera moves between the sail and the console
 # Where things are stowed, in the hull's frame
 const STOWED_AT: Array[Vector3] = [Vector3(-0.5, 0.96, -1.6), Vector3(0.5, 0.98, -1.8), Vector3(0.0, 1.10, -2.7), Vector3(0.0, 1.45, -1.5)]
-const STOWED_SIZE := 0.75
 const STEADINESS: Array[float] = [1.0, 0.5, 0.0]  # GameSettings.EFFECTS_*
 
 var map := NightMap.new()
@@ -347,9 +346,7 @@ func _surface(haul: SteerHaul) -> void:
 	Haptics.play("haul_land")
 	hud.quiet()
 	hud.hint("")
-	_catch = Node3D.new()
-	for piece: MeshInstance3D in SalvageModel.of(haul.thing, haul.hook).to_pieces(look.surface):
-		_catch.add_child(piece)
+	_catch = SalvageModel.as_node(haul.thing, haul.hook, look.surface)
 	deck.machine.surface(haul, _catch)
 
 # It hangs in the lamplight while you see what it is, then goes on the foredeck
@@ -365,10 +362,7 @@ func _look_it_over(delta: float) -> void:
 
 func _stow() -> void:
 	deck.machine.hand_over()
-	var piece := _catch.get_child(0) as MeshInstance3D
-	var box := piece.transform * piece.mesh.get_aabb()
-	var turned := Basis(Vector3.UP, PI / 2.0 + 0.3 * (_stowed + 1)).scaled(Vector3.ONE * STOWED_SIZE)
-	_catch.transform = Transform3D(turned, STOWED_AT[_stowed] - turned * Vector3(box.get_center().x, box.position.y, box.get_center().z))
+	SalvageModel.lay(_catch, STOWED_AT[_stowed], _stowed)
 	_stowed += 1
 	Audio.play_cue("fish_flop")
 	night.stow(barge.at())
