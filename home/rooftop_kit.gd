@@ -234,41 +234,4 @@ func _on_side(size: Vector3, side: int, draw: Callable) -> void:
 	pop()
 
 func _drowned_ward() -> void:
-	_ruin(Vector2(-56, 4), Vector2(9, 9), 19, 0.7, 0.085, 3, "tarp3")
-	_ruin(Vector2(-40, 38), Vector2(13, 8), 0.8, 0.35, 0.0, 5, "slab")
-	_ruin(Vector2(33, 44), Vector2(15, 9), 2.6, -0.5, 0.0, 8, "wallC")
-	_ruin(Vector2(40, -34), Vector2(12, 10), 9, -0.2, 0.0, 11, "slab")
-	_ruin(Vector2(-72, 52), Vector2(12, 12), 11, 0.3, -0.05, 14, "wallC")
-	_ruin(Vector2(66, 66), Vector2(10, 10), 14, 0.5, 0.07, 17, "tarp3")
-	_ruin(Vector2(-10, 84), Vector2(16, 9), 1.4, 0.15, 0.0, 19, "slab")
-	for p: Vector3 in [Vector3(-20, 2.2, 47), Vector3(15, 3.0, 60), Vector3(27, 1.6, 27), Vector3(-31, 2.6, 22), Vector3(48, 3.4, 22)]:
-		pillar(Vector3(p.x, -8, p.z), 0.5, 0.42, 8.0 + p.y, "rust", Role.METAL)
-	for i in 9:  # The expressway, with a stretch gone
-		if i in [3, 4]:
-			continue
-		var x := 74 + i * 1.2
-		var z := -44.0 + i * 15.0
-		box(Vector3(x, 5.6, z), Vector3(9, 0.9, 14.6), "slab", Role.WALL, EXACT)
-		box(Vector3(x, -4.0, z), Vector3(2.2, 18.6, 1.8), "wallC", Role.WALL, EXACT)
-
-func _ruin(at: Vector2, size: Vector2, top: float, turn: float, lean: float, seed_value: int, paint: String) -> void:
-	push(at.x, 0, at.y, turn)
-	push(0, 0, 0, 0, 0, lean)
-	box(Vector3(size.x / 2.0, (top + DEEP) / 2.0, -size.y / 2.0), Vector3(size.x, top - DEEP, size.y), paint, Role.WALL, EXACT)
-	for side in 4:
-		_on_side(Vector3(size.x, 0, size.y), side, _dead_front.bind(floori((top - 0.6) / STOREY), seed_value + side))
-	if top < 8.0:
-		_roof_tank(Vector3(size.x * 0.7, top, -size.y * 0.5), 1.3, WardRng.new(seed_value))
-	pop()
-	pop()
-
-# Slabs and black windows, some of them gone
-func _dead_front(wide: float, highest: int, seed_value: int) -> void:
-	var r := WardRng.new(seed_value)
-	var bays := roundi(wide / 3.0)
-	for k in range(-1, highest + 1):
-		var y := k * STOREY + FIRST_FLOOR
-		box(Vector3(wide / 2.0, y, 0.06), Vector3(wide, 0.22, 0.3), "slab", Role.WALL, EXACT)
-		for i in bays:
-			if r.next() < 0.8:
-				box(Vector3((i + 0.5) * wide / bays, y + 1.5, 0.03), Vector3(1.5, 1.3, 0.1), "deep" if r.next() < 0.6 else "glass", Role.GLASS, EXACT)
+	SunkenSea.build(self)
