@@ -80,3 +80,11 @@ func test_nobody_stands_in_anything() -> void:
 		var at: Vector3 = RooftopPlan.PEOPLE[id][0]
 		for box in RooftopPlan.solids():
 			assert_bool(box.has_point(at + Vector3(0, 1.0, 0))).override_failure_message(id).is_false()
+
+func test_nothing_that_moves_ever_comes_in_over_the_deck_at_head_height() -> void:
+	var life: HomeLife = auto_free(HomeLife.new())
+	for i in 200:
+		life.move(i * 0.7)
+		for thing: Node3D in life.get_children():
+			if RooftopPlan.DECK.has_point(Vector2(thing.position.x, thing.position.z)):
+				assert_float(thing.position.y).is_greater(RooftopPlan.DECK_Y + 1.2)
