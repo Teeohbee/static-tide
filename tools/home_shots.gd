@@ -89,6 +89,19 @@ func _haul() -> void:
 		await _shot("haul-menu-%d" % count)
 		home.menu.close(false)
 		home._resume_free()
+	home.settings.text_size = GameSettings.TEXT_SCALES.size() - 1
+	home.apply_settings()
+	home.open_menu(home.local_menu("hex"))
+	await _shot("haul-menu-6-big-text")
+	home.menu.close(false)
+	home._resume_free()
+	home.hud.toast(home._wake_line("morning"))
+	await _shot("haul-toast-big-text")
+	home.settings.text_size = 0
+	home.apply_settings()
+	home.hud.toast(home._wake_line("morning"))
+	await _shot("haul-toast")
+	home.hud.toast("", 0.0)
 	for first: int in [0, 4]:
 		GameState.haul = SalvageThing.records().slice(first, first + 4).map(func(record: Dictionary) -> Dictionary:
 			return {"name": record.name, "worth": int(record.worth), "fetched": int(record.worth), "condition": 1.0})

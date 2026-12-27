@@ -22,7 +22,7 @@ class Lying:
 
 var stage := Stage.SAILING
 var lying: Array[Lying] = []
-var results: Array[Dictionary] = []  # name, worth, fetched, condition, seconds
+var results: Array[Dictionary] = []  # name, worth, fetched, condition
 var current: Lying
 var is_homeward := false
 var _rng: RandomNumberGenerator
@@ -46,9 +46,6 @@ func _init(rng: RandomNumberGenerator, places: Array[Vector2]) -> void:
 
 func is_full() -> bool:
 	return results.size() >= HOLD
-
-func total() -> int:
-	return results.reduce(func(sum: int, result: Dictionary) -> int: return sum + int(result.fetched), 0)
 
 # Called as she moves
 func sail_to(at: Vector2) -> void:
@@ -103,7 +100,7 @@ func land() -> void:
 
 func what_it_fetched() -> Dictionary:
 	var haul := current.haul
-	return {"name": haul.thing.name, "worth": haul.thing.worth, "fetched": roundi(haul.thing.worth * haul.condition), "condition": haul.condition, "seconds": haul.seconds}
+	return {"name": haul.thing.name, "worth": haul.thing.worth, "fetched": roundi(haul.thing.worth * haul.condition), "condition": haul.condition}
 
 func stow(at: Vector2) -> void:
 	results.append(what_it_fetched())

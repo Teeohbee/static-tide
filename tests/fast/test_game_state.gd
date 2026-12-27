@@ -157,28 +157,38 @@ func test_resting_at_dusk_skips_the_night() -> void:
 	assert_float(GameState.hour).is_equal(7.0)
 	assert_int(GameState.day).is_equal(2)
 
-func test_coming_home_from_hauling_pays_into_the_wallet_and_wakes_the_next_morning() -> void:
+func _find(fetched: int) -> Dictionary:
+	return {"name": "Trunk", "worth": 200, "fetched": fetched, "condition": 0.5}
+
+func test_coming_home_from_hauling_keeps_the_finds_and_wakes_the_next_morning() -> void:
 	GameState.credits = 30
 	GameState.hour = Clock.DUSK_START
-	assert_bool(GameState.come_home_with(140)).is_true()
-	assert_int(GameState.credits).is_equal(170)
+	assert_bool(GameState.come_home_with([_find(140)])).is_true()
+	GameState.reset()
+	GameState.load_from_disk()
+	assert_int(GameState.credits).is_equal(30)
+	assert_int(GameState.haul_value()).is_equal(140)
 	assert_int(GameState.day).is_equal(2)
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
-	GameState.load_from_disk()
-	assert_int(GameState.credits).is_equal(170)
+
+func test_a_night_out_hauling_counts_only_once() -> void:
+	GameState.hour = Clock.DUSK_START
+	GameState.come_home_with([_find(140)])
+	assert_bool(GameState.come_home_with([_find(140)])).is_false()
+	assert_int(GameState.haul_value()).is_equal(140)
 	assert_int(GameState.day).is_equal(2)
 
-func test_a_night_out_hauling_pays_only_once() -> void:
-	GameState.hour = Clock.DUSK_START
-	GameState.come_home_with(140)
-	assert_bool(GameState.come_home_with(140)).is_false()
-	assert_int(GameState.credits).is_equal(140)
-	assert_int(GameState.day).is_equal(2)
+func test_a_second_night_adds_to_what_is_unsold() -> void:
+	for fetched: int in [140, 60]:
+		GameState.hour = Clock.DUSK_START
+		GameState.come_home_with([_find(fetched)])
+	assert_int(GameState.haul.size()).is_equal(2)
+	assert_int(GameState.haul_value()).is_equal(200)
 
 func test_an_empty_hold_still_uses_up_the_night() -> void:
 	GameState.hour = Clock.DUSK_START
-	assert_bool(GameState.come_home_with(0)).is_true()
-	assert_int(GameState.credits).is_equal(0)
+	assert_bool(GameState.come_home_with([])).is_true()
+	assert_array(GameState.haul).is_empty()
 	assert_int(GameState.day).is_equal(2)
 
 func test_unsold_finds_survive_a_save() -> void:

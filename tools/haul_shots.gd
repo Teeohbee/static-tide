@@ -3,7 +3,7 @@ extends Node
 # Headless it only prints how the night went.
 #   godot --path . --fixed-fps 60 res://tools/haul_shots.tscn -- --out=<folder> [--weather=clear] [--takes=<count>]
 
-const SETTLES := {HaulNight.Stage.SAILING: 2.4, HaulNight.Stage.HAULING: 1.6, HaulNight.Stage.UP: 1.3, HaulNight.Stage.HOME: 1.5}
+const SETTLES := {HaulNight.Stage.SAILING: 2.4, HaulNight.Stage.HAULING: 1.6, HaulNight.Stage.UP: 1.3}
 const GIVES_UP := 900.0
 
 var folder := "user://haul_shots"
@@ -35,6 +35,10 @@ func _ready() -> void:
 	pad.takes = takes
 
 func _process(delta: float) -> void:
+	if _out.night.stage == HaulNight.Stage.HOME:
+		print("%6.1f s  home with %d aboard, %d CR to sell" % [_seconds, _out.night.results.size(), GameState.haul_value()])
+		get_tree().quit()
+		return
 	if _out.fx.is_busy():
 		return
 	_seconds += delta
@@ -51,8 +55,6 @@ func _process(delta: float) -> void:
 			var picture := get_viewport().get_texture().get_image()
 			picture.resize(1280, roundi(1280.0 * picture.get_height() / picture.get_width()))
 			picture.save_png(folder.path_join(moment + ".png"))
-		if stage == HaulNight.Stage.HOME:
-			get_tree().quit()
 	if _seconds > GIVES_UP:
 		push_error("The night never ended")
 		get_tree().quit(1)
@@ -67,8 +69,6 @@ func _moment() -> String:
 			return "%d-2-hauling-%s" % [aboard, "%02d" % floori(haul.lift / 12.0) if haul.hooked else "hook"]
 		HaulNight.Stage.UP:
 			return "%d-3-up" % aboard
-		HaulNight.Stage.HOME:
-			return "%d-4-home" % aboard
 	if night.is_homeward:
 		return "%d-1-homeward-%d" % [aboard, floori(night.daybreak() * 5.0)]
 	return "%d-1-sailing-%d" % [aboard, floori(_out.barge.position.length() / 60.0)]

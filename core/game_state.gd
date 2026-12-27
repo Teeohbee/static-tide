@@ -320,11 +320,11 @@ func cast_off() -> void:
 	hour = Clock.DUSK_START
 	changed.emit()
 
-# A night out hauling ends: the hold is paid for, the morning comes and both are saved together. False by day.
-func come_home_with(pay: int) -> bool:
+# A night out hauling ends: the finds come home, the morning comes and both are saved together. False by day.
+func come_home_with(finds: Array) -> bool:
 	if phase() == Clock.Phase.DAY:
 		return false
-	credits += pay
+	haul.append_array(finds)
 	rest()
 	save()
 	return true

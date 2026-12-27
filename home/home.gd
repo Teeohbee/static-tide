@@ -173,7 +173,8 @@ func _welcome_line() -> String:
 func _wake_line(when: String) -> String:
 	if when == "dusk":
 		return "You nap in the cabin until dusk."
-	return "You sleep until morning. %s today." % Calendar.WEATHER_NAMES[GameState.weather()]
+	var line := "You sleep until morning. %s today." % Calendar.WEATHER_NAMES[GameState.weather()]
+	return line if GameState.haul.is_empty() else line + " Your haul's on the deck. Hex buys salvage."
 
 # --- The opening ---
 

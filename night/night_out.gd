@@ -1,6 +1,6 @@
 class_name NightOut
 extends Node3D
-# A night's hauling: out over the drowned ward at dusk, up to four things off the bed, and home by daybreak to be paid
+# A night's hauling: out over the drowned ward at dusk, up to four things off the bed, and home by daybreak
 
 const SCENE := "res://night/night_out.tscn"
 const DUSK := 19.15
@@ -168,7 +168,7 @@ func _process(delta: float) -> void:
 	hud.prompts.visible = not (menu.is_open() or leaving)
 
 func _play(input: WardInput, delta: float) -> void:
-	if input.just_pressed("pause") and night.stage != HaulNight.Stage.HOME:
+	if input.just_pressed("pause"):
 		_open_the_menu()
 		return
 	var act := Input.is_action_pressed("act")
@@ -188,9 +188,6 @@ func _play(input: WardInput, delta: float) -> void:
 			_haul(delta, act and not _waits_for_release)
 		HaulNight.Stage.UP:
 			_look_it_over(delta)
-		HaulNight.Stage.HOME:
-			if since > CARD_AFTER and Input.is_action_just_pressed("act"):
-				_go_home(true)
 	_offer()
 
 func is_full_screen() -> bool:
@@ -389,21 +386,18 @@ func _offer() -> void:
 		HaulNight.Stage.UP:
 			if hud.card.visible:
 				says.append(["A", "Stow it"])
-		HaulNight.Stage.HOME:
-			says = [["A", "Turn in"]]
 	hud.prompts.set_prompts(says)
 
 # --- Home ---
 
-# Paid on tying up, so quitting over the tally loses nothing
+# Saved before the fade, so quitting in it loses nothing
 func _tie_up() -> void:
 	night.tie_up()
-	since = 0.0
 	hud.quiet()
 	hud.hint("")
-	hud.show_night(night)
 	Audio.play_cue("door")
-	GameState.come_home_with(night.total())
+	GameState.come_home_with(night.results)
+	_go_home(true)
 
 func _go_home(slept: bool) -> void:
 	leaving = true
