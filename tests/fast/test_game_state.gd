@@ -322,3 +322,11 @@ func test_a_save_on_a_clear_day_loads_into_the_same_clear_day() -> void:
 	GameState.load_from_disk()
 	assert_int(GameState.day).is_equal(day)
 	assert_str(GameState.weather()).is_equal("clear")
+
+func test_kinds_brought_home_are_remembered_once_and_treasures_arent_kinds() -> void:
+	for night in 2:
+		GameState.hour = 21.0
+		GameState.come_home_with([{"name": "Tin trunk", "treasure": "", "worth": 20, "fetched": 20, "condition": 1.0},
+			{"name": "Star globe", "treasure": "star_globe", "worth": 0, "fetched": 0, "condition": 1.0}])
+	GameState.load_from_disk()
+	assert_array(GameState.kinds).is_equal(["Tin trunk"])

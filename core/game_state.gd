@@ -41,6 +41,7 @@ var dive_found: Dictionary = {}  # site -> record id -> words still redacted, sa
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
 var haul: Array = []  # [{name, worth, fetched, condition}] salvage brought home but not yet sold (optional v3 key)
 var treasures: Dictionary = {}  # Treasure id -> Treasures.ABOARD or HOME (optional v4 key)
+var kinds: Array = []  # Names of the kinds of salvage ever brought home (optional v4 key)
 var caught: Dictionary = {}  # id -> {count, best}
 var flags: Dictionary = {}
 var talked_to: Dictionary = {}
@@ -73,6 +74,7 @@ func reset() -> void:
 	cooler = []
 	haul = []
 	treasures = {}
+	kinds = []
 	caught = {}
 	flags = {}
 	talked_to = {}
@@ -121,7 +123,7 @@ func keep_previous_save() -> String:
 
 func to_dict() -> Dictionary:
 	return {
-		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "hour": hour, "day": day, "cooler": cooler, "haul": haul, "treasures": treasures,
+		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "hour": hour, "day": day, "cooler": cooler, "haul": haul, "treasures": treasures, "kinds": kinds,
 		"caught": caught, "flags": flags,
 		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "friendship": friendship,
 		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded,
@@ -196,6 +198,7 @@ func load_from_disk() -> void:
 	cooler = data.get("cooler", [])
 	haul = data.get("haul", [])
 	treasures = data.get("treasures", {})
+	kinds = data.get("kinds", [])
 	caught = data.get("caught", {})
 	flags = data.get("flags", {})
 	talked_to = data.get("talked_to", {})
@@ -333,6 +336,9 @@ func come_home_with(finds: Array) -> bool:
 			haul.append(find)
 		else:
 			treasures[find.treasure] = Treasures.ABOARD
+			continue
+		if find.name not in kinds:
+			kinds.append(find.name)
 	if not finds.is_empty():
 		flags[HAS_HAULED] = true
 	rest()

@@ -65,3 +65,18 @@ func test_every_treasure_can_be_landed_by_an_average_player() -> void:
 			for dice in 3:
 				var haul := SteerPlayer.play(SalvageThing.new(record, flip), SteerPlayer.Skill.AVERAGE, _rng(dice))
 				assert_bool(haul.landed).override_failure_message(record.id).is_true()
+
+func test_no_kind_repeats_while_theres_a_nights_worth_you_havent_had() -> void:
+	for dice in 5:
+		var rng := _rng(dice)
+		var had := []
+		while SalvageThing.records().size() - had.size() >= 8:
+			for it: Dictionary in NightDeal.deal(rng, 8, _all_but(0), false, had).slice(0, 4):
+				assert_array(had).not_contains([it.name])
+				had.append(it.name)
+
+func test_the_last_new_kinds_are_always_out_there() -> void:
+	var names := SalvageThing.records().map(func(it: Dictionary) -> String: return it.name)
+	for dice in NIGHTS:
+		var tonight := NightDeal.deal(_rng(dice), 8, {}, false, names.slice(3)).map(func(it: Dictionary) -> String: return it.name)
+		assert_array(tonight).contains(names.slice(0, 3))
