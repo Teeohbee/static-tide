@@ -27,6 +27,7 @@ func build() -> void:
 	_buoy()
 	_lantern()
 	_city()
+	NightLandmarks.draw(self)
 
 func _in_chunk(prefix: String, p: Vector2, draw: Callable) -> void:
 	begin_part("%s_%d_%d" % [prefix, floori(p.x / CHUNK), floori(p.y / CHUNK)])
@@ -219,7 +220,13 @@ func _shrine() -> void:
 			pillar(Vector3(side * 3.4, 0, 8.0), 0.4, 0.34, 7.4, "hull", Role.WOOD)
 		box(Vector3(0, 7.5, 8.0), Vector3(9.6, 0.6, 0.7), "hull", Role.WOOD)
 		box(Vector3(0, 6.1, 8.0), Vector3(7.6, 0.45, 0.45), "hull", Role.WOOD)
-		lamp(Vector3(0, 5.4, 8.0), 0.35)
+		for side: float in [-1.0, 1.0]:
+			tube(Vector3(side * 3.4, 0.4, 8.5), Vector3(side * 3.4, 6.0, 8.5), 0.09, 0.09, "nred", Role.NEON, {"random": NightLandmarks.FROM_DUSK, "exact": true})
+			pillar(Vector3(side * 5.6, 0, 7.0), 0.5, 0.4, 1.7, "slab", Role.WALL, {"sides": 6})
+			box(Vector3(side * 5.6, 2.1, 7.0), Vector3(0.7, 0.7, 0.7), "namber", Role.NEON, {"random": NightLandmarks.FROM_DUSK, "exact": true})
+			pillar(Vector3(side * 5.6, 2.45, 7.0), 0.85, 0.2, 0.5, "slab", Role.WALL, {"sides": 6})
+		tube(Vector3(-4.6, 7.5, 8.45), Vector3(4.6, 7.5, 8.45), 0.09, 0.09, "nred", Role.NEON, {"random": NightLandmarks.FROM_DUSK, "exact": true})
+		ball(Vector3(0, 5.0, 8.0), Vector3(0.55, 0.7, 0.55), "namber", Role.NEON, {"sides": 10, "random": NightLandmarks.FROM_DUSK})
 		pop())
 
 # --- Home ---

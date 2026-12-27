@@ -51,3 +51,21 @@ func test_theres_room_to_stop_by_the_buoy_and_none_to_sail_through_it() -> void:
 	assert_float(_map.clearance(NightMap.BUOY)).is_less(0.0)
 	assert_float(NightMap.BUOY.length()).is_less(HaulNight.HOME_WITHIN)
 	assert_bool(_places.can_sail_to(Vector2.ZERO)).is_true()
+
+func test_every_light_can_be_sailed_to_and_has_something_near_it() -> void:
+	for light in NightLandmarks.ALL:
+		assert_bool(_places.by_lights.any(func(at: Vector2) -> bool: return at.distance_to(light) < HaulPlaces.BY_A_LIGHT.y)) \
+			.override_failure_message("Nothing lies near the light at %s" % light).is_true()
+
+func test_heading_for_a_light_pays_off_every_night() -> void:
+	for night in _dealt():
+		assert_int(night.filter(func(at: Vector2) -> bool: return at in _places.by_lights).size()).is_greater_equal(HaulPlaces.BY_LIGHTS)
+
+func test_nothing_lit_under_the_water_can_be_hit() -> void:
+	assert_float(_map.clearance(NightLandmarks.STREET)).is_greater(WardPlaces.HULL_RADIUS)
+
+func test_the_sea_and_the_things_in_it_are_lit_by_the_same_lamps() -> void:
+	var lamps := RegEx.create_from_string("(?s)LAMP_COUNT = (\\d+);.*?LAMPS\\[LAMP_COUNT\\] = [^\\n]*\\n(.*?)[)}];.*?COLOURS\\[LAMP_COUNT\\] = [^\\n]*\\n(.*?)[)}];")
+	var read := func(path: String) -> Array:
+		return Array(lamps.search(FileAccess.get_file_as_string(path)).strings).slice(1)
+	assert_array(read.call("res://night/night_picture.glsl")).is_equal(read.call("res://night/night_lights.gdshaderinc"))

@@ -37,9 +37,26 @@ float depth_below(vec2 u) {
 	return (uSwell < 0.001 ? 0.0 : wave_height(at.xz, far)) - at.y;
 }
 
-// Lights too far apart for the lamp volume: the lantern at Washline, then the buoy. night_lights.gdshaderinc has them too
-const int LAMP_COUNT = 2;
-const vec4 LAMPS[LAMP_COUNT] = vec4[](vec4(-538.5, 5.0, 183.0, 16.0), vec4(-1.8, 2.6, 9.8, 3.0));
+// Lights too far apart for the lamp volume: the lantern at Washline, the buoy, then the landmarks. night_lights.gdshaderinc has them too
+const int LAMP_COUNT = 8;
+const vec4 LAMPS[LAMP_COUNT] = vec4[](
+	vec4(-538.5, 5.0, 183.0, 16.0),
+	vec4(-1.8, 2.6, 9.8, 3.0),
+	vec4(-118.5, 2.6, 49.4, 7.0),
+	vec4(-152.0, 0.4, 63.0, 5.0),
+	vec4(-178.0, 0.4, 63.0, 5.0),
+	vec4(-300.0, 3.6, -9.0, 9.0),
+	vec4(-201.0, 3.6, 284.0, 9.0),
+	vec4(-392.0, 4.5, 93.0, 12.0));
+const vec3 LAMP_COLOURS[LAMP_COUNT] = vec3[](
+	vec3(0.18, 0.88, 0.82),
+	vec3(1.0, 0.9, 0.7),
+	vec3(0.62, 0.95, 0.9),
+	vec3(1.0, 0.3, 0.62),
+	vec3(1.0, 0.5, 0.25),
+	vec3(1.0, 0.42, 0.2),
+	vec3(1.0, 0.78, 0.45),
+	vec3(1.0, 0.66, 0.3));
 
 const vec2 FLASH = vec2(4.0, 0.5);  // As NightOut has it
 
@@ -56,7 +73,7 @@ vec3 far_lamps(vec3 p, float on) {
 	vec3 light = vec3(0.0);
 	for (int i = 0; i < LAMP_COUNT; i++) {
 		vec3 to_lamp = LAMPS[i].xyz - p;
-		light += (i == 0 ? vec3(0.18, 0.88, 0.82) : vec3(1.0, 0.9, 0.7) * flashing(uT)) * LAMPS[i].w * on / (1.0 + dot(to_lamp, to_lamp) * 0.10);
+		light += LAMP_COLOURS[i] * (i == 1 ? flashing(uT) : 1.0) * LAMPS[i].w * on / (1.0 + dot(to_lamp, to_lamp) * 0.10);
 	}
 	return light;
 }
@@ -152,7 +169,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	float below = depth_below(r);
 	ivec2 sunk = pixel(r);
 	vec3 under = texelFetch(colour_map, sunk, 0).rgb;
-	bool lit = below < 90.0 && (packed_of(sunk) >> 5) == LIT;
+	bool lit = below < 90.0 && (packed_of(sunk) >> 5) >= LIT;
 	float q = floor(clamp(below, 0.0, 24.0) / 4.0);
 	vec3 c = mix(deep, mix(shallow * 0.55, under * vec3(0.70, 0.90, 0.74), 0.55), exp(-(q + 0.4) * (lit ? 0.0 : 0.75)));
 	if (lit) {
