@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 # What the browser version measured, played here by the same simulated people
 
+const MEASURED := 8  # The things the browser version had
 const EACH_WAY := 6  # Lifts of each thing, each way round
 
 # Mean condition, seconds and share landed over every thing
@@ -9,7 +10,7 @@ func _mean(skill: SteerPlayer.Skill) -> Vector3:
 	rng.seed = 5
 	var total := Vector3.ZERO
 	var things: Array[SalvageThing] = []
-	for record: Dictionary in SalvageThing.records():
+	for record: Dictionary in SalvageThing.records().slice(0, MEASURED):
 		things.append(SalvageThing.new(record))
 		things.append(SalvageThing.new(record, true))
 	for thing in things:
@@ -34,3 +35,10 @@ func test_only_holding_the_button_lands_everything_for_under_half_its_value() ->
 	var mean := _mean(SteerPlayer.Skill.HOLDS_ON)
 	assert_float(mean.x).is_between(SteerHaul.WORST, 0.5)
 	assert_float(mean.z).is_equal(1.0)
+
+func test_an_average_player_can_land_every_kind_and_every_treasure() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 40
+	for record: Dictionary in SalvageThing.records() + Treasures.all():
+		for i in 4:
+			assert_bool(SteerPlayer.play(SalvageThing.new(record, i % 2 == 0), SteerPlayer.Skill.AVERAGE, rng).landed).override_failure_message(record.name).is_true()
