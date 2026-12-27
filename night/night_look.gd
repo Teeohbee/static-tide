@@ -9,12 +9,12 @@ const ALONE := Color(0.15, 0.22, 0.30)
 const CITY_ALONE := 0.3
 const SIGNS := 8  # still_water.glslinc has room for this many
 const SHOWS := 0.85  # How much of a sign shows without the lamp
-const BEAM_REACH := 62.0
 
 var surface := ShaderMaterial.new()
 var sea: NightSea
-var still: Array[Vector3] = []  # x, z, how wide
+var still: Array[Vector4] = []  # x, z, how wide, and 1 if the lamp tells it from salvage
 var beam_way := Vector2(0, -1)
+var beam_reach := 62.0
 var beam := 1.0  # How bright the lamp she sweeps is
 var work_lamp := Vector4.ZERO  # Where the lamp over the line is, and how bright
 var sonar_light := Vector4.ZERO  # The same for the light off the sonar's screen
@@ -92,9 +92,9 @@ func sea_uniforms() -> RID:
 func still_uniforms() -> RID:
 	var numbers := PackedFloat32Array()
 	for i in SIGNS:
-		var it := still[i] if i < still.size() else Vector3.ZERO
-		numbers.append_array([it.x, it.y, it.z, 0.0])
-	numbers.append_array([beam_way.x, beam_way.y, beam * (1.0 - at_work), BEAM_REACH])
+		var it := still[i] if i < still.size() else Vector4.ZERO
+		numbers.append_array([it.x, it.y, it.z, it.w])
+	numbers.append_array([beam_way.x, beam_way.y, beam * (1.0 - at_work), beam_reach])
 	numbers.append_array([tug.global_position.x, tug.global_position.z, SHOWS, 0.0])
 	_still_buffer = _fill(_still_buffer, numbers)
 	return _still_buffer

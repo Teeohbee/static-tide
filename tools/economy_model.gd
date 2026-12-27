@@ -127,6 +127,8 @@ static func story_run() -> Dictionary:
 static func everything_costs() -> int:
 	var total := 0
 	for entry: Dictionary in Upgrades.all():
+		if entry.id in Parked.ONLY_HERE:
+			continue
 		for tier: Dictionary in entry.tiers:
 			total += int(tier.cost)
 	return total

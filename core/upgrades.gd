@@ -57,7 +57,10 @@ static func stat(levels: Dictionary, id: String, key: String, fallback := 0.0) -
 	return float(current(levels, id).get(key, get_entry(id).get("base", {}).get(key, fallback)))
 
 static func cost(levels: Dictionary, id: String) -> int:
-	return int(next_tier(levels, id).get("cost", 0))
+	return price(next_tier(levels, id))
+
+static func price(tier: Dictionary) -> int:
+	return int(tier.get("cost_at_home" if Parked.is_on and tier.has("cost_at_home") else "cost", 0))
 
 static func can_buy(levels: Dictionary, id: String, credits: int) -> bool:
 	return not is_maxed(levels, id) and credits >= cost(levels, id)
@@ -167,15 +170,15 @@ static func offers(levels: Dictionary, shop: String, credits: int) -> Array:
 			rows.append({"id": "owned:" + entry.id, "text": current(levels, entry.id).name, "value": "OWNED",
 				"enabled": false, "desc": _desc(current(levels, entry.id)), "why": "You have the best there is."})
 			continue
-		var short: int = int(tier.cost) - credits
+		var short := price(tier) - credits
 		var label: String = tier.name
 		if entry.kind != "decor":
 			# Tiers count from the base, unless the base is having none at all
 			label += " " + roman(level(levels, entry.id) + (1 if entry.base.get("none", false) else 2))
 		var desc: String = _desc(tier)
-		if entry.kind == "decor":
+		if entry.kind == "decor" and not Parked.is_on:
 			desc += " +%d comfort." % int(tier.get("comfort", 0))
-		var row := {"id": "buy:" + entry.id, "text": label, "value": "%d CR" % int(tier.cost), "enabled": short <= 0, "desc": desc}
+		var row := {"id": "buy:" + entry.id, "text": label, "value": "%d CR" % price(tier), "enabled": short <= 0, "desc": desc}
 		if short > 0:
 			row["why"] = "%d CR short. %s" % [short, desc]
 		rows.append(row)

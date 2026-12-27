@@ -132,3 +132,11 @@ func test_a_lettered_sign_never_comes_up_backwards() -> void:
 		rng.seed = the_seed
 		for it in HaulNight.new(rng, _places(), tonight).lying:
 			assert_array(it.thing.outlines).is_equal(right_way.outlines)
+
+func test_a_bigger_hold_takes_more_before_its_full() -> void:
+	var night := _night()
+	night.hold = 6
+	for i in 6:
+		assert_bool(night.is_full()).is_false()
+		night.results.append({})
+	assert_bool(night.is_full()).is_true()

@@ -125,3 +125,19 @@ func test_the_tug_rises_with_the_swell() -> void:
 		out.barge._process(0.05)
 		highest = maxf(highest, out.barge.heave)
 	assert_float(highest).is_between(0.05, 1.0)
+
+func test_what_hex_fitted_goes_out_with_you() -> void:
+	GameState.upgrades = {"hold": 2, "haul_winch": 2, "lamp": 2}
+	var out := _night_out()
+	assert_int(out.night.hold).is_equal(NightOut.STOWED_AT.size())
+	assert_float(out.night.lifts).is_greater(1.0)
+	assert_float(out.night.knocks).is_less(1.0)
+	assert_float(out.look.beam_reach).is_greater(62.0)
+	for it in out.night.lying:
+		var shown := out.look.still.filter(func(still: Vector4) -> bool: return Vector2(still.x, still.y).is_equal_approx(it.at))
+		assert_float(shown[0].w).is_equal(1.0 if it.thing.treasure != "" else 0.0)
+
+func test_without_the_best_lamp_nothing_gives_a_treasure_away() -> void:
+	GameState.upgrades = {"lamp": 1}
+	var out := _night_out()
+	assert_bool(out.look.still.all(func(still: Vector4) -> bool: return still.w == 0.0)).is_true()

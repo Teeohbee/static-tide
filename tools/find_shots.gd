@@ -1,10 +1,11 @@
 extends Node
 # Stills of finds out hauling: each on the full sonar, then on the line in the lamplight with its card.
-#   godot --path . --resolution 1280x800 --fixed-fps 30 res://tools/find_shots.tscn -- --out=<folder> [--only=treasures|salvage] [--from=0] [--count=100]
+#   godot --path . --resolution 1280x800 --fixed-fps 30 res://tools/find_shots.tscn -- --out=<folder> [--only=treasures|salvage|hold|lamp] [--from=0] [--count=100]
 
 const SETTLES := 50  # Frames
 
 var folder := "user://find_shots"
+var only := ""
 var _out: NightOut
 
 func _ready() -> void:
@@ -17,6 +18,7 @@ func _ready() -> void:
 			"--out":
 				folder = value
 			"--only":
+				only = value
 				finds = Treasures.all() if value == "treasures" else SalvageThing.records()
 			"--from":
 				from = int(value)
@@ -36,6 +38,10 @@ func _run(finds: Array, from: int) -> void:
 	while _out.fx.is_busy():
 		await get_tree().process_frame
 	_out.hour = NightOut.NIGHT
+	if only in ["hold", "lamp"]:
+		await call("_" + only)
+		get_tree().quit()
+		return
 	for i in finds.size():
 		await _show(SalvageThing.new(finds[i]), "%02d-%s" % [from + i, String(finds[i].name).to_lower().replace(" ", "-").replace("'", "")])
 	get_tree().quit()
@@ -57,7 +63,46 @@ func _show(thing: SalvageThing, shot: String) -> void:
 		if node == _out._catch:
 			node.queue_free()
 
+# Six finds stowed, seen from over the bow
+func _hold() -> void:
+	GameState.upgrades["hold"] = 2
+	_out.cast_off("clear")
+	for i in NightOut.STOWED_AT.size():
+		var made := SalvageModel.as_node(SalvageThing.new((SalvageThing.records() + Treasures.all())[i * 2]), 0.0, _out.look.surface)
+		_out.barge.hull.add_child(made)
+		SalvageModel.lay(made, NightOut.STOWED_AT[i], i)
+	_out.hour = NightOut.DUSK
+	var over := Camera3D.new()
+	add_child(over)
+	for at: Vector3 in [Vector3(-3.0, 4.4, -5.4), Vector3(2.8, 3.4, -4.8)]:
+		over.global_position = _out.barge.hull.to_global(at)
+		over.look_at(_out.barge.hull.to_global(Vector3(0, 1.0, -1.9)))
+		_out.process_mode = Node.PROCESS_MODE_DISABLED
+		_out.rig.camera.global_transform = over.global_transform
+		await _still("hold-%d" % int(at.x))
+		_out.process_mode = Node.PROCESS_MODE_INHERIT
+
+# Still water ahead with each lamp: a treasure nearest, then salvage
+func _lamp() -> void:
+	for tier in 3:
+		GameState.upgrades["lamp"] = tier
+		_out.cast_off("clear")
+		_out.hour = NightOut.NIGHT
+		var it := _out.night.lying
+		it[0].thing = SalvageThing.new(SalvageThing.records()[0])
+		it[1].thing = SalvageThing.new(Treasures.record("star_globe"))
+		it[2].thing = it[0].thing
+		_out.barge.position = Vector3(it[3].at.x, 0, it[3].at.y)
+		var ahead := Vector2(-sin(_out.barge.heading), -cos(_out.barge.heading))
+		var beside := ahead.orthogonal()
+		it[0].at = it[3].at + ahead * 62.0 + beside * 9.0
+		it[1].at = it[3].at + ahead * 40.0
+		it[2].at = it[3].at + ahead * 84.0 - beside * 12.0
+		_out._show_signs()
+		await _still("lamp-%d" % tier)
+
 func _still(shot: String) -> void:
 	for frame in SETTLES:
 		await get_tree().process_frame
+	RenderingServer.force_draw()  # macOS stops drawing a covered window
 	get_viewport().get_texture().get_image().save_png(folder.path_join(shot + ".png"))

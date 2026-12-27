@@ -3,7 +3,7 @@
 const int SIGNS = 8;
 
 layout(set = 0, binding = 8, std140) uniform Still {
-	vec4 signs[SIGNS];  // x, z, how wide (0 for none)
+	vec4 signs[SIGNS];  // x, z, how wide (0 for none), and 1 for a glint of another colour
 	vec4 beam;          // Which way the lamp points: x, z, then how bright and how far
 	vec4 beam_from;     // x, z, then how much of a sign shows without the lamp
 } still_water;
@@ -13,6 +13,7 @@ struct Sign {
 	float lee;  // Round it, where the swell dies down
 	float foam;
 	float glint;
+	float rare;
 };
 
 float in_beam(vec2 at) {
@@ -24,7 +25,7 @@ float in_beam(vec2 at) {
 }
 
 Sign sign_at(vec2 at, float to_water, float beam) {
-	Sign s = Sign(0.0, 0.0, 0.0, 0.0);
+	Sign s = Sign(0.0, 0.0, 0.0, 0.0, 0.0);
 	for (int i = 0; i < SIGNS; i++) {
 		vec3 it = still_water.signs[i].xyz;
 		vec2 q = at - it.xy;
@@ -42,6 +43,7 @@ Sign sign_at(vec2 at, float to_water, float beam) {
 		float parts = step(0.50, nz(at * 0.07 + age * 0.4).b);
 		s.foam = max(s.foam, falling(line, line * 0.5, abs(wander - age)) * (1.0 - age) * step(0.12, age) * parts * 0.8);
 		if (d < 1.0) {
+			s.rare = still_water.signs[i].w;
 			vec2 g = at * 1.1;
 			float h = hash(floor(g));
 			float size = 0.26 + 0.007 * to_water;

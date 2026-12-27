@@ -104,9 +104,9 @@ func _steer(delta: float) -> void:
 		_since = 0.0
 
 # One lift from start to finish, giving up at 90 seconds
-static func play(thing: SalvageThing, skill: Skill, rng: RandomNumberGenerator) -> SteerHaul:
+static func play(thing: SalvageThing, skill: Skill, rng: RandomNumberGenerator, lifts := 1.0, knocks := 1.0) -> SteerHaul:
 	const STEP := 1.0 / 60.0
-	var haul := SteerHaul.new(thing, rng)
+	var haul := SteerHaul.new(thing, rng, lifts, knocks)
 	var player := SteerPlayer.new(haul, skill, rng)
 	while not haul.landed and haul.seconds < 90.0:
 		player.think(STEP)

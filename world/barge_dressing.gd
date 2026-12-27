@@ -41,6 +41,8 @@ func rebuild(p_levels: Dictionary, p_tank: Array) -> void:
 	_sonar(kit)
 	_antenna(kit)
 	_winch(kit)
+	_hold(kit)
+	_lamp(kit)
 	_tank(kit)
 	_decor(kit)
 	kit.commit(self)
@@ -162,6 +164,25 @@ func _sonar(kit: PartKit) -> void:
 	add_child(blink)
 	_sonar_light = blink
 
+# --- Hold: rails round the foredeck, then racks above them ---
+
+func _hold(kit: PartKit) -> void:
+	for rail in lv("hold"):
+		var y := 1.42 + rail * 0.24
+		for side: float in [-1.0, 1.0]:
+			for z: float in [-1.5, -2.5]:
+				kit.M.add(PartKit.cyl(0.025, 0.03, 0.24, 6), PartKit.at(Vector3(side * 0.98, y - 0.1, z)), kit.metal, Color(0.3, 0.3, 0.32))
+			kit.M.add_box(Vector3(0.05, 0.07, 1.3), Vector3(side * 0.98, y, -2.0), kit.paint, Color(0.78, 0.6, 0.3) if rail == 0 else Color(0.72, 0.1, 0.1), 0.01)
+
+# --- Lamp: a harbour lamp on the wheelhouse roof, then a pink one beside it ---
+
+func _lamp(kit: PartKit) -> void:
+	for lamp in lv("lamp"):
+		var at := Vector3(0.22 + lamp * 0.36, Barge.ROOF_Y + 0.26, -0.3)
+		kit.M.add(PartKit.cyl(0.03, 0.04, 0.26, 6), PartKit.at(at - Vector3(0, 0.13, 0)), kit.metal, Color(0.3, 0.3, 0.32))
+		kit.M.add(PartKit.cyl(0.15, 0.1, 0.26, 10), PartKit.at(at + Vector3(0, 0.08, 0), Vector3(-PI * 0.5, 0, 0)), kit.metal, Color(0.72, 0.56, 0.26))
+		kit.G.add(PartKit.cyl(0.13, 0.13, 0.03, 10), PartKit.at(at + Vector3(0, 0.08, -0.14), Vector3(PI * 0.5, 0, 0)), kit.glow, Color(1.0, 0.86, 0.6, 1.6) if lamp == 0 else Color(1.0, 0.35, 0.75, 1.6))
+
 # --- Antenna: a lattice mast at the front of the roof, starboard, with a mesh dish and a steady red top light ---
 
 func _antenna(kit: PartKit) -> void:
@@ -196,7 +217,7 @@ static func winch_drum(_tier: int) -> Vector3:
 
 func _winch(kit: PartKit) -> void:
 	var M := kit.M
-	var tier := lv("winch")
+	var tier := maxi(lv("winch"), lv("haul_winch"))
 	var base := WINCH
 	var drum_colour: Color = [Color(0.45, 0.32, 0.2), Color(0.3, 0.32, 0.35), Color(0.75, 0.55, 0.15)][tier]
 	var drum_radius: float = [0.08, 0.11, 0.13][tier]

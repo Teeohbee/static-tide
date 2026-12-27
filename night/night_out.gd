@@ -1,6 +1,6 @@
 class_name NightOut
 extends Node3D
-# A night's hauling: out over the drowned ward at dusk, up to four things off the bed, and home by daybreak
+# A night's hauling: out over the drowned ward at dusk, a few things off the bed, and home by daybreak
 
 const SCENE := "res://night/night_out.tscn"
 const DUSK := 19.15
@@ -24,7 +24,7 @@ const THING_WIDTHS := Vector2(0.8, 2.6)
 const CARD_AFTER := 1.1  # Seconds to see it come up
 const GOES_OVER := 3.5  # How fast the camera moves between the sail and the console
 # Where things are stowed, in the hull's frame
-const STOWED_AT: Array[Vector3] = [Vector3(-0.5, 0.96, -1.6), Vector3(0.5, 0.98, -1.8), Vector3(0.0, 1.10, -2.7), Vector3(0.0, 1.45, -1.5)]
+const STOWED_AT: Array[Vector3] = [Vector3(-0.5, 0.96, -1.6), Vector3(0.5, 0.98, -1.8), Vector3(0.0, 1.10, -2.7), Vector3(0.0, 1.45, -1.5), Vector3(0.0, 0.98, -3.15), Vector3(-0.1, 1.5, -2.15)]
 const STEADINESS: Array[float] = [1.0, 0.5, 0.0]  # GameSettings.EFFECTS_*
 
 var map := NightMap.new()
@@ -144,6 +144,10 @@ func cast_off(weather: String) -> void:
 	rig.snap(CameraRig.Shot.SAIL)
 	_sail_view = rig.camera.global_transform
 	night = HaulNight.new(rng, places.deal(rng, HaulNight.THINGS), NightDeal.deal(rng, HaulNight.THINGS, GameState.treasures, GameState.is_first_night()))
+	night.hold = int(Upgrades.stat(GameState.upgrades, "hold", "holds"))
+	night.lifts = Upgrades.stat(GameState.upgrades, "haul_winch", "lifts")
+	night.knocks = Upgrades.stat(GameState.upgrades, "haul_winch", "knocks")
+	look.beam_reach = Upgrades.stat(GameState.upgrades, "lamp", "reach")
 	hud.hint("Look for still water. Something's under it. The flashing buoy is your way home.")
 	_show_signs()
 	_show_the_night()
@@ -248,7 +252,8 @@ func _show_signs() -> void:
 	for it in night.lying:
 		if it != night.current:
 			var wide := clampf(inverse_lerp(THING_WIDTHS.x, THING_WIDTHS.y, it.thing.right - it.thing.left), 0.0, 1.0)
-			look.still.append(Vector3(it.at.x, it.at.y, lerpf(SIGN_WIDTHS.x, SIGN_WIDTHS.y, wide)))
+			var glints := it.thing.treasure != "" and Upgrades.stat(GameState.upgrades, "lamp", "tells") > 0.0
+			look.still.append(Vector4(it.at.x, it.at.y, lerpf(SIGN_WIDTHS.x, SIGN_WIDTHS.y, wide), float(glints)))
 
 # --- Between the levers and the winch ---
 
@@ -364,7 +369,7 @@ func _stow() -> void:
 	Audio.play_cue("fish_flop")
 	night.stow(barge.at())
 	_leave_the_console()
-	hud.say("The hold's full. Make for Home's lights and stop by the flashing buoy." if night.is_full() else "Stowed. Room for %d more." % (HaulNight.HOLD - night.results.size()))
+	hud.say("The hold's full. Make for Home's lights and stop by the flashing buoy." if night.is_full() else "Stowed. Room for %d more." % (night.hold - night.results.size()))
 
 func _offer() -> void:
 	var says: Array = []

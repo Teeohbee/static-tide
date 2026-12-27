@@ -5,7 +5,7 @@ extends RefCounted
 enum Stage { SAILING, HAULING, UP, HOME }
 
 const THINGS := 8
-const HOLD := 4
+const HOLD := 4  # To start with
 const WITHIN := 9.0  # Of a thing, to lower the hook
 const SLOW := 1.4
 const HOME_WITHIN := 24.0
@@ -25,6 +25,9 @@ var lying: Array[Lying] = []
 var results: Array[Dictionary] = []  # name, treasure, worth, fetched, condition
 var current: Lying
 var is_homeward := false
+var hold := HOLD
+var lifts := 1.0  # How fast the winch is, and what a knock costs, as shares of the hand winch's
+var knocks := 1.0
 var _rng: RandomNumberGenerator
 var _furthest := 0.0
 var _turned_from := 0.0
@@ -39,7 +42,7 @@ func _init(rng: RandomNumberGenerator, places: Array[Vector2], tonight: Array[Di
 		lying.append(it)
 
 func is_full() -> bool:
-	return results.size() >= HOLD
+	return results.size() >= hold
 
 # Called as she moves
 func sail_to(at: Vector2) -> void:
@@ -78,7 +81,7 @@ func can_hook(at: Vector2, speed: float) -> bool:
 func begin(at: Vector2) -> void:
 	current = nearest(at)
 	if current.haul == null:
-		current.haul = SteerHaul.new(current.thing, _rng)
+		current.haul = SteerHaul.new(current.thing, _rng, lifts, knocks)
 	stage = Stage.HAULING
 
 func can_leave() -> bool:

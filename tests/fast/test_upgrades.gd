@@ -82,3 +82,16 @@ func test_buying_takes_credits_and_saves() -> void:
 	GameState.load_from_disk()
 	assert_int(Upgrades.level(GameState.upgrades, "rod")).is_equal(1)
 	assert_int(Upgrades.comfort(GameState.upgrades)).is_equal(3)
+
+func test_home_has_its_own_upgrades_and_prices() -> void:
+	var sold := func() -> Array: return Upgrades.offers({}, "hex", 0).map(func(row: Dictionary) -> String: return row.id)
+	assert_array(sold.call()).not_contains(["buy:hold", "buy:haul_winch", "buy:lamp"])
+	assert_int(Upgrades.cost({}, "engine")).is_equal(300)
+	Parked.is_on = true
+	var at_home: Array = sold.call()
+	var engine := Upgrades.cost({}, "engine")
+	var decor := Upgrades.offers({}, "catalogue", 0)
+	Parked.is_on = false
+	assert_array(at_home).is_equal(["buy:engine", "buy:hold", "buy:haul_winch", "buy:lamp"])
+	assert_int(engine).is_equal(100)
+	assert_bool(decor.any(func(row: Dictionary) -> bool: return "comfort" in row.desc)).is_false()

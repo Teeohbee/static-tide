@@ -193,7 +193,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 froth = mix(vec3(1.0), shallow, 0.35) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight + vec3(0.05, 0.25, 0.25) * uNight;  // Stirred water glows a little in the dark
 	c = mix(c, froth, sign.foam);
 	c += vec3(1.0, 0.82, 0.52) * beam * (0.10 + 0.14 * w.band * (1.0 - sign.still) + 0.5 * w.pen) * (1.0 - 0.6 * uDay);
-	c = mix(c, vec3(1.0, 0.92, 0.68), sign.glint);
+	c = mix(c, mix(vec3(1.0, 0.92, 0.68), vec3(1.0, 0.30, 0.74), sign.rare), sign.glint);
 	float lip = fwidth(to_water) * abs(eye().y - at.y) / (to_water * to_water * ward.lens.y * 2.0 / ward.size.y);
 	c = mix(c, foam_light() * 0.75, step(9.0, lip) * step(0.05, uSwell) * (1.0 - smoothstep(40.0, 150.0, to_water)) * 0.7);
 	float touching = step(abs(depth_below(u)), 0.16 + 0.12 * uSwell) * step(to_water, 100.0);
