@@ -12,13 +12,15 @@ static func of(thing: SalvageThing, hook: float) -> SalvageModel:
 	kit.begin_part("catch")
 	kit.push(0, 0, 0, 0, PI / 2.0)
 	var top := thing.top_at(hook)
-	for i in thing.parts.size():
+	var look := SalvageLook.of(thing.name)
+	for i in thing.parts.size() if look.is_empty() else 0:
 		var part: Dictionary = thing.parts[i]
 		var shape := PackedVector2Array()
 		for point in thing.outlines[i]:
 			shape.append(Vector2(point.x - hook, top - point.y) * SMALLER)
 		kit._cut_out(shape, DEPTH * 0.5 * (0.8 if is_wheel(thing.parts, i) else 1.0) + i * 0.012, part.colour, part.get("lit", false))
 	kit.pop()
+	SalvageLook.draw(kit, look, Vector2(hook, top), SMALLER)
 	for side: float in [-0.14, 0.14]:
 		kit.tube(Vector3(side * SMALLER, 0, 0), Vector3(0, SteerHaul.STROP * SMALLER, 0), 0.012, 0.012, "cloth1", Role.CABLE, EXACT)
 	kit.end_part()

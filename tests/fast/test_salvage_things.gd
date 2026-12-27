@@ -52,3 +52,22 @@ func test_dials_sit_proud_and_wheels_dont() -> void:
 	assert_bool(SalvageModel.is_wheel(till, 2)).is_false()
 	assert_bool(SalvageModel.is_wheel(moped, 0)).is_true()
 	assert_bool(SalvageModel.is_wheel(moped, 2)).is_true()
+
+func test_every_kind_has_a_look_that_fits_what_the_sonar_shows() -> void:
+	for record: Dictionary in SalvageThing.records():
+		var look := SalvageLook.of(record.name)
+		assert_array(look).override_failure_message("%s has no look" % record.name).is_not_empty()
+		assert_bool(look.any(func(shape: Dictionary) -> bool: return shape.get("lit", false))).override_failure_message("%s has nothing powered" % record.name).is_true()
+		var thing := SalvageThing.new(record)
+		var piece := SalvageModel.of(thing, thing.balance.x).to_pieces(null)[0]
+		var drawn := piece.mesh.get_aabb()
+		piece.free()
+		var wide := (thing.right - thing.left) * SalvageModel.SMALLER
+		assert_float(drawn.size.x).override_failure_message("%s is drawn %.2f m wide, not %.2f" % [record.name, drawn.size.x, wide]).is_equal_approx(wide, 0.3)
+
+func test_no_look_costs_more_than_the_deck_can_spare() -> void:
+	for record: Dictionary in SalvageThing.records():
+		var piece := SalvageModel.of(SalvageThing.new(record), 0.0).to_pieces(null)[0]
+		var triangles: float = piece.mesh.surface_get_array_index_len(0) / 3.0
+		piece.free()
+		assert_float(triangles).override_failure_message("%s takes %d triangles" % [record.name, triangles]).is_less(9000.0)
