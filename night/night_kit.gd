@@ -142,7 +142,14 @@ func _lantern() -> void:
 	begin_part("lantern_lamp")
 	pillar(Vector3(0, -0.8, 0), 0.05, 0.05, 0.8, "steel")
 	pillar(Vector3(0, -0.85, 0), 0.6, 0.45, 0.15, "steel", Role.METAL, {"sides": 10})
-	ball(Vector3(0, -1.9, 0), Vector3(1.05, 1.2, 1.05), "njade", Role.NEON, {"sides": 12, "random": 0.05})
+	ball(Vector3(0, -1.9, 0), Vector3(0.85, 1.05, 0.85), "njade", Role.NEON, {"sides": 12, "random": 0.05})
+	for rib in 6:
+		var out := Vector3(cos(rib * TAU / 6.0), 0, sin(rib * TAU / 6.0))
+		for i in 6:
+			var from := i * PI / 6.0
+			var to := (i + 1) * PI / 6.0
+			tube(Vector3(0, -1.9 + cos(from) * 1.12, 0) + out * sin(from) * 0.92, Vector3(0, -1.9 + cos(to) * 1.12, 0) + out * sin(to) * 0.92, 0.04, 0.04, "steel", Role.METAL, {"sides": 4, "exact": true})
+	pillar(Vector3(0, -3.12, 0), 0.3, 0.4, 0.16, "steel", Role.METAL, {"sides": 10})
 	end_part()
 
 # --- Barriers ---
