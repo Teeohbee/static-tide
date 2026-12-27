@@ -32,8 +32,8 @@ The sound and music are made in code. Built with Godot 4.8 for SteamOS (controll
   run. At the edge, your tug's menu has the sea, a rest and things to order.
 - **Out hauling.** Head out from the tug at any hour and it's dusk. Sail out, sweep the lamp with the right stick and look for
   still water; stop over it and press A. On the deck sonar, the stick moves the hook, holding A lifts, and the stick steers the load through
-  the gaps; LB fills the screen with it. Knocks cost some of its worth. Turn back for Home's lights with up to four things, stop by the flashing buoy, and you wake at
-  Home with them on the tug's deck. Hex buys them, and unsold ones wait there. Clear days leave the sea calm. Leaving partway puts you back at dusk with nothing.
+  the gaps; LB fills the screen with it. Knocks cost some of its worth. Two of the night's eight finds are things the neighbours lost: they can't be damaged or sold, and what you miss comes up another night. Turn back for Home's lights with up to four things, stop by the flashing buoy, and you wake at
+  Home with them on the tug's deck. Hex buys salvage, and unsold finds wait there. Talk to whoever lost something to give it back, and it stays beside them on the roof. Clear days leave the sea calm. Leaving partway puts you back at dusk with nothing.
 
 ### In the ward (not in the game, to be deleted)
 
@@ -115,6 +115,7 @@ Screenshots of the ward without a controller (uses a virtual display; needs a Vu
     xvfb-run godot --path . res://tools/screenshot.tscn -- --out=/tmp/shots --set=foot   # just the on-foot shots
     tools/review_shots.sh /tmp/shots   # the look review's night, day and on-foot sets, pad glyphs, for before/after
 
+    godot --path . --resolution 1280x800 --fixed-fps 30 res://tools/find_shots.tscn -- --out=/tmp/finds [--only=treasures|salvage]   # each find on the sonar and on the line
     godot --path . --fixed-fps 60 res://tools/haul_shots.tscn -- --out=/tmp/night --takes=2   # a night out hauling, played by a simulated pad
 
 Frame time: a scripted tour (Home on a downpour night, then a night out hauling; `--place=ward` tours the ward instead) on the Deck preset at 800p, writing
@@ -137,13 +138,13 @@ Prototypes: a push to a `proto/<name>` branch publishes a `proto-<name>` prerele
 | `data/upgrades.json` | Every upgrade tier and piece of decor: costs, stats, and what Rui and Hex say when you buy |
 | `fishing/` | `FishingSession`: the rules of one cast, with no nodes, so tests can play it |
 | `dive/` | `DiveSession`: one night's dive at one site, a state machine over its hauls (which record comes up, the pity rule, clean/messy/snap landings, what stays redacted); `HaulSim`: the rules of one haul by night (load, hits, snap), with no nodes; its dials are in `data/haul_dials.json`, and `tools/haul_balance.gd` prints how simulated players fare. Each site's records are in `data/dive_sites.json` |
-| `night/` | A night out hauling, as its own scene: `NightOut` runs it. `HaulNight` (the night's rules), `SteerHaul` (one lift), `HaulPlaces` and `NightMap` have no nodes; `NightSea` is the swell the tug rides, with its twin in `night_sea.glslinc`; things and the map are in `data/salvage.json` and `data/night_map.json`. Home hands over at dusk and takes back in the morning with `SceneSwap` |
+| `night/` | A night out hauling, as its own scene: `NightOut` runs it. `HaulNight` (the night's rules), `SteerHaul` (one lift), `HaulPlaces` and `NightMap` have no nodes; `NightSea` is the swell the tug rides, with its twin in `night_sea.glslinc`; `NightDeal` picks what lies out there tonight; things and the map are in `data/salvage.json` and `data/night_map.json`, and what neighbours lost in `data/treasures.json` (`core/treasures.gd`). Home hands over at dusk and takes back in the morning with `SceneSwap` |
 | `relay/` | The relay's rules, with no nodes: `RelayRunner` steps through one call or text, `RelayDirector` decides which are due, reading the game through a `RelayState`; `RelayScripts` loads the lines from `data/relay/`. `GameRelayState` answers the director from GameState. The game plays `data/relay/static_tide_scripts.json`; Deadcast's scripts are only test data |
 | `deduce/` | `DeduceBoard`: a job's board, the fill-in lines answered from the bank and checked as a batch (a wrong check says only "one of these is wrong"), with no nodes; boards are in `data/boards/`. `JobBook`: which jobs are open, solved or told, from `data/jobs/`; `WordBank`: the words landed so far |
 | `terminal/` | The barge's terminal, in its own green look (IBM Plex Mono, OFL, licence beside it): `TerminalScreen` draws it in a SubViewport shown on the cabin's aft wall and, while in use, fullscreen through `TerminalView` with the CRT over it; `TerminalStyle` is its palette. `TraceApp` (rules) and `TraceView` (drawing) are the Signal trace app, tonight's dive played on the terminal; `RelayApp` and `RelayView` are RELAY, the calls and texts due; `BoardApp` and `BoardView` are BOARD, the open jobs' boards; the trace's CAM 02 shows the ward's camera on the night rig at the stern. `ReelApp` is the rules for day fishing at a spot; `FishMode` plays it from the bow (ADR 0004) |
 | `story/` | `Story`: what Rui, Hex, Yuki and the dock regulars say as the story moves on, as `StoryBeat`s whose `StoryEffect`s `GameState.apply_story_effects` performs |
 | `world_v2/` | The ward: `kit/` builds its shapes, baked into `parts/`; `look/` draws ink, water, light and weather; `ward_places.gd` says where things are and what the tug can't go through, `ward_decks.gd` where you can walk. `WORLD_V2.md` has the decisions and how to rebuild it |
-| `home/` | Home: `home.gd` runs it, `rooftop_plan.gd` says where everything is, `rooftop_decks.gd` where you can walk, `rooftop_kit.gd` draws it with the ward's kit, `home_talk.gd` says what people say, from `data/talk.json` |
+| `home/` | Home: `home.gd` runs it, `rooftop_plan.gd` says where everything is, `rooftop_decks.gd` where you can walk, `rooftop_kit.gd` draws it with the ward's kit, `home_talk.gd` says what people say, from `data/talk.json`, `keepsakes.gd` draws what's been returned |
 | `world/` | `zone.gd`, what every place you live in shares (menus, talk, sleep, the hour and the weather), and the game in the ward: `ward.gd` runs it, `camera_rig.gd` points the camera, `menus/` has one object per menu, `modes/` one controller per mode. The barge and what its upgrades look like, walking ashore, and the fish as faceted models. `part_kit.gd` has the shapes and materials the tug's fittings are built from |
 | `world/look/` | Shaders for the picture's grade, the wake, bites and rises; `ProcMesh`, which builds and merges meshes; the ward's own script (`WardScript`) |
 | `assets/kenney/` | Steam Deck input glyphs (CC0) |
