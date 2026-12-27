@@ -17,6 +17,10 @@ void vertex() {
 		p.x += (stroll - 0.5) * (CUSTOM0.z > 0.35 ? 10.0 : 0.6);
 		p.y += abs(sin(ward_time * 3.1 + CUSTOM0.z * 6.283 * 0.25)) * 0.28 * step(CUSTOM0.z, 0.6);
 	}
+	if (int(CUSTOM0.x + 0.5) == SALVAGE) {
+		vec3 own = (inverse(MODEL_MATRIX) * vec4(p, 1.0)).xyz;
+		UV = vec2(own.x + own.z * 0.7, own.y);
+	}
 	VERTEX = p;
 	v_world = p;
 	v_normal = NORMAL;
@@ -52,7 +56,7 @@ void fragment() {
 			c = mix(c, vec3(0.24, 0.28, 0.20), step(y, 1.35));
 			c = mix(c, c * 0.86, step(y, 2.35));
 		}
-		o = ward_colour(r == LEAF ? c : worn(c, n), n, r, in_sun(n, FRAGCOORD.xy));
+		o = ward_colour(r == LEAF ? c : r == SALVAGE ? drowned(c, n, UV, v_extra.z) : worn(c, n), n, r, in_sun(n, FRAGCOORD.xy));
 	}
 	ALBEDO = packed_colour(o, id);
 }

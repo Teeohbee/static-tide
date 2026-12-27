@@ -8,7 +8,10 @@ const STOWED_SIZE := 0.75
 static func of(thing: SalvageThing, hook: float) -> SalvageModel:
 	var kit := SalvageModel.new()
 	kit.begin_part("catch")
-	SalvageLook.draw(kit, SalvageLook.of(thing.name), Vector2(hook, thing.top_at(hook)), SMALLER)
+	var look := SalvageLook.of(thing.name)
+	var from := Vector2(hook, thing.top_at(hook))
+	var is_missed: bool = Treasures.record(thing.treasure).get("kind", "") == Treasures.ITEM
+	SalvageLook.draw(kit, look + SeaGrowth.on(look, thing, is_missed), from, SMALLER, is_missed)
 	for side: float in [-0.14, 0.14]:
 		kit.tube(Vector3(side * SMALLER, 0, 0), Vector3(0, SteerHaul.STROP * SMALLER, 0), 0.012, 0.012, "cloth1", Role.CABLE, EXACT)
 	kit.end_part()

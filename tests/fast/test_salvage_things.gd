@@ -64,3 +64,24 @@ func test_no_look_costs_more_than_the_deck_can_spare() -> void:
 		var triangles: float = piece.mesh.surface_get_array_index_len(0) / 3.0
 		piece.free()
 		assert_float(triangles).override_failure_message("%s takes %d triangles" % [record.name, triangles]).is_less(9000.0)
+
+func test_the_sea_grows_on_everything_and_the_same_way_each_time() -> void:
+	for record: Dictionary in SalvageThing.records() + Treasures.all():
+		var thing := SalvageThing.new(record)
+		var look := SalvageLook.of(record.name)
+		var grown := SeaGrowth.on(look, thing, false)
+		assert_array(grown).override_failure_message("Nothing grows on %s" % record.name).is_not_empty()
+		assert_array(SeaGrowth.on(look, thing, false)).is_equal(grown)
+
+func test_what_somebody_misses_has_less_growing_on_it() -> void:
+	for id in Treasures.ids(Treasures.ITEM):
+		var thing := SalvageThing.new(Treasures.record(id))
+		var look := SalvageLook.of(thing.name)
+		assert_int(SeaGrowth.on(look, thing, true).size()).override_failure_message(id).is_less(SeaGrowth.on(look, thing, false).size())
+
+func test_nothing_grows_over_a_light() -> void:
+	var board := [{"shape": "slab", "at": [0.0, 0.5], "size": [2.0, 1.0], "z": 0.0, "half": 0.2, "bevel": 0.0, "colour": "#333333"}]
+	var lamp := [{"shape": "slab", "at": [0.0, 0.5], "size": [2.0, 1.0], "z": 0.2, "half": 0.02, "bevel": 0.0, "colour": "#ffffff", "lit": true}]
+	var thing := SalvageThing.new({"name": "Board", "note": "", "buried": 0.0, "parts": [{"shape": "box", "at": [0, 0.5], "size": [2.0, 1.0], "density": 1.0}]})
+	assert_array(SeaGrowth.on(board, thing, false)).is_not_empty()
+	assert_array(SeaGrowth.on(board + lamp, thing, false)).is_empty()

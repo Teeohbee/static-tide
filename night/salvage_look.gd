@@ -18,19 +18,19 @@ static func of(thing_name: String) -> Array:
 		_looks = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	return _looks.get(thing_name, [])
 
-# `from` is the point on the find that lands on the kit's origin
-static func draw(kit: WardKit, shapes: Array, from: Vector2, size: float) -> void:
+# `from` is the point on the find that lands on the kit's origin; `is_missed` if somebody wants it back
+static func draw(kit: WardKit, shapes: Array, from: Vector2, size: float, is_missed := false) -> void:
+	var foot := from.y * size * (-1.0 if is_missed else 1.0)
 	for shape: Dictionary in shapes:
-		_draw_one(kit, shape, from, size, 1.0)
+		_draw_one(kit, shape, from, size, 1.0, foot)
 		if shape.get("both", false):
-			_draw_one(kit, shape, from, size, -1.0)
+			_draw_one(kit, shape, from, size, -1.0, foot)
 
-static func _draw_one(kit: WardKit, shape: Dictionary, from: Vector2, size: float, side: float) -> void:
+static func _draw_one(kit: WardKit, shape: Dictionary, from: Vector2, size: float, side: float, foot: float) -> void:
 	var is_lit: bool = shape.get("lit", false)
-	var role := Role.NEON if is_lit else Role.TANK
+	var role := Role.NEON if is_lit else Role.SALVAGE
 	var options := {"exact": true, "sides": int(shape.get("sides", TUBE_SIDES))}
-	if is_lit:
-		options.random = LAMPS[shape.get("lamp", "steady")]
+	options.random = LAMPS[shape.get("lamp", "steady")] if is_lit else foot
 	var place := func(p: Array) -> Vector3:
 		return Vector3(float(p[0]) - from.x, float(p[1]) - from.y, float(p[2]) * side) * size
 	match shape.shape:
