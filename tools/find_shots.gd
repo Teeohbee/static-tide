@@ -1,11 +1,12 @@
 extends Node
 # Stills of finds out hauling: each on the full sonar, then on the line in the lamplight with its card.
-#   godot --path . --resolution 1280x800 --fixed-fps 30 res://tools/find_shots.tscn -- --out=<folder> [--only=treasures|salvage|hold|lamp] [--from=0] [--count=100]
+#   godot --path . --resolution 1280x800 --fixed-fps 30 res://tools/find_shots.tscn -- --out=<folder> [--only=treasures|salvage|hold|lamp] [--from=0] [--count=100] [--line]
 
 const SETTLES := 50  # Frames
 
 var folder := "user://find_shots"
 var only := ""
+var line_only := false
 var _out: NightOut
 
 func _ready() -> void:
@@ -20,6 +21,8 @@ func _ready() -> void:
 			"--only":
 				only = value
 				finds = Treasures.all() if value == "treasures" else SalvageThing.records()
+			"--line":
+				line_only = true
 			"--from":
 				from = int(value)
 			"--count":
@@ -54,7 +57,8 @@ func _show(thing: SalvageThing, shot: String) -> void:
 	_out._go_to_the_console()
 	_out.wants_full = true
 	it.haul.hook = thing.balance.x
-	await _still(shot + "-1-sonar")
+	if not line_only:
+		await _still(shot + "-1-sonar")
 	_out._surface(it.haul)
 	await _still(shot + "-2-line")
 	_out._stow()

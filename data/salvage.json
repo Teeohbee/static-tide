@@ -1,54 +1,57 @@
 [
 	{
 		"name": "Tin trunk",
-		"note": "Packed in a hurry. The lock held.",
+		"note": "Packed in a hurry. The lock wants a thumb.",
 		"worth": 20,
 		"buried": 0,
 		"parts": [
-			{"shape": "box", "at": [0,0.45], "size": [2,0.9], "density": 0.5, "colour": "#3f6470"},
-			{"shape": "box", "at": [0,0.72], "size": [2,0.06], "density": 0.6, "colour": "#c79a4b"},
-			{"shape": "box", "at": [-0.7,0.45], "size": [0.1,0.9], "density": 0.6, "colour": "#c79a4b"},
-			{"shape": "box", "at": [0.7,0.45], "size": [0.1,0.9], "density": 0.6, "colour": "#c79a4b"},
-			{"shape": "box", "at": [0,0.66], "size": [0.2,0.2], "density": 0.7, "colour": "#e0b45c"}
+			{"shape": "box", "at": [0, 0.45], "size": [2, 0.9], "density": 0.5, "colour": "#3f6470"},
+			{"shape": "box", "at": [0, 0.72], "size": [2, 0.06], "density": 0.6, "colour": "#c79a4b"},
+			{"shape": "box", "at": [-0.7, 0.45], "size": [0.1, 0.9], "density": 0.6, "colour": "#c79a4b"},
+			{"shape": "box", "at": [0.7, 0.45], "size": [0.1, 0.9], "density": 0.6, "colour": "#c79a4b"},
+			{"shape": "box", "at": [0, 0.66], "size": [0.2, 0.2], "density": 0.7, "colour": "#e0b45c"},
+			{"shape": "box", "at": [0, 0.66], "size": [0.12, 0.12], "density": 0.7, "colour": "#2fe0d0", "lit": true}
 		]
 	},
 	{
 		"name": "Outboard motor",
-		"note": "Somebody's way out, once.",
+		"note": "Somebody's way out, once. A third of a charge left.",
 		"worth": 40,
 		"buried": 0,
 		"parts": [
-			{"shape": "box", "at": [0.35,0.55], "size": [2.1,0.2], "density": 0.4, "colour": "#8b8f94"},
-			{"shape": "box", "at": [1.3,0.5], "size": [0.3,0.5], "density": 0.4, "colour": "#777c82"},
-			{"shape": "box", "at": [1.55,0.5], "size": [0.1,0.9], "density": 0.35, "colour": "#c79a4b"},
-			{"shape": "outline", "points": [[-1.6,0.15],[-1.5,1],[-0.9,1.15],[-0.55,0.9],[-0.55,0.15]], "density": 1, "colour": "#b3392f"},
-			{"shape": "box", "at": [-1.05,0.55], "size": [0.8,0.1], "density": 1, "colour": "#e8ddc6"}
+			{"shape": "box", "at": [0.35, 0.55], "size": [2.1, 0.2], "density": 0.4, "colour": "#8b8f94"},
+			{"shape": "box", "at": [1.3, 0.5], "size": [0.3, 0.5], "density": 0.4, "colour": "#777c82"},
+			{"shape": "box", "at": [1.55, 0.5], "size": [0.1, 0.9], "density": 0.35, "colour": "#c79a4b"},
+			{"shape": "outline", "points": [[-1.6, 0.15],[-1.5, 1],[-0.9, 1.15],[-0.55, 0.9],[-0.55, 0.15]], "density": 1, "colour": "#b3392f"},
+			{"shape": "box", "at": [-1.05, 0.55], "size": [0.8, 0.1], "density": 1, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-1.25, 0.55], "size": [0.3, 0.07], "density": 1, "colour": "#2fe0d0", "lit": true}
 		]
 	},
 	{
 		"name": "Street lamp",
-		"note": "Still has its number: 114.",
+		"note": "Still has its number: 114. Still on.",
 		"worth": 25,
 		"buried": 0,
 		"parts": [
-			{"shape": "box", "at": [0,0.35], "size": [3.7,0.16], "density": 0.4, "colour": "#4d6a5c"},
-			{"shape": "outline", "points": [[-2.2,0],[-2.2,0.8],[-1.5,0.65],[-1.5,0.05]], "density": 0.95, "colour": "#8a8578"},
-			{"shape": "outline", "points": [[1.7,0.3],[1.9,0.75],[2.3,0.7],[2.3,0.15],[1.9,0.1]], "density": 0.25, "colour": "#e9c878"}
+			{"shape": "box", "at": [0, 0.35], "size": [3.7, 0.16], "density": 0.4, "colour": "#4d6a5c"},
+			{"shape": "outline", "points": [[-2.2, 0],[-2.2, 0.8],[-1.5, 0.65],[-1.5, 0.05]], "density": 0.95, "colour": "#8a8578"},
+			{"shape": "outline", "points": [[1.7, 0.3],[1.9, 0.75],[2.3, 0.7],[2.3, 0.15],[1.9, 0.1]], "density": 0.25, "colour": "#ffa63c", "lit": true}
 		]
 	},
 	{
 		"name": "Rocking horse",
-		"note": "One ear worn smooth.",
+		"note": "Giddy-up in nine languages.",
 		"worth": 20,
 		"buried": 0,
 		"parts": [
-			{"shape": "outline", "points": [[-1.2,0.25],[-0.7,0.06],[0.7,0.06],[1.2,0.25],[1.2,0.38],[0.7,0.2],[-0.7,0.2],[-1.2,0.38]], "density": 0.6, "colour": "#a9543b"},
-			{"shape": "box", "at": [-0.55,0.5], "size": [0.14,0.7], "density": 0.5, "colour": "#d9cdb4"},
-			{"shape": "box", "at": [0.5,0.5], "size": [0.14,0.7], "density": 0.5, "colour": "#d9cdb4"},
-			{"shape": "box", "at": [0,0.95], "size": [1.4,0.45], "density": 0.55, "colour": "#e6dbc4"},
-			{"shape": "box", "at": [-0.05,1.18], "size": [0.5,0.1], "density": 0.5, "colour": "#a9543b"},
-			{"shape": "outline", "points": [[0.45,1],[0.7,1.75],[0.85,1.85],[1.25,1.5],[1.15,1.35],[0.9,1.45],[0.75,0.9]], "density": 0.6, "colour": "#e6dbc4"},
-			{"shape": "outline", "points": [[-0.7,1.15],[-1.1,0.7],[-1,0.65],[-0.65,0.95]], "density": 0.3, "colour": "#5c4a3d"}
+			{"shape": "outline", "points": [[-1.2, 0.25],[-0.7, 0.06],[0.7, 0.06],[1.2, 0.25],[1.2, 0.38],[0.7, 0.2],[-0.7, 0.2],[-1.2, 0.38]], "density": 0.6, "colour": "#a9543b"},
+			{"shape": "box", "at": [-0.55, 0.5], "size": [0.14, 0.7], "density": 0.5, "colour": "#d9cdb4"},
+			{"shape": "box", "at": [0.5, 0.5], "size": [0.14, 0.7], "density": 0.5, "colour": "#d9cdb4"},
+			{"shape": "box", "at": [0, 0.95], "size": [1.4, 0.45], "density": 0.55, "colour": "#e6dbc4"},
+			{"shape": "box", "at": [-0.05, 1.18], "size": [0.5, 0.1], "density": 0.5, "colour": "#a9543b"},
+			{"shape": "outline", "points": [[0.45, 1],[0.7, 1.75],[0.85, 1.85],[1.25, 1.5],[1.15, 1.35],[0.9, 1.45],[0.75, 0.9]], "density": 0.6, "colour": "#e6dbc4"},
+			{"shape": "outline", "points": [[-0.7, 1.15],[-1.1, 0.7],[-1, 0.65],[-0.65, 0.95]], "density": 0.3, "colour": "#5c4a3d"},
+			{"shape": "disc", "at": [0.95, 1.58], "radius": 0.06, "density": 0.6, "colour": "#2fe0d0", "lit": true}
 		]
 	},
 	{
@@ -57,549 +60,597 @@
 		"worth": 45,
 		"buried": 0,
 		"parts": [
-			{"shape": "box", "at": [0,0.5], "size": [2.7,1], "density": 0.3, "colour": "#c8473a"},
-			{"shape": "box", "at": [-0.35,0.55], "size": [1.6,0.6], "density": 0.22, "colour": "#9fd0cf"},
-			{"shape": "box", "at": [1,0.45], "size": [0.6,0.8], "density": 1, "colour": "#54585e"}
+			{"shape": "box", "at": [0, 0.5], "size": [2.7, 1], "density": 0.3, "colour": "#c8473a"},
+			{"shape": "box", "at": [-0.35, 0.55], "size": [1.6, 0.6], "density": 0.22, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [1, 0.45], "size": [0.6, 0.8], "density": 1, "colour": "#54585e"}
 		]
 	},
 	{
 		"name": "Delivery moped",
-		"note": "The box on the back is shut tight.",
+		"note": "The box on the back is shut tight, and it knows you tried.",
 		"worth": 60,
 		"buried": 0.42,
 		"parts": [
-			{"shape": "disc", "at": [-0.95,0.4], "radius": 0.4, "density": 0.5, "colour": "#2d3036"},
-			{"shape": "disc", "at": [0.95,0.4], "radius": 0.4, "density": 0.5, "colour": "#2d3036"},
-			{"shape": "disc", "at": [-0.95,0.4], "radius": 0.18, "density": 0.5, "colour": "#a7abb0"},
-			{"shape": "disc", "at": [0.95,0.4], "radius": 0.18, "density": 0.5, "colour": "#a7abb0"},
-			{"shape": "box", "at": [-0.45,0.5], "size": [0.7,0.5], "density": 1, "colour": "#6b7078"},
-			{"shape": "box", "at": [0.15,0.42], "size": [0.8,0.16], "density": 0.5, "colour": "#3b8f8a"},
-			{"shape": "box", "at": [0.75,0.85], "size": [0.16,1.05], "turn": 0.25, "density": 0.45, "colour": "#3b8f8a"},
-			{"shape": "box", "at": [0.6,1.4], "size": [0.4,0.1], "density": 0.45, "colour": "#a7abb0"},
-			{"shape": "box", "at": [-0.45,0.85], "size": [0.8,0.16], "density": 0.4, "colour": "#332b2b"},
-			{"shape": "box", "at": [-1,1.12], "size": [0.7,0.55], "density": 0.22, "colour": "#e3a640"}
+			{"shape": "disc", "at": [-0.95, 0.4], "radius": 0.4, "density": 0.5, "colour": "#2d3036"},
+			{"shape": "disc", "at": [0.95, 0.4], "radius": 0.4, "density": 0.5, "colour": "#2d3036"},
+			{"shape": "disc", "at": [-0.95, 0.4], "radius": 0.18, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [0.95, 0.4], "radius": 0.18, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [-0.45, 0.5], "size": [0.7, 0.5], "density": 1, "colour": "#6b7078"},
+			{"shape": "box", "at": [0.15, 0.42], "size": [0.8, 0.16], "density": 0.5, "colour": "#3b8f8a"},
+			{"shape": "box", "at": [0.75, 0.85], "size": [0.16, 1.05], "turn": 0.25, "density": 0.45, "colour": "#3b8f8a"},
+			{"shape": "box", "at": [0.6, 1.4], "size": [0.4, 0.1], "density": 0.45, "colour": "#a7abb0"},
+			{"shape": "box", "at": [-0.45, 0.85], "size": [0.8, 0.16], "density": 0.4, "colour": "#332b2b"},
+			{"shape": "box", "at": [-1, 1.12], "size": [0.7, 0.55], "density": 0.22, "colour": "#e3a640"},
+			{"shape": "box", "at": [-1, 1.12], "size": [0.5, 0.08], "density": 0.22, "colour": "#e84a97", "lit": true}
 		]
 	},
 	{
 		"name": "Barber's chair",
-		"note": "It still turns, if you lean on it.",
+		"note": "Haircuts and neck jacks. It still turns, if you lean on it.",
 		"worth": 40,
 		"buried": 0.2,
 		"parts": [
-			{"shape": "box", "at": [-0.1,0.1], "size": [1.1,0.2], "density": 1, "colour": "#a7abb0"},
-			{"shape": "box", "at": [-0.1,0.4], "size": [0.24,0.5], "density": 1, "colour": "#8b8f94"},
-			{"shape": "box", "at": [0.05,0.75], "size": [1.1,0.28], "density": 0.5, "colour": "#9b2f35"},
-			{"shape": "box", "at": [-0.55,1.35], "size": [0.24,1.1], "turn": 0.12, "density": 0.4, "colour": "#9b2f35"},
-			{"shape": "box", "at": [0.1,1.08], "size": [0.8,0.1], "density": 0.5, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [0.9,0.4], "size": [0.5,0.1], "turn": -0.4, "density": 0.7, "colour": "#a7abb0"}
+			{"shape": "box", "at": [-0.1, 0.1], "size": [1.1, 0.2], "density": 1, "colour": "#a7abb0"},
+			{"shape": "box", "at": [-0.1, 0.4], "size": [0.24, 0.5], "density": 1, "colour": "#8b8f94"},
+			{"shape": "box", "at": [0.05, 0.75], "size": [1.1, 0.28], "density": 0.5, "colour": "#9b2f35"},
+			{"shape": "box", "at": [-0.55, 1.35], "size": [0.24, 1.1], "turn": 0.12, "density": 0.4, "colour": "#9b2f35"},
+			{"shape": "box", "at": [0.1, 1.08], "size": [0.8, 0.1], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.9, 0.4], "size": [0.5, 0.1], "turn": -0.4, "density": 0.7, "colour": "#a7abb0"},
+			{"shape": "box", "at": [-0.6, 1.72], "size": [0.08, 0.2], "turn": 0.12, "density": 0.4, "colour": "#e84a97", "lit": true}
 		]
 	},
 	{
 		"name": "Double bass",
-		"note": "No strings. No water inside, either.",
+		"note": "No strings. The pickup's still listening.",
 		"worth": 50,
 		"buried": 0,
 		"parts": [
-			{"shape": "disc", "at": [-0.95,0.62], "radius": 0.6, "density": 0.25, "colour": "#8c4b26"},
-			{"shape": "disc", "at": [-0.15,0.55], "radius": 0.46, "density": 0.25, "colour": "#8c4b26"},
-			{"shape": "box", "at": [-0.55,0.55], "size": [0.7,0.7], "density": 0.25, "colour": "#8c4b26"},
-			{"shape": "box", "at": [1.05,0.62], "size": [2,0.14], "density": 0.7, "colour": "#3a2419"},
-			{"shape": "disc", "at": [2.1,0.66], "radius": 0.17, "density": 0.8, "colour": "#3a2419"},
-			{"shape": "box", "at": [-0.95,0.62], "size": [0.12,0.5], "density": 0.3, "colour": "#e0b45c"}
+			{"shape": "disc", "at": [-0.95, 0.62], "radius": 0.6, "density": 0.25, "colour": "#8c4b26"},
+			{"shape": "disc", "at": [-0.15, 0.55], "radius": 0.46, "density": 0.25, "colour": "#8c4b26"},
+			{"shape": "box", "at": [-0.55, 0.55], "size": [0.7, 0.7], "density": 0.25, "colour": "#8c4b26"},
+			{"shape": "box", "at": [1.05, 0.62], "size": [2, 0.14], "density": 0.7, "colour": "#3a2419"},
+			{"shape": "disc", "at": [2.1, 0.66], "radius": 0.17, "density": 0.8, "colour": "#3a2419"},
+			{"shape": "box", "at": [-0.95, 0.62], "size": [0.12, 0.5], "density": 0.3, "colour": "#e0b45c"},
+			{"shape": "box", "at": [-0.35, 0.62], "size": [0.1, 0.32], "density": 0.25, "colour": "#2fe0d0", "lit": true}
 		]
 	},
 	{
-		"name": "Shop till",
-		"note": "It rings when it's knocked. No sale.",
-		"worth": 30,
-		"buried": 0,
+		"name": "Noodle robot",
+		"note": "Four arms, three ladles. It asks if you want egg.",
+		"worth": 60,
+		"buried": 0.2,
 		"parts": [
-			{"shape": "box", "at": [0, 0.25], "size": [1.5, 0.5], "density": 0.8, "colour": "#6b7078"},
-			{"shape": "box", "at": [0, 0.27], "size": [1.3, 0.3], "density": 0.8, "colour": "#54585e"},
-			{"shape": "outline", "points": [[-0.7, 0.5],[0.7, 0.5],[0.55, 1.1],[-0.35, 1.1]], "density": 0.6, "colour": "#a9443b"},
-			{"shape": "box", "at": [0.05, 1.25], "size": [0.9, 0.32], "density": 0.5, "colour": "#c79a4b"},
-			{"shape": "box", "at": [0.05, 1.26], "size": [0.7, 0.18], "density": 0.3, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [0.85, 0.75], "size": [0.12, 0.5], "turn": 0.3, "density": 0.6, "colour": "#a7abb0"}
+			{"shape": "outline", "points": [[-0.6, 0],[0.6, 0],[0.45, 0.3],[-0.45, 0.3]], "density": 0.9, "colour": "#3d4148"},
+			{"shape": "box", "at": [0, 0.85], "size": [1, 1.1], "density": 0.6, "colour": "#c4622d"},
+			{"shape": "box", "at": [0, 0.62], "size": [1, 0.12], "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0, 1.72], "size": [0.72, 0.56], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0, 1.75], "size": [0.52, 0.16], "density": 0.5, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [-0.85, 1.15], "size": [0.85, 0.12], "turn": -0.5, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.85, 1.15], "size": [0.85, 0.12], "turn": 0.5, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [-0.8, 0.65], "size": [0.75, 0.12], "turn": 0.4, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.8, 0.65], "size": [0.75, 0.12], "turn": -0.4, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [-1.25, 1.4], "radius": 0.17, "density": 0.6, "colour": "#6b7078"},
+			{"shape": "disc", "at": [1.25, 1.4], "radius": 0.17, "density": 0.6, "colour": "#6b7078"},
+			{"shape": "disc", "at": [1.18, 0.48], "radius": 0.17, "density": 0.6, "colour": "#6b7078"}
 		]
 	},
 	{
-		"name": "Grandfather clock",
-		"note": "Stopped at ten to four. It's right twice a day, which is more than most.",
-		"worth": 55,
-		"buried": 0.1,
-		"parts": [
-			{"shape": "box", "at": [0, 0.45], "size": [2.5, 0.62], "density": 0.4, "colour": "#7a4526"},
-			{"shape": "box", "at": [-1.35, 0.45], "size": [0.5, 0.86], "density": 0.5, "colour": "#7a4526"},
-			{"shape": "box", "at": [1.35, 0.45], "size": [0.7, 0.86], "density": 0.4, "colour": "#7a4526"},
-			{"shape": "disc", "at": [1.38, 0.45], "radius": 0.3, "density": 0.4, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [1.44, 0.5], "size": [0.2, 0.05], "turn": 0.5, "density": 0.4, "colour": "#2d3036"},
-			{"shape": "box", "at": [0, 0.45], "size": [1.3, 0.3], "density": 0.25, "colour": "#a86a3c"},
-			{"shape": "disc", "at": [-0.35, 0.45], "radius": 0.13, "density": 1, "colour": "#c79a4b"},
-			{"shape": "outline", "points": [[1.7, 0.05],[1.95, 0.3],[1.95, 0.6],[1.7, 0.85]], "density": 0.4, "colour": "#a86a3c"}
-		]
-	},
-	{
-		"name": "Bathtub",
-		"note": "Claw feet, all four. The plug's still on its chain.",
-		"worth": 35,
-		"buried": 0,
-		"parts": [
-			{"shape": "outline", "points": [[-1.3, 1],[-1.05, 0.3],[-0.7, 0.16],[0.75, 0.16],[1.05, 0.35],[1.3, 1]], "density": 0.7, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [0, 1], "size": [2.8, 0.12], "density": 0.7, "colour": "#d9cdb4"},
-			{"shape": "box", "at": [-0.75, 0.1], "size": [0.2, 0.2], "density": 0.9, "colour": "#c79a4b"},
-			{"shape": "box", "at": [0.75, 0.1], "size": [0.2, 0.2], "density": 0.9, "colour": "#c79a4b"},
-			{"shape": "box", "at": [1.22, 1.2], "size": [0.1, 0.34], "density": 0.8, "colour": "#c79a4b"},
-			{"shape": "box", "at": [1.12, 1.36], "size": [0.3, 0.09], "density": 0.8, "colour": "#c79a4b"}
-		]
-	},
-	{
-		"name": "Upright piano",
-		"note": "Every key works. None of them agree.",
-		"worth": 70,
-		"buried": 0.35,
-		"parts": [
-			{"shape": "box", "at": [0, 0.8], "size": [2.3, 1.5], "density": 0.62, "colour": "#7a4526"},
-			{"shape": "box", "at": [0, 0.1], "size": [2.3, 0.2], "density": 0.7, "colour": "#2d3036"},
-			{"shape": "box", "at": [0, 0.82], "size": [2.5, 0.14], "density": 0.6, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [-0.05, 0.86], "size": [2.2, 0.05], "density": 0.6, "colour": "#2d3036"},
-			{"shape": "box", "at": [0, 1.25], "size": [1.8, 0.4], "density": 0.5, "colour": "#a86a3c"},
-			{"shape": "box", "at": [-0.75, 1.3], "size": [0.1, 0.2], "density": 0.7, "colour": "#c79a4b"},
-			{"shape": "box", "at": [0.75, 1.3], "size": [0.1, 0.2], "density": 0.7, "colour": "#c79a4b"},
-			{"shape": "box", "at": [0, 1.58], "size": [2.4, 0.1], "density": 0.6, "colour": "#7a4526"}
-		]
-	},
-	{
-		"name": "Office safe",
-		"note": "Locked. It doesn't rattle, so don't get your hopes up.",
-		"worth": 65,
-		"buried": 0.5,
-		"parts": [
-			{"shape": "box", "at": [0, 0.72], "size": [1.4, 1.3], "density": 1, "colour": "#54585e"},
-			{"shape": "box", "at": [0, 0.72], "size": [1.12, 1.02], "density": 0.95, "colour": "#5c7a56"},
-			{"shape": "disc", "at": [0.05, 0.8], "radius": 0.22, "density": 1, "colour": "#a7abb0"},
-			{"shape": "disc", "at": [0.05, 0.8], "radius": 0.09, "density": 1, "colour": "#c79a4b"},
-			{"shape": "box", "at": [-0.4, 0.72], "size": [0.1, 0.4], "density": 1, "colour": "#c79a4b"},
-			{"shape": "box", "at": [-0.5, 0.05], "size": [0.26, 0.12], "density": 1, "colour": "#2d3036"},
-			{"shape": "box", "at": [0.5, 0.05], "size": [0.26, 0.12], "density": 1, "colour": "#2d3036"}
-		]
-	},
-	{
-		"name": "Wheelbarrow",
-		"note": "Half a bag of cement in it. All of it now.",
-		"worth": 15,
-		"buried": 0,
-		"parts": [
-			{"shape": "disc", "at": [-1.05, 0.3], "radius": 0.3, "density": 0.5, "colour": "#2d3036"},
-			{"shape": "disc", "at": [-1.05, 0.3], "radius": 0.12, "density": 0.5, "colour": "#a7abb0"},
-			{"shape": "outline", "points": [[-0.95, 0.95],[0.45, 0.95],[0.25, 0.4],[-0.5, 0.35]], "density": 0.7, "colour": "#5c7a56"},
-			{"shape": "box", "at": [0.3, 0.62], "size": [2.2, 0.08], "turn": 0.14, "density": 0.5, "colour": "#a86a3c"},
-			{"shape": "box", "at": [0.35, 0.25], "size": [0.09, 0.5], "density": 0.5, "colour": "#a86a3c"}
-		]
-	},
-	{
-		"name": "Sewing table",
-		"note": "The treadle still goes. There's half a curtain in it.",
-		"worth": 40,
-		"buried": 0.1,
-		"parts": [
-			{"shape": "box", "at": [0, 0.95], "size": [1.8, 0.12], "density": 0.5, "colour": "#a86a3c"},
-			{"shape": "box", "at": [-0.65, 0.48], "size": [0.12, 0.9], "density": 0.8, "colour": "#2d3036"},
-			{"shape": "box", "at": [0.65, 0.48], "size": [0.12, 0.9], "density": 0.8, "colour": "#2d3036"},
-			{"shape": "box", "at": [0, 0.18], "size": [1.3, 0.1], "density": 0.8, "colour": "#2d3036"},
-			{"shape": "disc", "at": [0.3, 0.5], "radius": 0.27, "density": 0.8, "colour": "#2d3036"},
-			{"shape": "disc", "at": [0.3, 0.5], "radius": 0.17, "density": 0.5, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0, 1.12], "size": [0.9, 0.2], "density": 0.8, "colour": "#54585e"},
-			{"shape": "box", "at": [0.35, 1.35], "size": [0.2, 0.4], "density": 0.8, "colour": "#54585e"},
-			{"shape": "box", "at": [-0.02, 1.52], "size": [0.9, 0.17], "density": 0.8, "colour": "#54585e"},
-			{"shape": "box", "at": [-0.4, 1.3], "size": [0.14, 0.36], "density": 0.8, "colour": "#c79a4b"}
-		]
-	},
-	{
-		"name": "Ship's bell",
-		"note": "The name's been filed off. Somebody was careful.",
+		"name": "Courier drone",
+		"note": "Out for delivery since the flood. Sorry we missed you.",
 		"worth": 45,
+		"buried": 0,
+		"parts": [
+			{"shape": "box", "at": [0, 0.9], "size": [2.6, 0.12], "density": 0.4, "colour": "#3d4148"},
+			{"shape": "box", "at": [0, 0.95], "size": [0.9, 0.42], "density": 0.6, "colour": "#d0a03a"},
+			{"shape": "box", "at": [0, 0.42], "size": [0.8, 0.55], "density": 0.3, "colour": "#7a4526"},
+			{"shape": "box", "at": [0, 0.42], "size": [0.1, 0.55], "density": 0.3, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-1.2, 1.1], "size": [0.1, 0.35], "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [1.2, 1.1], "size": [0.1, 0.35], "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [-1.2, 1.3], "size": [0.9, 0.07], "density": 0.4, "colour": "#a7abb0"},
+			{"shape": "box", "at": [1.2, 1.3], "size": [0.9, 0.07], "density": 0.4, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [0, 0.98], "radius": 0.13, "density": 0.6, "colour": "#ff5a3c", "lit": true}
+		]
+	},
+	{
+		"name": "Server rack",
+		"note": "Somebody's whole company. Mostly lunch orders.",
+		"worth": 55,
+		"buried": 0.15,
+		"parts": [
+			{"shape": "box", "at": [0, 0.55], "size": [2.5, 1.1], "density": 0.8, "colour": "#3d4148"},
+			{"shape": "box", "at": [-0.9, 0.55], "size": [0.42, 0.9], "density": 0.8, "colour": "#6b7078"},
+			{"shape": "box", "at": [-0.4, 0.55], "size": [0.42, 0.9], "density": 0.8, "colour": "#6b7078"},
+			{"shape": "box", "at": [0.1, 0.55], "size": [0.42, 0.9], "density": 0.8, "colour": "#6b7078"},
+			{"shape": "box", "at": [0.6, 0.55], "size": [0.42, 0.9], "density": 0.8, "colour": "#6b7078"},
+			{"shape": "box", "at": [-0.9, 0.8], "size": [0.3, 0.07], "density": 0.8, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [-0.4, 0.8], "size": [0.3, 0.07], "density": 0.8, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [0.6, 0.8], "size": [0.3, 0.07], "density": 0.8, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [0.1, 0.8], "size": [0.3, 0.07], "density": 0.8, "colour": "#ff5a3c", "lit": true},
+			{"shape": "box", "at": [1.05, 0.55], "size": [0.12, 0.9], "density": 0.8, "colour": "#a7abb0"}
+		]
+	},
+	{
+		"name": "Memory bank",
+		"note": "Nine hundred summer holidays. None of them yours.",
+		"worth": 60,
 		"buried": 0.25,
 		"parts": [
-			{"shape": "outline", "points": [[-0.8, 0.1],[-0.62, 0.35],[-0.48, 0.95],[-0.3, 1.2],[0.3, 1.2],[0.48, 0.95],[0.62, 0.35],[0.8, 0.1]], "density": 0.95, "colour": "#c79a4b"},
-			{"shape": "box", "at": [0, 0.16], "size": [1.66, 0.12], "density": 1, "colour": "#e0b45c"},
-			{"shape": "box", "at": [0, 0.75], "size": [0.98, 0.07], "density": 1, "colour": "#8f6a2e"},
-			{"shape": "box", "at": [0, 1.3], "size": [0.24, 0.24], "density": 1, "colour": "#8f6a2e"},
-			{"shape": "disc", "at": [0, 0.05], "radius": 0.14, "density": 1, "colour": "#2d3036"}
+			{"shape": "box", "at": [0, 0.75], "size": [1.9, 1.4], "density": 0.6, "colour": "#7a4526"},
+			{"shape": "box", "at": [0, 0.08], "size": [2, 0.16], "density": 0.8, "colour": "#2d3036"},
+			{"shape": "disc", "at": [-0.55, 0.5], "radius": 0.2, "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "disc", "at": [-0.55, 1.05], "radius": 0.2, "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "disc", "at": [0, 0.5], "radius": 0.2, "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "disc", "at": [0, 1.05], "radius": 0.2, "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "disc", "at": [0.55, 0.5], "radius": 0.2, "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "disc", "at": [0.55, 1.05], "radius": 0.2, "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "disc", "at": [-0.55, 1.05], "radius": 0.14, "density": 0.6, "colour": "#e84a97", "lit": true},
+			{"shape": "disc", "at": [0.55, 0.5], "radius": 0.14, "density": 0.6, "colour": "#e84a97", "lit": true},
+			{"shape": "disc", "at": [0, 1.05], "radius": 0.14, "density": 0.6, "colour": "#e84a97", "lit": true},
+			{"shape": "box", "at": [0, 1.52], "size": [1.3, 0.14], "density": 0.6, "colour": "#a7abb0"}
 		]
 	},
 	{
-		"name": "Pram",
-		"note": "Big wheels, good springs. A doll in the bottom, tucked in.",
-		"worth": 25,
-		"buried": 0,
+		"name": "Cash machine",
+		"note": "It'll give you money if you look it in the eye.",
+		"worth": 50,
+		"buried": 0.3,
 		"parts": [
-			{"shape": "disc", "at": [-0.6, 0.36], "radius": 0.36, "density": 0.4, "colour": "#2d3036"},
-			{"shape": "disc", "at": [0.6, 0.36], "radius": 0.36, "density": 0.4, "colour": "#2d3036"},
-			{"shape": "disc", "at": [-0.6, 0.36], "radius": 0.24, "density": 0.3, "colour": "#d9cdb4"},
-			{"shape": "disc", "at": [0.6, 0.36], "radius": 0.24, "density": 0.3, "colour": "#d9cdb4"},
-			{"shape": "box", "at": [0, 0.6], "size": [1.3, 0.08], "density": 0.5, "colour": "#a7abb0"},
-			{"shape": "outline", "points": [[-0.95, 1.2],[0.8, 1.2],[0.6, 0.7],[-0.7, 0.7]], "density": 0.35, "colour": "#3f6470"},
-			{"shape": "outline", "points": [[-1, 1.2],[-0.95, 1.6],[-0.6, 1.8],[-0.15, 1.75],[-0.1, 1.2]], "density": 0.3, "colour": "#2f4a54"},
-			{"shape": "box", "at": [1.02, 1.35], "size": [0.6, 0.07], "turn": 0.45, "density": 0.4, "colour": "#a7abb0"}
+			{"shape": "box", "at": [0, 0.9], "size": [1.2, 1.75], "density": 0.8, "colour": "#9b2f35"},
+			{"shape": "box", "at": [0, 1.35], "size": [0.9, 0.6], "density": 0.8, "colour": "#2d3036"},
+			{"shape": "disc", "at": [0, 1.36], "radius": 0.22, "density": 0.8, "colour": "#2fe0d0", "lit": true},
+			{"shape": "disc", "at": [0, 1.36], "radius": 0.09, "density": 0.8, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 0.82], "size": [0.9, 0.16], "density": 0.8, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0, 0.45], "size": [0.6, 0.1], "density": 0.8, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 1.84], "size": [1.35, 0.16], "density": 0.7, "colour": "#e8ddc6"}
 		]
 	},
 	{
-		"name": "Fridge",
-		"note": "The magnets stayed on. So did the shopping list.",
-		"worth": 30,
-		"buried": 0.1,
-		"parts": [
-			{"shape": "box", "at": [0, 0.55], "size": [2.2, 1.05], "density": 0.35, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [0.45, 0.55], "size": [0.05, 1.05], "density": 0.4, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0.65, 0.92], "size": [0.3, 0.08], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0.2, 0.92], "size": [0.3, 0.08], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [-0.9, 0.4], "size": [0.36, 0.7], "density": 1, "colour": "#54585e"},
-			{"shape": "box", "at": [-0.35, 0.6], "size": [0.14, 0.14], "density": 0.4, "colour": "#a9443b"},
-			{"shape": "box", "at": [-0.12, 0.42], "size": [0.14, 0.14], "density": 0.4, "colour": "#3b8f8a"},
-			{"shape": "box", "at": [-0.4, 0.3], "size": [0.2, 0.24], "density": 0.4, "colour": "#e3a640"}
-		]
-	},
-	{
-		"name": "Television set",
-		"note": "Oak veneer. It took two people to move and one to watch.",
-		"worth": 30,
-		"buried": 0,
-		"parts": [
-			{"shape": "box", "at": [0, 0.75], "size": [1.7, 1.15], "density": 0.4, "colour": "#a86a3c"},
-			{"shape": "box", "at": [-0.2, 0.78], "size": [1.1, 0.85], "density": 0.5, "colour": "#2d3036"},
-			{"shape": "box", "at": [-0.2, 0.78], "size": [0.94, 0.7], "density": 0.35, "colour": "#7fa39c"},
-			{"shape": "box", "at": [0.6, 0.95], "size": [0.2, 0.2], "density": 0.5, "colour": "#c79a4b"},
-			{"shape": "box", "at": [0.6, 0.62], "size": [0.24, 0.3], "density": 0.4, "colour": "#d9cdb4"},
-			{"shape": "box", "at": [-0.6, 0.1], "size": [0.1, 0.24], "turn": 0.2, "density": 0.5, "colour": "#7a4526"},
-			{"shape": "box", "at": [0.6, 0.1], "size": [0.1, 0.24], "turn": -0.2, "density": 0.5, "colour": "#7a4526"},
-			{"shape": "box", "at": [-0.2, 1.5], "size": [0.05, 0.5], "turn": 0.5, "density": 0.4, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0.12, 1.5], "size": [0.05, 0.5], "turn": -0.5, "density": 0.4, "colour": "#a7abb0"}
-		]
-	},
-	{
-		"name": "Gramophone",
-		"note": "There's a record on it. Side two.",
-		"worth": 55,
-		"buried": 0.1,
-		"parts": [
-			{"shape": "box", "at": [-0.1, 0.3], "size": [1.3, 0.5], "density": 0.65, "colour": "#7a4526"},
-			{"shape": "box", "at": [-0.1, 0.6], "size": [1.05, 0.1], "density": 0.6, "colour": "#2d3036"},
-			{"shape": "box", "at": [-0.1, 0.1], "size": [1.45, 0.12], "density": 0.6, "colour": "#a86a3c"},
-			{"shape": "outline", "points": [[0.2, 0.7],[0.3, 0.62],[0.75, 1.2],[1.3, 1.35],[0.85, 1.75],[0.35, 2.2],[0.3, 1.6],[0.12, 1]], "density": 0.35, "colour": "#c79a4b"},
-			{"shape": "outline", "points": [[1.3, 1.35],[1.42, 1.5],[0.5, 2.32],[0.35, 2.2]], "density": 0.4, "colour": "#e0b45c"},
-			{"shape": "box", "at": [-0.84, 0.35], "size": [0.24, 0.08], "density": 0.6, "colour": "#a7abb0"}
-		]
-	},
-	{
-		"name": "Weathercock",
-		"note": "It points down now.",
-		"worth": 35,
-		"buried": 0,
-		"parts": [
-			{"shape": "box", "at": [0, 0.55], "size": [0.1, 1.1], "density": 0.7, "colour": "#2d3036"},
-			{"shape": "box", "at": [0, 0.5], "size": [1.7, 0.09], "density": 0.7, "colour": "#2d3036"},
-			{"shape": "outline", "points": [[0.85, 0.36],[1.12, 0.5],[0.85, 0.64]], "density": 0.7, "colour": "#2d3036"},
-			{"shape": "box", "at": [-0.84, 0.5], "size": [0.1, 0.34], "density": 0.7, "colour": "#2d3036"},
-			{"shape": "outline", "points": [[-0.75, 1.95],[-1, 1.6],[-0.75, 1.2],[-0.2, 1],[0.3, 1.05],[0.5, 1.4],[0.62, 1.75],[0.88, 1.72],[0.66, 1.98],[0.42, 1.95],[0.2, 1.5],[-0.2, 1.4],[-0.42, 1.6]], "density": 0.6, "colour": "#c79a4b"},
-			{"shape": "outline", "points": [[0.42, 1.95],[0.5, 2.2],[0.62, 2.08],[0.72, 2.18],[0.66, 1.98]], "density": 0.6, "colour": "#a9443b"}
-		]
-	},
-	{
-		"name": "Anchor",
-		"note": "Somebody else's idea of staying put.",
-		"worth": 40,
-		"buried": 0.45,
-		"parts": [
-			{"shape": "box", "at": [0, 1.05], "size": [0.2, 1.8], "density": 1, "colour": "#6b7078"},
-			{"shape": "box", "at": [0, 1.68], "size": [1.1, 0.15], "density": 1, "colour": "#6b7078"},
-			{"shape": "outline", "points": [[-1.1, 0.85],[-0.95, 0.4],[-0.5, 0.08],[0, 0],[0.5, 0.08],[0.95, 0.4],[1.1, 0.85],[0.8, 0.62],[0.42, 0.3],[0, 0.24],[-0.42, 0.3],[-0.8, 0.62]], "density": 1, "colour": "#6b7078"},
-			{"shape": "outline", "points": [[-1.25, 0.7],[-1.1, 1.1],[-0.75, 0.72]], "density": 1, "colour": "#54585e"},
-			{"shape": "outline", "points": [[1.25, 0.7],[1.1, 1.1],[0.75, 0.72]], "density": 1, "colour": "#54585e"},
-			{"shape": "disc", "at": [0, 2.1], "radius": 0.2, "density": 1, "colour": "#54585e"}
-		]
-	},
-	{
-		"name": "Gas cooker",
-		"note": "There's a pie in it. Best not.",
-		"worth": 30,
-		"buried": 0.1,
-		"parts": [
-			{"shape": "box", "at": [0, 0.7], "size": [1.3, 1.2], "density": 0.5, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [0, 0.55], "size": [1, 0.62], "density": 0.45, "colour": "#2d3036"},
-			{"shape": "box", "at": [0, 0.92], "size": [0.8, 0.08], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0, 1.12], "size": [1.3, 0.16], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "disc", "at": [-0.42, 1.12], "radius": 0.07, "density": 0.7, "colour": "#a9443b"},
-			{"shape": "disc", "at": [-0.14, 1.12], "radius": 0.07, "density": 0.7, "colour": "#a9443b"},
-			{"shape": "disc", "at": [0.14, 1.12], "radius": 0.07, "density": 0.7, "colour": "#a9443b"},
-			{"shape": "disc", "at": [0.42, 1.12], "radius": 0.07, "density": 0.7, "colour": "#a9443b"},
-			{"shape": "box", "at": [0, 1.34], "size": [1.4, 0.1], "density": 0.9, "colour": "#2d3036"},
-			{"shape": "box", "at": [0, 1.62], "size": [1.3, 0.44], "density": 0.3, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [-0.5, 0.05], "size": [0.12, 0.12], "density": 0.7, "colour": "#2d3036"},
-			{"shape": "box", "at": [0.5, 0.05], "size": [0.12, 0.12], "density": 0.7, "colour": "#2d3036"}
-		]
-	},
-	{
-		"name": "Filing cabinet",
-		"note": "A to F. Nobody's found G.",
-		"worth": 20,
-		"buried": 0.1,
-		"parts": [
-			{"shape": "box", "at": [0, 0.42], "size": [2.4, 0.8], "density": 0.55, "colour": "#5c7a56"},
-			{"shape": "box", "at": [-0.6, 0.42], "size": [0.05, 0.8], "density": 0.6, "colour": "#3f5a3c"},
-			{"shape": "box", "at": [0, 0.42], "size": [0.05, 0.8], "density": 0.6, "colour": "#3f5a3c"},
-			{"shape": "box", "at": [0.6, 0.42], "size": [0.05, 0.8], "density": 0.6, "colour": "#3f5a3c"},
-			{"shape": "box", "at": [-0.9, 0.42], "size": [0.08, 0.3], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [-0.3, 0.42], "size": [0.08, 0.3], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0.3, 0.42], "size": [0.08, 0.3], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0.9, 0.42], "size": [0.08, 0.3], "density": 0.6, "colour": "#a7abb0"}
-		]
-	},
-	{
-		"name": "Tuba",
-		"note": "Full of silt. It's had worse blown through it.",
+		"name": "Synthetic arm",
+		"note": "Left arm, size medium. It waves back.",
 		"worth": 45,
-		"buried": 0.15,
-		"parts": [
-			{"shape": "disc", "at": [-0.25, 0.62], "radius": 0.6, "density": 0.55, "colour": "#c79a4b"},
-			{"shape": "disc", "at": [-0.25, 0.62], "radius": 0.34, "density": 0.4, "colour": "#8f6a2e"},
-			{"shape": "box", "at": [0.45, 0.95], "size": [0.34, 1.2], "density": 0.5, "colour": "#c79a4b"},
-			{"shape": "outline", "points": [[0.28, 1.5],[0.62, 1.5],[1.05, 2.15],[-0.12, 2.15]], "density": 0.4, "colour": "#e0b45c"},
-			{"shape": "box", "at": [-0.25, 0.75], "size": [0.12, 0.7], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [-0.05, 0.75], "size": [0.12, 0.7], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [-0.85, 1.05], "size": [0.5, 0.1], "turn": -0.4, "density": 0.5, "colour": "#e0b45c"}
-		]
-	},
-	{
-		"name": "Park bench",
-		"note": "\"For Edie, who liked it here.\"",
-		"worth": 25,
 		"buried": 0,
 		"parts": [
-			{"shape": "box", "at": [0, 0.55], "size": [2.5, 0.13], "density": 0.45, "colour": "#a86a3c"},
-			{"shape": "box", "at": [0, 0.92], "size": [2.5, 0.13], "density": 0.45, "colour": "#a86a3c"},
-			{"shape": "box", "at": [0, 1.16], "size": [2.5, 0.13], "density": 0.45, "colour": "#a86a3c"},
-			{"shape": "box", "at": [-1, 0.55], "size": [0.13, 1.1], "density": 0.8, "colour": "#2d3036"},
-			{"shape": "box", "at": [1, 0.55], "size": [0.13, 1.1], "density": 0.8, "colour": "#2d3036"},
-			{"shape": "box", "at": [-1, 0.06], "size": [0.4, 0.1], "density": 0.8, "colour": "#2d3036"},
-			{"shape": "box", "at": [1, 0.06], "size": [0.4, 0.1], "density": 0.8, "colour": "#2d3036"},
-			{"shape": "box", "at": [0, 1.16], "size": [0.36, 0.11], "density": 0.7, "colour": "#c79a4b"}
+			{"shape": "disc", "at": [-1.15, 0.42], "radius": 0.36, "density": 0.8, "colour": "#e8ddc6"},
+			{"shape": "disc", "at": [-1.15, 0.42], "radius": 0.16, "density": 0.8, "colour": "#a7abb0"},
+			{"shape": "box", "at": [-0.5, 0.42], "size": [1, 0.36], "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "disc", "at": [0.08, 0.42], "radius": 0.24, "density": 0.7, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.6, 0.42], "size": [0.9, 0.28], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.55, 0.42], "size": [0.6, 0.07], "density": 0.5, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [1.18, 0.42], "size": [0.34, 0.38], "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [1.52, 0.28], "size": [0.42, 0.07], "turn": -0.12, "density": 0.4, "colour": "#a7abb0"},
+			{"shape": "box", "at": [1.52, 0.38], "size": [0.42, 0.07], "density": 0.4, "colour": "#a7abb0"},
+			{"shape": "box", "at": [1.52, 0.48], "size": [0.42, 0.07], "density": 0.4, "colour": "#a7abb0"},
+			{"shape": "box", "at": [1.52, 0.58], "size": [0.42, 0.07], "turn": 0.12, "density": 0.4, "colour": "#a7abb0"},
+			{"shape": "box", "at": [1.15, 0.72], "size": [0.32, 0.09], "turn": 0.6, "density": 0.4, "colour": "#a7abb0"}
 		]
 	},
 	{
-		"name": "Shop dummy",
-		"note": "Dressed for spring. Two seasons out, or forty years.",
-		"worth": 20,
-		"buried": 0,
-		"parts": [
-			{"shape": "box", "at": [-0.95, 0.42], "size": [1.2, 0.24], "density": 0.3, "colour": "#d9cdb4"},
-			{"shape": "box", "at": [-1.65, 0.42], "size": [0.3, 0.16], "density": 0.3, "colour": "#d9cdb4"},
-			{"shape": "outline", "points": [[-0.45, 0.22],[0.45, 0.14],[0.72, 0.3],[0.72, 0.6],[0.45, 0.72],[-0.45, 0.64]], "density": 0.35, "colour": "#c46a94"},
-			{"shape": "box", "at": [0.3, 0.85], "size": [0.8, 0.13], "turn": 0.5, "density": 0.3, "colour": "#d9cdb4"},
-			{"shape": "disc", "at": [1.12, 0.45], "radius": 0.25, "density": 0.35, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [0.82, 0.45], "size": [0.3, 0.14], "density": 0.3, "colour": "#e8ddc6"},
-			{"shape": "outline", "points": [[-0.45, 0.1],[-0.2, 0.2],[-0.2, 0.68],[-0.45, 0.76],[-1, 0.72],[-1, 0.14]], "density": 0.35, "colour": "#c46a94"}
-		]
-	},
-	{
-		"name": "Phone box",
-		"note": "It's ringing. No, it isn't. It was, though.",
-		"worth": 60,
-		"buried": 0.3,
-		"parts": [
-			{"shape": "box", "at": [0, 0.55], "size": [2.5, 1], "density": 0.5, "colour": "#a9443b"},
-			{"shape": "box", "at": [-0.05, 0.55], "size": [1.8, 0.74], "density": 0.2, "colour": "#9fd0cf"},
-			{"shape": "box", "at": [-0.65, 0.55], "size": [0.07, 0.74], "density": 0.5, "colour": "#a9443b"},
-			{"shape": "box", "at": [-0.05, 0.55], "size": [0.07, 0.74], "density": 0.5, "colour": "#a9443b"},
-			{"shape": "box", "at": [0.55, 0.55], "size": [0.07, 0.74], "density": 0.5, "colour": "#a9443b"},
-			{"shape": "box", "at": [-0.05, 0.55], "size": [1.8, 0.07], "density": 0.5, "colour": "#a9443b"},
-			{"shape": "box", "at": [1.1, 0.55], "size": [0.18, 0.8], "density": 0.5, "colour": "#e8ddc6"},
-			{"shape": "outline", "points": [[1.25, 0.05],[1.42, 0.3],[1.42, 0.8],[1.25, 1.05]], "density": 0.6, "colour": "#8a352e"},
-			{"shape": "box", "at": [-1.3, 0.55], "size": [0.16, 1.06], "density": 0.9, "colour": "#54585e"}
-		]
-	},
-	{
-		"name": "Traffic light",
-		"note": "Stuck on go.",
-		"worth": 30,
-		"buried": 0,
-		"parts": [
-			{"shape": "box", "at": [-0.9, 0.3], "size": [1.7, 0.15], "density": 0.6, "colour": "#54585e"},
-			{"shape": "box", "at": [0.6, 0.38], "size": [1.5, 0.62], "density": 0.55, "colour": "#2d3036"},
-			{"shape": "disc", "at": [0.1, 0.38], "radius": 0.2, "density": 0.4, "colour": "#6d2b26"},
-			{"shape": "disc", "at": [0.6, 0.38], "radius": 0.2, "density": 0.4, "colour": "#7a5a22"},
-			{"shape": "disc", "at": [1.1, 0.38], "radius": 0.2, "density": 0.4, "colour": "#5fd08a"},
-			{"shape": "box", "at": [-1.75, 0.3], "size": [0.16, 0.55], "density": 0.95, "colour": "#6b7078"}
-		]
-	},
-	{
-		"name": "Parking meter",
-		"note": "Eleven minutes left on it.",
-		"worth": 15,
-		"buried": 0.2,
-		"parts": [
-			{"shape": "box", "at": [-0.45, 0.3], "size": [1.7, 0.13], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [-1.3, 0.3], "size": [0.14, 0.44], "density": 1, "colour": "#8a8578"},
-			{"shape": "outline", "points": [[0.4, 0.05],[1, 0.05],[1.22, 0.3],[1, 0.58],[0.4, 0.58]], "density": 0.8, "colour": "#3f6470"},
-			{"shape": "disc", "at": [0.85, 0.32], "radius": 0.17, "density": 0.5, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [0.5, 0.32], "size": [0.08, 0.24], "density": 0.7, "colour": "#2d3036"}
-		]
-	},
-	{
-		"name": "Rowing boat",
-		"note": "Oars and all. It's only the bottom that's missing.",
+		"name": "Sleep pod",
+		"note": "Rented by the hour. Somebody's alarm is still going.",
 		"worth": 50,
 		"buried": 0.2,
 		"parts": [
-			{"shape": "outline", "points": [[-1.95, 0.95],[-1.7, 0.35],[-1.2, 0.1],[1.1, 0.1],[1.6, 0.35],[1.95, 1]], "density": 0.38, "colour": "#3b8f8a"},
-			{"shape": "box", "at": [0, 0.92], "size": [3.7, 0.13], "density": 0.4, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [-0.7, 0.76], "size": [0.3, 0.1], "density": 0.4, "colour": "#a86a3c"},
-			{"shape": "box", "at": [0.5, 0.76], "size": [0.3, 0.1], "density": 0.4, "colour": "#a86a3c"},
-			{"shape": "box", "at": [0.1, 1.08], "size": [2.7, 0.09], "turn": 0.06, "density": 0.4, "colour": "#a86a3c"},
-			{"shape": "box", "at": [-1.2, 1], "size": [0.5, 0.17], "turn": 0.06, "density": 0.4, "colour": "#a86a3c"}
+			{"shape": "outline", "points": [[-1.4, 0.1],[1.4, 0.1],[1.5, 0.4],[1.4, 0.75],[-1.4, 0.75],[-1.5, 0.4]], "density": 0.45, "colour": "#c4622d"},
+			{"shape": "outline", "points": [[-1.2, 0.75],[1.2, 0.75],[0.95, 1.2],[-0.95, 1.2]], "density": 0.2, "colour": "#6f9a9c"},
+			{"shape": "box", "at": [0, 0.75], "size": [2.9, 0.1], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-0.7, 0.86], "size": [0.6, 0.14], "density": 0.3, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.85, 0.45], "size": [0.5, 0.16], "density": 0.45, "colour": "#e84a97", "lit": true},
+			{"shape": "box", "at": [-0.9, 0.05], "size": [0.3, 0.12], "density": 0.8, "colour": "#2d3036"},
+			{"shape": "box", "at": [0.9, 0.05], "size": [0.3, 0.12], "density": 0.8, "colour": "#2d3036"}
 		]
 	},
 	{
-		"name": "Tea urn",
-		"note": "Two sugars. You can tell.",
-		"worth": 35,
-		"buried": 0,
-		"parts": [
-			{"shape": "box", "at": [0, 0.12], "size": [1, 0.16], "density": 0.7, "colour": "#2d3036"},
-			{"shape": "outline", "points": [[-0.5, 0.22],[0.5, 0.22],[0.58, 0.5],[0.58, 1.25],[0.42, 1.5],[-0.42, 1.5],[-0.58, 1.25],[-0.58, 0.5]], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0, 1], "size": [1.18, 0.07], "density": 0.7, "colour": "#c79a4b"},
-			{"shape": "box", "at": [0, 1.58], "size": [0.6, 0.12], "density": 0.6, "colour": "#c79a4b"},
-			{"shape": "disc", "at": [0, 1.72], "radius": 0.1, "density": 0.6, "colour": "#2d3036"},
-			{"shape": "box", "at": [-0.72, 1.05], "size": [0.2, 0.34], "density": 0.6, "colour": "#2d3036"},
-			{"shape": "box", "at": [0.72, 1.05], "size": [0.2, 0.34], "density": 0.6, "colour": "#2d3036"},
-			{"shape": "box", "at": [0, 0.42], "size": [0.14, 0.24], "density": 0.9, "colour": "#c79a4b"}
-		]
-	},
-	{
-		"name": "Sledge",
-		"note": "It last saw snow before you were born.",
-		"worth": 15,
-		"buried": 0,
-		"parts": [
-			{"shape": "outline", "points": [[-1.3, 0.1],[1, 0.1],[1.35, 0.4],[1.42, 0.66],[1.3, 0.68],[1.2, 0.46],[0.95, 0.22],[-1.3, 0.22]], "density": 0.6, "colour": "#2d3036"},
-			{"shape": "box", "at": [-0.1, 0.55], "size": [2.2, 0.12], "density": 0.45, "colour": "#a9443b"},
-			{"shape": "box", "at": [-0.85, 0.36], "size": [0.1, 0.36], "density": 0.45, "colour": "#a86a3c"},
-			{"shape": "box", "at": [0, 0.36], "size": [0.1, 0.36], "density": 0.45, "colour": "#a86a3c"},
-			{"shape": "box", "at": [0.75, 0.36], "size": [0.1, 0.36], "density": 0.45, "colour": "#a86a3c"},
-			{"shape": "box", "at": [1.18, 0.78], "size": [0.5, 0.04], "turn": 0.6, "density": 0.3, "colour": "#d9cdb4"}
-		]
-	},
-	{
-		"name": "Fairground swan",
-		"note": "Seats two. It went round for sixty summers.",
-		"worth": 65,
-		"buried": 0.3,
-		"parts": [
-			{"shape": "outline", "points": [[-1.3, 0.95],[-1.45, 0.55],[-1.1, 0.12],[0.8, 0.12],[1.15, 0.5],[1.1, 0.9],[0.3, 1.05],[-0.5, 0.85]], "density": 0.45, "colour": "#e8ddc6"},
-			{"shape": "outline", "points": [[0.75, 0.7],[1.15, 0.7],[1.22, 1.4],[1, 1.75],[1.1, 2],[0.85, 2.15],[0.6, 1.95],[0.66, 1.6],[0.86, 1.3]], "density": 0.45, "colour": "#e8ddc6"},
-			{"shape": "outline", "points": [[1.08, 2.05],[1.42, 1.86],[1.08, 1.84]], "density": 0.6, "colour": "#e3a640"},
-			{"shape": "disc", "at": [0.88, 2], "radius": 0.05, "density": 0.5, "colour": "#2d3036"},
-			{"shape": "outline", "points": [[-1.2, 1],[-0.95, 0.4],[0.2, 0.4],[0.35, 0.72],[-0.3, 1.05],[-1, 1.25]], "density": 0.4, "colour": "#c46a94"},
-			{"shape": "box", "at": [-0.2, 0.08], "size": [1.7, 0.12], "density": 0.9, "colour": "#c79a4b"}
-		]
-	},
-	{
-		"name": "Pinball table",
-		"note": "Tilt.",
-		"worth": 50,
-		"buried": 0.15,
-		"parts": [
-			{"shape": "outline", "points": [[-1.3, 0.75],[1, 0.95],[1, 1.25],[-1.3, 1.05]], "density": 0.55, "colour": "#a9443b"},
-			{"shape": "box", "at": [0.98, 1.65], "size": [0.26, 1.1], "density": 0.45, "colour": "#a9443b"},
-			{"shape": "box", "at": [1.13, 1.68], "size": [0.1, 0.85], "density": 0.35, "colour": "#e3a640"},
-			{"shape": "box", "at": [-1.1, 0.38], "size": [0.1, 0.76], "density": 0.7, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0.85, 0.46], "size": [0.1, 0.92], "density": 0.7, "colour": "#a7abb0"},
-			{"shape": "box", "at": [-0.15, 1.12], "size": [2.2, 0.07], "turn": 0.087, "density": 0.4, "colour": "#9fd0cf"},
-			{"shape": "disc", "at": [-1.36, 0.9], "radius": 0.08, "density": 0.8, "colour": "#a7abb0"}
-		]
-	},
-	{
-		"name": "Wardrobe",
-		"note": "Nine coats, all the same. That's not a wardrobe, that's a uniform.",
-		"worth": 35,
-		"buried": 0.15,
-		"parts": [
-			{"shape": "box", "at": [0, 0.62], "size": [2.4, 1.15], "density": 0.4, "colour": "#7a4526"},
-			{"shape": "box", "at": [0, 0.62], "size": [2.1, 0.05], "density": 0.4, "colour": "#2d3036"},
-			{"shape": "box", "at": [0, 0.34], "size": [1.9, 0.38], "density": 0.35, "colour": "#a86a3c"},
-			{"shape": "box", "at": [0, 0.9], "size": [1.9, 0.38], "density": 0.35, "colour": "#a86a3c"},
-			{"shape": "disc", "at": [0, 0.52], "radius": 0.06, "density": 0.7, "colour": "#c79a4b"},
-			{"shape": "disc", "at": [0, 0.73], "radius": 0.06, "density": 0.7, "colour": "#c79a4b"},
-			{"shape": "box", "at": [1.28, 0.62], "size": [0.2, 1.3], "density": 0.5, "colour": "#7a4526"},
-			{"shape": "box", "at": [-1.28, 0.62], "size": [0.16, 1.2], "density": 0.5, "colour": "#7a4526"}
-		]
-	},
-	{
-		"name": "Cinema seats",
-		"note": "Row F, 11 to 13. Somebody's gum, F 12.",
-		"worth": 35,
+		"name": "Dream chair",
+		"note": "Somebody left the beach one in.",
+		"worth": 40,
 		"buried": 0.1,
 		"parts": [
-			{"shape": "box", "at": [0, 0.1], "size": [2.3, 0.12], "density": 0.8, "colour": "#2d3036"},
-			{"shape": "box", "at": [-0.75, 0.95], "size": [0.62, 0.9], "density": 0.4, "colour": "#a9443b"},
-			{"shape": "box", "at": [-0.75, 0.5], "size": [0.66, 0.2], "density": 0.5, "colour": "#7e2f2a"},
-			{"shape": "box", "at": [-0.75, 1.3], "size": [0.4, 0.08], "density": 0.5, "colour": "#c79a4b"},
-			{"shape": "box", "at": [0, 0.95], "size": [0.62, 0.9], "density": 0.4, "colour": "#a9443b"},
-			{"shape": "box", "at": [0, 0.5], "size": [0.66, 0.2], "density": 0.5, "colour": "#7e2f2a"},
-			{"shape": "box", "at": [0, 1.3], "size": [0.4, 0.08], "density": 0.5, "colour": "#c79a4b"},
-			{"shape": "box", "at": [0.75, 0.95], "size": [0.62, 0.9], "density": 0.4, "colour": "#a9443b"},
-			{"shape": "box", "at": [0.75, 0.5], "size": [0.66, 0.2], "density": 0.5, "colour": "#7e2f2a"},
-			{"shape": "box", "at": [0.75, 1.3], "size": [0.4, 0.08], "density": 0.5, "colour": "#c79a4b"},
-			{"shape": "box", "at": [-1.13, 0.55], "size": [0.09, 0.8], "density": 0.7, "colour": "#2d3036"},
-			{"shape": "box", "at": [-0.38, 0.55], "size": [0.09, 0.8], "density": 0.7, "colour": "#2d3036"},
-			{"shape": "box", "at": [0.38, 0.55], "size": [0.09, 0.8], "density": 0.7, "colour": "#2d3036"},
-			{"shape": "box", "at": [1.13, 0.55], "size": [0.09, 0.8], "density": 0.7, "colour": "#2d3036"}
+			{"shape": "box", "at": [0, 0.1], "size": [1.1, 0.2], "density": 1, "colour": "#3d4148"},
+			{"shape": "box", "at": [0, 0.35], "size": [0.24, 0.4], "density": 0.9, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.1, 0.65], "size": [1.3, 0.26], "density": 0.5, "colour": "#5c7a56"},
+			{"shape": "box", "at": [-0.68, 1.15], "size": [0.26, 1.1], "turn": 0.25, "density": 0.4, "colour": "#5c7a56"},
+			{"shape": "box", "at": [0.95, 0.42], "size": [0.26, 0.6], "turn": 0.4, "density": 0.4, "colour": "#5c7a56"},
+			{"shape": "box", "at": [-0.45, 1.92], "size": [0.7, 0.12], "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [-0.1, 1.7], "size": [0.42, 0.36], "density": 0.5, "colour": "#2d3036"},
+			{"shape": "box", "at": [0.05, 1.7], "size": [0.08, 0.26], "density": 0.5, "colour": "#e84a97", "lit": true},
+			{"shape": "box", "at": [-0.85, 1.75], "size": [0.1, 0.42], "density": 0.5, "colour": "#a7abb0"}
 		]
 	},
 	{
-		"name": "Fire hydrant",
-		"note": "Of all the things to end up underwater.",
-		"worth": 20,
+		"name": "Robot dog",
+		"note": "Good boy. Low battery.",
+		"worth": 40,
+		"buried": 0,
+		"parts": [
+			{"shape": "box", "at": [0, 0.85], "size": [1.3, 0.46], "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0, 0.85], "size": [0.3, 0.46], "density": 0.6, "colour": "#c4622d"},
+			{"shape": "box", "at": [-0.55, 0.36], "size": [0.15, 0.65], "turn": 0.15, "density": 0.6, "colour": "#a7abb0"},
+			{"shape": "box", "at": [-0.3, 0.36], "size": [0.15, 0.65], "turn": -0.1, "density": 0.6, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.35, 0.36], "size": [0.15, 0.65], "turn": 0.15, "density": 0.6, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.58, 0.36], "size": [0.15, 0.65], "turn": -0.1, "density": 0.6, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.75, 1.15], "size": [0.2, 0.45], "turn": -0.4, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [1.02, 1.42], "size": [0.62, 0.36], "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [1.08, 1.46], "size": [0.44, 0.2], "density": 0.6, "colour": "#2d3036"},
+			{"shape": "box", "at": [1.1, 1.46], "size": [0.32, 0.1], "density": 0.6, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [0.82, 1.7], "size": [0.12, 0.26], "turn": 0.2, "density": 0.4, "colour": "#c4622d"},
+			{"shape": "box", "at": [-0.8, 1.18], "size": [0.09, 0.55], "turn": 0.5, "density": 0.4, "colour": "#a7abb0"}
+		]
+	},
+	{
+		"name": "Eye kiosk",
+		"note": "New eyes while you wait. Brown's sold out.",
+		"worth": 40,
+		"buried": 0.15,
+		"parts": [
+			{"shape": "box", "at": [0, 0.35], "size": [0.5, 0.7], "density": 0.9, "colour": "#3d4148"},
+			{"shape": "box", "at": [0, 1.2], "size": [1.7, 1.05], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "disc", "at": [-0.42, 1.2], "radius": 0.33, "density": 0.5, "colour": "#2d3036"},
+			{"shape": "disc", "at": [0.42, 1.2], "radius": 0.33, "density": 0.5, "colour": "#2d3036"},
+			{"shape": "disc", "at": [-0.42, 1.2], "radius": 0.23, "density": 0.5, "colour": "#2fe0d0", "lit": true},
+			{"shape": "disc", "at": [0.42, 1.2], "radius": 0.23, "density": 0.5, "colour": "#e84a97", "lit": true},
+			{"shape": "disc", "at": [-0.42, 1.2], "radius": 0.09, "density": 0.5, "colour": "#2d3036"},
+			{"shape": "disc", "at": [0.42, 1.2], "radius": 0.09, "density": 0.5, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 1.8], "size": [1.9, 0.18], "density": 0.5, "colour": "#9b2f35"},
+			{"shape": "box", "at": [0, 0.06], "size": [1, 0.12], "density": 0.9, "colour": "#2d3036"}
+		]
+	},
+	{
+		"name": "Checkpoint arch",
+		"note": "It still thinks you're late.",
+		"worth": 30,
+		"buried": 0.1,
+		"parts": [
+			{"shape": "box", "at": [-0.95, 1], "size": [0.34, 2], "density": 0.7, "colour": "#6b7078"},
+			{"shape": "box", "at": [0.95, 1], "size": [0.34, 2], "density": 0.7, "colour": "#6b7078"},
+			{"shape": "box", "at": [0, 2.02], "size": [2.25, 0.34], "density": 0.6, "colour": "#d0a03a"},
+			{"shape": "box", "at": [0, 2.02], "size": [1.4, 0.12], "density": 0.6, "colour": "#ff5a3c", "lit": true},
+			{"shape": "box", "at": [-0.95, 0.08], "size": [0.6, 0.16], "density": 0.9, "colour": "#2d3036"},
+			{"shape": "box", "at": [0.95, 0.08], "size": [0.6, 0.16], "density": 0.9, "colour": "#2d3036"},
+			{"shape": "box", "at": [-0.95, 1.1], "size": [0.09, 1.2], "density": 0.7, "colour": "#ff5a3c", "lit": true}
+		]
+	},
+	{
+		"name": "Advert screen",
+		"note": "It's played one advert for thirty years. You'll want one by Thursday.",
+		"worth": 50,
+		"buried": 0.2,
+		"parts": [
+			{"shape": "box", "at": [0, 0.62], "size": [2.5, 1.05], "density": 0.5, "colour": "#3d4148"},
+			{"shape": "box", "at": [-0.32, 0.64], "size": [1.6, 0.8], "density": 0.35, "colour": "#e84a97", "lit": true},
+			{"shape": "disc", "at": [-0.32, 0.7], "radius": 0.24, "density": 0.35, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-0.32, 0.36], "size": [0.9, 0.1], "density": 0.35, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.88, 0.64], "size": [0.46, 0.8], "density": 0.6, "colour": "#2d3036"},
+			{"shape": "box", "at": [-0.9, 0.04], "size": [0.12, 0.2], "density": 0.7, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.9, 0.04], "size": [0.12, 0.2], "density": 0.7, "colour": "#a7abb0"}
+		]
+	},
+	{
+		"name": "Driverless rickshaw",
+		"note": "No driver, no passenger. The meter's running.",
+		"worth": 55,
+		"buried": 0.3,
+		"parts": [
+			{"shape": "disc", "at": [-0.85, 0.35], "radius": 0.35, "density": 0.5, "colour": "#2d3036"},
+			{"shape": "disc", "at": [0.95, 0.35], "radius": 0.35, "density": 0.5, "colour": "#2d3036"},
+			{"shape": "disc", "at": [-0.85, 0.35], "radius": 0.15, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [0.95, 0.35], "radius": 0.15, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0, 0.62], "size": [2.3, 0.42], "density": 0.6, "colour": "#5c7a56"},
+			{"shape": "box", "at": [-0.45, 1], "size": [1, 0.38], "density": 0.4, "colour": "#9b2f35"},
+			{"shape": "box", "at": [-1, 1.35], "size": [0.1, 1.2], "density": 0.4, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.55, 1.35], "size": [0.1, 1.2], "turn": 0.12, "density": 0.4, "colour": "#a7abb0"},
+			{"shape": "outline", "points": [[-1.2, 1.9],[0.75, 1.9],[0.55, 2.12],[-1, 2.12]], "density": 0.4, "colour": "#d0a03a"},
+			{"shape": "box", "at": [1.12, 0.7], "size": [0.12, 0.24], "density": 0.6, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [-0.25, 2.2], "size": [0.5, 0.16], "density": 0.4, "colour": "#ffa63c", "lit": true}
+		]
+	},
+	{
+		"name": "Mopping robot",
+		"note": "It's been trying to mop up the sea.",
+		"worth": 30,
+		"buried": 0.1,
+		"parts": [
+			{"shape": "outline", "points": [[-0.8, 0.12],[0.8, 0.12],[0.7, 0.75],[0.4, 1],[-0.4, 1],[-0.7, 0.75]], "density": 0.6, "colour": "#d0a03a"},
+			{"shape": "box", "at": [0, 0.08], "size": [1.8, 0.16], "density": 0.4, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0, 0.5], "size": [1.5, 0.12], "density": 0.6, "colour": "#c4622d"},
+			{"shape": "box", "at": [0.28, 0.8], "size": [0.4, 0.1], "density": 0.6, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [-0.62, 1.3], "size": [0.09, 1.1], "turn": 0.25, "density": 0.4, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [-0.75, 1.85], "radius": 0.12, "density": 0.4, "colour": "#2d3036"}
+		]
+	},
+	{
+		"name": "Relay dish",
+		"note": "Still listening. Nobody's said anything good.",
+		"worth": 30,
+		"buried": 0.1,
+		"parts": [
+			{"shape": "outline", "points": [[-1.1, 1.5],[-0.8, 0.85],[-0.2, 0.5],[0.5, 0.45],[1, 0.7],[0.75, 0.82],[0.1, 0.85],[-0.5, 1.15],[-0.95, 1.65]], "density": 0.45, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0, 1.3], "size": [0.08, 1], "turn": -0.6, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [0.3, 1.7], "radius": 0.15, "density": 0.5, "colour": "#ff5a3c", "lit": true},
+			{"shape": "box", "at": [0.05, 0.3], "size": [0.2, 0.5], "density": 0.8, "colour": "#6b7078"},
+			{"shape": "box", "at": [0.05, 0.07], "size": [0.9, 0.14], "density": 0.9, "colour": "#6b7078"}
+		]
+	},
+	{
+		"name": "Battery stack",
+		"note": "Enough to run a street. Don't lick it.",
+		"worth": 35,
 		"buried": 0.35,
 		"parts": [
-			{"shape": "box", "at": [0, 0.1], "size": [0.9, 0.18], "density": 1, "colour": "#6b7078"},
-			{"shape": "box", "at": [0, 0.6], "size": [0.56, 0.9], "density": 0.95, "colour": "#a9443b"},
-			{"shape": "outline", "points": [[-0.36, 1.02],[0.36, 1.02],[0.2, 1.3],[-0.2, 1.3]], "density": 0.95, "colour": "#c8473a"},
-			{"shape": "box", "at": [0, 1.36], "size": [0.16, 0.14], "density": 1, "colour": "#c79a4b"},
-			{"shape": "box", "at": [-0.42, 0.72], "size": [0.3, 0.26], "density": 1, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0.42, 0.72], "size": [0.3, 0.26], "density": 1, "colour": "#a7abb0"},
-			{"shape": "disc", "at": [0, 0.7], "radius": 0.15, "density": 1, "colour": "#a7abb0"}
+			{"shape": "box", "at": [0, 0.3], "size": [1.6, 0.52], "density": 1, "colour": "#5c7a56"},
+			{"shape": "box", "at": [0, 0.86], "size": [1.6, 0.52], "density": 1, "colour": "#5c7a56"},
+			{"shape": "box", "at": [0, 1.42], "size": [1.6, 0.52], "density": 1, "colour": "#5c7a56"},
+			{"shape": "box", "at": [-0.55, 0.3], "size": [0.2, 0.52], "density": 1, "colour": "#d0a03a"},
+			{"shape": "box", "at": [-0.55, 0.86], "size": [0.2, 0.52], "density": 1, "colour": "#d0a03a"},
+			{"shape": "box", "at": [-0.55, 1.42], "size": [0.2, 0.52], "density": 1, "colour": "#d0a03a"},
+			{"shape": "box", "at": [0.3, 0.3], "size": [0.7, 0.12], "density": 1, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [0.15, 0.86], "size": [0.4, 0.12], "density": 1, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [0.3, 1.42], "size": [0.7, 0.12], "density": 1, "colour": "#2d3036"},
+			{"shape": "box", "at": [-0.3, 1.75], "size": [0.16, 0.14], "density": 1, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.3, 1.75], "size": [0.16, 0.14], "density": 1, "colour": "#a7abb0"}
 		]
 	},
 	{
-		"name": "Vaulting horse",
-		"note": "Everyone hated it. It's never been touched so gently.",
-		"worth": 25,
+		"name": "Air scrubber",
+		"note": "The air's fine now. Probably.",
+		"worth": 20,
+		"buried": 0.1,
+		"parts": [
+			{"shape": "box", "at": [0, 0.75], "size": [1.5, 1.4], "density": 0.5, "colour": "#6b7078"},
+			{"shape": "disc", "at": [0, 0.8], "radius": 0.56, "density": 0.4, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 0.8], "size": [1, 0.14], "turn": 0.5, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0, 0.8], "size": [1, 0.14], "turn": -0.6, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [0, 0.8], "radius": 0.14, "density": 0.6, "colour": "#d0a03a"},
+			{"shape": "box", "at": [0.5, 1.32], "size": [0.3, 0.09], "density": 0.5, "colour": "#ffa63c", "lit": true},
+			{"shape": "box", "at": [-0.5, 1.65], "size": [0.3, 0.42], "density": 0.4, "colour": "#a7abb0"}
+		]
+	},
+	{
+		"name": "Karaoke machine",
+		"note": "One song left on it. It's always that one.",
+		"worth": 35,
 		"buried": 0,
 		"parts": [
-			{"shape": "outline", "points": [[-0.95, 0.1],[0.95, 0.1],[0.68, 1],[-0.68, 1]], "density": 0.4, "colour": "#a86a3c"},
-			{"shape": "box", "at": [0, 0.42], "size": [1.65, 0.05], "density": 0.4, "colour": "#7a4526"},
-			{"shape": "box", "at": [0, 0.72], "size": [1.45, 0.05], "density": 0.4, "colour": "#7a4526"},
-			{"shape": "outline", "points": [[-0.78, 1],[0.78, 1],[0.7, 1.28],[-0.7, 1.28]], "density": 0.45, "colour": "#d9cdb4"},
-			{"shape": "box", "at": [0, 0.56], "size": [0.3, 0.08], "density": 0.4, "colour": "#2d3036"}
+			{"shape": "box", "at": [0, 0.8], "size": [1.4, 1.5], "density": 0.5, "colour": "#7a4526"},
+			{"shape": "disc", "at": [-0.33, 0.42], "radius": 0.27, "density": 0.6, "colour": "#2d3036"},
+			{"shape": "disc", "at": [0.33, 0.42], "radius": 0.27, "density": 0.6, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 1.15], "size": [1.15, 0.55], "density": 0.5, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 1.15], "size": [0.95, 0.38], "density": 0.5, "colour": "#e84a97", "lit": true},
+			{"shape": "box", "at": [0.9, 1], "size": [0.09, 0.6], "turn": -0.3, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [1, 1.36], "radius": 0.14, "density": 0.6, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0, 1.62], "size": [1.5, 0.13], "density": 0.5, "colour": "#d0a03a"}
 		]
 	},
 	{
-		"name": "Ice cream cart",
-		"note": "Two flavours left on the board. Neither left in the tub.",
-		"worth": 55,
+		"name": "Watch post",
+		"note": "It turns to look at you. Politely.",
+		"worth": 15,
+		"buried": 0.2,
+		"parts": [
+			{"shape": "box", "at": [-0.5, 0.3], "size": [2, 0.16], "density": 0.6, "colour": "#6b7078"},
+			{"shape": "box", "at": [-1.55, 0.3], "size": [0.16, 0.55], "density": 1, "colour": "#8a8578"},
+			{"shape": "box", "at": [0.75, 0.42], "size": [0.75, 0.42], "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.75, 0.68], "size": [0.85, 0.1], "density": 0.6, "colour": "#9b2f35"},
+			{"shape": "disc", "at": [1, 0.42], "radius": 0.14, "density": 0.6, "colour": "#ff5a3c", "lit": true}
+		]
+	},
+	{
+		"name": "Ticket gate",
+		"note": "It wants a ticket. Everybody wants something.",
+		"worth": 25,
 		"buried": 0.15,
 		"parts": [
-			{"shape": "box", "at": [0, 0.75], "size": [1.9, 0.75], "density": 0.45, "colour": "#e8ddc6"},
-			{"shape": "box", "at": [0, 0.62], "size": [1.9, 0.12], "density": 0.45, "colour": "#c46a94"},
-			{"shape": "box", "at": [0, 0.9], "size": [1.9, 0.12], "density": 0.45, "colour": "#3b8f8a"},
-			{"shape": "disc", "at": [-0.55, 0.32], "radius": 0.32, "density": 0.6, "colour": "#2d3036"},
-			{"shape": "disc", "at": [-0.55, 0.32], "radius": 0.14, "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0.75, 0.22], "size": [0.1, 0.42], "density": 0.6, "colour": "#a7abb0"},
-			{"shape": "box", "at": [1.15, 1], "size": [0.5, 0.08], "density": 0.5, "colour": "#a7abb0"},
-			{"shape": "box", "at": [-0.75, 1.55], "size": [0.07, 0.95], "density": 0.5, "colour": "#a7abb0"},
-			{"shape": "box", "at": [0.65, 1.55], "size": [0.07, 0.95], "density": 0.5, "colour": "#a7abb0"},
-			{"shape": "outline", "points": [[-1.1, 1.95],[1, 1.95],[0.72, 2.3],[-0.82, 2.3]], "density": 0.3, "colour": "#c46a94"},
-			{"shape": "outline", "points": [[-0.5, 1.95],[0.4, 1.95],[0.28, 2.3],[-0.38, 2.3]], "density": 0.3, "colour": "#e8ddc6"}
+			{"shape": "box", "at": [-0.75, 0.55], "size": [0.45, 1.1], "density": 0.7, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.85, 0.55], "size": [0.45, 1.1], "density": 0.7, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0, 0.75], "size": [1.2, 0.1], "density": 0.4, "colour": "#9b2f35"},
+			{"shape": "box", "at": [-0.15, 0.45], "size": [0.95, 0.1], "turn": 0.5, "density": 0.4, "colour": "#9b2f35"},
+			{"shape": "box", "at": [-0.75, 1.14], "size": [0.4, 0.1], "density": 0.7, "colour": "#ff5a3c", "lit": true},
+			{"shape": "box", "at": [0.85, 1.14], "size": [0.4, 0.1], "density": 0.7, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [-0.75, 0.05], "size": [0.6, 0.12], "density": 0.8, "colour": "#2d3036"},
+			{"shape": "box", "at": [0.85, 0.05], "size": [0.6, 0.12], "density": 0.8, "colour": "#2d3036"}
+		]
+	},
+	{
+		"name": "Window crawler",
+		"note": "Eighty floors, twice a week. It misses the view.",
+		"worth": 35,
+		"buried": 0,
+		"parts": [
+			{"shape": "outline", "points": [[-0.6, 0.5],[0.6, 0.5],[0.75, 0.8],[0.45, 1.12],[-0.45, 1.12],[-0.75, 0.8]], "density": 0.7, "colour": "#c4622d"},
+			{"shape": "box", "at": [-0.98, 0.95], "size": [0.8, 0.1], "turn": -0.5, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.98, 0.95], "size": [0.8, 0.1], "turn": 0.5, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [-0.92, 0.5], "size": [0.8, 0.1], "turn": 0.6, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.92, 0.5], "size": [0.8, 0.1], "turn": -0.6, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [-1.35, 1.15], "radius": 0.15, "density": 0.6, "colour": "#2d3036"},
+			{"shape": "disc", "at": [1.35, 1.15], "radius": 0.15, "density": 0.6, "colour": "#2d3036"},
+			{"shape": "disc", "at": [-1.25, 0.25], "radius": 0.15, "density": 0.6, "colour": "#2d3036"},
+			{"shape": "disc", "at": [1.25, 0.25], "radius": 0.15, "density": 0.6, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 0.85], "size": [0.7, 0.13], "density": 0.7, "colour": "#2fe0d0", "lit": true}
+		]
+	},
+	{
+		"name": "Hologram koi",
+		"note": "No fish. No water. They still come when you tap.",
+		"worth": 50,
+		"buried": 0.1,
+		"parts": [
+			{"shape": "box", "at": [0, 0.18], "size": [1.9, 0.36], "density": 0.8, "colour": "#7a4526"},
+			{"shape": "box", "at": [0, 0.95], "size": [1.8, 1.15], "density": 0.25, "colour": "#24474d"},
+			{"shape": "outline", "points": [[-0.6, 0.95],[-0.3, 1.15],[0.15, 1.12],[0.38, 0.95],[0.62, 1.15],[0.62, 0.72],[0.38, 0.9],[0.1, 0.75],[-0.3, 0.74]], "density": 0.25, "colour": "#e84a97", "lit": true},
+			{"shape": "box", "at": [0, 1.6], "size": [1.9, 0.16], "density": 0.6, "colour": "#7a4526"},
+			{"shape": "box", "at": [-0.92, 0.95], "size": [0.08, 1.15], "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.92, 0.95], "size": [0.08, 1.15], "density": 0.5, "colour": "#a7abb0"}
+		]
+	},
+	{
+		"name": "Pill machine",
+		"note": "Take two and don't ask.",
+		"worth": 40,
+		"buried": 0.15,
+		"parts": [
+			{"shape": "box", "at": [0, 0.52], "size": [2.4, 1], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-0.85, 0.55], "size": [0.3, 0.7], "density": 0.4, "colour": "#5c7a56"},
+			{"shape": "box", "at": [-0.45, 0.55], "size": [0.3, 0.7], "density": 0.4, "colour": "#c4622d"},
+			{"shape": "box", "at": [-0.05, 0.55], "size": [0.3, 0.7], "density": 0.4, "colour": "#d0a03a"},
+			{"shape": "box", "at": [0.6, 0.72], "size": [0.6, 0.18], "density": 0.5, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [0.6, 0.72], "size": [0.18, 0.52], "density": 0.5, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [0.6, 0.24], "size": [0.7, 0.16], "density": 0.6, "colour": "#2d3036"},
+			{"shape": "box", "at": [1.22, 0.52], "size": [0.12, 1.05], "density": 0.6, "colour": "#9b2f35"}
+		]
+	},
+	{
+		"name": "Fuse box",
+		"note": "All of Block 9, on one switch.",
+		"worth": 20,
+		"buried": 0.1,
+		"parts": [
+			{"shape": "box", "at": [0, 0.7], "size": [1.1, 1.3], "density": 0.8, "colour": "#6b7078"},
+			{"shape": "box", "at": [-0.3, 0.45], "size": [0.16, 0.26], "density": 0.8, "colour": "#2d3036"},
+			{"shape": "box", "at": [-0.3, 0.85], "size": [0.16, 0.26], "density": 0.8, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 0.45], "size": [0.16, 0.26], "density": 0.8, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 0.85], "size": [0.16, 0.26], "density": 0.8, "colour": "#2d3036"},
+			{"shape": "box", "at": [0.3, 0.45], "size": [0.16, 0.26], "density": 0.8, "colour": "#2d3036"},
+			{"shape": "box", "at": [0.3, 0.85], "size": [0.16, 0.26], "density": 0.8, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 1.18], "size": [0.7, 0.1], "density": 0.8, "colour": "#ffa63c", "lit": true},
+			{"shape": "box", "at": [0.68, 0.75], "size": [0.14, 0.5], "turn": 0.4, "density": 0.8, "colour": "#9b2f35"},
+			{"shape": "box", "at": [-0.25, 1.5], "size": [0.1, 0.36], "density": 0.5, "colour": "#2d3036"},
+			{"shape": "box", "at": [0.2, 1.55], "size": [0.1, 0.46], "turn": 0.15, "density": 0.5, "colour": "#2d3036"}
+		]
+	},
+	{
+		"name": "Cooling fan",
+		"note": "It kept a very important computer slightly less hot.",
+		"worth": 15,
+		"buried": 0.05,
+		"parts": [
+			{"shape": "disc", "at": [0, 0.75], "radius": 0.75, "density": 0.5, "colour": "#6b7078"},
+			{"shape": "disc", "at": [0, 0.75], "radius": 0.6, "density": 0.4, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 0.75], "size": [1.1, 0.2], "turn": 0.3, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0, 0.75], "size": [1.1, 0.2], "turn": 1.35, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0, 0.75], "size": [1.1, 0.2], "turn": -0.75, "density": 0.5, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [0, 0.75], "radius": 0.15, "density": 0.6, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [0, 0.05], "size": [1.3, 0.12], "density": 0.8, "colour": "#3d4148"}
+		]
+	},
+	{
+		"name": "Shop android",
+		"note": "It says good evening. It always says good evening.",
+		"worth": 50,
+		"buried": 0.1,
+		"parts": [
+			{"shape": "outline", "points": [[-0.55, 0.12],[0.35, 0.08],[0.6, 0.3],[0.6, 0.62],[0.35, 0.82],[-0.55, 0.75]], "density": 0.6, "colour": "#9b2f35"},
+			{"shape": "box", "at": [-1.1, 0.3], "size": [1.1, 0.22], "density": 0.4, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-1.1, 0.6], "size": [1.1, 0.22], "density": 0.4, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-1.75, 0.3], "size": [0.26, 0.24], "density": 0.5, "colour": "#2d3036"},
+			{"shape": "box", "at": [-1.75, 0.6], "size": [0.26, 0.24], "density": 0.5, "colour": "#2d3036"},
+			{"shape": "box", "at": [0.72, 0.45], "size": [0.22, 0.2], "density": 0.6, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [1.08, 0.45], "radius": 0.32, "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [1.14, 0.45], "size": [0.1, 0.4], "density": 0.5, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [0.1, 0.98], "size": [0.95, 0.17], "turn": 0.25, "density": 0.4, "colour": "#e8ddc6"},
+			{"shape": "disc", "at": [0.05, 0.45], "radius": 0.1, "density": 0.6, "colour": "#e84a97", "lit": true}
+		]
+	},
+	{
+		"name": "Dock loader",
+		"note": "Just the legs. They walk like they're late for a shift.",
+		"worth": 55,
+		"buried": 0.4,
+		"parts": [
+			{"shape": "box", "at": [0, 1.75], "size": [1.3, 0.55], "density": 0.5, "colour": "#d0a03a"},
+			{"shape": "box", "at": [0, 1.62], "size": [1.3, 0.12], "density": 0.5, "colour": "#2d3036"},
+			{"shape": "box", "at": [-0.5, 1.2], "size": [0.32, 0.75], "turn": 0.25, "density": 0.55, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0.5, 1.2], "size": [0.32, 0.75], "turn": -0.25, "density": 0.55, "colour": "#a7abb0"},
+			{"shape": "disc", "at": [-0.6, 0.85], "radius": 0.22, "density": 0.6, "colour": "#3d4148"},
+			{"shape": "disc", "at": [0.6, 0.85], "radius": 0.22, "density": 0.6, "colour": "#3d4148"},
+			{"shape": "box", "at": [-0.55, 0.45], "size": [0.3, 0.7], "turn": -0.12, "density": 0.55, "colour": "#d0a03a"},
+			{"shape": "box", "at": [0.55, 0.45], "size": [0.3, 0.7], "turn": 0.12, "density": 0.55, "colour": "#d0a03a"},
+			{"shape": "box", "at": [-0.6, 0.09], "size": [0.75, 0.18], "density": 0.7, "colour": "#2d3036"},
+			{"shape": "box", "at": [0.6, 0.09], "size": [0.75, 0.18], "density": 0.7, "colour": "#2d3036"},
+			{"shape": "box", "at": [0, 1.86], "size": [0.6, 0.12], "density": 0.5, "colour": "#ffa63c", "lit": true}
+		]
+	},
+	{
+		"name": "Pocket terminal",
+		"note": "Locked. The password hint is \"you know\".",
+		"worth": 20,
+		"buried": 0,
+		"parts": [
+			{"shape": "outline", "points": [[-0.85, 0.1],[0.85, 0.1],[0.85, 0.32],[-0.85, 0.42]], "density": 0.6, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0, 0.32], "size": [1.4, 0.08], "density": 0.6, "colour": "#2d3036"},
+			{"shape": "box", "at": [-0.05, 0.95], "size": [1.5, 1.05], "turn": 0.06, "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-0.05, 0.97], "size": [1.2, 0.76], "turn": 0.06, "density": 0.5, "colour": "#2d3036"},
+			{"shape": "box", "at": [-0.25, 1.15], "size": [0.65, 0.08], "turn": 0.06, "density": 0.5, "colour": "#ffa63c", "lit": true},
+			{"shape": "box", "at": [-0.12, 0.95], "size": [0.9, 0.08], "turn": 0.06, "density": 0.5, "colour": "#ffa63c", "lit": true},
+			{"shape": "box", "at": [-0.42, 0.76], "size": [0.3, 0.08], "turn": 0.06, "density": 0.5, "colour": "#ffa63c", "lit": true}
+		]
+	},
+	{
+		"name": "Parcel lockers",
+		"note": "Twelve doors. One of them's humming.",
+		"worth": 25,
+		"buried": 0.15,
+		"parts": [
+			{"shape": "box", "at": [0, 0.7], "size": [2.1, 1.35], "density": 0.5, "colour": "#c4622d"},
+			{"shape": "box", "at": [-0.75, 0.3], "size": [0.42, 0.34], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-0.75, 0.7], "size": [0.42, 0.34], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-0.75, 1.1], "size": [0.42, 0.34], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-0.25, 0.3], "size": [0.42, 0.34], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-0.25, 0.7], "size": [0.42, 0.34], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-0.25, 1.1], "size": [0.42, 0.34], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.25, 0.3], "size": [0.42, 0.34], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.25, 1.1], "size": [0.42, 0.34], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.75, 0.3], "size": [0.42, 0.34], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.75, 0.7], "size": [0.42, 0.34], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.75, 1.1], "size": [0.42, 0.34], "density": 0.5, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.25, 0.7], "size": [0.42, 0.34], "density": 0.5, "colour": "#2fe0d0", "lit": true},
+			{"shape": "box", "at": [0, 1.44], "size": [2.25, 0.14], "density": 0.6, "colour": "#3d4148"}
+		]
+	},
+	{
+		"name": "Fortune machine",
+		"note": "It says you'll go on a long journey. Down, mostly.",
+		"worth": 35,
+		"buried": 0.15,
+		"parts": [
+			{"shape": "box", "at": [0, 0.45], "size": [1.2, 0.88], "density": 0.7, "colour": "#7a4526"},
+			{"shape": "box", "at": [0, 0.45], "size": [0.8, 0.4], "density": 0.7, "colour": "#9b2f35"},
+			{"shape": "box", "at": [0, 1.35], "size": [1.1, 0.95], "density": 0.3, "colour": "#24474d"},
+			{"shape": "disc", "at": [0, 1.4], "radius": 0.3, "density": 0.4, "colour": "#e8ddc6"},
+			{"shape": "disc", "at": [-0.11, 1.44], "radius": 0.06, "density": 0.4, "colour": "#e84a97", "lit": true},
+			{"shape": "disc", "at": [0.11, 1.44], "radius": 0.06, "density": 0.4, "colour": "#e84a97", "lit": true},
+			{"shape": "box", "at": [0, 1.02], "size": [0.8, 0.2], "density": 0.4, "colour": "#9b2f35"},
+			{"shape": "outline", "points": [[-0.7, 1.82],[0.7, 1.82],[0.4, 2.15],[-0.4, 2.15]], "density": 0.5, "colour": "#d0a03a"},
+			{"shape": "box", "at": [0, 1.93], "size": [0.6, 0.1], "density": 0.5, "colour": "#e84a97", "lit": true}
+		]
+	},
+	{
+		"name": "Rain meter",
+		"note": "It counted for eleven years, then stopped bothering.",
+		"worth": 15,
+		"buried": 0.1,
+		"parts": [
+			{"shape": "box", "at": [0, 0.7], "size": [0.12, 1.3], "density": 0.7, "colour": "#a7abb0"},
+			{"shape": "box", "at": [0, 0.07], "size": [0.9, 0.14], "density": 0.9, "colour": "#2d3036"},
+			{"shape": "outline", "points": [[-0.45, 1.75],[0.45, 1.75],[0.2, 1.3],[-0.2, 1.3]], "density": 0.4, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [0.02, 0.85], "size": [0.62, 0.4], "density": 0.6, "colour": "#5c7a56"},
+			{"shape": "box", "at": [0.02, 0.85], "size": [0.42, 0.18], "density": 0.6, "colour": "#ffa63c", "lit": true}
+		]
+	},
+	{
+		"name": "Umbrella machine",
+		"note": "Glowing handles, two sizes. Sold out the day it mattered.",
+		"worth": 20,
+		"buried": 0.1,
+		"parts": [
+			{"shape": "box", "at": [0, 0.8], "size": [1.3, 1.55], "density": 0.5, "colour": "#5c7a56"},
+			{"shape": "box", "at": [0, 0.9], "size": [1, 1], "density": 0.3, "colour": "#2d3036"},
+			{"shape": "box", "at": [-0.3, 0.95], "size": [0.07, 0.8], "density": 0.4, "colour": "#d0a03a"},
+			{"shape": "box", "at": [0, 0.95], "size": [0.07, 0.8], "density": 0.4, "colour": "#9b2f35"},
+			{"shape": "box", "at": [0.3, 0.95], "size": [0.07, 0.8], "density": 0.4, "colour": "#e8ddc6"},
+			{"shape": "box", "at": [-0.3, 0.5], "size": [0.13, 0.13], "density": 0.4, "colour": "#e84a97", "lit": true},
+			{"shape": "box", "at": [0, 0.5], "size": [0.13, 0.13], "density": 0.4, "colour": "#e84a97", "lit": true},
+			{"shape": "box", "at": [0.3, 0.5], "size": [0.13, 0.13], "density": 0.4, "colour": "#e84a97", "lit": true},
+			{"shape": "box", "at": [0, 0.2], "size": [0.7, 0.16], "density": 0.6, "colour": "#a7abb0"},
+			{"shape": "outline", "points": [[-0.8, 1.58],[0.8, 1.58],[0.35, 2],[-0.35, 2]], "density": 0.4, "colour": "#9b2f35"}
 		]
 	}
 ]

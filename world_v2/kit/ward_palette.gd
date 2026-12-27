@@ -3,7 +3,7 @@ extends RefCounted
 # The ward's paint, in display (sRGB) values, and the roles its surfaces play in the shaders
 
 enum Role { WALL, GLASS, LIT, METAL, WOOD, CLOTH, LEAF, PERSON, LAMP, CABLE, TUG, TANK, CITY, SHEET, DEEP, PANEL, AD, STRIP,
-	CROWD, WHITE, NEON, GARDEN }
+	CROWD, WHITE, NEON, GARDEN, SALVAGE }
 
 const CITY_ROLES := [Role.CITY, Role.AD, Role.STRIP, Role.CROWD, Role.WHITE, Role.GARDEN]
 

@@ -42,6 +42,7 @@ const int CROWD = 18;
 const int WHITE = 19;
 const int NEON = 20;
 const int GARDEN = 21;
+const int SALVAGE = 22;
 
 const int KIND_SOLID = 0;
 const int KIND_THIN = 1;
@@ -144,6 +145,20 @@ vec3 worn(vec3 c, vec3 n) {
 	float patchy = streak * 0.6 + nz(at * 0.05).g * 0.4;
 	c *= 0.90 + 0.18 * smoothstep(0.25, 0.75, patchy) - 0.10 * (1.0 - nz(at * 1.7).r);
 	return mix(c, vec3(0.36, 0.20, 0.11), smoothstep(0.66, 0.78, streak) * 0.25);
+}
+
+// Years on the bed. `at` is in the find's own metres, so the marks swing with it; `foot` is how far below its hook it
+// ends, negative if somebody is missing it and it gets a lighter coat
+vec3 drowned(vec3 c, vec3 n, vec2 at, float foot) {
+	float coat = foot < 0.0 ? 0.55 : 1.0;
+	foot = abs(foot);
+	vec4 patches = nz(at * 0.52 + foot * 3.7);
+	float streak = nz(at * vec2(0.8, 0.09) + foot).r;
+	float silt = 1.0 - smoothstep(0.05, 0.6, at.y + foot + (patches.g - 0.5) * 1.1);
+	c *= 1.0 - 0.24 * coat * smoothstep(0.46, 0.60, streak);
+	c = mix(c, vec3(0.40, 0.19, 0.09), smoothstep(0.64, 0.68, patches.r) * 0.6 * coat);
+	c = mix(c, vec3(0.19, 0.25, 0.15), max(silt, 0.55 * step(0.6, n.y)) * 0.65 * coat);
+	return c;
 }
 
 vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
