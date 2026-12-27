@@ -7,14 +7,14 @@ const EXACT := {"exact": true}
 const FROM_DUSK := 0.05
 const FLICKERS := 0.806  # Where the neon shader looks for a failing tube
 const MACHINE := Vector2(-117.4, 50.4)
-const STREET := Vector2(-180.0, 62.0)
+const STREET := DrownedStreet.MIDDLE
 const TEMPLE := Vector2(-300.0, -18.0)
 const BUS := Vector2(-201.0, 286.5)
 const HOUSE := Vector2(-393.3, 96.1)
 const ALL: Array[Vector2] = [MACHINE, STREET, TEMPLE, BUS, HOUSE]
 
 static func draw(kit: NightKit) -> void:
-	for sight: Array in [["machine", _machine], ["street", _street], ["temple", TempleTop.draw.bind(TEMPLE)], ["bus", _bus], ["house", _house]]:
+	for sight: Array in [["machine", _machine], ["street", DrownedStreet.draw], ["temple", TempleTop.draw.bind(TEMPLE)], ["bus", _bus], ["house", _house]]:
 		kit.begin_part("sight_" + sight[0])
 		(sight[1] as Callable).call(kit)
 		kit.end_part()
@@ -77,17 +77,6 @@ static func _machine(kit: NightKit) -> void:
 	kit.cable(Vector3(2.2, 6.6, -0.9), Vector3(0, 4.3, 0), 0.5)
 	_paper_lantern(kit, Vector3(1.1, 6.5, -0.7), 0.7, 0.44)
 	kit.pop()
-
-# Shop signs still lit on the roofs under the way out, leaning back to be read on the way west
-static func _street(kit: NightKit) -> void:
-	for sign_of: Array in [["BATHS", -172.0, 79.8, 4.6, "namber", -0.10, []], ["HOTEL", -190.0, 39.0, 4.6, "nred", 0.06, [1]]]:
-		var text: String = sign_of[0]
-		var high: float = sign_of[3]
-		var wide := text.length() * high * 0.86
-		kit.push(sign_of[1], -3.2, sign_of[2], PI / 2.0 + float(sign_of[5]), -PI / 2.0 + 0.55)
-		kit.box(Vector3(0, 0, -0.4), Vector3(wide + 1.4, high + 1.4, 0.2), "wallC", Role.WALL, EXACT)
-		kit.neon_text(text, Vector3(-wide / 2.0 + high * 0.08, -high / 2.0, 0), high, sign_of[4], {"comes_on": 0.55, "slick": true, "radius": 0.15, "dead": sign_of[6]})
-		kit.pop()
 
 # The last one home, with somebody still waiting on it
 static func _bus(kit: NightKit) -> void:

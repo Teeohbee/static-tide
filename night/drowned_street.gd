@@ -1,0 +1,153 @@
+class_name DrownedStreet
+extends RefCounted
+# A shopping street the tug passes over: its road, its shops, the cinema at the end and the few signs still lit
+
+const Role := WardPalette.Role
+const EXACT := {"exact": true}
+const ROAD := -14.6
+const MIDDLE := Vector2(-204.0, 65.0)
+const LONG := 54.0
+const HALF := 12.0  # From the middle of the road to the shops
+const WIDE := 12.6
+const DEEP := 9.0
+const LIT := 0.05
+const LETTER := 0.8
+
+# Name, paint, wall, height over the road, and what still works: "on", "failing" or "dead". West to east, as each side is walked
+const NORTH := [["TAILOR", "ncream", "wallB", 10.3, "dead"], ["CHEMIST", "njade", "wallA", 12.1, "on"], ["NOODLES", "nred", "sheet2", 11.4, "on"], ["TOOLS", "ncream", "wallC", 10.7, "dead"]]
+const SOUTH := [["BAKERY", "ncream", "wallA", 10.9, "dead"], ["BARBER", "namber", "wallB", 11.7, "on"], ["RECORDS", "npink", "wallC", 11.3, "dead"], ["TEA", "namber", "tarp1", 12.1, "failing"]]
+
+static func draw(kit: WardKit) -> void:
+	kit.push(MIDDLE.x, ROAD, MIDDLE.y)
+	_road(kit)
+	for side: Array in [[NORTH, 0.0], [SOUTH, PI]]:
+		kit.push(0, 0, 0, side[1])
+		var shops: Array = side[0]
+		for i in shops.size():
+			var along := (i - 1.5) * (WIDE + 0.9) * (1.0 if side[1] == 0.0 else -1.0)
+			kit.push(along, 0, -HALF)
+			_shop(kit, shops[i], i)
+			kit.pop()
+		kit.pop()
+	_cinema(kit)
+	kit.pop()
+
+static func _road(kit: WardKit) -> void:
+	kit.box(Vector3(0, -0.2, 0), Vector3(LONG + 8.0, 0.3, HALF * 2.0), "tank", Role.WALL, EXACT)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0, 0.02, side * (HALF - 1.6)), Vector3(LONG + 8.0, 0.3, 3.2), "slab", Role.WALL, EXACT)
+		for x: float in [-20.0, 0.0, 20.0]:
+			_street_lamp(kit, Vector3(x + side * 4.0, 0.1, side * (HALF - 2.8)), side, x * side < 15.0)
+	for i in 7:
+		kit.box(Vector3(-4.0, -0.02, (i - 3) * 1.8), Vector3(3.4, 0.05, 0.9), "cloth1", Role.WALL, EXACT)
+	for i in 9:
+		if absf((i - 4) * 6.4 + 4.0) > 4.0:
+			kit.box(Vector3((i - 4) * 6.4, -0.02, 0), Vector3(3.0, 0.05, 0.25), "cloth1", Role.WALL, EXACT)
+	for parked: Array in [[Vector3(9.0, 0, 5.2), 0.05, "cloth4"], [Vector3(-14.0, 0, -5.0), PI + 0.3, "cloth3"], [Vector3(18.5, 0, -5.4), 0.0, "cloth2"]]:
+		car(kit, parked[0], parked[1], parked[2])
+
+static func _street_lamp(kit: WardKit, at: Vector3, side: float, works: bool) -> void:
+	kit.pillar(at, 0.14, 0.08, 6.4, "steel")
+	kit.tube(at + Vector3(0, 6.4, 0), at + Vector3(0, 6.7, -side * 1.6), 0.07, 0.07, "steel")
+	kit.ball(at + Vector3(0, 6.5, -side * 1.7), Vector3(0.34, 0.2, 0.5), "ffd08a" if works else "nboard", Role.NEON if works else Role.TANK, {"sides": 8, "random": LIT})
+
+static func _shop(kit: WardKit, shop: Array, number: int) -> void:
+	var paint: String = shop[1]
+	var high: float = shop[3]
+	var works: bool = shop[4] != "dead"
+	kit.box(Vector3(0, high / 2.0, -DEEP / 2.0), Vector3(WIDE, high, DEEP), shop[2], Role.WALL, EXACT)
+	kit.box(Vector3(0, high, 0.1), Vector3(WIDE + 0.3, 0.4, 0.6), "slab", Role.WALL, EXACT)
+	for storey in 3:
+		for bay in 4:
+			var at := Vector3((bay - 1.5) * 2.9, 5.2 + storey * 2.9, 0.05)
+			if at.y > high - 1.0:
+				continue
+			kit.box(at, Vector3(1.9, 1.7, 0.14), "frame", Role.WALL, EXACT)
+			_pane(kit, at + Vector3(0, 0, 0.06), Vector3(1.6, 1.4, 0.1), "b98240", works and (bay + storey * 2 + number) % 5 == 0)
+			kit.box(at + Vector3(0, 0, 0.13), Vector3(0.08, 1.4, 0.06), "frame", Role.WALL, EXACT)
+	_front(kit, shop, works)
+	_blade(kit, shop[0], paint, shop[4], Vector3(-WIDE / 2.0 + 1.0, high - 0.5, 1.35))
+	if shop[0] == "BARBER":
+		_barbers_pole(kit, Vector3(1.6, 1.2, 0.6))
+	elif shop[0] == "CHEMIST":
+		for turned: float in [0.0, PI / 2.0]:
+			kit.box(Vector3(4.2, high - 1.6, 1.0), Vector3(0.24, 0.62, 1.9).rotated(Vector3.RIGHT, turned).abs(), "njade", Role.NEON, {"exact": true, "random": LIT})
+
+static func _front(kit: WardKit, shop: Array, works: bool) -> void:
+	kit.box(Vector3(0, 3.45, 0.2), Vector3(WIDE - 0.6, 0.9, 0.3), "nboard", Role.TANK, EXACT)
+	kit.box(Vector3(0, 2.75, 1.1), Vector3(WIDE - 1.0, 0.08, 2.0), "tarp1" if works else "cloth3", Role.SHEET, {"turn_x": 0.35, "exact": true})
+	var word: String = shop[0]
+	kit.neon_text(word, Vector3(-word.length() * 0.3, 3.15, 0.42), 0.6, shop[1], {"comes_on": LIT, "slick": true, "dead": [] if works else range(word.length())})
+	for x: float in [-3.6, 3.6]:
+		if works:
+			_pane(kit, Vector3(x, 1.5, 0.1), Vector3(4.0, 2.0, 0.1), "d99648", true)
+			for i in 3:
+				kit.box(Vector3(x - 1.0 + i, 1.5, 0.17), Vector3(0.09, 2.0, 0.06), "wood2", Role.WOOD, EXACT)
+			for i in 4:
+				kit.box(Vector3(x - 1.4 + i * 0.9, 0.85, 0.2), Vector3(0.5, 0.4 + (i % 3) * 0.2, 0.1), "nboard", Role.TANK, EXACT)
+		else:
+			for i in 8:
+				kit.box(Vector3(x, 0.6 + i * 0.25, 0.1), Vector3(4.0, 0.21, 0.12), "steel", Role.SHEET, EXACT)
+	_pane(kit, Vector3(0, 1.3, 0.1), Vector3(1.5, 2.4, 0.1), "9a6a34", works)
+
+# Across the far end, facing whoever comes down the street
+static func _cinema(kit: WardKit) -> void:
+	kit.push(-LONG / 2.0 - 7.0, 0, 0, PI / 2.0)
+	kit.box(Vector3(0, 5.2, -5.0), Vector3(30.0, 10.4, 10.0), "wallC", Role.WALL, EXACT)
+	for i in 3:
+		kit.box(Vector3(0, 10.4 + i * 0.35, -1.5), Vector3(18.0 - i * 4.0, 0.36, 3.4), "wallB", Role.WALL, EXACT)
+	for side: float in [-1.0, 1.0]:
+		for i in 3:
+			kit.box(Vector3(side * (8.4 + i * 2.4), 7.2, 0.15), Vector3(0.7, 6.0, 0.5), "wallB", Role.WALL, EXACT)
+		for i in 2:
+			_pane(kit, Vector3(side * (9.6 + i * 2.4), 6.9, 0.05), Vector3(1.3, 3.6, 0.1), "a8622c", i == 0)
+		kit.box(Vector3(side * 10.4, 2.0, 0.1), Vector3(3.2, 2.6, 0.12), "frame", Role.WALL, EXACT)
+		_pane(kit, Vector3(side * 10.4, 2.0, 0.18), Vector3(2.8, 2.2, 0.08), "4a7f86" if side < 0.0 else "9a4a5e", true)
+	kit.box(Vector3(0, 4.2, 1.8), Vector3(15.0, 1.3, 3.6), "nboard", Role.TANK, EXACT)
+	_pane(kit, Vector3(0, 4.2, 3.63), Vector3(14.4, 0.95, 0.06), "c9a566", true)
+	for i in 3:
+		kit.box(Vector3(-4.2 + i * 4.0, 4.2 + (i % 2) * 0.05, 3.69), Vector3([2.6, 3.2, 1.8][i], 0.3, 0.04), "nboard", Role.TANK, EXACT)
+	for i in 20:
+		kit.ball(Vector3(-7.4 + i * 0.78, 3.45, 3.5), Vector3.ONE * 0.16, "ffd08a" if i % 5 else "nboard", Role.NEON if i % 5 else Role.TANK, {"sides": 6, "random": LIT})
+	for i in 4:
+		_pane(kit, Vector3(-4.2 + i * 2.8, 1.5, 0.08), Vector3(2.2, 2.7, 0.1), "b06c2c", true)
+		kit.box(Vector3(-4.2 + i * 2.8, 1.5, 0.16), Vector3(0.12, 2.7, 0.08), "wood2", Role.WOOD, EXACT)
+	kit.neon_text("CINEMA", Vector3(-5.9, 5.7, 0.7), 2.3, "npink", {"comes_on": LIT, "slick": true, "radius": 0.13, "failing": [3]})
+	kit.pop()
+
+static func _pane(kit: WardKit, at: Vector3, size: Vector3, paint: String, lit: bool) -> void:
+	kit.box(at, size, paint if lit else "glass", Role.NEON if lit else Role.GLASS, {"exact": true, "random": LIT})
+
+# A sign down the wall, sticking out to be read from along the street
+static func _blade(kit: WardKit, word: String, paint: String, state: String, at: Vector3) -> void:
+	var tall := word.length() * LETTER * 1.18 + 0.3
+	kit.box(at - Vector3(0, tall / 2.0, 0), Vector3(0.22, tall, 1.4), "nboard", Role.TANK, EXACT)
+	for y: float in [0.5, tall - 0.5]:
+		kit.box(at - Vector3(0, y, 0.95), Vector3(0.1, 0.1, 0.9), "steel", Role.METAL, EXACT)
+	var letters := range(word.length())
+	for side: float in [-1.0, 1.0]:
+		kit.push(at.x + side * 0.17, at.y - 0.2 - LETTER, at.z, side * PI / 2.0)
+		kit.neon_text(word, Vector3(-LETTER * 0.33, 0, 0), LETTER, paint, {"stack": true, "comes_on": LIT, "slick": true, "radius": 0.075,
+			"dead": letters if state == "dead" else [], "failing": [1, word.length() - 1] if state == "failing" else []})
+		kit.pop()
+
+static func _barbers_pole(kit: WardKit, at: Vector3) -> void:
+	for i in 6:
+		kit.pillar(at + Vector3(0, i * 0.28, 0), 0.2, 0.2, 0.28, ["nred", "ncream"][i % 2], Role.NEON, {"sides": 10, "exact": true, "random": LIT})
+	for y: float in [-0.15, 1.68]:
+		kit.pillar(at + Vector3(0, y, 0), 0.27, 0.27, 0.15, "steel", Role.METAL, {"sides": 10, "exact": true})
+
+# Nose along local x. left_open: whoever was in it got out and ran
+static func car(kit: WardKit, at: Vector3, turn: float, paint: String, left_open := false) -> void:
+	kit.push(at.x, at.y, at.z, turn)
+	kit.box(Vector3(0, 0.62, 0), Vector3(4.3, 0.6, 1.75), paint, Role.TANK, EXACT)
+	kit.box(Vector3(-0.25, 1.15, 0), Vector3(2.3, 0.56, 1.5), "nboard", Role.TANK, EXACT)
+	kit.box(Vector3(-0.25, 1.46, 0), Vector3(2.0, 0.09, 1.52), paint, Role.TANK, EXACT)
+	for x: float in [-1.35, 1.35]:
+		for side: float in [-1.0, 1.0]:
+			kit.tube(Vector3(x, 0.34, side * 0.7), Vector3(x, 0.34, side * 0.92), 0.34, 0.34, "rubber", Role.TANK, {"sides": 10, "exact": true})
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(2.16, 0.68, side * 0.6), Vector3(0.05, 0.18, 0.32), "cloth1", Role.TANK, EXACT)
+		if left_open:
+			kit.box(Vector3(0.75, 0.8, side * 1.35), Vector3(0.08, 0.95, 1.0), paint, Role.TANK, {"turn_y": side * -0.35, "exact": true})
+	kit.pop()

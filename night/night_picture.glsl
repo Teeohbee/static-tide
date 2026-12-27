@@ -43,8 +43,8 @@ const vec4 LAMPS[LAMP_COUNT] = vec4[](
 	vec4(-538.5, 5.0, 183.0, 16.0),
 	vec4(-1.8, 2.6, 9.8, 3.0),
 	vec4(-116.6, 1.9, 51.6, 9.0),
-	vec4(-174.0, -1.0, 80.0, 6.0),
-	vec4(-188.0, -1.0, 39.0, 6.0),
+	vec4(-188.0, -6.0, 65.0, 60.0),
+	vec4(-220.0, -6.0, 65.0, 60.0),
 	vec4(-300.0, 4.0, -9.5, 10.0),
 	vec4(-201.0, 3.6, 284.0, 9.0),
 	vec4(-392.0, 4.5, 93.0, 12.0));
@@ -52,15 +52,14 @@ const vec3 LAMP_COLOURS[LAMP_COUNT] = vec3[](
 	vec3(0.18, 0.88, 0.82),
 	vec3(1.0, 0.9, 0.7),
 	vec3(1.0, 0.75, 0.45),
-	vec3(0.8, 0.48, 0.2),
-	vec3(0.9, 0.22, 0.18),
+	vec3(1.0, 0.62, 0.34),
+	vec3(0.95, 0.5, 0.42),
 	vec3(1.3, 0.6, 0.28),
 	vec3(1.0, 0.78, 0.45),
 	vec3(1.7, 1.0, 0.42));
 
-const vec2 STREET = vec2(-182.0, 62.0);  // The middle of the signs under the water
-const vec2 BATHS = vec2(-172.0, 79.8);
-const vec2 HOTEL = vec2(-190.0, 39.0);
+const vec2 STREET = vec2(-204.0, 65.0);  // DrownedStreet.MIDDLE
+const vec2 TEMPLE = vec2(-300.0, -18.0);
 
 const vec2 FLASH = vec2(4.0, 0.5);  // As NightOut has it
 
@@ -77,7 +76,7 @@ vec3 far_lamps(vec3 p, float on) {
 	vec3 light = vec3(0.0);
 	for (int i = 0; i < LAMP_COUNT; i++) {
 		vec3 to_lamp = LAMPS[i].xyz - p;
-		light += LAMP_COLOURS[i] * (i == 1 ? flashing(uT) : i > 1 ? 0.35 : 1.0) * LAMPS[i].w * on / (1.0 + dot(to_lamp, to_lamp) * 0.10);
+		light += LAMP_COLOURS[i] * (i == 1 ? flashing(uT) : LAMPS[i].y < 0.0 ? 0.0 : i > 1 ? 0.35 : 1.0) * LAMPS[i].w * on / (1.0 + dot(to_lamp, to_lamp) * 0.10);
 	}
 	return light;
 }
@@ -159,21 +158,6 @@ vec3 white_water(vec3 c, vec3 at, vec3 wave, float to_water) {
 	return mix(c, white * 1.12, cap * min(rough * 1.5, 0.95));
 }
 
-// Signs still lit on the roofs below: soft, and dimmer the deeper they are
-vec3 sunken_light(vec2 u, float to_water) {
-	vec3 light = vec3(0.0);
-	vec2 across = 1.1 / (to_water * ward.lens.xy * 2.0) * vec2(1.0, 0.5);
-	for (int i = 0; i < 28; i++) {
-		float turn = float(i) * 2.39996;
-		vec2 off = vec2(cos(turn), sin(turn)) * across * sqrt((float(i) + 0.5) / 28.0);
-		ivec2 p = pixel(u + off);
-		if ((packed_of(p) >> 5) == LIGHT && depth_below(u + off) > 0.3) {
-			light += texelFetch(colour_map, p, 0).rgb * (1.0 - float(i) / 32.0);
-		}
-	}
-	return light / 14.0;
-}
-
 vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 deep = ward.deep.rgb;
 	vec3 shallow = ward.shallow.rgb;
@@ -184,8 +168,8 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	n.xz *= 1.0 - sign.still;
 	float ring;
 	n.xz += rain_rings(at.xz, to_water, ring) * 0.5;
-	float over_street = falling(62.0, 45.0, distance(at.xz, STREET));
-	vec2 r = bent(u, n * vec3(1.0 - 0.72 * over_street, 1.0, 1.0 - 0.72 * over_street), to_water, 1.1);
+	float over_ruins = max(falling(52.0, 40.0, distance(at.xz, STREET)), falling(18.0, 11.0, distance(at.xz, TEMPLE)));
+	vec2 r = bent(u, n * vec3(1.0 - 0.88 * over_ruins, 1.0, 1.0 - 0.88 * over_ruins), to_water, 1.1);
 	float below = depth_below(r);
 	ivec2 sunk = pixel(r);
 	vec3 under = texelFetch(colour_map, sunk, 0).rgb;
@@ -196,13 +180,8 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	if (lit) {
 		c = under * mix(vec3(0.8, 0.95, 0.8), deep * 2.0, 0.25 + 0.03 * below);
 	}
-	if (over_street > 0.0) {
-		c = neon ? mix(deep, under, 0.28) : below < 90.0 ? mix(c, under, 0.3 * over_street) : c;
-		vec2 below_at = at.xz + rd.xz * 3.2 / max(-rd.y, 0.1);  // At the signs' depth
-		float by_sign = falling(17.0, 13.0, min(distance(below_at, BATHS), distance(below_at, HOTEL)));
-		if (by_sign > 0.0) {
-			c += sunken_light(r, to_water) * 0.5 * by_sign * uNight;
-		}
+	if (over_ruins > 0.0) {
+		c = neon ? mix(deep, under, 0.7) : below < 90.0 ? mix(c, under, 0.6 * over_ruins) : c;
 	}
 	float away = to_water + (uOnLens > 0.5 ? 0.0 : (nz(at.xz * vec2(0.006, 0.013)).r - 0.5) * 46.0);
 	c = mix(c, shallow, step(34.0, away) * 0.35 + step(70.0, away) * 0.30);
