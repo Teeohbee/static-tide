@@ -27,7 +27,7 @@ A cosy, finite detective fishing game. You live on a **barge** in Saltlight **Wa
 | **Day** | Roam the ward by boat and on foot. Fish from the bow, sell to Rui, buy upgrades, talk to regulars and passersby, read the day's messages | What to spend the day and the money on |
 | **Dusk** | Sail the barge to tonight's **site**. The barge's location *is* the site. Or go out hauling from the cabin | **Which site, or the sea.** This is the decision that matters most |
 | **Night** | At the terminal: one **dive**, two or three **hauls** with the **Signal trace**. The barge stays free to roam and fish before you sleep | How well you haul |
-| **Night, out hauling** | Sail out over the drowned ward, find **still water**, and steer up to four things past the wreckage on the **deck sonar**. Home by daybreak | How far to go, and what to risk on the way up |
+| **Night, out hauling** | Sail out over the drowned ward, find **still water**, and steer up to four things past the wreckage on the **deck sonar**. Home by daybreak, and Hex buys what you brought | How far to go, and what to risk on the way up |
 | **Rest** | Sleep on the barge. The next day brings new messages and visitors | - |
 
 Nights differ through new messages and visitors, weather and season, the state of the site (sites reveal more as you return) and story beats. The seasons and weather stay for mood.
