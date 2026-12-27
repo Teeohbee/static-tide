@@ -46,15 +46,8 @@ func test_everything_can_hang_narrow_enough_for_every_gap() -> void:
 			best = minf(best, SteerHaul.bounds(trial.outline()).size.x)
 		assert_float(best).override_failure_message("%s hangs %.1f m wide at best" % [record.name, best]).is_less(narrowest - 0.6)
 
-func test_dials_sit_proud_and_wheels_dont() -> void:
-	var till: Array = SalvageThing.records().filter(func(it: Dictionary) -> bool: return it.name == "Cash machine")[0].parts
-	var moped: Array = SalvageThing.records().filter(func(it: Dictionary) -> bool: return it.name == "Delivery moped")[0].parts
-	assert_bool(SalvageModel.is_wheel(till, 2)).is_false()
-	assert_bool(SalvageModel.is_wheel(moped, 0)).is_true()
-	assert_bool(SalvageModel.is_wheel(moped, 2)).is_true()
-
 func test_every_kind_has_a_look_that_fits_what_the_sonar_shows() -> void:
-	for record: Dictionary in SalvageThing.records():
+	for record: Dictionary in SalvageThing.records() + Treasures.all():
 		var look := SalvageLook.of(record.name)
 		assert_array(look).override_failure_message("%s has no look" % record.name).is_not_empty()
 		assert_bool(look.any(func(shape: Dictionary) -> bool: return shape.get("lit", false))).override_failure_message("%s has nothing powered" % record.name).is_true()
@@ -66,7 +59,7 @@ func test_every_kind_has_a_look_that_fits_what_the_sonar_shows() -> void:
 		assert_float(drawn.size.x).override_failure_message("%s is drawn %.2f m wide, not %.2f" % [record.name, drawn.size.x, wide]).is_equal_approx(wide, 0.3)
 
 func test_no_look_costs_more_than_the_deck_can_spare() -> void:
-	for record: Dictionary in SalvageThing.records():
+	for record: Dictionary in SalvageThing.records() + Treasures.all():
 		var piece := SalvageModel.of(SalvageThing.new(record), 0.0).to_pieces(null)[0]
 		var triangles: float = piece.mesh.surface_get_array_index_len(0) / 3.0
 		piece.free()

@@ -5,7 +5,7 @@ extends RefCounted
 
 const PATH := "res://data/salvage_looks.json"
 const Role := WardPalette.Role
-const COMES_ON := 0.03  # Lit from the first of dusk
+const LAMPS := {"steady": 0.03, "failing": 0.804, "dead": 0.96}  # Where the neon shader looks for each
 const ROUND_SIDES := 20
 const TUBE_SIDES := 8
 const WIRE_SIDES := 4
@@ -30,7 +30,7 @@ static func _draw_one(kit: WardKit, shape: Dictionary, from: Vector2, size: floa
 	var role := Role.NEON if is_lit else Role.TANK
 	var options := {"exact": true, "sides": int(shape.get("sides", TUBE_SIDES))}
 	if is_lit:
-		options.random = COMES_ON
+		options.random = LAMPS[shape.get("lamp", "steady")]
 	var place := func(p: Array) -> Vector3:
 		return Vector3(float(p[0]) - from.x, float(p[1]) - from.y, float(p[2]) * side) * size
 	match shape.shape:
