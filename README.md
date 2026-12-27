@@ -33,7 +33,7 @@ The sound and music are made in code. Built with Godot 4.8 for SteamOS (controll
 - **Out hauling.** Head out from the tug at any hour and it's dusk. Sail out, sweep the lamp with the right stick and look for
   still water; stop over it and press A. On the deck sonar, the stick moves the hook, holding A lifts, and the stick steers the load through
   the gaps; LB fills the screen with it. Knocks cost some of its worth. Two of the night's eight finds are things the neighbours lost: they can't be damaged or sold, and what you miss comes up another night. Turn back for Home's lights with up to four things, stop by the flashing buoy, and you wake at
-  Home with them on the tug's deck. Hex buys salvage, and unsold finds wait there. Talk to whoever lost something to give it back, and it stays beside them on the roof. Clear days leave the sea calm. Leaving partway puts you back at dusk with nothing.
+  Home with them on the tug's deck. Hex buys salvage, and unsold finds wait there. Talk to whoever lost something to give it back, and it stays beside them on the roof. Hex mends neon signs for nothing. Leave Hex's counter after a sale or a sign and dusk falls, with the camera on each new sign as it lights. Clear days leave the sea calm. Leaving partway puts you back at dusk with nothing.
 
 ### In the ward (not in the game, to be deleted)
 
@@ -107,7 +107,7 @@ fixes each new one in its own commit. Exported builds leave it out (`tools/dev_n
 
 Stills of Home, on a real display:
 
-    godot --path . --resolution 1280x800 res://tools/home_shots.tscn -- --out=/tmp/home [--only=title,walk,talk,menus,open]
+    godot --path . --resolution 1280x800 res://tools/home_shots.tscn -- --out=/tmp/home [--only=title,walk,talk,menus,keepsakes,signs,lighting,open]
 
 Screenshots of the ward without a controller (uses a virtual display; needs a Vulkan driver):
 
@@ -144,7 +144,7 @@ Prototypes: a push to a `proto/<name>` branch publishes a `proto-<name>` prerele
 | `terminal/` | The barge's terminal, in its own green look (IBM Plex Mono, OFL, licence beside it): `TerminalScreen` draws it in a SubViewport shown on the cabin's aft wall and, while in use, fullscreen through `TerminalView` with the CRT over it; `TerminalStyle` is its palette. `TraceApp` (rules) and `TraceView` (drawing) are the Signal trace app, tonight's dive played on the terminal; `RelayApp` and `RelayView` are RELAY, the calls and texts due; `BoardApp` and `BoardView` are BOARD, the open jobs' boards; the trace's CAM 02 shows the ward's camera on the night rig at the stern. `ReelApp` is the rules for day fishing at a spot; `FishMode` plays it from the bow (ADR 0004) |
 | `story/` | `Story`: what Rui, Hex, Yuki and the dock regulars say as the story moves on, as `StoryBeat`s whose `StoryEffect`s `GameState.apply_story_effects` performs |
 | `world_v2/` | The ward: `kit/` builds its shapes, baked into `parts/`; `look/` draws ink, water, light and weather; `ward_places.gd` says where things are and what the tug can't go through, `ward_decks.gd` where you can walk. `WORLD_V2.md` has the decisions and how to rebuild it |
-| `home/` | Home: `home.gd` runs it, `rooftop_plan.gd` says where everything is, `rooftop_decks.gd` where you can walk, `rooftop_kit.gd` draws it with the ward's kit, `home_talk.gd` says what people say, from `data/talk.json`, `keepsakes.gd` draws what's been returned |
+| `home/` | Home: `home.gd` runs it, `rooftop_plan.gd` says where everything is, `rooftop_decks.gd` where you can walk, `rooftop_kit.gd` draws it with the ward's kit, `home_talk.gd` says what people say, from `data/talk.json`, `keepsakes.gd` draws what's been returned, `roof_signs.gd` the mended signs, and `home_signs_mode.gd` watches them light |
 | `world/` | `zone.gd`, what every place you live in shares (menus, talk, sleep, the hour and the weather), and the game in the ward: `ward.gd` runs it, `camera_rig.gd` points the camera, `menus/` has one object per menu, `modes/` one controller per mode. The barge and what its upgrades look like, walking ashore, and the fish as faceted models. `part_kit.gd` has the shapes and materials the tug's fittings are built from |
 | `world/look/` | Shaders for the picture's grade, the wake, bites and rises; `ProcMesh`, which builds and merges meshes; the ward's own script (`WardScript`) |
 | `assets/kenney/` | Steam Deck input glyphs (CC0) |
