@@ -152,6 +152,10 @@ func pass_time(seconds: float) -> void:
 func has_old_game() -> bool:
 	return true
 
+# Lines for the pause menu on how far you've got
+func progress() -> Array[String]:
+	return []
+
 func local_menu(local: String) -> ZoneMenu:
 	return RuiMenu.new(self) if local == "rui" else HexMenu.new(self)
 

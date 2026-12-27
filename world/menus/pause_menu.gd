@@ -3,7 +3,8 @@ extends ZoneMenu
 # The pause menu: settings, the title and quitting, with the ship log and your friends where there are any
 
 func open(keep_row := 0) -> void:
-	show_rows("Paused", shown_rows(), UiKit.TEAL, "%s  //  %d CR" % [GameState.clock_text().to_upper(), GameState.credits], keep_row)
+	var subtitle := "%s  //  %d CR" % [GameState.clock_text().to_upper(), GameState.credits]
+	show_rows("Paused", shown_rows(), UiKit.TEAL, "\n".join([subtitle] + zone.progress()), keep_row)
 
 func shown_rows() -> Array:
 	var made := [{"id": "resume", "text": zone.back_to}]

@@ -1,5 +1,5 @@
 extends GameSuite
-# One night on the pad from the tug to waking at Home, and the full hold sold to Hex
+# One night on the pad from the tug to waking at Home, what somebody lost given back and the rest sold to Hex
 
 const STEP := 1.0 / 60.0  # Seconds a frame, however fast the machine is
 const GIVE_UP := 1200.0  # Seconds of play
@@ -39,12 +39,19 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 	var home := place.get_child(place.get_child_count() - 1) as Home
 	assert_object(home).is_not_null()
 	var made := GameState.haul_value()
-	assert_int(GameState.haul.size()).is_equal(HaulNight.HOLD)
-	assert_int(made).is_greater(HaulNight.HOLD * 10)
+	var lost := Treasures.aboard(GameState.treasures)
+	assert_array(lost).is_not_empty()
+	assert_int(GameState.haul.size() + lost.size()).is_equal(HaulNight.HOLD)
+	assert_int(made).is_greater(GameState.haul.size() * 10)
 	assert_int(GameState.credits).is_equal(credits)
 	assert_int(GameState.day).is_equal(day + 1)
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
 	assert_int(home.mode).is_not_equal(Zone.Mode.TITLE)
+	for it: Dictionary in lost:
+		home.walking.talk_on_foot(it.owner)
+		home._resume_free()
+		assert_bool(Treasures.is_home(GameState.treasures, it.id)).is_true()
+	assert_int(GameState.credits).is_equal(credits)
 	home.open_menu(home.local_menu("hex"))
 	home.current_menu.choose("sell_haul")
 	assert_int(GameState.credits).is_equal(credits + made)

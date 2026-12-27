@@ -13,6 +13,7 @@ const HAUL_AT: Array[Vector3] = [Vector3(-0.34, 1.26, -2.2), Vector3(0.55, 0.98,
 var city: Node3D
 var haul_on_deck: Node3D
 var _drawn_haul: Array = []
+var keepsakes := Keepsakes.new()
 var life: HomeLife
 var talk := HomeTalk.new()
 
@@ -35,6 +36,7 @@ func _build_place() -> void:
 	life = HomeLife.new()
 	add_child(life)
 	walk_map = RooftopDecks.new()
+	add_child(keepsakes)
 	for id: String in RooftopPlan.PEOPLE:
 		_add_person(id)
 	_moor_the_tug()
@@ -79,18 +81,40 @@ func _moor_the_tug() -> void:
 
 func _redress() -> void:
 	super()
-	if GameState.haul != _drawn_haul:
+	if _on_the_tug() != _drawn_haul:
 		_show_the_haul()
+	if keepsakes.show_only(GameState.treasures):
+		(walk_map as RooftopDecks).keepsakes = keepsakes.shown()
+		look.lamps_moved()
+		_step_clear()
+
+# What's returned can land where you're standing
+func _step_clear() -> void:
+	var at := Vector2(walker.position.x, walker.position.z)
+	walk_map.near_y = walker.position.y
+	if walk_map.can_stand(at):
+		return
+	for i in 64:
+		var p := at + Vector2.from_angle(i * TAU / 16.0) * 0.3 * (1.0 + floorf(i / 16.0))
+		if walk_map.can_stand(p):
+			walker.place(walk_map, Vector3(p.x, walker.position.y, p.y), walker.heading)
+			return
+
+# The names of what's lying there: what somebody lost, then the latest salvage in the room that's left
+func _on_the_tug() -> Array:
+	var names := Treasures.aboard(GameState.treasures).slice(0, HAUL_AT.size()).map(func(it: Dictionary) -> String: return it.name)
+	var room := HAUL_AT.size() - names.size()
+	return names + GameState.haul.slice(maxi(GameState.haul.size() - room, 0)).map(func(find: Dictionary) -> String: return find.name)
 
 func _show_the_haul() -> void:
-	_drawn_haul = GameState.haul.duplicate(true)
+	_drawn_haul = _on_the_tug()
 	if haul_on_deck != null:
 		haul_on_deck.free()
 	haul_on_deck = Node3D.new()
 	haul_on_deck.name = "Haul"
 	barge.hull.add_child(haul_on_deck)
-	for find: Dictionary in _drawn_haul.slice(-HAUL_AT.size()):
-		var thing := SalvageThing.named(find.name)
+	for found: String in _drawn_haul:
+		var thing := SalvageThing.named(found)
 		if thing == null:
 			continue
 		var place := haul_on_deck.get_child_count()
@@ -151,6 +175,9 @@ func go_hauling() -> void:
 func has_old_game() -> bool:
 	return false
 
+func progress() -> Array[String]:
+	return ["RETURNED %d OF %d" % [Treasures.how_many_home(GameState.treasures, Treasures.ITEM), Treasures.ids(Treasures.ITEM).size()]]
+
 func local_menu(_local: String) -> ZoneMenu:
 	return HomeStallMenu.new(self)
 
@@ -158,7 +185,11 @@ func cabin_menu() -> CabinMenu:
 	return TugMenu.new(self)
 
 func passerby(id: String) -> Array:
+	var had := Treasures.how_many_home(GameState.treasures, Treasures.ITEM)
 	var lines := talk.next(id)
+	if Treasures.how_many_home(GameState.treasures, Treasures.ITEM) > had:
+		Audio.play_cue("gift")
+		Haptics.play("returned")
 	GameState.save()
 	return lines
 
@@ -175,7 +206,11 @@ func _wake_line(when: String) -> String:
 	if when == "dusk":
 		return "You nap in the cabin until dusk."
 	var line := "You sleep until morning. %s today." % Calendar.WEATHER_NAMES[GameState.weather()]
-	return line if GameState.haul.is_empty() else line + " Your haul's on the deck. Hex buys salvage."
+	if not GameState.haul.is_empty():
+		line += " Your haul's on the deck. Hex buys salvage."
+	if not Treasures.aboard(GameState.treasures).is_empty():
+		line += " Somebody up here lost something you've found."
+	return line
 
 # --- The opening ---
 

@@ -113,6 +113,48 @@ func test_a_find_the_game_no_longer_has_still_sells() -> void:
 	assert_int(home.haul_on_deck.get_child_count()).is_equal(1)
 	assert_int(GameState.sell_haul()).is_equal(35)
 
+func test_talking_to_an_owner_returns_what_they_lost_for_nothing() -> void:
+	for id: String in RooftopPlan.PEOPLE:
+		var lost := Treasures.item_of(id)
+		GameState.treasures[lost] = Treasures.ABOARD
+		GameState.changed.emit()
+		assert_int(home.haul_on_deck.get_child_count()).is_equal(1)
+		_press_act_on(id)
+		assert_str(_said()).override_failure_message(id).contains(HomeTalk.data().people[id].thanks[0])
+		assert_bool(Treasures.is_home(GameState.treasures, lost)).is_true()
+		assert_int(home.haul_on_deck.get_child_count()).is_equal(0)
+		assert_array(home.keepsakes.shown()).contains([lost])
+		home.dialogue.finished.emit()
+		home._resume_free()
+	assert_int(GameState.credits).is_equal(0)
+	GameState.load_from_disk()
+	assert_int(Treasures.how_many_home(GameState.treasures, Treasures.ITEM)).is_equal(6)
+
+func test_returned_things_leave_everyone_in_reach_and_nobody_stuck() -> void:
+	for lost in Treasures.ids(Treasures.ITEM):
+		var at: Vector3 = RooftopPlan.KEEPSAKES[lost][0]
+		if RooftopPlan.KEEPSAKES[lost][2] > 0.0:
+			home.walker.place(home.walk_map, at, 0.0)
+		GameState.hand_over(lost)
+		home.walk_map.near_y = home.walker.position.y
+		assert_bool(home.walk_map.can_stand(Vector2(home.walker.position.x, home.walker.position.z))).override_failure_message(lost).is_true()
+	for id: String in RooftopPlan.PEOPLE:
+		_press_act_on(id)
+		home._resume_free()
+
+func test_a_new_game_clears_the_roof() -> void:
+	GameState.hand_over("star_globe")
+	home._start_game(true)
+	assert_array(home.keepsakes.shown()).is_empty()
+
+func test_what_somebody_lost_lies_on_the_tug_ahead_of_salvage() -> void:
+	GameState.haul = _finds(6)
+	GameState.treasures["star_globe"] = Treasures.ABOARD
+	GameState.changed.emit()
+	assert_int(home.haul_on_deck.get_child_count()).is_equal(Home.HAUL_AT.size())
+	assert_str(home._on_the_tug()[0]).is_equal("Star globe")
+	assert_str(home._wake_line("morning")).contains("Somebody up here lost something")
+
 func test_the_day_waits_for_you() -> void:
 	GameState.hour = Clock.DAY_START
 	for i in 600:
@@ -148,7 +190,9 @@ func test_rui_has_nothing_to_sell() -> void:
 	assert_int(home.mode).is_equal(Zone.Mode.WALK)
 
 func test_pausing_offers_only_settings_and_the_way_out() -> void:
+	GameState.hand_over("star_globe")
 	home.open_menu(PauseMenu.new(home))
+	assert_str(home.menu.sub_label.text).contains("RETURNED 1 OF 6")
 	assert_array(_rows()).is_equal(["resume", "settings", "title", "quit"])
 
 func test_settings_leave_out_the_reel_and_the_terminal() -> void:

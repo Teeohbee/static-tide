@@ -44,6 +44,15 @@ const PEOPLE := {  # id: [where, turn]
 }
 const BODY := 0.4
 
+const KEEPSAKES := {  # Treasure: [where, turn, how much floor it takes]
+	"soup_pot": [RUIS_BAR + Vector3(1.85, 1.1, -0.18), 0.3, 0.0],
+	"arcade_cabinet": [Vector3(10.3, DECK_Y, -2.7), 0.0, 0.42],
+	"delivery_bike": [Vector3(5.9, DECK_Y, 0.25), 0.5, 0.45],
+	"accordion": [Vector3(7.5, DECK_Y, 4.75), PI - 0.25, 0.32],
+	"stone_lantern": [Vector3(-3.6, GARDEN_Y, -3.05), 0.0, 0.3],
+	"star_globe": [Vector3(-7.45, GARDEN_Y, -3.0), 0.0, 0.26],
+}
+
 const POSTS: Array[Vector2] = [Vector2(-3.6, 1.6), Vector2(3.8, 1.2), Vector2(3.8, 4.9), Vector2(-3.8, 5.2), Vector2(-10.6, 6.4), Vector2(10.6, 6.4)]
 const TABLES: Array[Vector2] = [Vector2(0.6, 3.9), Vector2(-7.4, 4.6)]
 const SOFAS: Array[Rect2] = [Rect2(-1.42, 1.4, 2.42, 0.95), Rect2(-3.2, 2.5, 0.95, 2.4)]
