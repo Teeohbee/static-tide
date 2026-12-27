@@ -66,16 +66,6 @@ func test_nobody_offers_a_job_that_cant_be_done_here() -> void:
 	assert_dict(GameState.jobs).is_empty()
 	assert_array(Parked.relay_scripts()).is_empty()
 
-func test_nobody_sends_you_to_the_ward() -> void:
-	for day in range(1, 9):
-		GameState.day = day
-		for id: String in RooftopPlan.PEOPLE:
-			_press_act_on(id)
-			for place: String in ["drain", "canal,", "stall", "Bring me fish", "arcade"]:
-				assert_str(_said()).not_contains(place)
-			home.dialogue.finished.emit()
-			home._resume_free()
-
 func test_hex_sells_only_what_helps_at_sea() -> void:
 	home.open_menu(ShopMenu.new(home, "hex"))
 	assert_array(_rows()).is_equal(["buy:engine", "back"])

@@ -14,6 +14,7 @@ var city: Node3D
 var haul_on_deck: Node3D
 var _drawn_haul: Array = []
 var life: HomeLife
+var talk := HomeTalk.new()
 
 func _enter_tree() -> void:
 	Parked.is_on = true
@@ -156,15 +157,12 @@ func cabin_menu() -> CabinMenu:
 	return TugMenu.new(self)
 
 func passerby(id: String) -> Array:
-	return Parked.passerby(id)
+	var lines := talk.next(id)
+	GameState.save()
+	return lines
 
 func talk_to(local: String) -> void:
-	var visit := Story.yuki_visit()
-	if local in locals:
-		visit = Parked.rui_visit() if local == "rui" else Parked.hex_visit()
-	GameState.apply_story_effects(visit.effects)
-	GameState.save()
-	play_dialogue(visit.lines, open_menu.bind(local_menu(local)) if local == "hex" else _resume_free)
+	play_dialogue(passerby(local), open_menu.bind(local_menu(local)) if local == "hex" else _resume_free)
 
 func show_hint(_moment: String) -> bool:
 	return false
@@ -191,4 +189,4 @@ func hail_view() -> Transform3D:
 	return Transform3D(Basis.looking_at(RooftopPlan.PEOPLE.rui[0] + Vector3(0.6, 1.4, 0) - eye), eye)
 
 func hail() -> Array:
-	return Parked.hail()
+	return HomeTalk.hail()
