@@ -5,7 +5,7 @@ extends Node
 # Start it windowed: the game starts fullscreen, and leaving fullscreen on macOS doesn't always stick. A frame drawn
 # at any size but 800p is left out and the window put back; if a leg loses more than a tenth of its frames that
 # way, or the run ends at the wrong size, summary.csv says INVALID and it exits with 1.
-# Home by default: walk the deck, look out from the garden, talk at Rui's bar, then out hauling.
+# Home by default, with four finds on the tug: walk the deck, look at the tug, look out from the garden, talk at Rui's bar, then out hauling.
 # --place=ward has seven legs on a downpour night (--weather=clear or any other for another): sail between the towers and round the ward, fight a fish at the Neon
 # Canal, haul at the canal on the terminal, walk from the landing up through the towers to Rui's door and into her shop, then out hauling: under way,
 # at the console and with the sonar filling the screen. Each records every frame's time, draw calls and
@@ -86,6 +86,9 @@ func _run() -> void:
 	zone.apply_settings()
 	Engine.max_fps = 0  # Measure the frame's cost, not the player's cap
 	zone._start_game(true)
+	GameState.haul = SalvageThing.records().slice(0, 4).map(func(record: Dictionary) -> Dictionary:
+		return {"name": record.name, "worth": int(record.worth), "fetched": int(record.worth), "condition": 1.0})
+	GameState.changed.emit()
 	GameState.day = _first_day_of(weather_name)
 	GameState.hour = 21.0
 	zone._apply_time_of_day(true)
@@ -241,6 +244,10 @@ func _home() -> void:
 		var stick: Vector2 = (ROUND_THE_DECK[next[0]] - here).normalized().rotated(home.camera_rig.yaw)
 		_push_stick(stick))
 	print("walked to ", home.walker.position)
+	home.walker.place(home.walk_map, RooftopPlan.STARTS_AT, PI)
+	home.camera_rig.yaw = PI
+	home.snap_camera()
+	await _record("home_tug")
 	home.walker.place(home.walk_map, Vector3(-3.0, RooftopPlan.GARDEN_Y, -4.4), 0.0)
 	home.camera_rig.yaw = 0.0
 	home.snap_camera()

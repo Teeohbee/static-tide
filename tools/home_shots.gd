@@ -65,6 +65,8 @@ func _run() -> void:
 		home._rest_shot = INF
 		await _shot("rest")
 		home._rest_shot = 0.0
+	if _wants("haul"):
+		await _haul()
 	if _wants("open"):
 		Zone.cold_open = true
 		home._start_game(true)
@@ -74,6 +76,51 @@ func _run() -> void:
 		(home.mode_controllers[Zone.Mode.OPEN] as ColdOpenMode)._to_dusk()
 		await _shot("hail", 90)
 	get_tree().quit()
+
+func _haul() -> void:
+	home._resume_free()
+	for count: int in [1, 4, 6]:
+		GameState.haul = []
+		for i in count:
+			var record: Dictionary = SalvageThing.records()[i]
+			GameState.haul.append({"name": record.name, "worth": int(record.worth), "fetched": roundi(float(record.worth) * 0.85), "condition": 0.85})
+		GameState.changed.emit()
+		home.open_menu(home.local_menu("hex"))
+		await _shot("haul-menu-%d" % count)
+		home.menu.close(false)
+		home._resume_free()
+	home.settings.text_size = GameSettings.TEXT_SCALES.size() - 1
+	home.apply_settings()
+	home.open_menu(home.local_menu("hex"))
+	await _shot("haul-menu-6-big-text")
+	home.menu.close(false)
+	home._resume_free()
+	home.hud.toast(home._wake_line("morning"))
+	await _shot("haul-toast-big-text")
+	home.settings.text_size = 0
+	home.apply_settings()
+	home.hud.toast(home._wake_line("morning"))
+	await _shot("haul-toast")
+	home.hud.toast("", 0.0)
+	for first: int in [0, 4]:
+		GameState.haul = SalvageThing.records().slice(first, first + 4).map(func(record: Dictionary) -> Dictionary:
+			return {"name": record.name, "worth": int(record.worth), "fetched": int(record.worth), "condition": 1.0})
+		GameState.changed.emit()
+		for hour: String in HOURS:
+			GameState.hour = HOURS[hour]
+			home._apply_time_of_day(true)
+			var shot := "%s-%d" % [hour, first]
+			await _stand("haul-plank-" + shot, RooftopPlan.STARTS_AT, PI)
+			await _stand("haul-edge-" + shot, Vector3(1.4, 1.3, 5.4), PI)
+			home.camera_rig.snap(CameraRig.Shot.REST)
+			home._rest_shot = INF
+			await _shot("haul-wake-" + shot)
+			home._rest_shot = 0.0
+			home.camera_rig.hold = true
+			home.camera.global_position = home.barge.hull.to_global(Vector3(-2.6, 4.2, -4.6))
+			home.camera.look_at(home.barge.hull.to_global(Vector3(0, 1.0, -1.9)))
+			await _shot("haul-close-" + shot)
+			home.camera_rig.hold = false
 
 func _wants(part: String) -> bool:
 	return only.is_empty() or part in only

@@ -58,12 +58,12 @@ func test_you_cannot_leave_with_something_on_the_hook() -> void:
 	night.leave()
 	assert_int(night.stage).is_equal(HaulNight.Stage.HAULING)
 
-func test_what_is_stowed_is_gone_from_the_water_and_in_the_tally() -> void:
+func test_what_is_stowed_is_gone_from_the_water_and_in_the_hold() -> void:
 	var night := _night()
 	var worth := night.lying[0].thing.worth
 	_bring_aboard(night, 0.5)
 	assert_int(night.lying.size()).is_equal(7)
-	assert_int(night.total()).is_equal(roundi(worth * 0.5))
+	assert_int(night.results[0].fetched).is_equal(roundi(worth * 0.5))
 
 func test_a_full_hold_takes_no_more_and_starts_the_dawn() -> void:
 	var night := _night()
@@ -115,4 +115,3 @@ func test_home_counts_only_after_leaving_it_and_stopped() -> void:
 	assert_bool(night.can_tie_up(Vector2(5, 0), 0.5)).is_true()
 	night.tie_up()
 	assert_int(night.stage).is_equal(HaulNight.Stage.HOME)
-	assert_int(night.total()).is_equal(0)

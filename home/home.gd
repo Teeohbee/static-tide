@@ -7,7 +7,12 @@ const FIDGETS := {"rui": "stir", "hex": "visor"}
 const CITY := ["city_wall", "city_towers", "city_front", "city_crowd", "wheel", "airship"]
 const WELCOME := "Home, at dusk. Have a look round and say hello. Your tug's at the edge when you want to head out."
 
+# In the hull's frame: the first sits on the coiled rope
+const HAUL_AT: Array[Vector3] = [Vector3(-0.34, 1.26, -2.2), Vector3(0.55, 0.98, -1.95), Vector3(0.12, 1.12, -2.75), Vector3(0.0, 0.97, -1.4)]
+
 var city: Node3D
+var haul_on_deck: Node3D
+var _drawn_haul: Array = []
 var life: HomeLife
 
 func _enter_tree() -> void:
@@ -70,6 +75,27 @@ func _moor_the_tug() -> void:
 	add_child(barge)
 	barge.go_to_helm()
 	barge.fisher.visible = false
+
+func _redress() -> void:
+	super()
+	if GameState.haul != _drawn_haul:
+		_show_the_haul()
+
+func _show_the_haul() -> void:
+	_drawn_haul = GameState.haul.duplicate(true)
+	if haul_on_deck != null:
+		haul_on_deck.free()
+	haul_on_deck = Node3D.new()
+	haul_on_deck.name = "Haul"
+	barge.hull.add_child(haul_on_deck)
+	for find: Dictionary in _drawn_haul.slice(-HAUL_AT.size()):
+		var thing := SalvageThing.named(find.name)
+		if thing == null:
+			continue
+		var place := haul_on_deck.get_child_count()
+		var made := SalvageModel.as_node(thing, thing.balance.x, WardLook.SURFACE)
+		haul_on_deck.add_child(made)
+		SalvageModel.lay(made, HAUL_AT[place], place)
 
 func _add_sounds() -> void:
 	for sound: Array in [["neon", RooftopPlan.RUIS_BAR + Vector3(0, 2.4, 1.6)], ["neon", RooftopPlan.HEXS_BAR + Vector3(0, 3.3, 1.6)],
@@ -147,7 +173,8 @@ func _welcome_line() -> String:
 func _wake_line(when: String) -> String:
 	if when == "dusk":
 		return "You nap in the cabin until dusk."
-	return "You sleep until morning. %s today." % Calendar.WEATHER_NAMES[GameState.weather()]
+	var line := "You sleep until morning. %s today." % Calendar.WEATHER_NAMES[GameState.weather()]
+	return line if GameState.haul.is_empty() else line + " Your haul's on the deck. Hex buys salvage."
 
 # --- The opening ---
 

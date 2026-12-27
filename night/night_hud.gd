@@ -1,6 +1,6 @@
 class_name NightHud
 extends CanvasLayer
-# What's on screen out hauling: the hold, the buttons, a line of advice, what came up and what the night made
+# What's on screen out hauling: the hold, the buttons, a line of advice and what came up
 
 const SAYS_FOR := 3.2  # Seconds
 
@@ -8,7 +8,6 @@ var prompts := PromptBar.new()
 var advice := UiKit.outline(UiKit.bold("", UiKit.px(26)))
 var hold := UiKit.outline(UiKit.mono("", UiKit.px(30), Color.WHITE))
 var card := PanelContainer.new()
-var tally := PanelContainer.new()
 var _said_for := 0.0
 var _hint := ""
 
@@ -24,15 +23,11 @@ func _ready() -> void:
 	add_child(advice)
 	hold.position = Vector2(40, 32)
 	add_child(hold)
-	for panel: PanelContainer in [card, tally]:
-		panel.add_theme_stylebox_override("panel", UiKit.panel_style(UiKit.AMBER, 0.93))
-		panel.visible = false
-		add_child(panel)
+	card.add_theme_stylebox_override("panel", UiKit.panel_style(UiKit.AMBER, 0.93))
+	card.visible = false
+	add_child(card)
 	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 70)
-	tally.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	for panel: PanelContainer in [card, tally]:
-		panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	tally.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func _process(delta: float) -> void:
 	_said_for -= delta
@@ -52,7 +47,6 @@ func quiet() -> void:
 
 func clear() -> void:
 	card.visible = false
-	tally.visible = false
 
 func show_hold(night: HaulNight) -> void:
 	hold.text = "HOLD %d/%d" % [night.results.size(), HaulNight.HOLD]
@@ -68,25 +62,6 @@ func show_card(thing: SalvageThing, result: Dictionary) -> void:
 	lines.add_child(UiKit.mono("%d CR" % result.fetched, UiKit.px(44), UiKit.AMBER))
 	lines.add_child(UiKit.mono("NOT A SCRATCH" if whole else "%d%% INTACT, OF %d CR" % [roundi(result.condition * 100.0), result.worth], UiKit.px(24), UiKit.BONE))
 	card.visible = true
-
-func show_night(night: HaulNight) -> void:
-	var lines := _fresh(tally, 760)
-	lines.add_child(UiKit.display("Home" if not night.results.is_empty() else "Home, with nothing", UiKit.px(44)))
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 34)
-	grid.add_theme_constant_override("v_separation", 6)
-	lines.add_child(grid)
-	for result in night.results:
-		var first := UiKit.label(result.name, UiKit.px(28))
-		first.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(first)
-		for cell: Array in [["%d%%" % roundi(result.condition * 100.0), UiKit.BONE], ["%d CR" % result.fetched, UiKit.AMBER]]:
-			var number := UiKit.mono(cell[0], UiKit.px(26), cell[1])
-			number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			grid.add_child(number)
-	lines.add_child(UiKit.mono("%d CR" % night.total(), UiKit.px(48), UiKit.AMBER))
-	tally.visible = true
 
 func _fresh(panel: PanelContainer, wide: float) -> VBoxContainer:
 	for child in panel.get_children():

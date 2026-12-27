@@ -1,5 +1,5 @@
 extends GameSuite
-# A night's hauling joined to Home: out on the tug, back paid in the morning or empty-handed at dusk
+# A night's hauling joined to Home: out on the tug, back with finds in the morning or empty-handed at dusk
 
 var place: Node
 
@@ -56,23 +56,25 @@ func test_casting_off_by_day_puts_to_sea_at_dusk() -> void:
 	assert_bool(await _until(func() -> bool: return _only_child() is NightOut)).is_true()
 	assert_int(place.get_child_count()).is_equal(1)
 
-func test_tying_up_pays_and_wakes_at_home_next_morning() -> void:
+func test_tying_up_wakes_at_home_with_the_finds_on_deck() -> void:
 	var out := _night_out()
 	await _until(func() -> bool: return not out.fx.is_busy())
 	var day := GameState.day
 	var credits := GameState.credits
-	out.night.results.append({"name": "Trunk", "condition": 1.0, "worth": 20, "fetched": 20})
+	out.night.results.append({"name": "Tin trunk", "condition": 1.0, "worth": 20, "fetched": 20})
 	out._tie_up()
-	assert_int(GameState.credits).is_equal(credits + 20)
+	GameState.load_from_disk()
+	assert_int(GameState.haul_value()).is_equal(20)
 	assert_int(GameState.day).is_equal(day + 1)
-	out._go_home(true)
 	assert_bool(await _until(func() -> bool: return _only_child() is Home)).is_true()
 	var home := _only_child() as Home
 	assert_int(home.mode).is_not_equal(Zone.Mode.TITLE)
-	assert_int(GameState.credits).is_equal(credits + 20)
+	assert_int(home.haul_on_deck.get_child_count()).is_equal(1)
+	assert_str(home._wake_line("morning")).contains("Hex buys salvage.")
+	assert_int(GameState.credits).is_equal(credits)
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
 
-func test_giving_up_goes_back_to_the_same_dusk_unpaid() -> void:
+func test_giving_up_goes_back_to_the_same_dusk_with_nothing() -> void:
 	var out := _night_out()
 	await _until(func() -> bool: return not out.fx.is_busy())
 	var day := GameState.day
@@ -84,6 +86,7 @@ func test_giving_up_goes_back_to_the_same_dusk_unpaid() -> void:
 	assert_int((_only_child() as Home).mode).is_equal(Zone.Mode.WALK)
 	assert_int(GameState.day).is_equal(day)
 	assert_int(GameState.credits).is_equal(credits)
+	assert_array(GameState.haul).is_empty()
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
 
 func test_only_clear_days_leave_the_sea_calm() -> void:

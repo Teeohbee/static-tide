@@ -157,29 +157,64 @@ func test_resting_at_dusk_skips_the_night() -> void:
 	assert_float(GameState.hour).is_equal(7.0)
 	assert_int(GameState.day).is_equal(2)
 
-func test_coming_home_from_hauling_pays_into_the_wallet_and_wakes_the_next_morning() -> void:
+func _find(fetched: int) -> Dictionary:
+	return {"name": "Trunk", "worth": 200, "fetched": fetched, "condition": 0.5}
+
+func test_coming_home_from_hauling_keeps_the_finds_and_wakes_the_next_morning() -> void:
 	GameState.credits = 30
 	GameState.hour = Clock.DUSK_START
-	assert_bool(GameState.come_home_with(140)).is_true()
-	assert_int(GameState.credits).is_equal(170)
+	assert_bool(GameState.come_home_with([_find(140)])).is_true()
+	GameState.reset()
+	GameState.load_from_disk()
+	assert_int(GameState.credits).is_equal(30)
+	assert_int(GameState.haul_value()).is_equal(140)
 	assert_int(GameState.day).is_equal(2)
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
-	GameState.load_from_disk()
-	assert_int(GameState.credits).is_equal(170)
+
+func test_a_night_out_hauling_counts_only_once() -> void:
+	GameState.hour = Clock.DUSK_START
+	GameState.come_home_with([_find(140)])
+	assert_bool(GameState.come_home_with([_find(140)])).is_false()
+	assert_int(GameState.haul_value()).is_equal(140)
 	assert_int(GameState.day).is_equal(2)
 
-func test_a_night_out_hauling_pays_only_once() -> void:
-	GameState.hour = Clock.DUSK_START
-	GameState.come_home_with(140)
-	assert_bool(GameState.come_home_with(140)).is_false()
-	assert_int(GameState.credits).is_equal(140)
-	assert_int(GameState.day).is_equal(2)
+func test_a_second_night_adds_to_what_is_unsold() -> void:
+	for fetched: int in [140, 60]:
+		GameState.hour = Clock.DUSK_START
+		GameState.come_home_with([_find(fetched)])
+	assert_int(GameState.haul.size()).is_equal(2)
+	assert_int(GameState.haul_value()).is_equal(200)
 
 func test_an_empty_hold_still_uses_up_the_night() -> void:
 	GameState.hour = Clock.DUSK_START
-	assert_bool(GameState.come_home_with(0)).is_true()
-	assert_int(GameState.credits).is_equal(0)
+	assert_bool(GameState.come_home_with([])).is_true()
+	assert_array(GameState.haul).is_empty()
 	assert_int(GameState.day).is_equal(2)
+
+func test_unsold_finds_survive_a_save() -> void:
+	GameState.haul = [{"name": "Trunk", "worth": 20, "fetched": 17, "condition": 0.85}]
+	GameState.save()
+	GameState.reset()
+	assert_array(GameState.haul).is_empty()
+	GameState.load_from_disk()
+	assert_array(GameState.haul).is_equal([{"name": "Trunk", "worth": 20, "fetched": 17, "condition": 0.85}])
+
+func test_a_save_from_before_finds_came_home_has_none() -> void:
+	var older := GameState.to_dict()
+	older.erase("haul")
+	older.credits = 55
+	FileAccess.open(GameState.save_file_path, FileAccess.WRITE).store_string(JSON.stringify(older))
+	GameState.haul = [{"name": "Trunk", "worth": 20, "fetched": 17, "condition": 0.85}]
+	GameState.load_from_disk()
+	assert_int(GameState.credits).is_equal(55)
+	assert_array(GameState.haul).is_empty()
+
+func test_a_haul_is_paid_for_once() -> void:
+	GameState.credits = 30
+	GameState.haul = [{"name": "Trunk", "worth": 20, "fetched": 17, "condition": 0.85}, {"name": "Safe", "worth": 60, "fetched": 60, "condition": 1.0}]
+	assert_int(GameState.sell_haul()).is_equal(77)
+	assert_int(GameState.sell_haul()).is_equal(0)
+	assert_int(GameState.credits).is_equal(107)
 
 func test_a_save_from_the_night_wakes_at_dusk_to_choose_again() -> void:
 	GameState.start_night("canal")

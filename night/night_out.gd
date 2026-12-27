@@ -1,6 +1,6 @@
 class_name NightOut
 extends Node3D
-# A night's hauling: out over the drowned ward at dusk, up to four things off the bed, and home by daybreak to be paid
+# A night's hauling: out over the drowned ward at dusk, up to four things off the bed, and home by daybreak
 
 const SCENE := "res://night/night_out.tscn"
 const DUSK := 19.15
@@ -25,7 +25,6 @@ const CARD_AFTER := 1.1  # Seconds to see it come up
 const GOES_OVER := 3.5  # How fast the camera moves between the sail and the console
 # Where things are stowed, in the hull's frame
 const STOWED_AT: Array[Vector3] = [Vector3(-0.5, 0.96, -1.6), Vector3(0.5, 0.98, -1.8), Vector3(0.0, 1.10, -2.7), Vector3(0.0, 1.45, -1.5)]
-const STOWED_SIZE := 0.75
 const STEADINESS: Array[float] = [1.0, 0.5, 0.0]  # GameSettings.EFFECTS_*
 
 var map := NightMap.new()
@@ -169,7 +168,7 @@ func _process(delta: float) -> void:
 	hud.prompts.visible = not (menu.is_open() or leaving)
 
 func _play(input: WardInput, delta: float) -> void:
-	if input.just_pressed("pause") and night.stage != HaulNight.Stage.HOME:
+	if input.just_pressed("pause"):
 		_open_the_menu()
 		return
 	var act := Input.is_action_pressed("act")
@@ -189,9 +188,6 @@ func _play(input: WardInput, delta: float) -> void:
 			_haul(delta, act and not _waits_for_release)
 		HaulNight.Stage.UP:
 			_look_it_over(delta)
-		HaulNight.Stage.HOME:
-			if since > CARD_AFTER and Input.is_action_just_pressed("act"):
-				_go_home(true)
 	_offer()
 
 func is_full_screen() -> bool:
@@ -347,9 +343,7 @@ func _surface(haul: SteerHaul) -> void:
 	Haptics.play("haul_land")
 	hud.quiet()
 	hud.hint("")
-	_catch = Node3D.new()
-	for piece: MeshInstance3D in SalvageModel.of(haul.thing, haul.hook).to_pieces(look.surface):
-		_catch.add_child(piece)
+	_catch = SalvageModel.as_node(haul.thing, haul.hook, look.surface)
 	deck.machine.surface(haul, _catch)
 
 # It hangs in the lamplight while you see what it is, then goes on the foredeck
@@ -365,10 +359,7 @@ func _look_it_over(delta: float) -> void:
 
 func _stow() -> void:
 	deck.machine.hand_over()
-	var piece := _catch.get_child(0) as MeshInstance3D
-	var box := piece.transform * piece.mesh.get_aabb()
-	var turned := Basis(Vector3.UP, PI / 2.0 + 0.3 * (_stowed + 1)).scaled(Vector3.ONE * STOWED_SIZE)
-	_catch.transform = Transform3D(turned, STOWED_AT[_stowed] - turned * Vector3(box.get_center().x, box.position.y, box.get_center().z))
+	SalvageModel.lay(_catch, STOWED_AT[_stowed], _stowed)
 	_stowed += 1
 	Audio.play_cue("fish_flop")
 	night.stow(barge.at())
@@ -395,21 +386,18 @@ func _offer() -> void:
 		HaulNight.Stage.UP:
 			if hud.card.visible:
 				says.append(["A", "Stow it"])
-		HaulNight.Stage.HOME:
-			says = [["A", "Turn in"]]
 	hud.prompts.set_prompts(says)
 
 # --- Home ---
 
-# Paid on tying up, so quitting over the tally loses nothing
+# Saved before the fade, so quitting in it loses nothing
 func _tie_up() -> void:
 	night.tie_up()
-	since = 0.0
 	hud.quiet()
 	hud.hint("")
-	hud.show_night(night)
 	Audio.play_cue("door")
-	GameState.come_home_with(night.total())
+	GameState.come_home_with(night.results)
+	_go_home(true)
 
 func _go_home(slept: bool) -> void:
 	leaving = true

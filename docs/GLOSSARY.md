@@ -115,7 +115,7 @@ A haul that lands its record with some underlined words redacted, until a later 
 
 **Salvage**:
 What a night brings up only to sell. On the terminal it's a record with no story value, which Hex buys; out hauling it's a thing off
-the drowned streets, paid for by its condition.
+the drowned streets, kept on the tug's deck until Hex buys it at a price set by its condition.
 _Avoid_: loot, treasure
 
 **Lore**:
