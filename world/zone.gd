@@ -710,7 +710,7 @@ func _redress() -> void:
 # --- The title ---
 
 const OLD_SAVE_NOTE := "Your save is from an older Static Tide and can't be continued. New game keeps a copy of it."
-const START_OVER_NOTE := "Start over? Your ward, your log and your jobs go."
+const START_OVER_NOTE := "Start over? Your tug, your money and all you've found go."
 
 func _open_title() -> void:
 	current_menu = null

@@ -157,6 +157,29 @@ func test_rui_has_nothing_to_sell() -> void:
 	home.dialogue.finished.emit()
 	assert_int(home.mode).is_equal(Zone.Mode.WALK)
 
+func test_pausing_offers_only_settings_and_the_way_out() -> void:
+	home.open_menu(PauseMenu.new(home))
+	assert_array(_rows()).is_equal(["resume", "settings", "title", "quit"])
+
+func test_settings_leave_out_the_reel_and_the_terminal() -> void:
+	var settings := SettingsMenu.new(home)
+	var offered := []
+	for i in SettingsMenu.Group.size():
+		home.open_menu(settings)
+		offered.append_array(_rows())
+		settings.tab(1)
+	assert_array(offered).contains(["music", "quality", "rumble", "text_size", "brisk_walk"])
+	for id: String in SettingsMenu.OLD_GAME_ROWS:
+		assert_array(offered).not_contains([id])
+
+func test_back_from_the_buttons_lands_on_the_row_it_came_from() -> void:
+	home.open_menu(RemapMenu.new(home))
+	assert_array(_rows()).not_contains(["fish_log", "rest"])
+	home.current_menu.back()
+	assert_str(home.menu.options[home.menu.selected].id).is_equal("remap")
+	home.current_menu.back()
+	assert_str(home.menu.options[home.menu.selected].id).is_equal("settings")
+
 func test_the_ship_log_button_does_nothing_at_home() -> void:
 	home.walker.place(home.walk_map, Vector3(0.6, RooftopPlan.DECK_Y, 5.6), 0.0)
 	Input.action_press("fish_log")

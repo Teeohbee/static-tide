@@ -13,13 +13,17 @@ const VOLUME_ROWS := {
 enum Group { SOUND, DISPLAY, CONTROLS, ACCESSIBILITY }
 const GROUP_NAMES := ["SOUND", "DISPLAY", "CONTROLS", "ACCESSIBILITY"]
 
-const REMAP_ROW := 3  # In the CONTROLS tab
+const OLD_GAME_ROWS := ["crt", "reel_toggle", "easy_reel", "spot_outlines"]
 
 var group := Group.SOUND
 
 func open(keep_row := 0) -> void:
 	var tabs := "  ".join(GROUP_NAMES.map(func(name: String) -> String: return "[%s]" % name if GROUP_NAMES.find(name) == group else name))
-	show_rows("Settings", group_rows(group, zone.settings, zone.on_a_deck_screen), UiKit.TEAL, "%s  ← →" % tabs, keep_row)
+	show_rows("Settings", shown_rows(), UiKit.TEAL, "%s  ← →" % tabs, keep_row)
+
+func shown_rows() -> Array:
+	return group_rows(group, zone.settings, zone.on_a_deck_screen).filter(func(row: Dictionary) -> bool:
+		return zone.has_old_game() or row.id not in OLD_GAME_ROWS)
 
 func tab(step: int) -> void:
 	group = wrapi(group + step, 0, Group.size()) as Group
@@ -46,7 +50,7 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 				"desc": "Scanlines on the barge's terminal."})
 		Group.CONTROLS:
 			rows.append({"id": "rumble", "text": "Rumble", "value": GameSettings.RUMBLE_NAMES[settings.rumble],
-				"desc": "How hard the pad shakes on a bite, a run and a catch."})
+				"desc": "How hard the pad shakes."})
 			rows.append({"id": "reel_toggle", "text": "Reel", "value": "TOGGLE" if settings.reel_toggle else "HOLD",
 				"desc": "Toggle: A starts reeling and A again stops it, so you needn't hold it down."})
 			rows.append({"id": "invert_y", "text": "Invert Y", "value": _on(settings.invert_y),
@@ -61,7 +65,7 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 			rows.append({"id": "easy_reel", "text": "Easy reel", "value": _on(settings.easy_reel),
 				"desc": "The line never snaps, and you get longer to see a fish's run coming."})
 			rows.append({"id": "brisk_walk", "text": "Brisk walk", "value": _on(settings.brisk_walk),
-				"desc": "Walk the quays at a quicker pace."})
+				"desc": "Walk at a quicker pace."})
 			rows.append({"id": "spot_outlines", "text": "Spot outlines", "value": _on(settings.spot_outlines),
 				"desc": "Draws a ring of light on the water round each fishing spot."})
 	rows.append({"id": "back", "text": "Back"})
@@ -111,7 +115,8 @@ func choose(id: String) -> void:
 	open(zone.menu.selected)
 
 func back() -> void:
-	zone.open_menu(PauseMenu.new(zone), PauseMenu.SETTINGS_ROW)
+	var pause := PauseMenu.new(zone)
+	zone.open_menu(pause, row_of("settings", pause.shown_rows()))
 
 static func _on(on: bool) -> String:
 	return "ON" if on else "OFF"
