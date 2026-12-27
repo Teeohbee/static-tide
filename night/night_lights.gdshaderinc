@@ -2,9 +2,26 @@
 global uniform vec4 ward_work_lamp;    // Over the tug's line, and how strong
 global uniform vec4 ward_sonar_light;  // What the sonar's screen throws on whoever stands at it
 
-// The lantern at Washline, then the buoy
-const int LAMP_COUNT = 2;
-const vec4 LAMPS[LAMP_COUNT] = {vec4(-538.5, 5.0, 183.0, 16.0), vec4(-1.8, 2.6, 9.8, 3.0)};
+// The lantern at Washline, the buoy, then NightLandmarks: machine, street (two), temple, bus, roofs
+const int LAMP_COUNT = 8;
+const vec4 LAMPS[LAMP_COUNT] = {
+	vec4(-538.5, 5.0, 183.0, 16.0),
+	vec4(-1.8, 2.6, 9.8, 3.0),
+	vec4(-116.6, 1.9, 51.6, 9.0),
+	vec4(-188.0, -6.0, 65.0, 20.0),
+	vec4(-220.0, -6.0, 65.0, 20.0),
+	vec4(-300.0, 4.0, -9.5, 10.0),
+	vec4(-201.0, 4.0, 282.0, 9.0),
+	vec4(-392.0, 5.5, 93.0, 5.0)};
+const vec3 LAMP_COLOURS[LAMP_COUNT] = {
+	vec3(0.18, 0.88, 0.82),
+	vec3(1.0, 0.9, 0.7),
+	vec3(1.0, 0.75, 0.45),
+	vec3(1.0, 0.62, 0.34),
+	vec3(0.95, 0.5, 0.42),
+	vec3(1.3, 0.6, 0.28),
+	vec3(1.0, 0.78, 0.45),
+	vec3(1.2, 0.72, 0.32)};
 
 const vec2 FLASH = vec2(4.0, 0.5);  // As NightOut has it
 
@@ -26,7 +43,7 @@ vec3 far_lamps(vec3 p, float on) {
 	vec3 light = vec3(0.0);
 	for (int i = 0; i < LAMP_COUNT; i++) {
 		vec3 to_lamp = LAMPS[i].xyz - p;
-		light += (i == 0 ? vec3(0.18, 0.88, 0.82) : vec3(1.0, 0.9, 0.7) * flashing(ward_time)) * LAMPS[i].w * on / (1.0 + dot(to_lamp, to_lamp) * 0.10);
+		light += LAMP_COLOURS[i] * (i == 1 ? flashing(ward_time) : 1.0) * LAMPS[i].w * on / (1.0 + dot(to_lamp, to_lamp) * 0.10);
 	}
 	return light;
 }

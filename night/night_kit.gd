@@ -22,11 +22,11 @@ func build() -> void:
 	_washing_lines()
 	_expressway()
 	_walls()
-	_shrine()
 	_home()
 	_buoy()
 	_lantern()
 	_city()
+	NightLandmarks.draw(self)
 
 func _in_chunk(prefix: String, p: Vector2, draw: Callable) -> void:
 	begin_part("%s_%d_%d" % [prefix, floori(p.x / CHUNK), floori(p.y / CHUNK)])
@@ -66,9 +66,12 @@ func _building(building: Dictionary) -> void:
 	_in_chunk("ward", centre, func() -> void:
 		block(shape, minf(top, 0.0) - 6.0, top, rng.pick(WALLS))
 		if top > -NightMap.DRAUGHT and Geometry2D.is_point_in_polygon(centre, shape):
-			_on_the_roof(centre, top)
+			if building.kind == "wash":
+				LeftToRot.roof(self, centre, top, WardRng.new(int(absf(centre.x * 7.0 + centre.y))))
+			else:
+				_on_the_roof(centre, top)
 		if top > 1.8:
-			_windows(shape, top, building.kind == "wash"))
+			_windows(shape, top, building.kind != "wash"))
 
 # Whatever a roof had on it still stands out of the water, so a sunk one shows
 func _on_the_roof(at: Vector2, top: float) -> void:
@@ -86,7 +89,7 @@ func _on_the_roof(at: Vector2, top: float) -> void:
 			box(Vector3(1.8, 3.6 + i * 0.6, 0.8), Vector3(1.5 - i * 0.35, 0.05, 0.05), "steel", Role.METAL)
 	pop()
 
-func _windows(shape: PackedVector2Array, top: float, lived_in: bool) -> void:
+func _windows(shape: PackedVector2Array, top: float, may_be_lit: bool) -> void:
 	for i in shape.size():
 		var a := shape[i]
 		var b := shape[(i + 1) % shape.size()]
@@ -100,7 +103,9 @@ func _windows(shape: PackedVector2Array, top: float, lived_in: bool) -> void:
 			for floor_y in range(0, ceili((top - 1.6) / 3.0)):
 				push(at.x, top - 1.7 - floor_y * 3.0, at.y, atan2(out.x, out.y))
 				box(Vector3(0, 0, 0.03), Vector3(1.6, 1.4, 0.14), "frame", Role.WALL, EXACT)
-				_pane(Vector3(0, 0, 0.08), Vector3(1.3, 1.1, 0.12), rng.next() < (0.04 if lived_in else 0.01))
+				_pane(Vector3(0, 0, 0.08), Vector3(1.3, 1.1, 0.12), may_be_lit and rng.next() < 0.01)
+				if not may_be_lit and bay % 3 != 1:
+					box(Vector3(0, 0.1, 0.18), Vector3(1.8, 0.26, 0.06), "wood", Role.WOOD, {"turn_z": 0.3 - bay % 2 * 0.5, "exact": true})
 				pop()
 
 # --- Washline ---
@@ -117,10 +122,7 @@ func _washing_lines() -> void:
 			var b := roofs[j] + Vector3(0, 2.6, 0)
 			if a.distance_to(b) > 34.0 or _crosses_open_water(a, b):
 				continue
-			_in_chunk("washing", Vector2(a.x, a.z), func() -> void:
-				for end: Vector3 in [a, b]:
-					pillar(end - Vector3(0, 2.6, 0), 0.08, 0.06, 2.8, "wood2", Role.WOOD)
-				washing(a, b, 0.7, int(a.distance_to(b) / 1.5), i * 31 + j))
+			_in_chunk("washing", Vector2(a.x, a.z), LeftToRot.washing_line.bind(self, a, b, i * 31 + j))
 
 func _crosses_open_water(a: Vector3, b: Vector3) -> bool:
 	for i in 12:
@@ -141,7 +143,14 @@ func _lantern() -> void:
 	begin_part("lantern_lamp")
 	pillar(Vector3(0, -0.8, 0), 0.05, 0.05, 0.8, "steel")
 	pillar(Vector3(0, -0.85, 0), 0.6, 0.45, 0.15, "steel", Role.METAL, {"sides": 10})
-	ball(Vector3(0, -1.9, 0), Vector3(1.05, 1.2, 1.05), "njade", Role.NEON, {"sides": 12, "random": 0.05})
+	ball(Vector3(0, -1.9, 0), Vector3(0.85, 1.05, 0.85), "njade", Role.NEON, {"sides": 12, "random": 0.05})
+	for rib in 6:
+		var out := Vector3(cos(rib * TAU / 6.0), 0, sin(rib * TAU / 6.0))
+		for i in 6:
+			var from := i * PI / 6.0
+			var to := (i + 1) * PI / 6.0
+			tube(Vector3(0, -1.9 + cos(from) * 1.12, 0) + out * sin(from) * 0.92, Vector3(0, -1.9 + cos(to) * 1.12, 0) + out * sin(to) * 0.92, 0.04, 0.04, "steel", Role.METAL, {"sides": 4, "exact": true})
+	pillar(Vector3(0, -3.12, 0), 0.3, 0.4, 0.16, "steel", Role.METAL, {"sides": 10})
 	end_part()
 
 # --- Barriers ---
@@ -206,21 +215,6 @@ func _wall(points: Array, thick: float, top: float) -> void:
 		_in_chunk("wall", at, func() -> void:
 			box(Vector3(at.x, (top - 6.0) * 0.5, at.y), Vector3(a.distance_to(b) + 0.5, top + 6.0, thick), "slab", Role.WALL,
 				{"exact": true, "turn_y": -(b - a).angle()}))
-
-func _shrine() -> void:
-	var shape := NightMap.shape_of(map.data.mound)
-	var at := middle(shape)
-	_in_chunk("shrine", at, func() -> void:
-		block(shape, -5.0, 1.6, "wallC")
-		push(at.x, 1.6, at.y)
-		for step in 4:
-			box(Vector3(0, 0.4 + step * 0.8, -2.0 - step), Vector3(16.0 - step * 2.0, 0.8, 14.0 - step * 2.5), "slab")
-		for side: float in [-1.0, 1.0]:
-			pillar(Vector3(side * 3.4, 0, 8.0), 0.4, 0.34, 7.4, "hull", Role.WOOD)
-		box(Vector3(0, 7.5, 8.0), Vector3(9.6, 0.6, 0.7), "hull", Role.WOOD)
-		box(Vector3(0, 6.1, 8.0), Vector3(7.6, 0.45, 0.45), "hull", Role.WOOD)
-		lamp(Vector3(0, 5.4, 8.0), 0.35)
-		pop())
 
 # --- Home ---
 

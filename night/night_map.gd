@@ -27,7 +27,7 @@ func _init() -> void:
 	for kind: String in ["deck_shows", "deck_under", "jam", "slabs"]:
 		for ring: Array in data[kind]:
 			_add(shape_of(ring), false)
-	_add(shape_of(data.mound), false)
+	_add(shape_of(data.temple), true)
 	_add(_box(Rect2(BUOY, Vector2.ZERO).grow(BUOY_HALF)), false)
 	_add(_box(Rect2(LANTERN - Vector2.ONE, Vector2.ONE * 2.0)), false)
 

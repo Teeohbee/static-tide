@@ -8,10 +8,13 @@ const GRID := 9.0
 const CELL := 3.0  # Of the water she can sail
 const NEAREST := 70.0  # From home
 const OFF_ROUTE := Vector2(10.0, 85.0)  # Metres either side of the way to the lantern
+const BY_A_LIGHT := Vector2(16.0, 44.0)  # From a landmark, for the finds that lie near one
+const BY_LIGHTS := 2  # Of a night's finds
 const SHALLOW := -4.9  # A roof higher than this would show under the still water
 const REGION := Rect2(-620, -70, 680, 340)
 
 var all: Array[Vector2] = []
+var by_lights: Array[Vector2] = []
 var _map: NightMap
 var _sailed := {}  # Cells she can get to
 
@@ -27,25 +30,47 @@ func _init(map: NightMap) -> void:
 		route.append(NightMap.point(p))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
+	var open: Array[Vector2] = []
 	for x in range(floori(REGION.position.x / GRID), ceili(REGION.end.x / GRID)):
 		for y in range(floori(REGION.position.y / GRID), ceili(REGION.end.y / GRID)):
 			var at := (Vector2(x, y) + Vector2(rng.randf(), rng.randf()) * 0.6) * GRID
 			if at.length() < NEAREST or not can_sail_to(at) or map.clearance(at) < ROOM:
 				continue
-			var off := _off_route(at, route)
-			if off < OFF_ROUTE.x or off > OFF_ROUTE.y or all.any(func(other: Vector2) -> bool: return other.distance_to(at) < APART):
-				continue
 			if shallow.all(func(shape: PackedVector2Array) -> bool: return NightMap.outside(shape, at) > 6.0):
-				all.append(at)
+				open.append(at)
+	for at in open:
+		if _is_by_a_light(at) and _is_clear_of_the_rest(at):
+			all.append(at)
+			by_lights.append(at)
+	for at in open:
+		var off := _off_route(at, route)
+		if off >= OFF_ROUTE.x and off <= OFF_ROUTE.y and _is_clear_of_the_rest(at):
+			all.append(at)
 
-# A night's worth, spread from near home to far out, in a new order each time
+func _is_clear_of_the_rest(at: Vector2) -> bool:
+	return all.all(func(other: Vector2) -> bool: return other.distance_to(at) >= APART)
+
+static func _is_by_a_light(at: Vector2) -> bool:
+	return NightLandmarks.ALL.any(func(light: Vector2) -> bool:
+		return light.distance_to(at) > BY_A_LIGHT.x and light.distance_to(at) < BY_A_LIGHT.y)
+
+# A night's worth, spread from near home to far out, in a new order each time, with some by the lights
 func deal(rng: RandomNumberGenerator, count: int) -> Array[Vector2]:
 	var outward := all.duplicate()
 	outward.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length() < b.length())
-	var dealt: Array[Vector2] = []
+	var stretches: Array[Array] = []
+	var lit: Array[int] = []
 	for i in count:
 		@warning_ignore("integer_division")
-		dealt.append(outward[rng.randi_range(i * outward.size() / count, (i + 1) * outward.size() / count - 1)])
+		stretches.append(outward.slice(i * outward.size() / count, (i + 1) * outward.size() / count))
+		if stretches[i].any(func(at: Vector2) -> bool: return at in by_lights):
+			lit.append(i)
+	while lit.size() > BY_LIGHTS:
+		lit.remove_at(rng.randi_range(0, lit.size() - 1))
+	var dealt: Array[Vector2] = []
+	for i in count:
+		var from := stretches[i].filter(func(at: Vector2) -> bool: return at in by_lights) if i in lit else stretches[i]
+		dealt.append(from[rng.randi_range(0, from.size() - 1)])
 	return dealt
 
 func can_sail_to(at: Vector2) -> bool:
