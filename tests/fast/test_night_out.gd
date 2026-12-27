@@ -74,12 +74,32 @@ func test_tying_up_wakes_at_home_with_the_finds_on_deck() -> void:
 	assert_int(GameState.credits).is_equal(credits)
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
 
+func test_a_treasure_comes_home_on_the_tug_and_is_never_in_the_haul() -> void:
+	var out := _night_out()
+	await _until(func() -> bool: return not out.fx.is_busy())
+	assert_bool(GameState.is_first_night()).is_true()
+	out.night.results.append({"name": "Star globe", "treasure": "star_globe", "condition": 1.0, "worth": 0, "fetched": 0})
+	out._tie_up()
+	GameState.load_from_disk()
+	assert_array(GameState.haul).is_empty()
+	assert_dict(GameState.treasures).is_equal({"star_globe": Treasures.ABOARD})
+	assert_bool(GameState.is_first_night()).is_false()
+
+func test_the_first_night_hides_a_missing_item_nearest_home() -> void:
+	var out := _night_out()
+	var nearest := out.night.lying[0]
+	for it in out.night.lying:
+		if it.at.length() < nearest.at.length():
+			nearest = it
+	assert_str(Treasures.record(nearest.thing.treasure).get("kind", "")).is_equal(Treasures.ITEM)
+
 func test_giving_up_goes_back_to_the_same_dusk_with_nothing() -> void:
 	var out := _night_out()
 	await _until(func() -> bool: return not out.fx.is_busy())
 	var day := GameState.day
 	var credits := GameState.credits
 	out.night.results.append({"name": "Trunk", "condition": 1.0, "worth": 20, "fetched": 20})
+	out.night.results.append({"name": "Star globe", "treasure": "star_globe", "condition": 1.0, "worth": 0, "fetched": 0})
 	out._open_the_menu()
 	out._on_chosen("give_up")
 	assert_bool(await _until(func() -> bool: return _only_child() is Home)).is_true()
@@ -87,6 +107,7 @@ func test_giving_up_goes_back_to_the_same_dusk_with_nothing() -> void:
 	assert_int(GameState.day).is_equal(day)
 	assert_int(GameState.credits).is_equal(credits)
 	assert_array(GameState.haul).is_empty()
+	assert_dict(GameState.treasures).is_empty()
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
 
 func test_only_clear_days_leave_the_sea_calm() -> void:
