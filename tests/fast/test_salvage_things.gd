@@ -8,7 +8,6 @@ const BALANCES := {
 }
 
 func test_everything_balances_where_the_browser_version_does() -> void:
-	assert_int(SalvageThing.records().size()).is_equal(BALANCES.size())
 	for thing_name: String in BALANCES:
 		assert_vector(SalvageThing.named(thing_name).balance).override_failure_message(thing_name) \
 			.is_equal_approx(BALANCES[thing_name], Vector2(0.01, 0.01))
@@ -24,3 +23,31 @@ func test_the_heavy_end_sounds_denser() -> void:
 	var motor := SalvageThing.named("Outboard motor")
 	assert_float(motor.density_at(-1.0, 0.5)).is_greater(motor.density_at(0.5, 0.55) + 0.4)
 	assert_float(motor.density_at(0.0, 1.5)).is_equal(0.0)
+
+func test_there_are_forty_kinds_worth_what_the_prices_expect() -> void:
+	var names := {}
+	var worth := 0.0
+	for record: Dictionary in SalvageThing.records():
+		names[record.name] = true
+		worth += float(record.worth) / SalvageThing.records().size()
+		assert_str(record.note).override_failure_message(record.name).is_not_empty()
+	assert_int(names.size()).is_equal(40)
+	assert_float(worth).is_equal_approx(37.0, 2.0)
+
+func test_everything_can_hang_narrow_enough_for_every_gap() -> void:
+	var narrowest: float = SteerHaul.GAPS.min()
+	for record: Dictionary in SalvageThing.records() + Treasures.all():
+		var trial := SteerHaul.new(SalvageThing.new(record), RandomNumberGenerator.new())
+		var best := INF
+		for step in 80:
+			trial.hook = lerpf(trial.thing.left + 0.05, trial.thing.right - 0.05, step / 79.0)
+			trial.tilt = trial.hangs_at()
+			best = minf(best, SteerHaul.bounds(trial.outline()).size.x)
+		assert_float(best).override_failure_message("%s hangs %.1f m wide at best" % [record.name, best]).is_less(narrowest - 0.6)
+
+func test_dials_sit_proud_and_wheels_dont() -> void:
+	var clock: Array = SalvageThing.records().filter(func(it: Dictionary) -> bool: return it.name == "Grandfather clock")[0].parts
+	var moped: Array = SalvageThing.records().filter(func(it: Dictionary) -> bool: return it.name == "Delivery moped")[0].parts
+	assert_bool(SalvageModel.is_wheel(clock, 3)).is_false()
+	assert_bool(SalvageModel.is_wheel(moped, 0)).is_true()
+	assert_bool(SalvageModel.is_wheel(moped, 2)).is_true()

@@ -16,12 +16,20 @@ static func of(thing: SalvageThing, hook: float) -> SalvageModel:
 		var shape := PackedVector2Array()
 		for point in thing.outlines[i]:
 			shape.append(Vector2(point.x - hook, top - point.y) * SMALLER)
-		kit._cut_out(shape, DEPTH * 0.5 * (0.8 if part.shape == "disc" else 1.0) + i * 0.012, part.colour)
+		kit._cut_out(shape, DEPTH * 0.5 * (0.8 if is_wheel(thing.parts, i) else 1.0) + i * 0.012, part.colour)
 	kit.pop()
 	for side: float in [-0.14, 0.14]:
 		kit.tube(Vector3(side * SMALLER, 0, 0), Vector3(0, SteerHaul.STROP * SMALLER, 0), 0.012, 0.012, "cloth1", Role.CABLE, EXACT)
 	kit.end_part()
 	return kit
+
+# A disc on its own is a wheel, thinner than what it carries; one drawn on something is a dial or a lamp, and sits proud
+static func is_wheel(drawn: Array, i: int) -> bool:
+	if drawn[i].shape != "disc":
+		return false
+	var middle := Vector2(drawn[i].at[0], drawn[i].at[1])
+	return not drawn.slice(0, i).any(func(under: Dictionary) -> bool:
+		return under.shape != "disc" and Geometry2D.is_point_in_polygon(middle, SalvageThing.outline_of(under)))
 
 static func as_node(thing: SalvageThing, hook: float, surface: Material) -> Node3D:
 	var made := Node3D.new()
