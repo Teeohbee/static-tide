@@ -67,6 +67,8 @@ func _run() -> void:
 		home._rest_shot = 0.0
 	if _wants("haul"):
 		await _haul()
+	if _wants("keepsakes"):
+		await _keepsakes()
 	if _wants("open"):
 		Zone.cold_open = true
 		home._start_game(true)
@@ -76,6 +78,46 @@ func _run() -> void:
 		(home.mode_controllers[Zone.Mode.OPEN] as HomeOpenMode)._meet_rui()
 		await _shot("hail", 90)
 	get_tree().quit()
+
+func _keepsakes() -> void:
+	home._start_game(true)
+	home.hud.toast("", 0.0)
+	var items := Treasures.ids(Treasures.ITEM)
+	for first: int in [0, 2]:
+		GameState.treasures = {}
+		for id: String in items.slice(first, first + 4):
+			GameState.treasures[id] = Treasures.ABOARD
+		GameState.changed.emit()
+		home.camera_rig.hold = true
+		home.camera.global_position = home.barge.hull.to_global(Vector3(-2.6, 4.2, -4.6))
+		home.camera.look_at(home.barge.hull.to_global(Vector3(0, 1.0, -1.9)))
+		await _shot("aboard-%d" % first)
+		home.camera_rig.hold = false
+	for id in items:
+		GameState.hand_over(id)
+	for hour: String in HOURS:
+		GameState.hour = HOURS[hour]
+		home._apply_time_of_day(true)
+		for id in items:
+			var on: Array = RooftopPlan.KEEPSAKES[id]
+			home.camera_rig.hold = true
+			home.camera.global_position = on[0] + Basis(Vector3.UP, float(on[1])) * Vector3(0.7, 1.5, 2.6)
+			home.camera.look_at(on[0] + Vector3(0, 0.6, 0))
+			await _shot("keepsake-%s-%s" % [id, hour], 12)
+			home.camera_rig.hold = false
+	for id: String in RooftopPlan.PEOPLE:
+		home._resume_free()
+		var at: Vector3 = RooftopPlan.PEOPLE[id][0]
+		var turn: float = RooftopPlan.PEOPLE[id][1]
+		home.walker.place(home.walk_map, _near(at, Vector2(-sin(turn), -cos(turn)), 1.9 if id in HomeWalkMode.STALLS else 1.4), turn + PI)
+		home.walking.talk_on_foot(id)
+		home.snap_camera()
+		await _shot("keepsake-talk-" + id)
+		home.dialogue.visible = false
+	home._resume_free()
+	home.open_menu(PauseMenu.new(home))
+	await _shot("pause")
+	home.menu.close(false)
 
 func _haul() -> void:
 	home._resume_free()
