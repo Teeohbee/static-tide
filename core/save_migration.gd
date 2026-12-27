@@ -1,6 +1,6 @@
 class_name SaveMigration
 # Brings an older save up to GameState.SAVE_VERSION a version at a time. Bumping SAVE_VERSION means adding the step
-# from the old version to steps; v1 and v2 came before the jobs and the night, so they have none and aren't loaded.
+# from the old version to steps. v1 to v3 are from the fishing game, so they have none and are not loaded.
 
 static var steps: Dictionary = {}  # from version -> func(data: Dictionary) -> Dictionary, giving the next version's
 

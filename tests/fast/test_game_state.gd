@@ -38,8 +38,8 @@ func write_save(data: Dictionary) -> void:
 	file.store_string(JSON.stringify(data))
 	file.close()
 
-func test_a_save_from_before_version_3_isnt_loaded() -> void:
-	for old_version: int in [1, 2]:
+func test_an_older_save_isnt_loaded() -> void:
+	for old_version: int in [1, 2, 3]:
 		write_save({"version": old_version, "credits": 5, "day": 9})
 		GameState.load_from_disk()
 		assert_bool(GameState.old_save_found).is_true()
@@ -57,7 +57,7 @@ func test_a_landed_record_puts_its_words_in_the_bank() -> void:
 		"words": ["NIGHT VALVE"], "redacted": ["OVERTIME"], "credits": 0, "lost": false})
 	assert_array(GameState.word_bank).is_equal([{"word": "NIGHT VALVE", "kind": "thing", "source": "drain_crew_chat"}])
 
-func test_version_3_keeps_the_night_jobs_and_words() -> void:
+func test_a_save_keeps_the_night_jobs_and_words() -> void:
 	GameState.credits = 70
 	GameState.dive_found = {"drain": {"drain_crew_chat": ["OVERTIME"]}}
 	GameState.dives_done = 2
@@ -66,7 +66,7 @@ func test_version_3_keeps_the_night_jobs_and_words() -> void:
 	GameState.word_bank = [{"word": "MIRA", "kind": "name", "source": "letter"}]
 	GameState.jobs = {"job_1": {"state": "live"}}
 	GameState.save()
-	assert_int(int(JSON.parse_string(FileAccess.get_file_as_string(GameState.save_file_path)).version)).is_equal(3)
+	assert_int(int(JSON.parse_string(FileAccess.get_file_as_string(GameState.save_file_path)).version)).is_equal(GameState.SAVE_VERSION)
 	GameState.reset()
 	GameState.load_from_disk()
 	assert_bool(GameState.old_save_found).is_false()

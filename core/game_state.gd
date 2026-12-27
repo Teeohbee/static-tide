@@ -5,7 +5,7 @@ extends Node
 signal changed
 
 const DAY_START_HOUR := 18.0  # A new game opens at dusk, as the signs come on
-const SAVE_VERSION := 3  # Night dives, the relay, jobs and words. A bump adds its step to SaveMigration
+const SAVE_VERSION := 4  # A bump adds its step to SaveMigration, or older saves start fresh
 const HAULS_A_NIGHT := 3  # The spec says two or three
 const SECONDS_PER_HOUR := 30.0  # Real seconds per game hour: the day, seven till dusk, is five and a half minutes
 
