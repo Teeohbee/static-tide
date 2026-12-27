@@ -5,7 +5,7 @@ extends Node
 # Start it windowed: the game starts fullscreen, and leaving fullscreen on macOS doesn't always stick. A frame drawn
 # at any size but 800p is left out and the window put back; if a leg loses more than a tenth of its frames that
 # way, or the run ends at the wrong size, summary.csv says INVALID and it exits with 1.
-# Home by default, with four finds on the tug and everything returned and lit: walk the deck, look at the tug, look out from the garden, talk at Rui's bar, then out hauling.
+# Home by default, with four finds on the tug and everything returned, lit and bought: walk the deck, look at the tug, look out from the garden, talk at Rui's bar, then out hauling.
 # --place=ward has seven legs on a downpour night (--weather=clear or any other for another): sail between the towers and round the ward, fight a fish at the Neon
 # Canal, haul at the canal on the terminal, walk from the landing up through the towers to Rui's door and into her shop, then out hauling: under way,
 # at the console and with the sonar filling the screen. Each records every frame's time, draw calls and
@@ -91,6 +91,8 @@ func _run() -> void:
 	GameState.changed.emit()
 	for id in Treasures.ids(Treasures.ITEM) + Treasures.ids(Treasures.SIGN):
 		GameState.hand_over(id)
+	for id in Parked.ONLY_HERE:
+		GameState.upgrades[id] = Upgrades.max_level(id)
 	GameState.day = _first_day_of(weather_name)
 	GameState.hour = 21.0
 	zone._apply_time_of_day(true)
