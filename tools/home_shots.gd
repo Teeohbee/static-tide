@@ -69,6 +69,10 @@ func _run() -> void:
 		await _haul()
 	if _wants("keepsakes"):
 		await _keepsakes()
+	if _wants("lighting"):
+		await _lighting()
+	if _wants("signs"):
+		await _signs()
 	if _wants("open"):
 		Zone.cold_open = true
 		home._start_game(true)
@@ -118,6 +122,54 @@ func _keepsakes() -> void:
 	home.open_menu(PauseMenu.new(home))
 	await _shot("pause")
 	home.menu.close(false)
+
+# From Hex's counter to two signs lit, as it plays
+func _lighting() -> void:
+	home._start_game(true)
+	home.hud.toast("", 0.0)
+	GameState.hour = 13.0
+	home._apply_time_of_day(true)
+	for id: String in ["open_sign", "neon_cat"]:
+		GameState.treasures[id] = Treasures.ABOARD
+	GameState.changed.emit()
+	home.open_menu(home.local_menu("hex"))
+	await _shot("lighting-00-counter")
+	for id: String in ["open_sign", "neon_cat"]:
+		home.current_menu.choose("mend:" + id)
+		if id == "open_sign":
+			await _shot("lighting-01-mending", 90)
+		home.dialogue.visible = false
+		home.dialogue.finished.emit()
+	home.current_menu.choose("leave")
+	for i in 14:
+		await get_tree().create_timer(0.6).timeout
+		await _shot("lighting-%02d" % (i + 2), 1)
+
+func _signs() -> void:
+	home._start_game(true)
+	home.hud.toast("", 0.0)
+	var every := Treasures.ids(Treasures.SIGN)
+	for lit: int in [0, 3, 6]:
+		for id: String in every.slice(0, lit):
+			GameState.hand_over(id)
+		for hour: String in HOURS:
+			GameState.hour = HOURS[hour]
+			home._apply_time_of_day(true)
+			home.camera_rig.hold = true
+			home.camera.global_position = Vector3(1.0, 9.0, 13.0)
+			home.camera.look_at(Vector3(0, 3.2, -2.0))
+			await _shot("signs-%d-%s" % [lit, hour], 12)
+			home.camera_rig.hold = false
+			home.snap_camera()
+			await _shot("signs-%d-%s-afoot" % [lit, hour], 12)
+	GameState.hour = HOURS.dusk
+	home._apply_time_of_day(true)
+	home.camera_rig.hold = true
+	for id: String in every:
+		home.camera.global_transform = Home.sign_view(id)
+		await _shot("sign-" + id, 12)
+	home.camera_rig.hold = false
+	home.snap_camera()
 
 func _haul() -> void:
 	home._resume_free()
@@ -184,4 +236,5 @@ func _stand(shot_name: String, at: Vector3, facing: float) -> void:
 func _shot(shot_name: String, frames := 30) -> void:
 	for i in frames:
 		await get_tree().process_frame
+	RenderingServer.force_draw()  # macOS stops drawing a covered window
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, shot_name])
