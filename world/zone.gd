@@ -148,6 +148,10 @@ func _run_place(_delta: float) -> void:
 func pass_time(seconds: float) -> void:
 	GameState.advance_time(seconds)
 
+# Fishing, the ship log and the terminal, which only the ward still has
+func has_old_game() -> bool:
+	return true
+
 func local_menu(local: String) -> ZoneMenu:
 	return RuiMenu.new(self) if local == "rui" else HexMenu.new(self)
 

@@ -123,14 +123,6 @@ func test_a_find_the_game_no_longer_has_still_sells() -> void:
 	assert_int(home.haul_on_deck.get_child_count()).is_equal(1)
 	assert_int(GameState.sell_haul()).is_equal(35)
 
-func test_a_cooler_from_an_old_save_can_still_be_sold() -> void:
-	GameState.cooler = [{"id": "chrome_carp", "weight": 2.0}]
-	var worth := GameState.cooler_value()
-	home.open_menu(home.local_menu("rui"))
-	home.current_menu.choose("sell")
-	assert_int(GameState.credits).is_equal(worth)
-	assert_int(home.mode).is_equal(Zone.Mode.WALK)
-
 func test_the_day_waits_for_you() -> void:
 	GameState.hour = Clock.DAY_START
 	for i in 600:
@@ -141,8 +133,7 @@ func test_the_tug_always_offers_the_sea_and_a_bed() -> void:
 	for hour: float in [7.0, 13.0, 18.0]:
 		GameState.hour = hour
 		home.open_menu(home.cabin_menu())
-		assert_array(_rows()).contains(["haul", "rest", "catalogue"])
-		assert_array(_rows()).not_contains(["terminal"])
+		assert_array(_rows()).is_equal(["haul", "rest", "catalogue", "close"])
 
 func test_resting_shuts_the_menu_and_brings_dusk() -> void:
 	GameState.hour = 10.0
@@ -154,19 +145,26 @@ func test_resting_shuts_the_menu_and_brings_dusk() -> void:
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
 	assert_int(home.mode).is_equal(Zone.Mode.WALK)
 
-func test_the_terminal_is_there_for_a_job_already_begun() -> void:
-	GameState.jobs = {"job_1": {"state": JobBook.OPEN}}
-	home.open_menu(home.cabin_menu())
-	assert_array(_rows()).contains(["terminal"])
-	home.current_menu.choose("terminal")
-	assert_int(home.mode).is_equal(Zone.Mode.TERMINAL)
-	assert_array(home.terminal.apps.map(func(app: Dictionary) -> String: return app.id)).is_equal(["board"])
-
 func test_a_shop_opened_from_the_tug_goes_back_to_the_tug() -> void:
 	home.open_menu(home.cabin_menu())
 	home.current_menu.choose("catalogue")
 	home.current_menu.back()
 	assert_object(home.current_menu).is_instanceof(TugMenu)
+	assert_str(home.menu.options[home.menu.selected].id).is_equal("catalogue")
+
+func test_rui_has_nothing_to_sell() -> void:
+	_press_act_on("rui")
+	home.dialogue.finished.emit()
+	assert_int(home.mode).is_equal(Zone.Mode.WALK)
+
+func test_the_ship_log_button_does_nothing_at_home() -> void:
+	home.walker.place(home.walk_map, Vector3(0.6, RooftopPlan.DECK_Y, 5.6), 0.0)
+	Input.action_press("fish_log")
+	home._process(1.0 / 60.0)
+	Input.action_release("fish_log")
+	assert_int(home.mode).is_equal(Zone.Mode.WALK)
+	assert_str(home.hud.prompt_label.text).not_contains("log")
+
 
 func test_the_ward_isnt_parked_once_home_is_gone() -> void:
 	assert_bool(Parked.is_on).is_true()

@@ -146,8 +146,11 @@ func go_hauling() -> void:
 
 # --- Talk ---
 
-func local_menu(local: String) -> ZoneMenu:
-	return HomeStallMenu.new(self, local)
+func has_old_game() -> bool:
+	return false
+
+func local_menu(_local: String) -> ZoneMenu:
+	return HomeStallMenu.new(self)
 
 func cabin_menu() -> CabinMenu:
 	return TugMenu.new(self)
@@ -161,8 +164,7 @@ func talk_to(local: String) -> void:
 		visit = Parked.rui_visit() if local == "rui" else Parked.hex_visit()
 	GameState.apply_story_effects(visit.effects)
 	GameState.save()
-	var sells := local in locals and HomeStallMenu.new(self, local).is_worth_opening()
-	play_dialogue(visit.lines, open_menu.bind(local_menu(local)) if sells else _resume_free)
+	play_dialogue(visit.lines, open_menu.bind(local_menu(local)) if local == "hex" else _resume_free)
 
 func show_hint(_moment: String) -> bool:
 	return false

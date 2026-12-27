@@ -18,6 +18,9 @@ func open(keep_row := 0) -> void:
 	rows.append({"id": "close", "text": "Back"})
 	show_rows("Cabin", rows, UiKit.AMBER, "YOUR BARGE  //  %d CR  //  COMFORT %d" % [GameState.credits, Upgrades.comfort(GameState.upgrades)], keep_row)
 
+func catalogue_row() -> int:
+	return 2 if GameState.owns("tank") else 0
+
 func choose(id: String) -> void:
 	match id:
 		"rest":
