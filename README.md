@@ -1,45 +1,41 @@
 # Static Tide
 
-A cosy cyberpunk story about living on the edge of a drowned city. Home is a rooftop above the flood in the Saltlight Ward,
-where it hardly ever stops raining: Auntie Rui's bar, Hex's workshop, a few neighbours, and your tug moored at the edge.
-Take the tug out at night to haul up what the water kept.
+A small, cosy cyberpunk salvage game. Home is a rooftop above the flood in the Saltlight Ward, where it hardly ever stops
+raining: Auntie Rui's bar, Hex's workshop, a few neighbours, and your tug moored at the edge. Take the tug out at night to haul
+up what the water kept.
 
-The game is moving from the old ward to Home (ADR 0016). You play Home and the night's hauling. The ward, with its fishing, dives,
-jobs and ending, is still in the repo but nothing leads to it; `core/parked.gd` says what is parked until it moves.
+It is being finished as a small game (ADR 0019). The fishing, dives, jobs and story it used to have are still in the repo, but
+nothing in the game leads to them, and they will be deleted.
 The sound and music are made in code. Built with Godot 4.8 for SteamOS (controller first).
 
 ## Controls
 
 | | Controller | Keyboard |
 |---|---|---|
-| Steer the barge | Left stick or D-pad, left and right | A / D or left / right |
-| Throttle / astern | RT / LT | W / S or up / down |
 | Walk | Left stick or D-pad | WASD or arrow keys |
 | Jog | Hold RT or R1 | Hold Shift |
 | Look round | Right stick | Q / E, Page Up / Page Down |
 | First person (on foot, standing still) | Press the right stick in | F |
-| Step ashore / board / go in / talk | A | Space or Enter |
-| Fish / use the terminal / choose | A | Space or Enter |
+| Talk / choose | A | Space or Enter |
 | Pick the next thing in reach | LB (L1) | C |
-| Cast | Hold A, let go | Hold Space, let go |
-| Hook | A when the float dips | Space |
-| Reel | Hold RT or R1 (or A) | Hold Shift (or Space) |
-| Fight the fish | Stick against its run | A/D against its run |
-| Back / stop fishing | B | Backspace or B |
-| Cabin: rest, aquarium, decor, terminal | X | R |
-| Ship log | Y | Tab or L |
+| Back | B | Backspace or B |
 | Pause | Menu (Start) | Escape |
+| Steer the tug | Left stick or D-pad, left and right | A / D or left / right |
+| Throttle / astern | RT / LT | W / S or up / down |
+| Sweep the lamp | Right stick | Q / E |
+| Lower the hook, then lift | Hold A | Hold Space |
+| Fill the screen with the sonar | LB (L1) | C |
 
 ## How it plays
 
 - **Home.** On foot only. Talk to six neighbours, sell your haul to Hex and buy work on the tug, climb to the garden for the view. The clock doesn't
-  run. At the edge, your tug's menu has the sea, a rest, things to order and, with a job already begun, the terminal.
+  run. At the edge, your tug's menu has the sea, a rest and things to order.
 - **Out hauling.** Head out from the tug at any hour and it's dusk. Sail out, sweep the lamp with the right stick and look for
   still water; stop over it and press A. On the deck sonar, the stick moves the hook, holding A lifts, and the stick steers the load through
   the gaps; LB fills the screen with it. Knocks cost some of its worth. Turn back for Home's lights with up to four things, stop by the flashing buoy, and you wake at
   Home with them on the tug's deck. Hex buys them, and unsold ones wait there. Clear days leave the sea calm. Leaving partway puts you back at dusk with nothing.
 
-### In the ward (parked)
+### In the ward (not in the game, to be deleted)
 
 - **The barge.** You steer from the tiller in the stern. The stick is the rudder, left and right; RT opens the
   throttle and LT runs the motor astern, slowly. The barge carries its way, turns tighter at speed, and still comes
@@ -147,7 +143,7 @@ Prototypes: a push to a `proto/<name>` branch publishes a `proto-<name>` prerele
 | `terminal/` | The barge's terminal, in its own green look (IBM Plex Mono, OFL, licence beside it): `TerminalScreen` draws it in a SubViewport shown on the cabin's aft wall and, while in use, fullscreen through `TerminalView` with the CRT over it; `TerminalStyle` is its palette. `TraceApp` (rules) and `TraceView` (drawing) are the Signal trace app, tonight's dive played on the terminal; `RelayApp` and `RelayView` are RELAY, the calls and texts due; `BoardApp` and `BoardView` are BOARD, the open jobs' boards; the trace's CAM 02 shows the ward's camera on the night rig at the stern. `ReelApp` is the rules for day fishing at a spot; `FishMode` plays it from the bow (ADR 0004) |
 | `story/` | `Story`: what Rui, Hex, Yuki and the dock regulars say as the story moves on, as `StoryBeat`s whose `StoryEffect`s `GameState.apply_story_effects` performs |
 | `world_v2/` | The ward: `kit/` builds its shapes, baked into `parts/`; `look/` draws ink, water, light and weather; `ward_places.gd` says where things are and what the tug can't go through, `ward_decks.gd` where you can walk. `WORLD_V2.md` has the decisions and how to rebuild it |
-| `home/` | Home: `home.gd` runs it, `rooftop_plan.gd` says where everything is, `rooftop_decks.gd` where you can walk, `rooftop_kit.gd` draws it with the ward's kit |
+| `home/` | Home: `home.gd` runs it, `rooftop_plan.gd` says where everything is, `rooftop_decks.gd` where you can walk, `rooftop_kit.gd` draws it with the ward's kit, `home_talk.gd` says what people say, from `data/talk.json` |
 | `world/` | `zone.gd`, what every place you live in shares (menus, talk, sleep, the hour and the weather), and the game in the ward: `ward.gd` runs it, `camera_rig.gd` points the camera, `menus/` has one object per menu, `modes/` one controller per mode. The barge and what its upgrades look like, walking ashore, and the fish as faceted models. `part_kit.gd` has the shapes and materials the tug's fittings are built from |
 | `world/look/` | Shaders for the picture's grade, the wake, bites and rises; `ProcMesh`, which builds and merges meshes; the ward's own script (`WardScript`) |
 | `assets/kenney/` | Steam Deck input glyphs (CC0) |

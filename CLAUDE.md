@@ -1,9 +1,9 @@
 # Static Tide
 
-A cosy cyberpunk fishing RPG for SteamOS in Godot 4.8 (GDScript, Forward+). Read `README.md` first.
+A small, cosy cyberpunk salvage game for SteamOS in Godot 4.8 (GDScript, Forward+). Read `README.md` first.
 
 World and art direction: the world lives in world_v2/ (see WORLD_V2.md). The game opens at Home (`home/`, ADR 0016);
-the ward in `world/` is parked, and deleted only when Toby says so. reference/ward/ is the
+the ward in `world/` and the old fishing, jobs and story are out of the game (ADR 0019), and deleted only when Toby says so. reference/ward/ is the
 source of truth for how it is built and drawn; its colours, props and people follow docs/style-guide.md and ADRs 0012 and 0013. Don't use the old environment, assets or docs/archive/ as a guide.
 
 ## Working rules

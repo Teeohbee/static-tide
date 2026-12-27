@@ -1,16 +1,14 @@
 # Static Tide: the game spec
 
-Status: the design as decided on 2026-12-13, kept up to date as it's built. The whole loop is in the game: the days, the nights, all eight jobs, the finale and the epilogue. Words in **bold** on first use are defined in [GLOSSARY.md](GLOSSARY.md); the why behind the big calls is in [adr/](adr/).
-
-**Changing:** the player now lives at **Home** and works out at sea ([ADR 0016](adr/0016-home-is-a-new-zone.md)). The ward's fishing, dives, jobs and ending below are **parked** until they move or are dropped.
+Status: **mostly history.** The game is being finished as a small one: Home, Washline and hauling between them ([ADR 0019](adr/0019-a-small-finished-game.md)). The fishing, dives, jobs and ending below are not in the game. This page is rewritten when their code is deleted. Words in **bold** on first use are defined in [GLOSSARY.md](GLOSSARY.md); the why behind the big calls is in [adr/](adr/).
 
 This is the design and what it's for; [the README](../README.md) describes the game on `main`. Where a detail is still open it says so.
 
 ## The pitch
 
-A cosy, finite detective fishing game. You live on a **barge** in Saltlight **Ward**, a flooded neon district where it hardly ever stops raining. By day you fish the canals and sell to Auntie Rui. By night you haul old data off the canal floor at the **terminal**, and the **records** you land, a letter, a filter log, a tram ticket, are how you solve small human mysteries for the people of the ward. Each one has a thread into the big one: thirty years ago **Axiom** flooded the ward to save **Upper Halcyon**, and someone knew.
+A small, cosy salvage game. You live on a rooftop above a flooded neon ward where it hardly ever stops raining. At night you take your tug out over the drowned streets, look for **still water** and haul up what's under it. By day you're home: sell to Hex, look after the tug, and talk to the neighbours.
 
-- **Length:** 3-4 hours to the finale, then an epilogue. It ends.
+- **Length:** about two hours. No ending; the loop carries on.
 - **Tone:** cosy with an undertow. Melancholy is welcome; dread and game-overs are not. Nothing supernatural.
 - **Platform:** SteamOS (Steam Machine on a TV, Steam Deck), controller first.
 
