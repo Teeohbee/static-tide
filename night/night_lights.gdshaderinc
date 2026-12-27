@@ -2,7 +2,7 @@
 global uniform vec4 ward_work_lamp;    // Over the tug's line, and how strong
 global uniform vec4 ward_sonar_light;  // What the sonar's screen throws on whoever stands at it
 
-// The lantern at Washline, the buoy, then NightLandmarks: machine, street (two), shrine, bus, house
+// The lantern at Washline, the buoy, then NightLandmarks: machine, street (two), temple, bus, house
 const int LAMP_COUNT = 8;
 const vec4 LAMPS[LAMP_COUNT] = {
 	vec4(-538.5, 5.0, 183.0, 16.0),
@@ -10,7 +10,7 @@ const vec4 LAMPS[LAMP_COUNT] = {
 	vec4(-116.6, 1.9, 51.6, 9.0),
 	vec4(-174.0, -1.0, 80.0, 6.0),
 	vec4(-188.0, -1.0, 39.0, 6.0),
-	vec4(-300.0, 5.4, -9.0, 9.0),
+	vec4(-300.0, 4.0, -9.5, 10.0),
 	vec4(-201.0, 3.6, 284.0, 9.0),
 	vec4(-392.0, 4.5, 93.0, 12.0)};
 const vec3 LAMP_COLOURS[LAMP_COUNT] = {

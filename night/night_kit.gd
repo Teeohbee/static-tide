@@ -22,7 +22,6 @@ func build() -> void:
 	_washing_lines()
 	_expressway()
 	_walls()
-	_shrine()
 	_home()
 	_buoy()
 	_lantern()
@@ -214,10 +213,6 @@ func _wall(points: Array, thick: float, top: float) -> void:
 		_in_chunk("wall", at, func() -> void:
 			box(Vector3(at.x, (top - 6.0) * 0.5, at.y), Vector3(a.distance_to(b) + 0.5, top + 6.0, thick), "slab", Role.WALL,
 				{"exact": true, "turn_y": -(b - a).angle()}))
-
-func _shrine() -> void:
-	var mound := NightMap.shape_of(map.data.mound)
-	_in_chunk("shrine", middle(mound), NightLandmarks.shrine.bind(self, mound))
 
 # --- Home ---
 

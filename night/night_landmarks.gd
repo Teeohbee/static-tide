@@ -8,13 +8,13 @@ const FROM_DUSK := 0.05
 const FLICKERS := 0.806  # Where the neon shader looks for a failing tube
 const MACHINE := Vector2(-117.4, 50.4)
 const STREET := Vector2(-180.0, 62.0)
-const SHRINE := Vector2(-300.0, -18.0)
+const TEMPLE := Vector2(-300.0, -18.0)
 const BUS := Vector2(-201.0, 286.5)
 const HOUSE := Vector2(-393.3, 96.1)
-const ALL: Array[Vector2] = [MACHINE, STREET, SHRINE, BUS, HOUSE]
+const ALL: Array[Vector2] = [MACHINE, STREET, TEMPLE, BUS, HOUSE]
 
 static func draw(kit: NightKit) -> void:
-	for sight: Array in [["machine", _machine], ["street", _street], ["bus", _bus], ["house", _house]]:
+	for sight: Array in [["machine", _machine], ["street", _street], ["temple", TempleTop.draw.bind(TEMPLE)], ["bus", _bus], ["house", _house]]:
 		kit.begin_part("sight_" + sight[0])
 		(sight[1] as Callable).call(kit)
 		kit.end_part()
@@ -156,48 +156,3 @@ static func _bulbs(kit: NightKit, a: Vector3, b: Vector3) -> void:
 		var at := WardMesher.along_cable(a, b, SAG, float(i) / count)
 		kit.pillar(at - Vector3(0, 0.12, 0), 0.05, 0.05, 0.14, "nboard", Role.TANK, EXACT)
 		kit.ball(at - Vector3(0, 0.2, 0), Vector3(0.14, 0.17, 0.14), "nred" if i % 5 == 2 else "e69234", Role.NEON, {"sides": 6, "random": FROM_DUSK})
-
-# On its mound, facing the way out. Somebody still rows over to light it
-static func shrine(kit: NightKit, mound: PackedVector2Array) -> void:
-	kit.block(mound, -5.0, 1.0, "wallC")
-	var r := WardRng.new(7)
-	for i in 26:
-		var edge := i % mound.size()
-		var at := mound[edge].lerp(mound[(edge + 1) % mound.size()], r.next())
-		kit.ball(Vector3(at.x, 0.1, at.y), Vector3(1.2 + r.next() * 1.6, 0.7 + r.next(), 1.2 + r.next()), "wallC", Role.WALL, {"sides": 6, "lump": 0.3})
-	kit.push(SHRINE.x, 1.0, SHRINE.y)
-	for step in 4:
-		kit.box(Vector3(0, 0.35 + step * 0.7, -1.0 - step), Vector3(15.0 - step * 2.2, 0.7, 13.0 - step * 2.5), "slab")
-	kit.box(Vector3(0, 4.3, -5.0), Vector3(4.2, 2.6, 3.0), "wood2", Role.WOOD, EXACT)
-	for side: float in [-1.0, 1.0]:
-		_pane(kit, Vector3(side * 1.5, 4.3, -3.47), Vector3(0.7, 1.7, 0.06), "b85c1a")
-		kit.box(Vector3(side * 1.5, 4.3, -3.42), Vector3(0.07, 1.7, 0.08), "wood2", Role.WOOD, EXACT)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(side * 1.5, 6.1, -5.0), Vector3(3.7, 0.25, 4.6), "hull2", Role.WOOD, {"turn_z": side * -0.5, "exact": true})
-		kit.pillar(Vector3(side * 3.4, 0, 8.0), 0.42, 0.34, 7.8, "hull", Role.WOOD)
-		kit.pillar(Vector3(side * 3.4, 0, 8.0), 0.6, 0.55, 0.6, "nboard", Role.WOOD)
-		_tube(kit, Vector3(side * 3.4, 0.7, 8.5), Vector3(side * 3.4, 5.9, 8.5), "nred")
-		kit.push(side * 5.9, 0, 6.6, 0, 0, 0.0 if side < 0.0 else 0.14)
-		kit.pillar(Vector3.ZERO, 0.5, 0.36, 1.6, "slab", Role.WALL, {"sides": 6})
-		_pane(kit, Vector3(0, 1.95, 0), Vector3(0.6, 0.6, 0.6), "cc7426", side > 0.0)
-		kit.pillar(Vector3(0, 2.25, 0), 0.85, 0.2, 0.5, "slab", Role.WALL, {"sides": 6})
-		kit.pop()
-	for i in 12:
-		var a := (i - 6) * 0.94
-		var b := (i - 5) * 0.94
-		var from := Vector3(a, 7.6 + a * a * 0.026, 8.0)
-		var to := Vector3(b, 7.6 + b * b * 0.026, 8.0)
-		kit.tube(from, to, 0.38, 0.38, "hull", Role.WOOD, EXACT)
-		_tube(kit, from + Vector3(0, 0, 0.5), to + Vector3(0, 0, 0.5), "nred")
-	kit.box(Vector3(0, 6.1, 8.0), Vector3(7.8, 0.45, 0.45), "hull", Role.WOOD)
-	_paper_lantern(kit, Vector3(0, 5.9, 8.0), 1.3, 0.62)
-	for i in 5:
-		kit.pillar(Vector3(-1.2 + i * 0.55, 0.7, 5.8), 0.13, 0.16, 0.24, ["cloth1", "cloth2", "cloth1", "cloth4", "cloth3"][i], Role.TANK, {"sides": 7})
-	kit.pop()
-	kit.push(SHRINE.x + 8.5, 0.1, SHRINE.y + 13.6, 1.2)
-	kit.box(Vector3(0, 0.0, 0), Vector3(3.4, 0.4, 1.2), "sheet1", Role.WOOD)
-	for side: float in [-0.6, 0.6]:
-		kit.box(Vector3(0, 0.3, side), Vector3(3.8, 0.5, 0.1), "sheet1", Role.WOOD, EXACT)
-	kit.box(Vector3(0, 0.4, 0), Vector3(0.5, 0.08, 1.2), "wood", Role.WOOD, EXACT)
-	kit.tube(Vector3(-1.5, 0.6, 0.3), Vector3(1.6, 0.5, -0.4), 0.05, 0.05, "wood", Role.WOOD, EXACT)
-	kit.pop()
