@@ -31,7 +31,8 @@ func choose(id: String) -> void:
 			"hex":
 				zone.open_menu(zone.local_menu("hex"))
 			"catalogue":
-				zone.open_menu(zone.cabin_menu(), 2 if GameState.owns("tank") else 0)
+				var cabin := zone.cabin_menu()
+				zone.open_menu(cabin, cabin.catalogue_row())
 
 func back() -> void:
 	choose("back")

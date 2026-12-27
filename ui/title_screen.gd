@@ -82,7 +82,7 @@ func _draw() -> void:
 	var rule_y := top + big * 2.15
 	draw_rect(Rect2(left, rule_y, name_w * 0.55, 6), UiKit.RED)
 	draw_rect(Rect2(left + name_w * 0.55 + 10, rule_y, 40, 6), UiKit.BONE)
-	draw_string(UiKit.MONO_FONT, Vector2(left, rule_y + 40), "A COSY FISHING STORY FROM THE SALTLIGHT WARD  //  塩光区", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.DIM)
+	draw_string(UiKit.MONO_FONT, Vector2(left, rule_y + 40), "SALVAGE NIGHTS IN THE SALTLIGHT WARD  //  塩光区", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.DIM)
 	var menu_y := rule_y + 100
 	if not pressed_start:
 		var blink := 0.35 + 0.65 * absf(sin(_time * 2.2))

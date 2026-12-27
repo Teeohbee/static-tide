@@ -165,14 +165,14 @@ static func offers(levels: Dictionary, shop: String, credits: int) -> Array:
 			if entry.kind == "decor":
 				continue
 			rows.append({"id": "owned:" + entry.id, "text": current(levels, entry.id).name, "value": "OWNED",
-				"enabled": false, "desc": current(levels, entry.id).get("desc", ""), "why": "You have the best there is."})
+				"enabled": false, "desc": _desc(current(levels, entry.id)), "why": "You have the best there is."})
 			continue
 		var short: int = int(tier.cost) - credits
 		var label: String = tier.name
 		if entry.kind != "decor":
 			# Tiers count from the base, unless the base is having none at all
 			label += " " + roman(level(levels, entry.id) + (1 if entry.base.get("none", false) else 2))
-		var desc: String = tier.get("desc_at_home" if Parked.is_on and tier.has("desc_at_home") else "desc", "")
+		var desc: String = _desc(tier)
 		if entry.kind == "decor":
 			desc += " +%d comfort." % int(tier.get("comfort", 0))
 		var row := {"id": "buy:" + entry.id, "text": label, "value": "%d CR" % int(tier.cost), "enabled": short <= 0, "desc": desc}
@@ -180,6 +180,9 @@ static func offers(levels: Dictionary, shop: String, credits: int) -> Array:
 			row["why"] = "%d CR short. %s" % [short, desc]
 		rows.append(row)
 	return rows
+
+static func _desc(tier: Dictionary) -> String:
+	return tier.get("desc_at_home" if Parked.is_on and tier.has("desc_at_home") else "desc", "")
 
 static func roman(n: int) -> String:
 	return ["", "I", "II", "III", "IV", "V"][clampi(n, 0, 5)]

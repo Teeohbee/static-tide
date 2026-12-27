@@ -148,6 +148,10 @@ func _run_place(_delta: float) -> void:
 func pass_time(seconds: float) -> void:
 	GameState.advance_time(seconds)
 
+# Fishing, the ship log and the terminal, which only the ward still has
+func has_old_game() -> bool:
+	return true
+
 func local_menu(local: String) -> ZoneMenu:
 	return RuiMenu.new(self) if local == "rui" else HexMenu.new(self)
 
@@ -706,7 +710,7 @@ func _redress() -> void:
 # --- The title ---
 
 const OLD_SAVE_NOTE := "Your save is from an older Static Tide and can't be continued. New game keeps a copy of it."
-const START_OVER_NOTE := "Start over? Your ward, your log and your jobs go."
+const START_OVER_NOTE := "Start over? Your tug, your money and all you've found go."
 
 func _open_title() -> void:
 	current_menu = null
@@ -823,8 +827,8 @@ func _start_game(fresh: bool) -> void:
 func after_cold_open() -> void:
 	blink_to(func() -> void:
 		camera_rig.hold = false
-		barge.can_move = true
 		_resume_free()
+		barge.can_move = not is_ashore()
 		snap_camera()
 	)
 	hud.toast(_welcome_line(), 7.0)

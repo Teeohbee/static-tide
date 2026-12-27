@@ -264,7 +264,7 @@ func test_the_pause_menu_rows_and_where_each_one_goes() -> void:
 	assert_str(_menu_heading()).is_equal("SETTINGS")
 	await _press("back")
 	assert_str(_menu_heading()).is_equal("PAUSED")
-	assert_int(ward.menu.selected).is_equal(PauseMenu.SETTINGS_ROW)
+	assert_int(ward.menu.selected).is_equal(ZoneMenu.row_of("settings", ward.menu.options))
 	# The ship log, and back out of it to the water
 	await _choose("log")
 	assert_int(ward.mode).is_equal(Ward.Mode.LOG)

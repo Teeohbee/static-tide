@@ -20,6 +20,9 @@ func _offers() -> Array[Dictionary]:
 			"do": func() -> void: zone.open_menu(zone.cabin_menu())})
 	return offers
 
+func talker_name(id: String) -> String:
+	return HomeTalk.name_of(id)
+
 func talker_spots() -> Dictionary:
 	var spots := {}
 	for id: String in RooftopPlan.PEOPLE:

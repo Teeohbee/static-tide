@@ -1,18 +1,21 @@
 class_name PauseMenu
 extends ZoneMenu
-# The pause menu: the ship log, your friends, settings, the title and quitting
-
-const SETTINGS_ROW := 3
+# The pause menu: settings, the title and quitting, with the ship log and your friends where there are any
 
 func open(keep_row := 0) -> void:
-	show_rows("Paused", [
-		{"id": "resume", "text": zone.back_to},
-		{"id": "log", "text": "Ship log", "desc": "Your jobs, the records you've landed and the fish you've met."},
-		_friends_row(),
-		{"id": "settings", "text": "Settings", "desc": "Volumes, quality, the retro filter and the terminal's CRT."},
+	show_rows("Paused", shown_rows(), UiKit.TEAL, "%s  //  %d CR" % [GameState.clock_text().to_upper(), GameState.credits], keep_row)
+
+func shown_rows() -> Array:
+	var made := [{"id": "resume", "text": zone.back_to}]
+	if zone.has_old_game():
+		made.append({"id": "log", "text": "Ship log", "desc": "Your jobs, the records you've landed and the fish you've met."})
+		made.append(_friends_row())
+	made.append_array([
+		{"id": "settings", "text": "Settings", "desc": "Sound, picture, controls and text."},
 		{"id": "title", "text": "Save and go to title"},
 		{"id": "quit", "text": "Save and quit"},
-	], UiKit.TEAL, "%s  //  %d CR" % [GameState.clock_text().to_upper(), GameState.credits], keep_row)
+	])
+	return made
 
 func choose(id: String) -> void:
 	match id:

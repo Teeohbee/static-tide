@@ -71,9 +71,9 @@ func _run() -> void:
 		Zone.cold_open = true
 		home._start_game(true)
 		for part in 3:
-			home.mode_controllers[Zone.Mode.OPEN].elapsed = 1.0 + part * 15.0
+			home.mode_controllers[Zone.Mode.OPEN].elapsed = 0.5 + part * 3.5
 			await _shot("open-%d" % part, 20)
-		(home.mode_controllers[Zone.Mode.OPEN] as ColdOpenMode)._to_dusk()
+		(home.mode_controllers[Zone.Mode.OPEN] as HomeOpenMode)._meet_rui()
 		await _shot("hail", 90)
 	get_tree().quit()
 

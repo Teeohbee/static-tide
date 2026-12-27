@@ -32,6 +32,9 @@ func show_rows(title: String, rows: Array, accent: Color, subtitle: String, keep
 		zone.menu.select(keep_row)
 	zone._set_mode(Zone.Mode.MENU)
 
+static func row_of(id: String, rows: Array) -> int:
+	return rows.find_custom(func(row: Dictionary) -> bool: return row.id == id)
+
 # How many things a shop has left that you can afford, for its row in a menu
 static func shop_value(shop: String) -> String:
 	var left := 0

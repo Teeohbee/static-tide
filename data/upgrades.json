@@ -155,7 +155,7 @@
 		"kind": "decor",
 		"shop": "catalogue",
 		"tiers": [{"name": "Circuit wind chimes", "cost": 60, "comfort": 1,
-			"desc": "Old circuit boards on fishing line, ticking in the wind off the canal."}]
+			"desc": "Old circuit boards on wire, ticking in the wind off the sea."}]
 	},
 	{
 		"id": "hammock",

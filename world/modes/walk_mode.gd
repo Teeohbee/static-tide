@@ -28,12 +28,12 @@ func process(delta: float, input: WardInput) -> void:
 		target = picker.next(zone.walker.position)
 	if target.is_empty():
 		zone.target_marker.put_out()
-		zone.hud.set_prompts([["RT", "Jog"], ["R3", "Look"], ["Y", "Ship log"]])
+		zone.hud.set_prompts([["RT", "Jog"], ["R3", "Look"]] + ([["Y", "Ship log"]] if zone.has_old_game() else []))
 	else:
 		zone.show_target(target, picker)
 	if input.act_pressed and not target.is_empty():
 		target.do.call()
-	elif input.just_pressed("fish_log"):
+	elif input.just_pressed("fish_log") and zone.has_old_game():
 		zone.open_log()
 	elif input.just_pressed("pause"):
 		zone.open_menu(PauseMenu.new(zone))

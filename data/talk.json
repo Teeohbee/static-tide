@@ -1,0 +1,78 @@
+{
+	"hail": [
+		"Oi! You on the old tug! You found us, then.",
+		"Welcome to Saltlight. Most of it's underneath you. We live on the bit that isn't.",
+		"There's good salvage down there for anyone with a winch. Bring it up after dark and Hex will pay you for it.",
+		"No rush, though. Tie up, have a look round. The sea's not going anywhere."
+	],
+	"people": {
+		"rui": {
+			"name": "Auntie Rui",
+			"meets": ["There you are. Sit, sit. The rain won't stop tonight, or tomorrow.", "First bowl's on the house. So is the second, if you look cold."],
+			"says": [
+				["The towers up there have sun lamps. We have neon. I know which I'd rather."],
+				["This broth's been going for nine years. I just keep adding to it."],
+				["You've got sea on your boots. Good. Means you came back."],
+				["If the jukebox skips, kick it. Low down, on the left. Gently."],
+				["People say the roof leaks. It's a roof with no roof on it. Of course it leaks."],
+				["Eat before you go out. Nobody ever hauled anything good on an empty stomach."]
+			]
+		},
+		"hex": {
+			"name": "Hex",
+			"meets": ["Mm. New hands. Don't drip on the hardware.", "Whatever you haul up, I'll buy. Knocks come off the price. I also fix tugs, and yours needs it."],
+			"says": [
+				["Old wire and old water. Both find the lowest place."],
+				["A fair price is one we both complain about."],
+				["Never buy a battery from anyone who's smiling."],
+				["Rust is just metal telling you its age."],
+				["The sea gives back what it likes. Mostly bolts."],
+				["Cheap rope, short story."]
+			]
+		},
+		"courier": {
+			"name": "Pell",
+			"meets": ["Pell. I do deliveries. Up there, mostly, down here when I'm hungry.", "Nice tug. Does it always lean like that?"],
+			"says": [
+				["Thirty drops tonight and every lift in the towers is out. They never take the stairs themselves, you know."],
+				["Rui's broth, though. I'd climb for that."],
+				["Someone ordered one candle today. Forty floors up. One candle."],
+				["I'm not resting. I'm waiting for the rain to ease off. Could be a while."],
+				["You can see the whole route from the garden. Makes it look short. It isn't."]
+			]
+		},
+		"bo": {
+			"name": "Old Bo",
+			"meets": ["So you're the one on the old tug. She's a good boat. Stubborn.", "Bo. I sit here. Somebody has to."],
+			"says": [
+				["Ease off early when you're coming up on something. She'll carry on a while after you've changed your mind."],
+				["My knee says rain. My knee's never wrong, but then neither is anyone, round here."],
+				["I planted those beans. The gulls think they did."],
+				["Quiet night, last night. I like to hear the motor coming back, though."],
+				["Best seat on the roof, this. Don't tell the others."]
+			]
+		},
+		"yuki": {
+			"name": "Yuki",
+			"meets": ["Mind the seedlings. No, the other seedlings.", "Yuki. The garden's mine. Well, it's everyone's, but I'm the one who waters it."],
+			"says": [
+				["You'd think a place this wet wouldn't need watering. It's all salt, though. Everything up here drinks from the tank."],
+				["The tomatoes sulk if you stare at them. I'm serious."],
+				["I like it up here when the lights come on. Everyone looks smaller and nicer."],
+				["Take some mint down to Rui, would you? No, never mind. I'll shout."],
+				["There's soil in these beds from eleven different roofs. I carried most of it."]
+			]
+		},
+		"watcher": {
+			"name": "Ines",
+			"meets": ["Shh. No, it's fine, I was only counting.", "Ines. If you go out at night, I'll be the one watching your light."],
+			"says": [
+				["The water's higher than yesterday. It's always higher than yesterday."],
+				["Don't mind me. I just like to know where everything is."],
+				["When it clears you can see eleven stars from here. Twelve, if you're generous."],
+				["I saw you turn for home last night. You always look faster coming back."],
+				["The airship's late. It's been late every night for six years. I'd worry if it wasn't."]
+			]
+		}
+	}
+}

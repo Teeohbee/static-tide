@@ -14,6 +14,7 @@ var city: Node3D
 var haul_on_deck: Node3D
 var _drawn_haul: Array = []
 var life: HomeLife
+var talk := HomeTalk.new()
 
 func _enter_tree() -> void:
 	Parked.is_on = true
@@ -113,6 +114,7 @@ func _build_mode_controllers() -> void:
 	super()
 	walking = HomeWalkMode.new(self)
 	mode_controllers[Mode.WALK] = walking
+	mode_controllers[Mode.OPEN] = HomeOpenMode.new(self)
 
 func camera_shot() -> CameraRig.Shot:
 	if mode == Mode.TITLE:
@@ -146,23 +148,22 @@ func go_hauling() -> void:
 
 # --- Talk ---
 
-func local_menu(local: String) -> ZoneMenu:
-	return HomeStallMenu.new(self, local)
+func has_old_game() -> bool:
+	return false
+
+func local_menu(_local: String) -> ZoneMenu:
+	return HomeStallMenu.new(self)
 
 func cabin_menu() -> CabinMenu:
 	return TugMenu.new(self)
 
 func passerby(id: String) -> Array:
-	return Parked.passerby(id)
+	var lines := talk.next(id)
+	GameState.save()
+	return lines
 
 func talk_to(local: String) -> void:
-	var visit := Story.yuki_visit()
-	if local in locals:
-		visit = Parked.rui_visit() if local == "rui" else Parked.hex_visit()
-	GameState.apply_story_effects(visit.effects)
-	GameState.save()
-	var sells := local in locals and HomeStallMenu.new(self, local).is_worth_opening()
-	play_dialogue(visit.lines, open_menu.bind(local_menu(local)) if sells else _resume_free)
+	play_dialogue(passerby(local), open_menu.bind(local_menu(local)) if local == "hex" else _resume_free)
 
 func show_hint(_moment: String) -> bool:
 	return false
@@ -180,7 +181,7 @@ func _wake_line(when: String) -> String:
 
 # In low over the water from the open sea
 func cold_open_view(t: float) -> Transform3D:
-	var s := clampf(t / ColdOpen.SECONDS, 0.0, 1.0)
+	var s := clampf(t / HomeOpenMode.SECONDS, 0.0, 1.0)
 	var eye := Vector3(lerpf(6.0, -6.0, s) + sin(t * 0.13) * 0.5, lerpf(4.4, 2.6, s) + sin(t * 0.4) * 0.15, lerpf(66.0, 25.0, s))
 	return Transform3D(Basis.looking_at(Vector3(lerpf(-4.0, 1.0, s), lerpf(9.0, 5.4, s), -10.0) - eye), eye)
 
@@ -189,4 +190,4 @@ func hail_view() -> Transform3D:
 	return Transform3D(Basis.looking_at(RooftopPlan.PEOPLE.rui[0] + Vector3(0.6, 1.4, 0) - eye), eye)
 
 func hail() -> Array:
-	return Parked.hail()
+	return HomeTalk.hail()
