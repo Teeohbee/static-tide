@@ -16,6 +16,10 @@ static func data() -> Dictionary:
 static func name_of(id: String) -> String:
 	return data().people[id].name
 
+# What Hex says over each sign
+static func mending(sign_id: String) -> Array:
+	return _spoken("hex", data().mends[sign_id])
+
 static func hail() -> Array:
 	return _spoken("rui", data().hail)
 

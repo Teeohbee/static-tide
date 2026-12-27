@@ -1,5 +1,5 @@
 extends GameSuite
-# One night on the pad from the tug to waking at Home, what somebody lost given back and the rest sold to Hex
+# One night on the pad from the tug to waking at Home, what somebody lost given back, the rest sold to Hex, and dusk
 
 const STEP := 1.0 / 60.0  # Seconds a frame, however fast the machine is
 const GIVE_UP := 1200.0  # Seconds of play
@@ -48,11 +48,21 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
 	assert_int(home.mode).is_not_equal(Zone.Mode.TITLE)
 	for it: Dictionary in lost:
-		home.walking.talk_on_foot(it.owner)
-		home._resume_free()
+		if it.kind == Treasures.SIGN:
+			home.hand_hex_the_sign(it.id)
+		else:
+			home.walking.talk_on_foot(it.owner)
+			home._resume_free()
 		assert_bool(Treasures.is_home(GameState.treasures, it.id)).is_true()
 	assert_int(GameState.credits).is_equal(credits)
 	home.open_menu(home.local_menu("hex"))
 	home.current_menu.choose("sell_haul")
 	assert_int(GameState.credits).is_equal(credits + made)
 	assert_array(GameState.haul).is_empty()
+	home.current_menu.choose("leave")
+	for frame in 1200:
+		await get_tree().process_frame
+		if frame > 10 and home.mode == Zone.Mode.WALK and not home.fx.is_busy():
+			break
+	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
+	assert_int(home.mode).is_equal(Zone.Mode.WALK)

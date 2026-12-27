@@ -120,3 +120,15 @@ func test_home_counts_only_after_leaving_it_and_stopped() -> void:
 	assert_bool(night.can_tie_up(Vector2(5, 0), 0.5)).is_true()
 	night.tie_up()
 	assert_int(night.stage).is_equal(HaulNight.Stage.HOME)
+
+func test_a_lettered_sign_never_comes_up_backwards() -> void:
+	var record := Treasures.record("open_sign")
+	var right_way := SalvageThing.new(record)
+	var tonight: Array[Dictionary] = []
+	for i in HaulNight.THINGS:
+		tonight.append(record)
+	for the_seed in 6:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = the_seed
+		for it in HaulNight.new(rng, _places(), tonight).lying:
+			assert_array(it.thing.outlines).is_equal(right_way.outlines)

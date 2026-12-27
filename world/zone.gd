@@ -3,7 +3,7 @@ extends Node3D
 # A place the game is played in, with your barge at it: the screen, the menus, talk, sleep, the hour, the weather and the
 # modes. Ward and Home each build their own place and say what's different about it.
 
-enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN, CREDITS }
+enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN, CREDITS, SIGNS }
 
 const FOV := 56.7  # The reference's lens
 
@@ -540,6 +540,7 @@ func _build_mode_controllers() -> void:
 		Mode.TERMINAL: TerminalMode.new(self),
 		Mode.HINT: HintMode.new(self),
 		Mode.OPEN: ColdOpenMode.new(self),
+		Mode.SIGNS: ZoneMode.new(self),
 	}
 
 func _set_mode(new_mode: Mode) -> void:

@@ -60,7 +60,7 @@ func show_card(thing: SalvageThing, result: Dictionary) -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lines.add_child(note)
 	if thing.treasure != "":
-		lines.add_child(UiKit.mono("SOMEBODY'S MISSING THIS", UiKit.px(26), UiKit.AMBER))
+		lines.add_child(UiKit.mono("SOMEBODY'S MISSING THIS" if Treasures.record(thing.treasure).kind == Treasures.ITEM else "HEX COULD MEND THIS", UiKit.px(26), UiKit.AMBER))
 		card.visible = true
 		return
 	lines.add_child(UiKit.mono("%d CR" % result.fetched, UiKit.px(44), UiKit.AMBER))

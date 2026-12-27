@@ -1,9 +1,10 @@
 class_name Treasures
 extends RefCounted
-# The finds that are never sold, from data/treasures.json: what the neighbours lost. Works on the save's record of them (id -> ABOARD or HOME).
+# The finds that are never sold, from data/treasures.json: what the neighbours lost, and neon signs for Hex to mend. Works on the save's record of them (id -> ABOARD or HOME).
 
 const PATH := "res://data/treasures.json"
 const ITEM := "item"
+const SIGN := "sign"
 const ABOARD := "aboard"  # On the tug, not yet handed over
 const HOME := "home"
 
@@ -30,8 +31,8 @@ static func ids(kind: String) -> Array[String]:
 static func unfound(found: Dictionary) -> Array:
 	return all().filter(func(it: Dictionary) -> bool: return not found.has(it.id))
 
-static func aboard(found: Dictionary) -> Array:
-	return all().filter(func(it: Dictionary) -> bool: return found.get(it.id, "") == ABOARD)
+static func aboard(found: Dictionary, kind := "") -> Array:
+	return all().filter(func(it: Dictionary) -> bool: return found.get(it.id, "") == ABOARD and kind in ["", it.kind])
 
 static func how_many_home(found: Dictionary, kind: String) -> int:
 	return ids(kind).filter(func(id: String) -> bool: return is_home(found, id)).size()

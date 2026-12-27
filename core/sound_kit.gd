@@ -514,6 +514,31 @@ static func buzz_up() -> AudioStreamWAV:
 		samples.append(buzz * 0.3 * stutter * swell + tick)
 	return _to_wav(_fade_out(samples), false)
 
+const SIGN_SECONDS := 2.2
+const SIGN_OFF: Array[Vector2] = [Vector2(0.12, 0.22), Vector2(0.34, 0.4)]  # As HomeSignsMode.OFF
+
+# A mended sign catching: ticks and buzz in time with its stutter, then a soft two-note glow as it holds
+static func sign_lights() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1974
+	var samples := PackedFloat32Array()
+	for frame in int(SIGN_SECONDS * MIX_RATE):
+		var seconds := frame / MIX_RATE
+		var is_out := SIGN_OFF.any(func(out: Vector2) -> bool: return seconds >= out.x and seconds < out.y)
+		var since := seconds
+		for out in SIGN_OFF:
+			if seconds >= out.y:
+				since = seconds - out.y
+		var buzz := 0.0
+		for harmonic in range(1, 7):
+			buzz += sin(TAU * 100.0 * harmonic * seconds) / harmonic
+		buzz *= 0.0 if is_out else 0.22 * (1.0 - smoothstep(0.5, 1.6, seconds) * 0.8)
+		var tick := 0.0 if is_out else (rng.randf() * 2.0 - 1.0) * 0.5 * exp(-since * 220.0)
+		var held := maxf(seconds - SIGN_OFF[-1].y, 0.0)
+		var glow := (sin(TAU * 392.0 * seconds) + 0.7 * sin(TAU * 587.33 * seconds)) * smoothstep(0.0, 0.12, held) * exp(-held * 2.2) * 0.22
+		samples.append(buzz + tick + glow)
+	return _to_wav(_fade_out(samples), false)
+
 # --- Weather: four rain loops (wide, at full rate so the hiss keeps its top), the city hum and thunder ---
 
 const RAIN_MIX_RATE := 44100.0

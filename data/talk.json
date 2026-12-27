@@ -5,6 +5,14 @@
 		"There's good salvage down there for anyone with a winch. Bring it up after dark and Hex will pay you for it.",
 		"No rush, though. Tie up, have a look round. The sea's not going anywhere."
 	],
+	"mends": {
+		"neon_moon": ["That's off the old tea house. Two tubes gone, one bad joint.", "It'll be up by tonight. High up. It's a moon."],
+		"neon_cat": ["Somebody loved this. Look at that tail.", "New transformer and it's a cat again. It'll be up by tonight."],
+		"neon_peach": ["Pink and amber on one circuit. Whoever bent this was showing off.", "Fine. So will I. It'll be up by tonight."],
+		"neon_swallow": ["I used to walk under this one. Every day.", "It goes up over my shop. That's not up for discussion."],
+		"neon_bath": ["Hm. The steam's a separate run. That's good work.", "I'll put it by the water. It'll be up by tonight."],
+		"open_sign": ["Rui's been open nine years without a sign to say so.", "She'll complain about it. Then she'll polish it."]
+	},
 	"people": {
 		"rui": {
 			"name": "Auntie Rui",

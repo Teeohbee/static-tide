@@ -5,6 +5,7 @@ extends Zone
 const SCENE := "res://home/home.tscn"
 const FIDGETS := {"rui": "stir", "hex": "visor"}
 const CITY := ["city_wall", "city_towers", "city_front", "city_crowd", "wheel", "airship"]
+const DUSK_FALLS := 1.1  # Seconds
 const WELCOME := "Home, at dusk. Have a look round and say hello. Your tug's at the edge when you want to head out."
 
 # In the hull's frame: the first sits on the coiled rope
@@ -14,6 +15,9 @@ var city: Node3D
 var haul_on_deck: Node3D
 var _drawn_haul: Array = []
 var keepsakes := Keepsakes.new()
+var signs := RoofSigns.new()
+var evening_is_due := false  # Hex has bought or mended something, so dusk falls on leaving the counter
+var signs_due: Array[String] = []  # Mended, and dark until then
 var life: HomeLife
 var talk := HomeTalk.new()
 
@@ -37,6 +41,7 @@ func _build_place() -> void:
 	add_child(life)
 	walk_map = RooftopDecks.new()
 	add_child(keepsakes)
+	add_child(signs)
 	for id: String in RooftopPlan.PEOPLE:
 		_add_person(id)
 	_moor_the_tug()
@@ -87,6 +92,10 @@ func _redress() -> void:
 		(walk_map as RooftopDecks).keepsakes = keepsakes.shown()
 		look.lamps_moved()
 		_step_clear()
+	var hung: Array[String] = []
+	hung.assign(Treasures.ids(Treasures.SIGN).filter(func(id: String) -> bool: return Treasures.is_home(GameState.treasures, id) and id not in signs_due))
+	if signs.show_only(hung):
+		look.lamps_moved()
 
 # What's returned can land where you're standing
 func _step_clear() -> void:
@@ -139,6 +148,7 @@ func _build_mode_controllers() -> void:
 	walking = HomeWalkMode.new(self)
 	mode_controllers[Mode.WALK] = walking
 	mode_controllers[Mode.OPEN] = HomeOpenMode.new(self)
+	mode_controllers[Mode.SIGNS] = HomeSignsMode.new(self)
 
 func camera_shot() -> CameraRig.Shot:
 	if mode == Mode.TITLE:
@@ -150,12 +160,15 @@ func camera_shot() -> CameraRig.Shot:
 	return CameraRig.Shot.FIRST_PERSON if walking.first_person else CameraRig.Shot.WALK
 
 func _begin_here() -> void:
+	evening_is_due = false
+	signs_due.clear()
+	_redress()
 	walker.place(walk_map, RooftopPlan.STARTS_AT, RooftopPlan.FACING_IN)
 	camera_rig.yaw = RooftopPlan.FACING_IN
 	snap_camera()
 
 func _run_place(_delta: float) -> void:
-	walker.visible = not is_resting() and mode != Mode.OPEN
+	walker.visible = not is_resting() and mode not in [Mode.OPEN, Mode.SIGNS]
 
 func _animate_world(delta: float) -> void:
 	super(delta)
@@ -176,7 +189,10 @@ func has_old_game() -> bool:
 	return false
 
 func progress() -> Array[String]:
-	return ["RETURNED %d OF %d" % [Treasures.how_many_home(GameState.treasures, Treasures.ITEM), Treasures.ids(Treasures.ITEM).size()]]
+	var lines: Array[String] = []
+	for line: Array in [["RETURNED", Treasures.ITEM], ["SIGNS LIT", Treasures.SIGN]]:
+		lines.append("%s %d OF %d" % [line[0], Treasures.how_many_home(GameState.treasures, line[1]), Treasures.ids(line[1]).size()])
+	return lines
 
 func local_menu(_local: String) -> ZoneMenu:
 	return HomeStallMenu.new(self)
@@ -208,9 +224,52 @@ func _wake_line(when: String) -> String:
 	var line := "You sleep until morning. %s today." % Calendar.WEATHER_NAMES[GameState.weather()]
 	if not GameState.haul.is_empty():
 		line += " Your haul's on the deck. Hex buys salvage."
-	if not Treasures.aboard(GameState.treasures).is_empty():
+	if not Treasures.aboard(GameState.treasures, Treasures.SIGN).is_empty():
+		line += " Hex could mend that sign."
+	if not Treasures.aboard(GameState.treasures, Treasures.ITEM).is_empty():
 		line += " Somebody up here lost something you've found."
 	return line
+
+# --- Dusk ---
+
+func hand_hex_the_sign(id: String) -> void:
+	signs_due.append(id)
+	evening_is_due = true
+	GameState.hand_over(id)
+	GameState.save()
+	Audio.play_cue("gift")
+
+# The day's business is done: the light goes, the lamps come on, and any sign just mended lights up
+func bring_on_dusk() -> void:
+	evening_is_due = false
+	menu.close()
+	current_menu = null
+	_resume_free()
+	await fx.slow_fade(func() -> void:
+		if GameState.phase() == Clock.Phase.DAY:
+			GameState.hour = Clock.DUSK_START
+			GameState.save()
+			_apply_time_of_day(true)
+			_start_dusk_wave()
+		if signs_due.is_empty():
+			return
+		var mode_for_it := mode_controllers[Mode.SIGNS] as HomeSignsMode
+		mode_for_it.due.assign(signs_due)
+		signs_due.clear()
+		_redress()
+		for id in mode_for_it.due:
+			signs.light(id, false)
+		_set_mode(Mode.SIGNS)
+	, "", "", 0.0, DUSK_FALLS)
+
+func back_on_the_roof() -> void:
+	_resume_free()
+	snap_camera()
+
+static func sign_view(id: String) -> Transform3D:
+	var at: Vector3 = RooftopPlan.SIGNS[id][0]
+	var eye := at + Basis(Vector3.UP, RooftopPlan.SIGNS[id][1]) * (RooftopPlan.SIGNS[id][2] as Vector3)
+	return Transform3D(Basis.looking_at(at - eye), eye)
 
 # --- The opening ---
 

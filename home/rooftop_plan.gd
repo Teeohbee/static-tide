@@ -53,6 +53,15 @@ const KEEPSAKES := {  # Treasure: [where, turn, how much floor it takes]
 	"star_globe": [Vector3(-7.45, GARDEN_Y, -3.0), 0.0, 0.26],
 }
 
+const SIGNS := {  # Treasure: [its middle, turn, where the camera sees it light, from its middle]
+	"neon_moon": [Vector3(-6.6, GARDEN_Y + 3.1, -6.5), 0.0, Vector3(1.2, -1.2, 4.6)],
+	"neon_cat": [Vector3(-8.2, DECK_Y + 2.96 + 1.02, 0.6), 0.0, Vector3(0.9, -0.5, 3.6)],
+	"neon_peach": [Vector3(10.75, DECK_Y + 0.6 + 1.75, 4.6), -PI / 2.0, Vector3(-0.8, -0.2, 3.6)],
+	"neon_swallow": [Vector3(7.6, DECK_Y + LIFT_HOUSE_HIGH + 2.75, -4.05), 0.0, Vector3(-1.2, -1.3, 4.6)],
+	"neon_bath": [Vector3(-10.8, DECK_Y + 0.6 + 1.35, 3.6), PI / 2.0, Vector3(-0.8, -0.1, 3.4)],
+	"open_sign": [RUIS_BAR + Vector3(2.1, 2.2, 1.55), 0.0, Vector3(-1.9, -0.35, 2.3)],
+}
+
 const POSTS: Array[Vector2] = [Vector2(-3.6, 1.6), Vector2(3.8, 1.2), Vector2(3.8, 4.9), Vector2(-3.8, 5.2), Vector2(-10.6, 6.4), Vector2(10.6, 6.4)]
 const TABLES: Array[Vector2] = [Vector2(0.6, 3.9), Vector2(-7.4, 4.6)]
 const SOFAS: Array[Rect2] = [Rect2(-1.42, 1.4, 2.42, 0.95), Rect2(-3.2, 2.5, 0.95, 2.4)]
