@@ -7,7 +7,7 @@ const EXACT := {"exact": true}
 const FROM_DUSK := 0.05
 const FLICKERS := 0.806  # Where the neon shader looks for a failing tube
 const MACHINE := Vector2(-117.4, 50.4)
-const STREET := Vector2(-162.0, 62.0)
+const STREET := Vector2(-180.0, 62.0)
 const SHRINE := Vector2(-300.0, -18.0)
 const BUS := Vector2(-201.0, 286.5)
 const HOUSE := Vector2(-393.3, 96.1)
@@ -80,13 +80,13 @@ static func _machine(kit: NightKit) -> void:
 
 # Shop signs still lit on the roofs under the way out, leaning back to be read on the way west
 static func _street(kit: NightKit) -> void:
-	for sign_of: Array in [["SOUP", -146.0, 48.0, 4.6, "npink", 0.10, 9], ["BATHS", -172.0, 79.0, 4.6, "namber", -0.10, 9], ["HOTEL", -194.0, 45.0, 4.6, "nred", 0.06, 1]]:
+	for sign_of: Array in [["BATHS", -172.0, 79.8, 4.6, "namber", -0.10, []], ["HOTEL", -194.0, 45.0, 4.6, "nred", 0.06, [1]]]:
 		var text: String = sign_of[0]
 		var high: float = sign_of[3]
 		var wide := text.length() * high * 0.86
 		kit.push(sign_of[1], -3.2, sign_of[2], PI / 2.0 + float(sign_of[5]), -PI / 2.0 + 0.55)
 		kit.box(Vector3(0, 0, -0.4), Vector3(wide + 1.4, high + 1.4, 0.2), "wallC", Role.WALL, EXACT)
-		kit.neon_text(text, Vector3(-wide / 2.0 + high * 0.08, -high / 2.0, 0), high, sign_of[4], {"comes_on": 0.55, "slick": true, "radius": 0.15, "dead": [sign_of[6]]})
+		kit.neon_text(text, Vector3(-wide / 2.0 + high * 0.08, -high / 2.0, 0), high, sign_of[4], {"comes_on": 0.55, "slick": true, "radius": 0.15, "dead": sign_of[6]})
 		kit.pop()
 
 # The last one home, with somebody still waiting on it
@@ -103,9 +103,9 @@ static func _bus(kit: NightKit) -> void:
 			var x := -4.9 + i * 1.5
 			if i == 5:
 				kit.box(Vector3(x, 1.75, side * 1.44), Vector3(1.15, 2.6, 0.1), "cloth3", Role.TANK, EXACT)
-				_pane(kit, Vector3(x, 2.3, side * 1.5), Vector3(0.8, 1.1, 0.05), "c8681e")
+				_pane(kit, Vector3(x, 2.3, side * 1.5), Vector3(0.8, 1.1, 0.05), "cc7426")
 				continue
-			_pane(kit, Vector3(x, 2.4, side * 1.36), Vector3(1.25, 1.1, 0.05), "c8681e", i in [1, 4])
+			_pane(kit, Vector3(x, 2.4, side * 1.36), Vector3(1.25, 1.1, 0.05), "cc7426", i in [1, 4])
 			kit.box(Vector3(x - 0.35, 2.0, side * 1.4), Vector3(0.5, 0.42, 0.06), "nboard", Role.TANK, EXACT)
 		_person(kit, Vector3(-1.95, 2.2, side * 1.42))
 		for x: float in [-3.9, 4.0]:
@@ -128,7 +128,7 @@ static func _house(kit: NightKit) -> void:
 	kit.box(Vector3(2.0, 3.5, 0.2), Vector3(1.4, 1.0, 1.4), "sheet1", Role.TANK)
 	for at: Vector3 in [Vector3(-1.4, 1.5, 1.82), Vector3(-1.4, 1.5, -1.82), Vector3(1.4, 1.5, -1.82), Vector3(-2.72, 1.5, 0.2), Vector3(2.72, 1.5, 0.2)]:
 		kit.push(at.x, at.y, at.z, 0.0 if absf(at.x) < 2.0 else PI / 2.0)
-		_pane(kit, Vector3.ZERO, Vector3(1.3, 1.1, 0.06), "cc701c")
+		_pane(kit, Vector3.ZERO, Vector3(1.3, 1.1, 0.06), "ea9a3a")
 		kit.box(Vector3.ZERO, Vector3(0.07, 1.1, 0.12), "wood2", Role.WOOD, EXACT)
 		for y: float in [0.12, 0.56]:
 			kit.box(Vector3(0, y, 0), Vector3(1.4, 0.07, 0.14), "wood2", Role.WOOD, EXACT)
@@ -155,7 +155,7 @@ static func _bulbs(kit: NightKit, a: Vector3, b: Vector3) -> void:
 	for i in range(1, count):
 		var at := WardMesher.along_cable(a, b, SAG, float(i) / count)
 		kit.pillar(at - Vector3(0, 0.12, 0), 0.05, 0.05, 0.14, "nboard", Role.TANK, EXACT)
-		kit.ball(at - Vector3(0, 0.2, 0), Vector3(0.12, 0.15, 0.12), "nred" if i % 5 == 2 else "d07a20", Role.NEON, {"sides": 6, "random": FROM_DUSK})
+		kit.ball(at - Vector3(0, 0.2, 0), Vector3(0.14, 0.17, 0.14), "nred" if i % 5 == 2 else "ee9e3a", Role.NEON, {"sides": 6, "random": FROM_DUSK})
 
 # On its mound, facing the way out. Somebody still rows over to light it
 static func shrine(kit: NightKit, mound: PackedVector2Array) -> void:
@@ -179,7 +179,7 @@ static func shrine(kit: NightKit, mound: PackedVector2Array) -> void:
 		_tube(kit, Vector3(side * 3.4, 0.7, 8.5), Vector3(side * 3.4, 5.9, 8.5), "nred")
 		kit.push(side * 5.9, 0, 6.6, 0, 0, 0.0 if side < 0.0 else 0.14)
 		kit.pillar(Vector3.ZERO, 0.5, 0.36, 1.6, "slab", Role.WALL, {"sides": 6})
-		_pane(kit, Vector3(0, 1.95, 0), Vector3(0.6, 0.6, 0.6), "c8681e", side > 0.0)
+		_pane(kit, Vector3(0, 1.95, 0), Vector3(0.6, 0.6, 0.6), "cc7426", side > 0.0)
 		kit.pillar(Vector3(0, 2.25, 0), 0.85, 0.2, 0.5, "slab", Role.WALL, {"sides": 6})
 		kit.pop()
 	for i in 12:

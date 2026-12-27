@@ -43,8 +43,8 @@ const vec4 LAMPS[LAMP_COUNT] = vec4[](
 	vec4(-538.5, 5.0, 183.0, 16.0),
 	vec4(-1.8, 2.6, 9.8, 3.0),
 	vec4(-116.6, 1.9, 51.6, 9.0),
-	vec4(-146.0, -1.0, 48.0, 6.0),
-	vec4(-174.0, -1.0, 78.0, 6.0),
+	vec4(-174.0, -1.0, 80.0, 6.0),
+	vec4(-192.0, -1.0, 45.0, 6.0),
 	vec4(-300.0, 5.4, -9.0, 9.0),
 	vec4(-201.0, 3.6, 284.0, 9.0),
 	vec4(-392.0, 4.5, 93.0, 12.0));
@@ -52,13 +52,13 @@ const vec3 LAMP_COLOURS[LAMP_COUNT] = vec3[](
 	vec3(0.18, 0.88, 0.82),
 	vec3(1.0, 0.9, 0.7),
 	vec3(1.0, 0.75, 0.45),
-	vec3(1.0, 0.3, 0.62),
-	vec3(1.0, 0.6, 0.25),
+	vec3(0.8, 0.48, 0.2),
+	vec3(0.9, 0.22, 0.18),
 	vec3(1.3, 0.6, 0.28),
 	vec3(1.0, 0.78, 0.45),
-	vec3(1.4, 0.85, 0.38));
+	vec3(1.7, 1.0, 0.42));
 
-const vec2 STREET = vec2(-172.0, 62.0);  // The middle of the signs under the water
+const vec2 STREET = vec2(-182.0, 62.0);  // The middle of the signs under the water
 
 const vec2 FLASH = vec2(4.0, 0.5);  // As NightOut has it
 
@@ -195,8 +195,8 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 		c = under * mix(vec3(0.8, 0.95, 0.8), deep * 2.0, 0.25 + 0.03 * below);
 	}
 	if (over_street > 0.0) {
-		c = neon ? mix(deep, under, 0.42) : c;
-		c += sunken_light(r, to_water) * 0.55 * over_street * uNight;
+		c = neon ? mix(deep, under, 0.28) : below < 90.0 ? mix(c, under, 0.3 * over_street) : c;
+		c += sunken_light(r, to_water) * 0.5 * over_street * uNight;
 	}
 	float away = to_water + (uOnLens > 0.5 ? 0.0 : (nz(at.xz * vec2(0.006, 0.013)).r - 0.5) * 46.0);
 	c = mix(c, shallow, step(34.0, away) * 0.35 + step(70.0, away) * 0.30);
