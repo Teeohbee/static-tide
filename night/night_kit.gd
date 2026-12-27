@@ -209,25 +209,8 @@ func _wall(points: Array, thick: float, top: float) -> void:
 				{"exact": true, "turn_y": -(b - a).angle()}))
 
 func _shrine() -> void:
-	var shape := NightMap.shape_of(map.data.mound)
-	var at := middle(shape)
-	_in_chunk("shrine", at, func() -> void:
-		block(shape, -5.0, 1.6, "wallC")
-		push(at.x, 1.6, at.y)
-		for step in 4:
-			box(Vector3(0, 0.4 + step * 0.8, -2.0 - step), Vector3(16.0 - step * 2.0, 0.8, 14.0 - step * 2.5), "slab")
-		for side: float in [-1.0, 1.0]:
-			pillar(Vector3(side * 3.4, 0, 8.0), 0.4, 0.34, 7.4, "hull", Role.WOOD)
-		box(Vector3(0, 7.5, 8.0), Vector3(9.6, 0.6, 0.7), "hull", Role.WOOD)
-		box(Vector3(0, 6.1, 8.0), Vector3(7.6, 0.45, 0.45), "hull", Role.WOOD)
-		for side: float in [-1.0, 1.0]:
-			tube(Vector3(side * 3.4, 0.4, 8.5), Vector3(side * 3.4, 6.0, 8.5), 0.09, 0.09, "nred", Role.NEON, {"random": NightLandmarks.FROM_DUSK, "exact": true})
-			pillar(Vector3(side * 5.6, 0, 7.0), 0.5, 0.4, 1.7, "slab", Role.WALL, {"sides": 6})
-			box(Vector3(side * 5.6, 2.1, 7.0), Vector3(0.7, 0.7, 0.7), "namber", Role.NEON, {"random": NightLandmarks.FROM_DUSK, "exact": true})
-			pillar(Vector3(side * 5.6, 2.45, 7.0), 0.85, 0.2, 0.5, "slab", Role.WALL, {"sides": 6})
-		tube(Vector3(-4.6, 7.5, 8.45), Vector3(4.6, 7.5, 8.45), 0.09, 0.09, "nred", Role.NEON, {"random": NightLandmarks.FROM_DUSK, "exact": true})
-		ball(Vector3(0, 5.0, 8.0), Vector3(0.55, 0.7, 0.55), "namber", Role.NEON, {"sides": 10, "random": NightLandmarks.FROM_DUSK})
-		pop())
+	var mound := NightMap.shape_of(map.data.mound)
+	_in_chunk("shrine", middle(mound), NightLandmarks.shrine.bind(self, mound))
 
 # --- Home ---
 
