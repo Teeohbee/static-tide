@@ -42,9 +42,9 @@ const int LAMP_COUNT = 8;
 const vec4 LAMPS[LAMP_COUNT] = vec4[](
 	vec4(-538.5, 5.0, 183.0, 16.0),
 	vec4(-1.8, 2.6, 9.8, 3.0),
-	vec4(-118.5, 2.6, 49.4, 7.0),
-	vec4(-152.0, -1.0, 56.0, 5.0),
-	vec4(-174.0, -1.0, 71.0, 5.0),
+	vec4(-116.4, 4.2, 51.6, 9.0),
+	vec4(-146.0, -1.0, 51.0, 6.0),
+	vec4(-174.0, -1.0, 71.0, 6.0),
 	vec4(-300.0, 5.4, -9.0, 9.0),
 	vec4(-201.0, 3.6, 284.0, 9.0),
 	vec4(-392.0, 4.5, 93.0, 12.0));
@@ -54,9 +54,9 @@ const vec3 LAMP_COLOURS[LAMP_COUNT] = vec3[](
 	vec3(1.0, 0.75, 0.45),
 	vec3(1.0, 0.3, 0.62),
 	vec3(1.0, 0.6, 0.25),
-	vec3(1.0, 0.42, 0.2),
+	vec3(1.3, 0.6, 0.28),
 	vec3(1.0, 0.78, 0.45),
-	vec3(1.0, 0.66, 0.3));
+	vec3(1.5, 0.95, 0.4));
 
 const vec2 STREET = vec2(-172.0, 62.0);  // The middle of the signs under the water
 
@@ -160,16 +160,16 @@ vec3 white_water(vec3 c, vec3 at, vec3 wave, float to_water) {
 // Signs still lit on the roofs below: soft, and dimmer the deeper they are
 vec3 sunken_light(vec2 u, float to_water) {
 	vec3 light = vec3(0.0);
-	float across = 0.55 / (to_water * ward.lens.x);
-	for (int i = 0; i < 12; i++) {
-		float turn = float(i) * 2.4;
-		vec2 off = vec2(cos(turn), sin(turn) * 0.6) * across * (0.35 + float(i) * 0.12);
+	vec2 across = 1.1 / (to_water * ward.lens.xy * 2.0) * vec2(1.0, 0.5);
+	for (int i = 0; i < 28; i++) {
+		float turn = float(i) * 2.39996;
+		vec2 off = vec2(cos(turn), sin(turn)) * across * sqrt((float(i) + 0.5) / 28.0);
 		ivec2 p = pixel(u + off);
 		if ((packed_of(p) >> 5) == LIGHT && depth_below(u + off) > 0.3) {
-			light += texelFetch(colour_map, p, 0).rgb;
+			light += texelFetch(colour_map, p, 0).rgb * (1.0 - float(i) / 32.0);
 		}
 	}
-	return light / 12.0;
+	return light / 14.0;
 }
 
 vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
@@ -263,8 +263,8 @@ vec3 buoy_glint(vec3 rd, float far) {
 	return vec3(1.0, 0.92, 0.74) * glow * glow * flashing(uT) * ward.zenith.a * step(away - 2.0, far) * 0.9;
 }
 
-// The landmarks' lamps in the wet air
-vec3 halos(vec3 rd, float far) {
+// The landmarks from far off, when their lamps are too small to steer by
+vec3 far_lights(vec3 rd, float far) {
 	vec3 light = vec3(0.0);
 	for (int i = 2; i < LAMP_COUNT; i++) {
 		vec3 to_lamp = LAMPS[i].xyz - eye();
@@ -272,10 +272,10 @@ vec3 halos(vec3 rd, float far) {
 		if (LAMPS[i].y < 0.0 || dot(rd, to_lamp) < 0.0 || away > far + 12.0) {
 			continue;
 		}
-		float glow = falling(5.0 / away + 0.012, 0.0, length(cross(rd, to_lamp)) / away);
-		light += LAMP_COLOURS[i] * floor(glow * glow * 4.0 + 0.4) / 4.0;
+		float off = length(cross(rd, to_lamp)) / away;
+		light += LAMP_COLOURS[i] * smoothstep(60.0, 170.0, away) * (falling(0.0035, 0.0015, off) * 0.7 + 0.16 * exp(-off * off / 0.00016));
 	}
-	return light * 0.10 * uNight * ward.zenith.a;
+	return light * uNight * ward.zenith.a;
 }
 
 // A lamp's bloom in the fog, in steps, wherever the ray passes near it before it hits something
@@ -299,6 +299,6 @@ void main() {
 	float far = wet ? to_water : to_thing > 0.0 ? to_thing : 1000.0;
 	c += bloom(sea.work_lamp.xyz, rd, far, 0.12 * sea.work_lamp.w);
 	c += buoy_glint(rd, far);
-	c += halos(rd, far);
+	c += far_lights(rd, far);
 	out_colour = vec4(to_linear(c + home_glow(rd, wet ? to_water : to_thing)), 1.0);
 }
