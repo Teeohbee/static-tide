@@ -10,11 +10,11 @@ const MACHINE := Vector2(-117.4, 50.4)
 const STREET := DrownedStreet.MIDDLE
 const TEMPLE := Vector2(-300.0, -18.0)
 const BUS := Vector2(-201.0, 286.5)
-const HOUSE := Vector2(-393.3, 96.1)
-const ALL: Array[Vector2] = [MACHINE, STREET, TEMPLE, BUS, HOUSE]
+const ROOFS := Vector2(LeftToRot.BAR.x, LeftToRot.BAR.z)
+const ALL: Array[Vector2] = [MACHINE, STREET, TEMPLE, BUS, ROOFS]
 
 static func draw(kit: NightKit) -> void:
-	for sight: Array in [["machine", _machine], ["street", DrownedStreet.draw], ["temple", TempleTop.draw.bind(TEMPLE)], ["bus", _bus], ["house", _house]]:
+	for sight: Array in [["machine", _machine], ["street", DrownedStreet.draw], ["temple", TempleTop.draw.bind(TEMPLE)], ["bus", _bus], ["roofs", LeftToRot.bar]]:
 		kit.begin_part("sight_" + sight[0])
 		(sight[1] as Callable).call(kit)
 		kit.end_part()
@@ -41,14 +41,6 @@ static func _person(kit: NightKit, at: Vector3) -> void:
 	kit.box(at + Vector3(0, -0.12, 0), Vector3(0.56, 0.5, 0.08), "nboard", Role.TANK, EXACT)
 	for side: float in [-1.0, 1.0]:
 		kit.ball(at + Vector3(side * 0.2, 0.13, 0), Vector3(0.17, 0.13, 0.05), "nboard", Role.TANK, {"sides": 8})
-
-static func _cat(kit: NightKit, at: Vector3) -> void:
-	kit.ball(at, Vector3(0.18, 0.26, 0.06), "nboard", Role.TANK, {"sides": 8})
-	kit.ball(at + Vector3(0, 0.33, 0), Vector3(0.14, 0.12, 0.06), "nboard", Role.TANK, {"sides": 8})
-	for side: float in [-1.0, 1.0]:
-		kit.pillar(at + Vector3(side * 0.09, 0.39, 0), 0.06, 0.005, 0.15, "nboard", Role.TANK, {"sides": 4, "exact": true})
-	kit.tube(at + Vector3(0.12, -0.2, 0), at + Vector3(0.36, -0.14, 0), 0.045, 0.04, "nboard", Role.TANK, EXACT)
-	kit.tube(at + Vector3(0.36, -0.14, 0), at + Vector3(0.4, 0.08, 0), 0.04, 0.03, "nboard", Role.TANK, EXACT)
 
 # A drinks machine still plugged into something, on a roof just under the water
 static func _machine(kit: NightKit) -> void:
@@ -107,41 +99,3 @@ static func _bus(kit: NightKit) -> void:
 		for z: float in [-1.1, 1.1]:
 			kit.ball(Vector3(end * 6.03, 1.1, z), Vector3.ONE * 0.22, "namber", Role.NEON, {"sides": 8, "random": FLICKERS})
 	kit.pop()
-
-# Somebody never left
-static func _house(kit: NightKit) -> void:
-	const TOP := 2.2
-	kit.push(HOUSE.x, TOP, HOUSE.y, PI - 0.17)
-	kit.box(Vector3(0, 1.4, 0), Vector3(5.4, 2.8, 3.6), "wallA", Role.WALL, EXACT)
-	kit.box(Vector3(0, 2.95, 0.2), Vector3(6.2, 0.2, 4.6), "rust", Role.SHEET, {"turn_x": 0.08, "exact": true})
-	kit.box(Vector3(2.0, 3.5, 0.2), Vector3(1.4, 1.0, 1.4), "sheet1", Role.TANK)
-	for at: Vector3 in [Vector3(-1.4, 1.5, 1.82), Vector3(-1.4, 1.5, -1.82), Vector3(1.4, 1.5, -1.82), Vector3(-2.72, 1.5, 0.2), Vector3(2.72, 1.5, 0.2)]:
-		kit.push(at.x, at.y, at.z, 0.0 if absf(at.x) < 2.0 else PI / 2.0)
-		_pane(kit, Vector3.ZERO, Vector3(1.3, 1.1, 0.06), "e48e32")
-		kit.box(Vector3.ZERO, Vector3(0.07, 1.1, 0.12), "wood2", Role.WOOD, EXACT)
-		for y: float in [0.12, 0.56]:
-			kit.box(Vector3(0, y, 0), Vector3(1.4, 0.07, 0.14), "wood2", Role.WOOD, EXACT)
-		kit.box(Vector3(0, -0.6, 0), Vector3(1.6, 0.1, 0.3), "wood2", Role.WOOD, EXACT)
-		kit.pop()
-	for side: float in [-1.0, 1.0]:
-		_cat(kit, Vector3(-1.74, 1.23, side * 1.92))
-	kit.box(Vector3(1.3, 1.1, 1.83), Vector3(1.0, 2.1, 0.08), "hull2", Role.WOOD, EXACT)
-	_paper_lantern(kit, Vector3(2.4, 2.85, 2.2), 0.5, 0.26)
-	kit.pillar(Vector3(-2.1, 2.9, -1.0), 0.12, 0.12, 1.3, "rust")
-	kit.pop()
-	var pole := Vector3(HOUSE.x + 3.5, TOP, HOUSE.y - 1.0)
-	kit.pillar(pole, 0.09, 0.07, 5.0, "wood2", Role.WOOD)
-	for far: Vector3 in [Vector3(-377.8, 4.7, 106.7), Vector3(-403.8, 5.2, 100.8)]:
-		_bulbs(kit, pole + Vector3(0, 4.8, 0), far)
-		kit.pillar(Vector3(far.x, 1.5, far.z), 0.08, 0.06, far.y - 1.4, "wood2", Role.WOOD)
-	_bulbs(kit, Vector3(-377.8, 4.7, 106.7), Vector3(-366.5, 4.4, 107.6))
-	kit.pillar(Vector3(-366.5, 1.5, 107.6), 0.08, 0.06, 2.9, "wood2", Role.WOOD)
-
-static func _bulbs(kit: NightKit, a: Vector3, b: Vector3) -> void:
-	const SAG := 0.9
-	kit.cable(a, b, SAG, 0.03, "rope")
-	var count := int(a.distance_to(b) / 1.7)
-	for i in range(1, count):
-		var at := WardMesher.along_cable(a, b, SAG, float(i) / count)
-		kit.pillar(at - Vector3(0, 0.12, 0), 0.05, 0.05, 0.14, "nboard", Role.TANK, EXACT)
-		kit.ball(at - Vector3(0, 0.2, 0), Vector3(0.14, 0.17, 0.14), "nred" if i % 5 == 2 else "e69234", Role.NEON, {"sides": 6, "random": FROM_DUSK})
