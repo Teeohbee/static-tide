@@ -62,9 +62,13 @@ var _heavy: float
 var _drag: float
 var _quick: float
 var _winds_up: float
+var _top_speed: float
+var _knocks: float
 
-func _init(what: SalvageThing, rng: RandomNumberGenerator) -> void:
+func _init(what: SalvageThing, rng: RandomNumberGenerator, lifts := 1.0, knocks := 1.0) -> void:
 	thing = what
+	_top_speed = TOP_SPEED * lifts
+	_knocks = knocks
 	hook = thing.left + 0.1
 	_heavy = minf(1.0, 0.45 + thing.mass / 5200.0)
 	_drag = maxf(0.15, (thing.density - 0.2) / 0.3)
@@ -176,7 +180,7 @@ func _rise(delta: float, hold: bool) -> void:
 	var sinks := 0.0 if hold else minf(SINKS, 0.3 + maxf(0.0, _rested - 0.8) * 1.6) * (0.6 + 0.4 * _drag)
 	_safe = maxf(0.0, _safe - delta)
 	var knocked := _safe > 0.5
-	var wanted := -KNOCK if knocked else motor * TOP_SPEED * _quick - sinks
+	var wanted := -KNOCK if knocked else motor * _top_speed * _quick - sinks
 	speed += (wanted - speed) * (1.0 - exp(-delta / (0.06 if knocked else 0.18 + 0.12 * _drag)))
 	tension += (0.3 * _heavy + 0.5 * motor - tension) * minf(1.0, delta * 10.0)
 	lift += speed * delta
@@ -219,7 +223,7 @@ func _touch() -> StringName:
 func _hit(storey: Storey, points: PackedVector2Array, deep: float, side: float) -> StringName:
 	var scraped := deep < SCRAPES
 	if thing.treasure == "":
-		condition = maxf(WORST, condition - (SCRAPE_COSTS if scraped else BUMP_COSTS) * (1.5 - thing.density))
+		condition = maxf(WORST, condition - (SCRAPE_COSTS if scraped else BUMP_COSTS) * (1.5 - thing.density) * _knocks)
 	across_speed = side * (1.1 if scraped else 1.6)
 	_swing_speed += side * 0.6
 	hurt = 0.5 if scraped else 1.0

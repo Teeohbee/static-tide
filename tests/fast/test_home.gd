@@ -68,7 +68,7 @@ func test_nobody_offers_a_job_that_cant_be_done_here() -> void:
 
 func test_hex_sells_only_what_helps_at_sea() -> void:
 	home.open_menu(ShopMenu.new(home, "hex"))
-	assert_array(_rows()).is_equal(["buy:engine", "back"])
+	assert_array(_rows()).is_equal(["buy:engine", "buy:hold", "buy:haul_winch", "buy:lamp", "back"])
 	GameState.credits = 1000
 	home.current_menu.choose("buy:engine")
 	assert_int(Upgrades.level(GameState.upgrades, "engine")).is_equal(1)
@@ -103,7 +103,7 @@ func test_finds_lie_on_the_tug_until_theyre_sold() -> void:
 	assert_object(home.haul_on_deck).is_null()
 	GameState.haul = _finds(6)
 	GameState.changed.emit()
-	assert_int(home.haul_on_deck.get_child_count()).is_equal(4)
+	assert_int(home.haul_on_deck.get_child_count()).is_equal(Home.HAUL_AT.size())
 	GameState.sell_haul()
 	assert_int(home.haul_on_deck.get_child_count()).is_equal(0)
 

@@ -49,7 +49,7 @@ func clear() -> void:
 	card.visible = false
 
 func show_hold(night: HaulNight) -> void:
-	hold.text = "HOLD %d/%d" % [night.results.size(), HaulNight.HOLD]
+	hold.text = "HOLD %d/%d" % [night.results.size(), night.hold]
 	hold.modulate = UiKit.AMBER if night.is_full() else UiKit.BONE
 
 func show_card(thing: SalvageThing, result: Dictionary) -> void:

@@ -4,12 +4,13 @@ extends RefCounted
 # and the gear and lines that are about them. Move something and it comes out of here.
 
 const GEAR: Array[String] = ["reel", "rod", "cooler", "sonar", "winch", "antenna", "tank"]
+const ONLY_HERE: Array[String] = ["hold", "haul_winch", "lamp"]
 const APPS: Array[String] = ["trace", "relay"]
 
 static var is_on := false  # While you're at Home
 
 static func sells(upgrade_id: String) -> bool:
-	return not is_on or upgrade_id not in GEAR
+	return upgrade_id not in (GEAR if is_on else ONLY_HERE)
 
 static func apps(all: Array) -> Array:
 	return all.filter(func(app: Dictionary) -> bool: return not is_on or app.id not in APPS)

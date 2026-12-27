@@ -18,7 +18,7 @@ func open(keep_row := 0) -> void:
 	var titles: Array = TITLES[shop]
 	var subtitle := "%s  //  YOU HAVE %d CR" % [titles[1], GameState.credits]
 	if shop == "catalogue":
-		subtitle = "JUNK AND JOY DRONES  //  COMFORT %d/%d  //  %d CR" % [Upgrades.comfort(GameState.upgrades), Upgrades.comfort_total(), GameState.credits]
+		subtitle = "JUNK AND JOY DRONES  //  %d CR" % GameState.credits if Parked.is_on else "JUNK AND JOY DRONES  //  COMFORT %d/%d  //  %d CR" % [Upgrades.comfort(GameState.upgrades), Upgrades.comfort_total(), GameState.credits]
 	show_rows(titles[0], rows, accent, subtitle, keep_row)
 
 func choose(id: String) -> void:

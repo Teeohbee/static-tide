@@ -9,7 +9,7 @@ const DUSK_FALLS := 1.1  # Seconds
 const WELCOME := "Home, at dusk. Have a look round and say hello. Your tug's at the edge when you want to head out."
 
 # In the hull's frame: the first sits on the coiled rope
-const HAUL_AT: Array[Vector3] = [Vector3(-0.34, 1.26, -2.2), Vector3(0.55, 0.98, -1.95), Vector3(0.12, 1.12, -2.75), Vector3(0.0, 0.97, -1.4)]
+const HAUL_AT: Array[Vector3] = [Vector3(-0.34, 1.26, -2.2), Vector3(0.55, 0.98, -1.95), Vector3(0.12, 1.12, -2.75), Vector3(0.0, 0.97, -1.4), Vector3(0.0, 0.98, -3.15), Vector3(-0.1, 1.5, -2.15)]
 
 var city: Node3D
 var haul_on_deck: Node3D

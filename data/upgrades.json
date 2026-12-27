@@ -47,16 +47,58 @@
 		"shop": "hex",
 		"base": {"name": "Rusty outboard", "speed": 7.0, "accel": 5.0, "sites": ["canal", "market", "drain", "arcade"]},
 		"tiers": [
-			{"name": "Rebuilt outboard", "cost": 300, "speed": 9.0, "accel": 6.2,
+			{"name": "Rebuilt outboard", "cost": 300, "cost_at_home": 100, "speed": 9.0, "accel": 6.2,
 				"sites": ["canal", "market", "drain", "arcade", "floodgate"],
 				"desc": "Hex strips the old motor, cleans thirty years of silt out of it and puts it back faster. Strong enough to hold the barge against the sluice current at the Floodgate all night.",
 				"desc_at_home": "Hex strips the old motor, cleans thirty years of silt out of it and puts it back faster.",
 				"says": "Your motor had a crab living in it. He's moved out. You go faster now."},
-			{"name": "Twin ion drives", "cost": 850, "speed": 11.5, "accel": 7.8,
+			{"name": "Twin ion drives", "cost": 850, "cost_at_home": 190, "speed": 11.5, "accel": 7.8,
 				"sites": ["canal", "market", "drain", "arcade", "floodgate", "estuary"],
 				"desc": "A pair of silent ion drives with cyan exhausts. The barge fairly skims along, and holds a mooring out on the open water at the Estuary Light.",
 				"desc_at_home": "A pair of silent ion drives with cyan exhausts. The barge fairly skims along.",
 				"says": "Ion drives. Quiet as rain. Try not to hit anything, they don't stop as quick as they go."}
+		]
+	},
+	{
+		"id": "hold",
+		"kind": "barge",
+		"shop": "hex",
+		"base": {"name": "Room for four", "holds": 4},
+		"tiers": [
+			{"name": "Wider deck", "cost": 80, "holds": 5,
+				"desc": "Room for five things a night instead of four.",
+				"says": "I moved your locker. You weren't using it. Now you can carry five."},
+			{"name": "Deck racks", "cost": 170, "holds": 6,
+				"desc": "Room for six things a night. That's as many as she'll float.",
+				"says": "Six. Don't ask for seven. She'll tell you herself, and she'll do it by sinking."}
+		]
+	},
+	{
+		"id": "haul_winch",
+		"kind": "barge",
+		"shop": "hex",
+		"base": {"name": "Old winch", "lifts": 1.0, "knocks": 1.0},
+		"tiers": [
+			{"name": "Rebuilt winch", "cost": 90, "lifts": 1.12, "knocks": 0.75,
+				"desc": "Lifts faster, and a knock costs a find less of its worth.",
+				"says": "New bearings, new brake. It comes up quicker, so steer quicker."},
+			{"name": "Tram winch", "cost": 160, "lifts": 1.25, "knocks": 0.5,
+				"desc": "Lifts faster still, on a padded sling. A knock costs half what it did.",
+				"says": "It used to pull a tram up a hill. Your bathtub won't trouble it."}
+		]
+	},
+	{
+		"id": "lamp",
+		"kind": "barge",
+		"shop": "hex",
+		"base": {"name": "Deck lamp", "reach": 62.0, "tells": 0},
+		"tiers": [
+			{"name": "Harbour lamp", "cost": 60, "reach": 95.0, "tells": 0,
+				"desc": "The lamp reaches half as far again, so you see still water sooner.",
+				"says": "Off a pilot boat. Don't point it at anyone's window."},
+			{"name": "Two-colour lamp", "cost": 150, "reach": 95.0, "tells": 1,
+				"desc": "Still water glints pink when there's something under it that isn't salvage.",
+				"says": "I put a second filament in. If it glints pink, somebody will want it back. Or I will."}
 		]
 	},
 	{
@@ -119,49 +161,49 @@
 		"id": "lanterns",
 		"kind": "decor",
 		"shop": "catalogue",
-		"tiers": [{"name": "Paper lanterns", "cost": 40, "comfort": 1,
+		"tiers": [{"name": "Paper lanterns", "cost": 40, "cost_at_home": 20, "comfort": 1,
 			"desc": "A row of red paper lanterns along the cabin eaves."}]
 	},
 	{
 		"id": "planters",
 		"kind": "decor",
 		"shop": "catalogue",
-		"tiers": [{"name": "Herb planters", "cost": 70, "comfort": 1,
+		"tiers": [{"name": "Herb planters", "cost": 70, "cost_at_home": 30, "comfort": 1,
 			"desc": "Long planters of shiso and chilli along the gunwale. They like the rain."}]
 	},
 	{
 		"id": "deck_chair",
 		"kind": "decor",
 		"shop": "catalogue",
-		"tiers": [{"name": "Deck chair and umbrella", "cost": 90, "comfort": 2,
+		"tiers": [{"name": "Deck chair and umbrella", "cost": 90, "cost_at_home": 35, "comfort": 2,
 			"desc": "A folding chair under a striped umbrella on the stern, for watching the signs come on."}]
 	},
 	{
 		"id": "koi_sign",
 		"kind": "decor",
 		"shop": "catalogue",
-		"tiers": [{"name": "Neon koi sign", "cost": 160, "comfort": 2,
+		"tiers": [{"name": "Neon koi sign", "cost": 160, "cost_at_home": 55, "comfort": 2,
 			"desc": "A hand-bent pink koi for the cabin roof. Everyone will know which barge is yours."}]
 	},
 	{
 		"id": "radio",
 		"kind": "decor",
 		"shop": "catalogue",
-		"tiers": [{"name": "Old radio and records", "cost": 120, "comfort": 2,
+		"tiers": [{"name": "Old radio and records", "cost": 120, "cost_at_home": 45, "comfort": 2,
 			"desc": "A valve radio and a crate of records by the cabin door. Plays mostly static. Cosy static."}]
 	},
 	{
 		"id": "wind_chimes",
 		"kind": "decor",
 		"shop": "catalogue",
-		"tiers": [{"name": "Circuit wind chimes", "cost": 60, "comfort": 1,
+		"tiers": [{"name": "Circuit wind chimes", "cost": 60, "cost_at_home": 25, "comfort": 1,
 			"desc": "Old circuit boards on wire, ticking in the wind off the sea."}]
 	},
 	{
 		"id": "hammock",
 		"kind": "decor",
 		"shop": "catalogue",
-		"tiers": [{"name": "Roof hammock", "cost": 220, "comfort": 3,
+		"tiers": [{"name": "Roof hammock", "cost": 220, "cost_at_home": 90, "comfort": 3,
 			"desc": "A rope hammock under a tarp on the cabin roof. The best nap in the ward."}]
 	}
 ]
