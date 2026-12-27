@@ -243,6 +243,7 @@ func test_thunder_cracks_then_rolls_on_for_seconds() -> void:
 
 func test_the_neon_buzz_is_heard_and_ends_in_silence() -> void:
 	_assert_clean_one_shot(SoundKit.buzz_up(), "buzz up")
+	_assert_clean_one_shot(SoundKit.sign_lights(), "sign lights")
 
 func test_every_place_loop_loops_without_a_click() -> void:
 	for kind: String in SoundEmitters.SPECS:

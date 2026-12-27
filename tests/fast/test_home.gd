@@ -193,6 +193,7 @@ func test_pausing_offers_only_settings_and_the_way_out() -> void:
 	GameState.hand_over("star_globe")
 	home.open_menu(PauseMenu.new(home))
 	assert_str(home.menu.sub_label.text).contains("RETURNED 1 OF 6")
+	assert_str(home.menu.sub_label.text).contains("SIGNS LIT 0 OF 6")
 	assert_array(_rows()).is_equal(["resume", "settings", "title", "quit"])
 
 func test_settings_leave_out_the_reel_and_the_terminal() -> void:
