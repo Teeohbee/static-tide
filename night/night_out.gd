@@ -143,7 +143,7 @@ func cast_off(weather: String) -> void:
 	barge.heading = CASTS_OFF
 	rig.snap(CameraRig.Shot.SAIL)
 	_sail_view = rig.camera.global_transform
-	night = HaulNight.new(rng, places.deal(rng, HaulNight.THINGS))
+	night = HaulNight.new(rng, places.deal(rng, HaulNight.THINGS), NightDeal.deal(rng, HaulNight.THINGS, GameState.treasures, GameState.is_first_night()))
 	hud.hint("Look for still water. Something's under it. The flashing buoy is your way home.")
 	_show_signs()
 	_show_the_night()
@@ -320,7 +320,7 @@ func _answer(event: StringName, haul: SteerHaul) -> void:
 			Audio.play_cue("hull_bump")
 			Haptics.play("load_bump")
 			barge.knock(1.0)
-			hud.say("Too wide for that gap. Let it down and hook it nearer one end." if haul.too_wide else "That's knocked some value off it.")
+			hud.say("Too wide for that gap. Let it down and hook it nearer one end." if haul.too_wide else "That's knocked some value off it." if haul.thing.treasure == "" else "It's tougher than it looks.")
 		&"scraped":
 			deck.face.dent(0.5)
 			Audio.play_cue("load_scrape")
@@ -353,7 +353,7 @@ func _look_it_over(delta: float) -> void:
 		return
 	if not hud.card.visible:
 		hud.show_card(night.current.haul.thing, night.what_it_fetched())
-		Audio.play_cue("sell")
+		Audio.play_cue("sell" if night.current.thing.treasure == "" else "gift")
 	elif Input.is_action_just_pressed("act"):
 		_stow()
 

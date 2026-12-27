@@ -218,7 +218,8 @@ func _touch() -> StringName:
 
 func _hit(storey: Storey, points: PackedVector2Array, deep: float, side: float) -> StringName:
 	var scraped := deep < SCRAPES
-	condition = maxf(WORST, condition - (SCRAPE_COSTS if scraped else BUMP_COSTS) * (1.5 - thing.density))
+	if thing.treasure == "":
+		condition = maxf(WORST, condition - (SCRAPE_COSTS if scraped else BUMP_COSTS) * (1.5 - thing.density))
 	across_speed = side * (1.1 if scraped else 1.6)
 	_swing_speed += side * 0.6
 	hurt = 0.5 if scraped else 1.0

@@ -8,10 +8,15 @@ func _places() -> Array[Vector2]:
 		places.append(Vector2(-100.0 - i * 50.0, 0))
 	return places
 
+func _tonight() -> Array[Dictionary]:
+	var tonight: Array[Dictionary] = []
+	tonight.assign(SalvageThing.records().slice(0, HaulNight.THINGS))
+	return tonight
+
 func _night() -> HaulNight:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
-	return HaulNight.new(rng, _places())
+	return HaulNight.new(rng, _places(), _tonight())
 
 func _bring_aboard(night: HaulNight, condition := 1.0) -> void:
 	var at := night.lying[0].at

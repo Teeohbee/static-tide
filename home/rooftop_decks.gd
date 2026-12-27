@@ -8,6 +8,7 @@ const RAIL := 0.05
 
 var _low: Array[Rect2] = []
 var _high: Array[Rect2] = []
+var keepsakes: Array[String] = []  # The returned things that are standing about
 var _low_round: Array = []
 var _high_round: Array = []
 
@@ -54,6 +55,10 @@ func circles_near(y: float) -> Array:
 		var stands: Vector3 = RooftopPlan.PEOPLE[id][0]
 		if absf(stands.y - y) < STOREY:
 			found.append([Vector2(stands.x, stands.z), RooftopPlan.BODY])
+	for id in keepsakes:
+		var at: Vector3 = RooftopPlan.KEEPSAKES[id][0]
+		if RooftopPlan.KEEPSAKES[id][2] > 0.0 and absf(at.y - y) < STOREY:
+			found.append([Vector2(at.x, at.z), RooftopPlan.KEEPSAKES[id][2]])
 	return found
 
 func can_stand(p: Vector2, radius := 0.3) -> bool:

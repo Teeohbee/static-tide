@@ -6,6 +6,7 @@ signal changed
 
 const DAY_START_HOUR := 18.0  # A new game opens at dusk, as the signs come on
 const SAVE_VERSION := 4  # A bump adds its step to SaveMigration, or older saves start fresh
+const HAS_HAULED := "has_hauled"
 const HAULS_A_NIGHT := 3  # The spec says two or three
 const SECONDS_PER_HOUR := 30.0  # Real seconds per game hour: the day, seven till dusk, is five and a half minutes
 
@@ -39,6 +40,7 @@ var hints_seen: Array = []  # Onboarding hints already shown (optional v3 key)
 var dive_found: Dictionary = {}  # site -> record id -> words still redacted, saved so a landed record stays landed
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
 var haul: Array = []  # [{name, worth, fetched, condition}] salvage brought home but not yet sold (optional v3 key)
+var treasures: Dictionary = {}  # Treasure id -> Treasures.ABOARD or HOME (optional v4 key)
 var caught: Dictionary = {}  # id -> {count, best}
 var flags: Dictionary = {}
 var talked_to: Dictionary = {}
@@ -70,6 +72,7 @@ func reset() -> void:
 	jobs = {}
 	cooler = []
 	haul = []
+	treasures = {}
 	caught = {}
 	flags = {}
 	talked_to = {}
@@ -118,7 +121,7 @@ func keep_previous_save() -> String:
 
 func to_dict() -> Dictionary:
 	return {
-		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "hour": hour, "day": day, "cooler": cooler, "haul": haul,
+		"version": SAVE_VERSION, "credits": credits, "upgrades": upgrades, "tank": tank, "hour": hour, "day": day, "cooler": cooler, "haul": haul, "treasures": treasures,
 		"caught": caught, "flags": flags,
 		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "friendship": friendship,
 		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded,
@@ -192,6 +195,7 @@ func load_from_disk() -> void:
 		relay_played_days[script_id] = int(saved_days[script_id])
 	cooler = data.get("cooler", [])
 	haul = data.get("haul", [])
+	treasures = data.get("treasures", {})
 	caught = data.get("caught", {})
 	flags = data.get("flags", {})
 	talked_to = data.get("talked_to", {})
@@ -324,10 +328,24 @@ func cast_off() -> void:
 func come_home_with(finds: Array) -> bool:
 	if phase() == Clock.Phase.DAY:
 		return false
-	haul.append_array(finds)
+	for find: Dictionary in finds:
+		if find.get("treasure", "") == "":
+			haul.append(find)
+		else:
+			treasures[find.treasure] = Treasures.ABOARD
+	if not finds.is_empty():
+		flags[HAS_HAULED] = true
 	rest()
 	save()
 	return true
+
+# Until you've brought something home
+func is_first_night() -> bool:
+	return not flag(HAS_HAULED)
+
+func hand_over(treasure: String) -> void:
+	treasures[treasure] = Treasures.HOME
+	changed.emit()
 
 func haul_value() -> int:
 	return haul.reduce(func(sum: int, find: Dictionary) -> int: return sum + int(find.fetched), 0)

@@ -59,6 +59,10 @@ func show_card(thing: SalvageThing, result: Dictionary) -> void:
 	var note := UiKit.label(thing.note, UiKit.px(26), UiKit.BONE.darkened(0.2))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lines.add_child(note)
+	if thing.treasure != "":
+		lines.add_child(UiKit.mono("SOMEBODY'S MISSING THIS", UiKit.px(26), UiKit.AMBER))
+		card.visible = true
+		return
 	lines.add_child(UiKit.mono("%d CR" % result.fetched, UiKit.px(44), UiKit.AMBER))
 	lines.add_child(UiKit.mono("NOT A SCRATCH" if whole else "%d%% INTACT, OF %d CR" % [roundi(result.condition * 100.0), result.worth], UiKit.px(24), UiKit.BONE))
 	card.visible = true

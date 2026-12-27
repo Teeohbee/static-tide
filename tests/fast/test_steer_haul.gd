@@ -102,3 +102,11 @@ func test_each_gap_is_within_reach_of_the_last() -> void:
 			var middle := (storey.left + storey.right) * 0.5
 			assert_float(absf(middle - was)).is_between(0.9, 2.23)
 			was = middle
+
+func test_knocks_never_mark_a_treasure() -> void:
+	var haul := _haul("Arcade cabinet")
+	for storey: SteerHaul.Storey in haul.storeys:
+		storey.right = storey.left + 0.4
+	_hook_at(haul, haul.thing.balance.x)
+	assert_bool(_until(haul, &"bumped", true)).is_true()
+	assert_float(haul.condition).is_equal(1.0)

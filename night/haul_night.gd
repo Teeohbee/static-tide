@@ -22,7 +22,7 @@ class Lying:
 
 var stage := Stage.SAILING
 var lying: Array[Lying] = []
-var results: Array[Dictionary] = []  # name, worth, fetched, condition
+var results: Array[Dictionary] = []  # name, treasure, worth, fetched, condition
 var current: Lying
 var is_homeward := false
 var _rng: RandomNumberGenerator
@@ -30,18 +30,12 @@ var _furthest := 0.0
 var _turned_from := 0.0
 var _daybreak := 0.0
 
-func _init(rng: RandomNumberGenerator, places: Array[Vector2]) -> void:
+func _init(rng: RandomNumberGenerator, places: Array[Vector2], tonight: Array[Dictionary]) -> void:
 	_rng = rng
-	var order := range(THINGS)
-	for i in range(THINGS - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var held: int = order[i]
-		order[i] = order[j]
-		order[j] = held
 	for i in THINGS:
 		var it := Lying.new()
 		it.at = places[i]
-		it.thing = SalvageThing.new(SalvageThing.records()[order[i]], rng.randf() < 0.5)
+		it.thing = SalvageThing.new(tonight[i], rng.randf() < 0.5)
 		lying.append(it)
 
 func is_full() -> bool:
@@ -100,7 +94,7 @@ func land() -> void:
 
 func what_it_fetched() -> Dictionary:
 	var haul := current.haul
-	return {"name": haul.thing.name, "worth": haul.thing.worth, "fetched": roundi(haul.thing.worth * haul.condition), "condition": haul.condition}
+	return {"name": haul.thing.name, "treasure": haul.thing.treasure, "worth": haul.thing.worth, "fetched": roundi(haul.thing.worth * haul.condition), "condition": haul.condition}
 
 func stow(at: Vector2) -> void:
 	results.append(what_it_fetched())
