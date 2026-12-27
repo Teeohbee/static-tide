@@ -80,7 +80,7 @@ static func _machine(kit: NightKit) -> void:
 
 # Shop signs still lit on the roofs under the way out, leaning back to be read on the way west
 static func _street(kit: NightKit) -> void:
-	for sign_of: Array in [["BATHS", -172.0, 79.8, 4.6, "namber", -0.10, []], ["HOTEL", -194.0, 45.0, 4.6, "nred", 0.06, [1]]]:
+	for sign_of: Array in [["BATHS", -172.0, 79.8, 4.6, "namber", -0.10, []], ["HOTEL", -190.0, 39.0, 4.6, "nred", 0.06, [1]]]:
 		var text: String = sign_of[0]
 		var high: float = sign_of[3]
 		var wide := text.length() * high * 0.86
@@ -123,12 +123,12 @@ static func _bus(kit: NightKit) -> void:
 static func _house(kit: NightKit) -> void:
 	const TOP := 2.2
 	kit.push(HOUSE.x, TOP, HOUSE.y, PI - 0.17)
-	kit.box(Vector3(0, 1.4, 0), Vector3(5.4, 2.8, 3.6), "cloth3", Role.WALL, EXACT)
+	kit.box(Vector3(0, 1.4, 0), Vector3(5.4, 2.8, 3.6), "wallA", Role.WALL, EXACT)
 	kit.box(Vector3(0, 2.95, 0.2), Vector3(6.2, 0.2, 4.6), "rust", Role.SHEET, {"turn_x": 0.08, "exact": true})
 	kit.box(Vector3(2.0, 3.5, 0.2), Vector3(1.4, 1.0, 1.4), "sheet1", Role.TANK)
 	for at: Vector3 in [Vector3(-1.4, 1.5, 1.82), Vector3(-1.4, 1.5, -1.82), Vector3(1.4, 1.5, -1.82), Vector3(-2.72, 1.5, 0.2), Vector3(2.72, 1.5, 0.2)]:
 		kit.push(at.x, at.y, at.z, 0.0 if absf(at.x) < 2.0 else PI / 2.0)
-		_pane(kit, Vector3.ZERO, Vector3(1.3, 1.1, 0.06), "ea9a3a")
+		_pane(kit, Vector3.ZERO, Vector3(1.3, 1.1, 0.06), "e48e32")
 		kit.box(Vector3.ZERO, Vector3(0.07, 1.1, 0.12), "wood2", Role.WOOD, EXACT)
 		for y: float in [0.12, 0.56]:
 			kit.box(Vector3(0, y, 0), Vector3(1.4, 0.07, 0.14), "wood2", Role.WOOD, EXACT)
@@ -136,7 +136,7 @@ static func _house(kit: NightKit) -> void:
 		kit.pop()
 	for side: float in [-1.0, 1.0]:
 		_cat(kit, Vector3(-1.74, 1.23, side * 1.92))
-	kit.box(Vector3(1.3, 1.1, 1.83), Vector3(1.0, 2.1, 0.08), "cloth2", Role.WOOD, EXACT)
+	kit.box(Vector3(1.3, 1.1, 1.83), Vector3(1.0, 2.1, 0.08), "hull2", Role.WOOD, EXACT)
 	_paper_lantern(kit, Vector3(2.4, 2.85, 2.2), 0.5, 0.26)
 	kit.pillar(Vector3(-2.1, 2.9, -1.0), 0.12, 0.12, 1.3, "rust")
 	kit.pop()
@@ -155,7 +155,7 @@ static func _bulbs(kit: NightKit, a: Vector3, b: Vector3) -> void:
 	for i in range(1, count):
 		var at := WardMesher.along_cable(a, b, SAG, float(i) / count)
 		kit.pillar(at - Vector3(0, 0.12, 0), 0.05, 0.05, 0.14, "nboard", Role.TANK, EXACT)
-		kit.ball(at - Vector3(0, 0.2, 0), Vector3(0.14, 0.17, 0.14), "nred" if i % 5 == 2 else "ee9e3a", Role.NEON, {"sides": 6, "random": FROM_DUSK})
+		kit.ball(at - Vector3(0, 0.2, 0), Vector3(0.14, 0.17, 0.14), "nred" if i % 5 == 2 else "e69234", Role.NEON, {"sides": 6, "random": FROM_DUSK})
 
 # On its mound, facing the way out. Somebody still rows over to light it
 static func shrine(kit: NightKit, mound: PackedVector2Array) -> void:
