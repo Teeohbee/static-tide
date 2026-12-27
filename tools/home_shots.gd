@@ -69,6 +69,8 @@ func _run() -> void:
 		await _haul()
 	if _wants("keepsakes"):
 		await _keepsakes()
+	if _wants("gear"):
+		await _gear()
 	if _wants("lighting"):
 		await _lighting()
 	if _wants("signs"):
@@ -122,6 +124,26 @@ func _keepsakes() -> void:
 	home.open_menu(PauseMenu.new(home))
 	await _shot("pause")
 	home.menu.close(false)
+
+# The tug with nothing from Hex, then a tier at a time, with a full hold
+func _gear() -> void:
+	home._start_game(true)
+	home.hud.toast("", 0.0)
+	GameState.hour = HOURS.morning
+	home._apply_time_of_day(true)
+	GameState.haul = SalvageThing.records().slice(0, Home.HAUL_AT.size()).map(func(record: Dictionary) -> Dictionary:
+		return {"name": record.name, "worth": int(record.worth), "fetched": int(record.worth), "condition": 1.0})
+	home.camera_rig.hold = true
+	for tier in 3:
+		for id: String in ["engine"] + Parked.ONLY_HERE:
+			GameState.upgrades[id] = tier
+		GameState.changed.emit()
+		home.barge.dress(GameState.upgrades, GameState.tank)
+		for view: Array in [["bow", Vector3(-3.4, 4.6, -5.6), Vector3(0, 1.4, -1.6)], ["stern", Vector3(3.6, 3.8, 6.6), Vector3(0, 1.4, 1.6)]]:
+			home.camera.global_position = home.barge.hull.to_global(view[1])
+			home.camera.look_at(home.barge.hull.to_global(view[2]))
+			await _shot("gear-%s-%d" % [view[0], tier])
+	home.camera_rig.hold = false
 
 # From Hex's counter to two signs lit, as it plays
 func _lighting() -> void:
