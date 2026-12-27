@@ -43,8 +43,8 @@ const vec4 LAMPS[LAMP_COUNT] = vec4[](
 	vec4(-538.5, 5.0, 183.0, 16.0),
 	vec4(-1.8, 2.6, 9.8, 3.0),
 	vec4(-116.6, 1.9, 51.6, 9.0),
-	vec4(-188.0, -6.0, 65.0, 60.0),
-	vec4(-220.0, -6.0, 65.0, 60.0),
+	vec4(-188.0, -6.0, 65.0, 20.0),
+	vec4(-220.0, -6.0, 65.0, 20.0),
 	vec4(-300.0, 4.0, -9.5, 10.0),
 	vec4(-201.0, 4.0, 282.0, 9.0),
 	vec4(-392.0, 5.5, 93.0, 5.0));
@@ -158,6 +158,22 @@ vec3 white_water(vec3 c, vec3 at, vec3 wave, float to_water) {
 	return mix(c, white * 1.12, cap * min(rough * 1.5, 0.95));
 }
 
+// Lights under the murk: a soft smear, fainter the deeper they are
+vec3 sunken_glow(vec2 u, float to_water) {
+	vec3 light = vec3(0.0);
+	vec2 across = 0.75 / (to_water * ward.lens.xy * 2.0) * vec2(1.0, 0.7);
+	for (int i = 0; i < 8; i++) {
+		float turn = float(i) * 2.39996;
+		vec2 v = u + vec2(cos(turn), sin(turn)) * across * sqrt((float(i) + 0.5) / 8.0);
+		ivec2 p = pixel(v);
+		float below = depth_below(v);
+		if ((packed_of(p) >> 5) == LIGHT && below > 0.3) {
+			light += texelFetch(colour_map, p, 0).rgb * exp(-0.17 * below);
+		}
+	}
+	return light / 8.0;
+}
+
 vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 deep = ward.deep.rgb;
 	vec3 shallow = ward.shallow.rgb;
@@ -169,7 +185,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	float ring;
 	n.xz += rain_rings(at.xz, to_water, ring) * 0.5;
 	float over_ruins = max(falling(52.0, 40.0, distance(at.xz, STREET)), falling(18.0, 11.0, distance(at.xz, TEMPLE)));
-	vec2 r = bent(u, n * vec3(1.0 - 0.88 * over_ruins, 1.0, 1.0 - 0.88 * over_ruins), to_water, 1.1);
+	vec2 r = bent(u, n * vec3(1.0 - 0.62 * over_ruins, 1.0, 1.0 - 0.62 * over_ruins), to_water, 1.1);
 	float below = depth_below(r);
 	ivec2 sunk = pixel(r);
 	vec3 under = texelFetch(colour_map, sunk, 0).rgb;
@@ -181,7 +197,9 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 		c = under * mix(vec3(0.8, 0.95, 0.8), deep * 2.0, 0.25 + 0.03 * below);
 	}
 	if (over_ruins > 0.0) {
-		c = neon ? mix(deep, under, 0.7) : below < 90.0 ? mix(c, under, 0.6 * over_ruins) : c;
+		float murk = exp(-0.17 * max(below, 0.0));
+		c = mix(c, mix(deep, under, murk * (neon ? 0.55 : 0.5)), over_ruins);
+		c += sunken_glow(r, to_water) * over_ruins * uNight;
 	}
 	float away = to_water + (uOnLens > 0.5 ? 0.0 : (nz(at.xz * vec2(0.006, 0.013)).r - 0.5) * 46.0);
 	c = mix(c, shallow, step(34.0, away) * 0.35 + step(70.0, away) * 0.30);
