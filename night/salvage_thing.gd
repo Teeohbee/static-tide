@@ -12,6 +12,7 @@ const EDGE_EVERY := 0.12
 static var _records: Array = []
 
 var name := ""
+var treasure := ""  # Its id, if it's one of Treasures
 var note := ""
 var worth := 0
 var buried := 0.0
@@ -34,15 +35,16 @@ static func records() -> Array:
 	return _records
 
 static func named(thing_name: String, flip := false) -> SalvageThing:
-	for record: Dictionary in records():
+	for record: Dictionary in records() + Treasures.all():
 		if record.name == thing_name:
 			return SalvageThing.new(record, flip)
 	return null
 
 func _init(record: Dictionary, flip := false) -> void:
 	name = record.name
+	treasure = record.get("id", "")
 	note = record.note
-	worth = int(record.worth)
+	worth = int(record.get("worth", 0))
 	buried = record.buried
 	parts = record.parts
 	_grid.resize(COLUMNS * ROWS)
