@@ -827,8 +827,8 @@ func _start_game(fresh: bool) -> void:
 func after_cold_open() -> void:
 	blink_to(func() -> void:
 		camera_rig.hold = false
-		barge.can_move = true
 		_resume_free()
+		barge.can_move = not is_ashore()
 		snap_camera()
 	)
 	hud.toast(_welcome_line(), 7.0)

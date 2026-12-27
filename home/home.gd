@@ -114,6 +114,7 @@ func _build_mode_controllers() -> void:
 	super()
 	walking = HomeWalkMode.new(self)
 	mode_controllers[Mode.WALK] = walking
+	mode_controllers[Mode.OPEN] = HomeOpenMode.new(self)
 
 func camera_shot() -> CameraRig.Shot:
 	if mode == Mode.TITLE:
@@ -180,7 +181,7 @@ func _wake_line(when: String) -> String:
 
 # In low over the water from the open sea
 func cold_open_view(t: float) -> Transform3D:
-	var s := clampf(t / ColdOpen.SECONDS, 0.0, 1.0)
+	var s := clampf(t / HomeOpenMode.SECONDS, 0.0, 1.0)
 	var eye := Vector3(lerpf(6.0, -6.0, s) + sin(t * 0.13) * 0.5, lerpf(4.4, 2.6, s) + sin(t * 0.4) * 0.15, lerpf(66.0, 25.0, s))
 	return Transform3D(Basis.looking_at(Vector3(lerpf(-4.0, 1.0, s), lerpf(9.0, 5.4, s), -10.0) - eye), eye)
 
