@@ -35,7 +35,7 @@ func _init(rng: RandomNumberGenerator, places: Array[Vector2], tonight: Array[Di
 	for i in THINGS:
 		var it := Lying.new()
 		it.at = places[i]
-		it.thing = SalvageThing.new(tonight[i], rng.randf() < 0.5)
+		it.thing = SalvageThing.new(tonight[i], rng.randf() < 0.5 and not tonight[i].get("one_way", false))
 		lying.append(it)
 
 func is_full() -> bool:
