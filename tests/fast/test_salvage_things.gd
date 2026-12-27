@@ -31,6 +31,7 @@ func test_there_are_forty_kinds_worth_what_the_prices_expect() -> void:
 		names[record.name] = true
 		worth += float(record.worth) / SalvageThing.records().size()
 		assert_str(record.note).override_failure_message(record.name).is_not_empty()
+		assert_bool(record.parts.any(func(part: Dictionary) -> bool: return part.get("lit", false))).override_failure_message("%s has nothing powered" % record.name).is_true()
 	assert_int(names.size()).is_equal(40)
 	assert_float(worth).is_equal_approx(37.0, 2.0)
 
@@ -46,8 +47,8 @@ func test_everything_can_hang_narrow_enough_for_every_gap() -> void:
 		assert_float(best).override_failure_message("%s hangs %.1f m wide at best" % [record.name, best]).is_less(narrowest - 0.6)
 
 func test_dials_sit_proud_and_wheels_dont() -> void:
-	var clock: Array = SalvageThing.records().filter(func(it: Dictionary) -> bool: return it.name == "Grandfather clock")[0].parts
+	var till: Array = SalvageThing.records().filter(func(it: Dictionary) -> bool: return it.name == "Cash machine")[0].parts
 	var moped: Array = SalvageThing.records().filter(func(it: Dictionary) -> bool: return it.name == "Delivery moped")[0].parts
-	assert_bool(SalvageModel.is_wheel(clock, 3)).is_false()
+	assert_bool(SalvageModel.is_wheel(till, 2)).is_false()
 	assert_bool(SalvageModel.is_wheel(moped, 0)).is_true()
 	assert_bool(SalvageModel.is_wheel(moped, 2)).is_true()

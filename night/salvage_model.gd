@@ -4,6 +4,7 @@ extends DeckKit
 
 const SMALLER := 0.62  # The sonar's metres are generous
 const DEPTH := 0.42
+const COMES_ON := 0.03  # Lit from the first of dusk
 const STOWED_SIZE := 0.75
 
 static func of(thing: SalvageThing, hook: float) -> SalvageModel:
@@ -16,7 +17,7 @@ static func of(thing: SalvageThing, hook: float) -> SalvageModel:
 		var shape := PackedVector2Array()
 		for point in thing.outlines[i]:
 			shape.append(Vector2(point.x - hook, top - point.y) * SMALLER)
-		kit._cut_out(shape, DEPTH * 0.5 * (0.8 if is_wheel(thing.parts, i) else 1.0) + i * 0.012, part.colour)
+		kit._cut_out(shape, DEPTH * 0.5 * (0.8 if is_wheel(thing.parts, i) else 1.0) + i * 0.012, part.colour, part.get("lit", false))
 	kit.pop()
 	for side: float in [-0.14, 0.14]:
 		kit.tube(Vector3(side * SMALLER, 0, 0), Vector3(0, SteerHaul.STROP * SMALLER, 0), 0.012, 0.012, "cloth1", Role.CABLE, EXACT)
@@ -45,8 +46,8 @@ static func lay(made: Node3D, spot: Vector3, place: int) -> void:
 	made.transform = Transform3D(turned, spot - turned * Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z))
 
 # Both faces and the rim, stood up by the frame it's drawn in
-func _cut_out(shape: PackedVector2Array, half: float, paint: String) -> void:
-	start(paint, Role.TANK)
+func _cut_out(shape: PackedVector2Array, half: float, paint: String, is_lit: bool) -> void:
+	start(paint, Role.NEON if is_lit else Role.TANK, {"random": COMES_ON} if is_lit else {})
 	for i in shape.size():
 		var a := shape[i]
 		var b := shape[(i + 1) % shape.size()]
