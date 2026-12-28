@@ -1,5 +1,5 @@
 class_name Zone
-extends Node3D
+extends MenuHost
 # A place the game is played in, with your barge at it: the screen, the menus, talk, sleep, the hour, the weather and the
 # modes. Ward and Home each build their own place and say what's different about it.
 
@@ -23,15 +23,12 @@ var ui: CanvasLayer
 var hud: Hud
 var dialogue: DialogueBox
 var hint_card: HintCard
-var menu: ChoiceMenu
 var ship_log: ShipLogView
 var title: TitleScreen
 var terminal: TerminalScreen  # The barge's terminal, drawn in its own viewport
 var terminal_view: TerminalView  # The terminal filling the screen while it's in use
-var fx: ScreenFx
 var cold_open_log: ColdOpenLog
 var credits: CreditsRoll
-var remap_capture: RemapCapture
 var focus_pause: FocusPause
 var dim: ColorRect
 var grade: ColorRect  # The optional retro filter over the 3D world, under the UI
@@ -42,10 +39,7 @@ enum Back { TITLE, IN_THE_MORNING, AT_DUSK }
 
 static var back_from_sea := Back.TITLE  # How NightOut hands the player back
 static var cold_open := true  # A new game opens on ColdOpen; tests and tools turn it off
-var settings: GameSettings
-var on_a_deck_screen := false
 
-var current_menu: ZoneMenu  # The menu that's open (see world/menus/), or null
 var back_to := "Back to the water"  # The pause menu's way out
 var _after_dialogue: Callable
 var _act_was_down := false
@@ -219,40 +213,16 @@ func set_retro_filter(on: bool, remember := true) -> void:
 	if remember:
 		settings.save()
 
-func uses_deck_preset() -> bool:
-	return GameSettings.uses_deck_preset(settings.quality, on_a_deck_screen)
-
-# Puts the settings into effect: volumes, quality (live), the retro filter, the CRT, rumble, text, screen effects, the
-# frame cap and the assists
 func apply_settings() -> void:
-	Ambience.music_volume_db = Ambience.MUSIC_DB + GameSettings.volume_offset_db(settings.music)
-	_set_bus_volume(Audio.SFX_BUS, GameSettings.volume_offset_db(settings.effects))
-	_set_bus_volume(Audio.STINGS_BUS, GameSettings.volume_offset_db(settings.effects))
-	_set_bus_volume(Audio.VOICE_BUS, GameSettings.volume_offset_db(settings.voice))
-	Audio.let_duck(Audio.VOICE_BUS, settings.voice > 0)
-	Audio.let_duck(Audio.STINGS_BUS, settings.effects > 0)
-	_set_bus_volume(Audio.AMBIENT_BUS, GameSettings.volume_offset_db(settings.ambience))
-	Ambience.rain_offset_db = GameSettings.volume_offset_db(settings.ambience)
+	super()
 	look.light_touch = uses_deck_preset()
 	look.ink_on_people = settings.ink_on_people
 	set_retro_filter(settings.retro_filter, false)
 	terminal_view.crt_material.set_shader_parameter("scan_alpha", GameSettings.CRT_SCAN_ALPHAS[settings.crt])
-	Haptics.strength = settings.rumble
 	walker.brisk = settings.brisk_walk
-	InputRemap.apply(settings.bindings)
-	UiKit.text_scale = GameSettings.TEXT_SCALES[settings.text_size]
 	hud.apply_text_size()
-	fx.set_effects(settings.screen_effects)
-	fx.leave_the_picture_alone()
 	title.effects = settings.screen_effects
 	dialogue.chars_per_second = GameSettings.TEXT_SPEEDS[settings.text_speed]
-	if DisplayServer.get_name() != "headless":  # Tests run flat out
-		Engine.max_fps = GameSettings.frame_cap_fps(settings.frame_cap)
-
-func _set_bus_volume(bus_name: String, volume_db: float) -> void:
-	var bus_index := AudioServer.get_bus_index(bus_name)
-	if bus_index >= 0:
-		AudioServer.set_bus_volume_db(bus_index, volume_db)
 
 func _build_ui() -> void:
 	ui = CanvasLayer.new()
@@ -293,11 +263,7 @@ func _build_ui() -> void:
 	focus_pause.allowed = func() -> bool: return mode != Mode.TITLE
 	ui.add_child(focus_pause)
 	fx = ScreenFx.new()
-	remap_capture = RemapCapture.new()
-	remap_capture.finished.connect(func() -> void:
-		if current_menu is RemapMenu:
-			current_menu.on_captured())
-	add_child(remap_capture)
+	_add_remap_capture()
 	add_child(fx)
 
 # --- Time of day ---
@@ -771,26 +737,21 @@ func _cut_to_new_game() -> void:
 # --- Menus ---
 
 func open_menu(zone_menu: ZoneMenu, keep_row := 0) -> void:
-	if current_menu == null:
-		Audio.play_cue("menu_open")
-	current_menu = zone_menu
 	menu.dock_right(is_ashore() and camera_rig.talk_focus != Vector3.INF)
-	zone_menu.open(keep_row)
+	super(zone_menu, keep_row)
+
+func pause_menu() -> ZoneMenu:
+	return PauseMenu.new(self)
 
 func close_menu_and_resume() -> void:
-	Audio.play_cue("menu_close")
-	menu.close()
-	current_menu = null
+	super()
 	_resume_free()
 
-# Back (B) in a menu: each menu knows where it goes back to
-func _close_menu() -> void:
-	if current_menu != null:
-		current_menu.back()
+func tell(text: String) -> void:
+	hud.toast(text)
 
-func _on_menu_chosen(id: String) -> void:
-	if current_menu != null:
-		current_menu.choose(id)
+func _on_menu_shown() -> void:
+	_set_mode(Mode.MENU)
 
 # Steps aft to the barge's terminal: the camera pushes into the screen and the controls hand over (TerminalMode)
 # app_id opens one of its apps straight away ("reel" to fish the spot), or "" for its home screen
