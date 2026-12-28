@@ -1104,7 +1104,7 @@
 		{"shape": "wire", "points": [[0.4, 2.04, 0], [0.46, 2.4, 0]], "r": 0.02, "colour": "#8d949c"},
 		{"shape": "tube", "a": [0.1, 2.05, -0.2], "b": [0.1, 2.12, -0.2], "r": 0.12, "colour": "#454b57", "sides": 8}
 	],
-	"Pocket terminal": [
+	"Desk terminal": [
 		{"shape": "slab", "points": [[-0.92, 0.06], [0.92, 0.06], [0.94, 0.2], [0.84, 0.4], [-0.84, 0.46], [-0.94, 0.24]], "z": 0, "half": 0.46, "bevel": 0.06, "round": 0.08, "colour": "#e8ddc6"},
 		{"shape": "slab", "at": [-0.62, 0.2], "size": [0.11, 0.065], "z": 0.46, "half": 0.025, "bevel": 0.015, "colour": "#96303a", "round": 0.01, "both": true},
 		{"shape": "slab", "at": [-0.62, 0.3], "size": [0.11, 0.065], "z": 0.46, "half": 0.025, "bevel": 0.015, "colour": "#454b57", "round": 0.01, "both": true},
