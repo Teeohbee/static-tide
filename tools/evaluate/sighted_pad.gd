@@ -13,6 +13,9 @@ const BEEN_THERE := 22.0  # Metres from a light, near enough to have looked roun
 const NEAR_A_LIGHT := 40.0
 const GIVES_UP_LIFTING := 90.0
 const SAME := 1.0  # Metres
+const PINNED := 0.5  # Metres a second
+const PINNED_FOR := 2.5  # Seconds of getting nowhere before backing off...
+const BACKS_FOR := 3.0  # ...for this long
 
 var seen: Array[Vector2] = []  # Still water noticed and still there
 var ever_seen: Array[Vector2] = []
@@ -21,7 +24,10 @@ var sees_something := false  # Still water worth going to, or a light, in view n
 var pad := Pad.new()
 var _known_lights: Array[Vector2] = [NightMap.LANTERN]
 var _visited: Array[Vector2] = []
+var backed_off: Array = []  # Where it had to
 var _since_look := INF
+var _pinned_for := 0.0
+var _backing := 0.0
 var _beside := {}  # Light -> where to sail to look at it
 
 func play(out: NightOut, delta: float) -> void:
@@ -30,7 +36,27 @@ func play(out: NightOut, delta: float) -> void:
 	if out.night.stage == HaulNight.Stage.SAILING and _since_look > LOOKS_EVERY:
 		_since_look = 0.0
 		look_round(out)
-	super(out, delta)
+	if not _backs_off(out, delta):
+		super(out, delta)
+
+func _backs_off(out: NightOut, delta: float) -> bool:
+	if out.night.stage != HaulNight.Stage.SAILING:
+		_pinned_for = 0.0
+		return false
+	var is_pushing := Input.get_action_strength("throttle") > 0.2 and out.barge.at().distance_to(_bound_for) > NEAR
+	_pinned_for = _pinned_for + delta if is_pushing and out.barge.velocity.length() < PINNED else 0.0
+	if _pinned_for > PINNED_FOR:
+		_pinned_for = 0.0
+		_backing = BACKS_FOR
+		backed_off.append([out.barge.at().x, out.barge.at().y])
+		_stick(-1.0 if _rng.randf() < 0.5 else 1.0)
+	if _backing <= 0.0:
+		return false
+	_backing -= delta
+	_trigger(-1.0)
+	if _backing <= 0.0:
+		_way = _way_to(out.places, out.barge.at(), _bound_for)
+	return true
 
 func let_go() -> void:
 	super()

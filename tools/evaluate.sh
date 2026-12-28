@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Plays the game with simulated players and writes what it measured to reports/evaluation/<when>/report.md.
+#   tools/evaluate.sh          whole games at four skills, and random pressing: some minutes
+#   tools/evaluate.sh quick    three nights each: about a minute
+# Exits with 1 if anything missed its limit. Set JOBS to change how many games run at once.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+
+if [ "${1:-}" = --game ]; then
+	name=$2
+	shift 2
+	mkdir -p "$RUN_DIR/$name"
+	HOME="$RUN_DIR/$name" perl -e 'alarm shift; exec @ARGV' "$LONGEST" godot --headless --fixed-fps 60 --path . \
+		res://tools/evaluate/whole_game.tscn -- "--out=$OUT/$name.json" "$@" >"$OUT/$name.log" 2>&1
+	echo "$name finished ($?) after ${SECONDS}s"
+	exit 0
+fi
+
+seeds=(1 2 3) nights=25 wander=1200 LONGEST=900 lifts=8
+[ "${1:-}" = quick ] && seeds=(1) nights=3 wander=300 LONGEST=150 lifts=2
+last=$(ls -1d reports/evaluation/*/results.json 2>/dev/null | tail -1)
+OUT="$PWD/reports/evaluation/$(date +%Y-%m-%d-%H%M%S)"
+RUN_DIR=$(mktemp -d)
+export OUT RUN_DIR LONGEST
+trap 'rm -rf "$RUN_DIR"' EXIT
+mkdir -p "$OUT"
+cores=$(nproc 2>/dev/null || sysctl -n hw.ncpu)
+
+# A scene whose script doesn't compile sits there until its time is up
+godot --headless --path . --import >/dev/null 2>&1
+godot --headless --path . --script res://tests/lint.gd -- tools/evaluate/*.gd >"$RUN_DIR/lint" 2>&1
+if grep -q "SCRIPT ERROR" "$RUN_DIR/lint"; then
+	cat "$RUN_DIR/lint"
+	exit 1
+fi
+
+for seed in "${seeds[@]}"; do
+	for skill in average first_timer practised holds_on; do
+		echo "$skill-$seed --skill=$skill --seed=$seed --nights=$nights"
+	done
+	echo "wander-home-$seed --seed=$seed --nights=1 --wander=$wander"
+	echo "wander-sea-$seed --seed=$seed --nights=1 --wander=$wander --at-sea"
+done | xargs -P "${JOBS:-$((cores > 3 ? cores - 2 : 1))}" -L 1 tools/evaluate.sh --game
+
+godot --headless --path . res://tools/evaluate/report.tscn -- "--in=$OUT" "--lifts=$lifts" ${last:+"--last=$PWD/$last"} | sed -n '/^# How/,$p'
+status=${PIPESTATUS[0]}
+echo "$OUT/report.md"
+exit "$status"
