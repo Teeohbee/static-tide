@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 			elif not pad.is_busy():
 				_settle()
 			elif _something_new_is_up():
-				if not pad.steps.is_empty():
+				if pad.steps.any(func(step: Dictionary) -> bool: return not step.hold.is_empty()):
 					told.append("Something new came up on the screen, so the rest of your presses weren't made.")
 				_settle()
 		LIFTING:

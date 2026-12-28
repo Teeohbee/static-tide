@@ -55,7 +55,7 @@ func test_nothing_moves_until_its_answered() -> void:
 func test_presses_stop_when_new_words_come_up() -> void:
 	await _start()
 	var began := _game.log.now
-	var turn := await _press([{"hold": ["A"]}, WAIT, WAIT])
+	var turn := await _press([{"hold": ["A"]}, WAIT, {"hold": ["B"]}])
 	assert_float(_game.log.now - began).is_less(3.0)
 	assert_str(turn.told[0]).contains("new")
 
