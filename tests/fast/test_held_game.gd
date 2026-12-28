@@ -64,6 +64,16 @@ func test_an_unknown_button_is_said() -> void:
 	var turn := await _press([{"hold": ["Enter"]}])
 	assert_str(turn.told[0]).contains("Enter")
 
+func test_a_talk_is_one_still_at_its_last_line_with_the_rest_passed_on() -> void:
+	await _start()
+	await _press([{"hold": ["A"]}])
+	await _press([{"hold": ["A"]}])
+	var home := _game.here() as Home
+	home.play_dialogue([{"who": "Bo", "text": "First."}, {"who": "Bo", "text": "Last."}], home._resume_free)
+	var turn := await _press([])
+	assert_array(turn.told).contains(["Bo: \"First.\""]).not_contains(["Bo: \"Last.\""])
+	assert_str(home.dialogue.text_label.text).is_equal("Last.")
+
 @warning_ignore("unused_parameter")
 func test_hidden_hints_are_neither_seen_nor_stopped_for(hides: bool, test_parameters := [[false], [true]]) -> void:
 	_game.hides_hints = hides

@@ -95,7 +95,9 @@ func _process(delta: float) -> void:
 				_take_the_winch()
 				return
 			_still_for = _still_for + delta if _is_still() else 0.0
-			if _still_for > SETTLES or _since > SETTLES_AT_MOST:
+			if _still_for > SETTLES and _has_more_to_say():
+				_hear_the_next_line()
+			elif _still_for > SETTLES or _since > SETTLES_AT_MOST:
 				_hold()
 
 func _settle() -> void:
@@ -160,6 +162,20 @@ func _lift(delta: float) -> void:
 		return
 	told.append("Once you had hold of it, a friend worked the winch for you" + (", and it's up." if is_up else ", but couldn't get it up and set it down again."))
 	_settle()
+
+# --- Talk, passed on line by line: a still for each would use up most of them ---
+
+func _has_more_to_say() -> bool:
+	var home := here() as Home
+	return home != null and home.dialogue.visible and home.dialogue.index < home.dialogue.lines.size() - 1
+
+func _hear_the_next_line() -> void:
+	var box := (here() as Home).dialogue
+	var line: Dictionary = box.lines[box.index]
+	told.append("%s: \"%s\"" % [line.who, line.text])
+	box.advance()
+	_since = 0.0
+	_still_for = 0.0
 
 # --- Stills ---
 
