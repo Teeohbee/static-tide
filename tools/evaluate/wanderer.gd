@@ -19,17 +19,23 @@ func let_go() -> void:
 func play(here: Node, delta: float) -> void:
 	pad.tick(delta)
 	_changes_in -= delta
-	if _changes_in <= 0.0:
+	var picked := _picked(here)
+	if picked != "":
+		_let_go_of_the_sticks()
+	elif _changes_in <= 0.0:
 		_changes_in = _rng.randf_range(0.2, 2.5)
 		pad.push(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0))
 		for action in HELD:
-			pad.hold(action, float(_rng.randf() < 0.35) if _picked(here) not in LEAVES_ALONE else 0.0)
-	var action := ACTIONS[_rng.randi_range(0, ACTIONS.size() - 1)]
-	if _picked(here) in LEAVES_ALONE:
-		pad.hold("act", 0.0)
-		action = "move_down"
+			pad.hold(action, float(_rng.randf() < 0.35))
 	if _rng.randf() < 0.1:
-		pad.tap(action)
+		pad.tap("move_down" if picked in LEAVES_ALONE else ACTIONS[_rng.randi_range(0, ACTIONS.size() - 1)])
+
+# In a menu, one thing at a time: a held A as the stick moves on could pick anything
+func _let_go_of_the_sticks() -> void:
+	_changes_in = 0.0
+	pad.push(0.0, 0.0)
+	for action in HELD:
+		pad.hold(action, 0.0)
 
 static func _picked(here: Node) -> String:
 	var menu: ChoiceMenu = here.get("menu")
