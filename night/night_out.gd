@@ -143,7 +143,7 @@ func cast_off(weather: String) -> void:
 	barge.heading = CASTS_OFF
 	rig.snap(CameraRig.Shot.SAIL)
 	_sail_view = rig.camera.global_transform
-	night = HaulNight.new(rng, places.deal(rng, HaulNight.THINGS), NightDeal.deal(rng, HaulNight.THINGS, GameState.treasures, GameState.is_first_night(), GameState.kinds))
+	night = HaulNight.new(rng, places.deal(rng, HaulNight.THINGS, GameState.is_first_night()), NightDeal.deal(rng, HaulNight.THINGS, GameState.treasures, GameState.is_first_night(), GameState.kinds))
 	night.hold = int(Upgrades.stat(GameState.upgrades, "hold", "holds"))
 	night.lifts = Upgrades.stat(GameState.upgrades, "haul_winch", "lifts")
 	night.knocks = Upgrades.stat(GameState.upgrades, "haul_winch", "knocks")
@@ -383,6 +383,8 @@ func _offer() -> void:
 				says.append(["A", "Lower the line"])
 			elif not night.is_full() and night.nearest(barge.at()) != null:
 				hud.say("Something's below. Ease off and stop.")
+			if GameState.is_first_night() or barge.at().length() < HaulNight.HAS_LEFT:
+				says.append_array([["THROTTLE", "Go"], ["ASTERN", "Slow down"], ["STICK", "Steer"]])
 			says.append(["R-STICK", "Lamp"])
 		HaulNight.Stage.HAULING:
 			says = [["STICK", "Steer" if night.current.haul.hooked else "Move the hook"], ["A", "Hold to lift"], ["LB", "Back to the deck" if wants_full else "Fill the screen"]]

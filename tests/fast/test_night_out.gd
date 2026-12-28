@@ -141,3 +141,17 @@ func test_without_the_best_lamp_nothing_gives_a_treasure_away() -> void:
 	GameState.upgrades = {"lamp": 1}
 	var out := _night_out()
 	assert_bool(out.look.still.all(func(still: Vector4) -> bool: return still.w == 0.0)).is_true()
+
+func test_the_first_night_says_how_to_drive_all_the_way_and_later_ones_only_by_home() -> void:
+	var out := _night_out()
+	var driving := [["THROTTLE", "Go"], ["ASTERN", "Slow down"], ["STICK", "Steer"]]
+	await _until(func() -> bool: return not out.fx.is_busy())
+	out.barge.position = Vector3(-200, 0, 65)
+	out._offer()
+	assert_array(out.hud.prompts.prompts).contains(driving)
+	GameState.set_flag(GameState.HAS_HAULED)
+	out._offer()
+	assert_array(out.hud.prompts.prompts).not_contains(driving)
+	out.barge.position = Vector3.ZERO
+	out._offer()
+	assert_array(out.hud.prompts.prompts).contains(driving)
