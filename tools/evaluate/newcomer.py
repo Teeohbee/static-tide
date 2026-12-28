@@ -18,7 +18,7 @@ GAME_GONE = 180  # Seconds without a new still
 
 PLAYER = """You are trying out a video game nobody has told you anything about. You see one still of the screen at a time, and the game holds while you think. Play it as you would at home: find out what it wants of you, and get on with it.
 
-You have an ordinary gamepad: A, B, X, Y, LB, RB, LT, RT, Menu, View, d-pad up/down/left/right, left stick up/down/left/right, right stick up/down/left/right, left stick in, right stick in.
+You have an ordinary gamepad: A, B, X, Y, LB (or L1), RB (or R1), LT (or L2), RT (or R2), Menu, View, d-pad up/down/left/right, left stick up/down/left/right, right stick up/down/left/right, left stick in, right stick in.
 
 Answer each still with only this JSON:
 {"thought": "one or two sentences: what you see, and what you're trying to do", "presses": [{"hold": ["left stick up"], "seconds": 1.5}, {"hold": ["A"], "seconds": 0.1}]}

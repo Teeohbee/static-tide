@@ -48,6 +48,11 @@ func test_a_button_that_isnt_there_is_refused_and_the_rest_still_work() -> void:
 	assert_array(_pad.refused).is_equal(["Space"])
 	assert_array(_pad.steps).is_equal([{"hold": ["a"], "seconds": PadSteps.TAP}, {"hold": [], "seconds": PadSteps.LONGEST}])
 
+func test_the_decks_names_work_too() -> void:
+	_pad.ask([{"hold": ["R2", "L1"]}])
+	assert_array(_pad.steps[0].hold).is_equal(["rt", "lb"])
+	assert_array(_pad.refused).is_empty()
+
 @warning_ignore("unused_parameter")
 func test_no_presses_at_all_is_harmless(asked: Variant, test_parameters := [[null], ["A"], [{}], [[]]]) -> void:
 	_pad.ask(asked)

@@ -12,6 +12,7 @@ const PUSHES := {
 	"left stick left": [JOY_AXIS_LEFT_X, -1.0], "left stick right": [JOY_AXIS_LEFT_X, 1.0], "left stick up": [JOY_AXIS_LEFT_Y, -1.0], "left stick down": [JOY_AXIS_LEFT_Y, 1.0],
 	"right stick left": [JOY_AXIS_RIGHT_X, -1.0], "right stick right": [JOY_AXIS_RIGHT_X, 1.0], "right stick up": [JOY_AXIS_RIGHT_Y, -1.0], "right stick down": [JOY_AXIS_RIGHT_Y, 1.0],
 }
+const ALSO := {"l1": "lb", "r1": "rb", "l2": "lt", "r2": "rt", "l3": "left stick in", "r3": "right stick in", "start": "menu", "select": "view"}  # A Deck's names, as the game draws them
 const MOST := 5
 const LONGEST := 6.0  # Seconds
 const TAP := 0.1
@@ -33,6 +34,7 @@ func ask(wanted: Variant) -> void:
 		var hold := []
 		for it: Variant in named if named is Array else [named]:
 			var button := str(it).to_lower().strip_edges()
+			button = ALSO.get(button, button)
 			if BUTTONS.has(button) or PUSHES.has(button):
 				hold.append(button)
 			else:
