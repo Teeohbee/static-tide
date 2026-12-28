@@ -143,7 +143,7 @@ func cast_off(weather: String) -> void:
 	barge.heading = CASTS_OFF
 	rig.snap(CameraRig.Shot.SAIL)
 	_sail_view = rig.camera.global_transform
-	night = HaulNight.new(rng, places.deal(rng, HaulNight.THINGS), NightDeal.deal(rng, HaulNight.THINGS, GameState.treasures, GameState.is_first_night(), GameState.kinds))
+	night = HaulNight.new(rng, places.deal(rng, HaulNight.THINGS, GameState.is_first_night()), NightDeal.deal(rng, HaulNight.THINGS, GameState.treasures, GameState.is_first_night(), GameState.kinds))
 	night.hold = int(Upgrades.stat(GameState.upgrades, "hold", "holds"))
 	night.lifts = Upgrades.stat(GameState.upgrades, "haul_winch", "lifts")
 	night.knocks = Upgrades.stat(GameState.upgrades, "haul_winch", "knocks")

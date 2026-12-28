@@ -9,12 +9,12 @@ func before() -> void:
 	_map = NightMap.new()
 	_places = HaulPlaces.new(_map)
 
-func _dealt() -> Array[Array]:
+func _dealt(is_first := false) -> Array[Array]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2
 	var nights: Array[Array] = []
 	for i in TURNS:
-		nights.append(_places.deal(rng, HaulNight.THINGS))
+		nights.append(_places.deal(rng, HaulNight.THINGS, is_first))
 	return nights
 
 func test_there_are_more_places_than_a_night_needs() -> void:
@@ -35,8 +35,16 @@ func test_no_two_are_close_enough_to_confuse() -> void:
 func test_a_night_has_some_near_home_and_some_far_out() -> void:
 	for night in _dealt():
 		var far := night.map(func(at: Vector2) -> float: return at.length())
-		assert_float(far.min()).is_less(200.0)
+		assert_float(far.min()).is_less(250.0)
 		assert_float(far.max()).is_greater(350.0)
+
+func test_the_first_night_starts_near_home_and_later_ones_lie_further_out() -> void:
+	var near_home := func(night: Array) -> int: return night.filter(func(at: Vector2) -> bool: return at.length() < 250.0).size()
+	for night in _dealt(true):
+		assert_float((night[0] as Vector2).length()).is_less(200.0)
+		assert_int(near_home.call(night)).is_greater_equal(3)
+	for night in _dealt():
+		assert_int(near_home.call(night)).is_between(1, 2)
 
 func test_nothing_lies_at_home() -> void:
 	for at in _places.all:
@@ -58,7 +66,7 @@ func test_every_light_can_be_sailed_to_and_has_something_near_it() -> void:
 			.override_failure_message("Nothing lies near the light at %s" % light).is_true()
 
 func test_heading_for_a_light_pays_off_every_night() -> void:
-	for night in _dealt():
+	for night in _dealt() + _dealt(true):
 		assert_int(night.filter(func(at: Vector2) -> bool: return at in _places.by_lights).size()).is_greater_equal(HaulPlaces.BY_LIGHTS)
 
 func test_nothing_lit_under_the_water_can_be_hit() -> void:
