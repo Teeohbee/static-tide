@@ -240,6 +240,32 @@ static func _worst_of(faint: Array) -> String:
 	kinds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.contrast < b.contrast)
 	return "" if kinds.is_empty() else ". Worst: " + ", ".join(kinds.map(func(line: Dictionary) -> String: return "%.1f in %s" % [line.contrast, line.screen]))
 
+# --- Whether somebody new can follow it ---
+
+const NEWCOMERS := 5  # Fewer can't pass or fail
+const ENOUGH := 0.8
+
+func judge_the_newcomers(runs: Array) -> void:
+	var cut_short := runs.filter(func(run: Dictionary) -> bool: return run.cut_short != "")
+	var whole := runs.filter(func(run: Dictionary) -> bool: return run.cut_short == "")
+	if whole.is_empty():
+		add("Newcomers", "Whether it can be understood", null, "4 of 5")
+	else:
+		var hidden := ", hints hidden" if whole[0].hidden else ""
+		_count("Went right round: out, up with something, home, sold, out again" + hidden, whole, func(run: Dictionary) -> bool: return run.reached.has("out_again"))
+		var got_to := func(step: String) -> String: return "%s %d" % [step.replace("_", " "), whole.filter(func(run: Dictionary) -> bool: return run.reached.has(step)).size()]
+		add("Newcomers", "How many got as far as" + hidden, ", ".join(HeldGame.STEPS.map(got_to)))
+		var round_in := whole.filter(func(run: Dictionary) -> bool: return run.reached.has("out_again")).map(func(run: Dictionary) -> float: return run.reached.out_again)
+		add("Newcomers", "Stills it took to go right round" + hidden, "never" if round_in.is_empty() else "%.0f" % mean(round_in))
+		_count("Gave back a lost thing, of those with one" + hidden, whole.filter(func(run: Dictionary) -> bool: return run.had_lost), func(run: Dictionary) -> bool: return run.reached.has("returned"))
+		_count("Could say what it's about and what to do next" + hidden, whole, func(run: Dictionary) -> bool: return run.judged.get("about") == true and run.judged.get("next") == true)
+	if not cut_short.is_empty():
+		add("Newcomers", "Cut short, and not counted", "%d: %s" % [cut_short.size(), cut_short[0].cut_short])
+
+func _count(measure: String, runs: Array, did: Callable) -> void:
+	var how_many := runs.filter(did).size()
+	add("Newcomers", measure, null if runs.is_empty() else "%d of %d" % [how_many, runs.size()], "4 of 5", null if runs.size() < NEWCOMERS else how_many >= runs.size() * ENOUGH, Limit.TRIAL)
+
 # --- The report ---
 
 func written(about: String, last: Dictionary) -> String:

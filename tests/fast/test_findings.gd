@@ -76,3 +76,38 @@ func test_no_pictures_is_not_measured_rather_than_passed() -> void:
 	for measure: String in ["Smallest", "faint", "glint"]:
 		var row: Dictionary = findings.rows.filter(func(it: Dictionary) -> bool: return it.measure.contains(measure))[0]
 		assert_str(row.verdict).is_equal(Findings.NOT_MEASURED)
+
+func _newcomers(how_many: int, about := {}) -> Array:
+	var runs := []
+	for i in how_many:
+		var run := {"hidden": false, "cut_short": "", "had_lost": true, "judged": {"about": true, "next": true},
+			"reached": {"out": 9.0, "lifted": 20.0, "home": 40.0, "returned": 44.0, "sold": 48.0, "out_again": 52.0}}
+		run.merge(about if i < 2 else {}, true)
+		runs.append(run)
+	return runs
+
+func _verdicts(runs: Array) -> Dictionary:
+	var findings := Findings.new()
+	findings.judge_the_newcomers(runs)
+	var verdicts := {}
+	for row in findings.rows:
+		verdicts[row.measure.get_slice(" ", 0)] = row.verdict
+	return verdicts
+
+func test_newcomers_who_all_find_their_way_pass() -> void:
+	var verdicts := _verdicts(_newcomers(5))
+	for measure: String in ["Went", "Gave", "Could"]:
+		assert_str(verdicts[measure]).is_equal(Findings.PASS)
+
+@warning_ignore("unused_parameter")
+func test_two_of_five_going_wrong_fails(fault: Dictionary, measure: String, test_parameters := [
+	[{"reached": {"out": 9.0, "returned": 9.0}}, "Went"],
+	[{"reached": {"out_again": 52.0}}, "Gave"],
+	[{"judged": {"about": true, "next": false}}, "Could"],
+	[{"judged": {}}, "Could"],
+]) -> void:
+	assert_str(_verdicts(_newcomers(5, fault))[measure]).is_equal(Findings.FAIL)
+
+func test_a_newcomer_cut_short_counts_for_nothing() -> void:
+	assert_str(_verdicts(_newcomers(6, {"cut_short": "usage limit"}))["Went"]).is_equal(Findings.RECORDED)
+	assert_str(_verdicts(_newcomers(2, {"cut_short": "usage limit"}))["Whether"]).is_equal(Findings.NOT_MEASURED)

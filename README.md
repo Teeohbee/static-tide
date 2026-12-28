@@ -131,6 +131,13 @@ say whether anybody enjoys it. Two small windows open in the background to photo
     tools/evaluate.sh          # some minutes; writes reports/evaluation/<when>/report.md and compares it with the last one
     tools/evaluate.sh quick    # three nights each, about a minute
     tools/evaluate.sh screen   # only the screens, under a minute
+    tools/evaluate.sh --newcomer            # can somebody new follow it? Five players who see only stills
+    tools/evaluate.sh --newcomer --hidden   # the same with hints and prompts hidden, to check they're what's being measured
+
+The newcomers are Claude with no tools, in an empty folder, sent one still at a time while the game holds (`tools/evaluate/held_game.gd`,
+`newcomer.py`). They use your Claude allowance, so they only run when asked for. A practised simulated player works the winch for them. `RUNS`,
+`TURNS` and `MODEL` change how many play, how many stills each gets (150) and which Claude it is. What each one thought is in `newcomer-<n>.md`.
+A fail means a lot and a pass means little: it reads every word and already knows how games work.
 
 Releases: push a `v*` tag. CI runs the lint and the fast tests, exports `StaticTide.x86_64` and publishes a GitHub Release, which
 the Steam Machine's launcher picks up (`steam/game.conf`).
