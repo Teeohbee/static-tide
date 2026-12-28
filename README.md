@@ -124,11 +124,13 @@ Godot --args ...` keeps it out of the way.
 
     godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=high] [--seconds=15]
 
-How the slice measures up: simulated players at four skills play whole games on the pad, two more press anything, and the report holds
-what happened to its limits (`tools/evaluate/`). It can't say whether anybody enjoys it.
+How the slice measures up: simulated players at four skills play whole games on the pad, two more press anything, and every screen is
+checked for words too faint, too small, too long or gone too soon. The report holds it all to its limits (`tools/evaluate/`). It can't
+say whether anybody enjoys it. Two small windows open in the background to photograph the screens; those with a fault are kept as `bad-*.png`, marked.
 
     tools/evaluate.sh          # some minutes; writes reports/evaluation/<when>/report.md and compares it with the last one
     tools/evaluate.sh quick    # three nights each, about a minute
+    tools/evaluate.sh screen   # only the screens, under a minute
 
 Releases: push a `v*` tag. CI runs the lint and the fast tests, exports `StaticTide.x86_64` and publishes a GitHub Release, which
 the Steam Machine's launcher picks up (`steam/game.conf`).

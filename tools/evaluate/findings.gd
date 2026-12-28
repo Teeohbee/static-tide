@@ -174,6 +174,72 @@ static func lift_everything(skill: SteerPlayer.Skill, each: int, levels := {}, w
 			count += 1
 	return total / maxi(count, 1)
 
+# --- What's on the screen ---
+
+# What ScreenCheck wrote down. Without a display it has no pictures.
+func judge_the_screen(screen: Dictionary) -> void:
+	_judge_the_pictures(screen)
+	var overflow: Variant = screen.get("overflow")
+	add("Reading", "Words that don't fit at 130%", null if overflow == null else _listed(overflow), "0", overflow != null and overflow.is_empty(), Limit.FIRM)
+	var fading := Fleeting.all()
+	for text: String in screen.get("toasts", []):
+		fading.append(Fleeting.of_toast(text))
+	var too_quick := Fleeting.too_quick(fading)
+	add("Reading", "Words gone before they're read, at 150 a minute", _listed(too_quick.map(func(it: Dictionary) -> String: return "%s (%.1f s of %.1f)" % [it.text, it.stays, it.needs])), "0", too_quick.is_empty(), Limit.TRIAL)
+	var silent := Cues.all_silent()
+	add("Access", "News in a sound or rumble with nothing on screen", _listed(silent), "0", silent.is_empty(), Limit.FIRM)
+	_judge_the_menus(screen)
+
+func _judge_the_pictures(screen: Dictionary) -> void:
+	if not screen.has("lines"):
+		for measure: String in ["Smallest letters, pixels", "Lines too faint to read", "The special glint told from the plain one"]:
+			add("Reading", measure, null)
+		return
+	var lines: Array = screen.lines
+	add("Reading", "Words planted to fail are caught", "yes" if screen.finds_faults else "no", "yes", screen.finds_faults, Limit.FIRM)
+	var smallest: Dictionary = lines.reduce(func(least: Dictionary, line: Dictionary) -> Dictionary: return line if line.letters < least.letters else least)
+	add("Reading", "Smallest letters, pixels", "%.0f, in %s" % [smallest.letters, smallest.screen], "9, better 12", smallest.letters >= Legibility.SMALLEST, Limit.FIRM)
+	var faint := lines.filter(func(line: Dictionary) -> bool: return line.contrast < line.needs)
+	add("Reading", "Lines too faint to read", "%d of %d%s" % [faint.size(), lines.size(), _worst_of(faint)], "0 under 4.5 to 1, or 3 if large", faint.is_empty(), Limit.FIRM)
+	var glints: Array = screen.glints
+	var mixed := glints.filter(func(it: Dictionary) -> bool: return not it.is_told)
+	add("Reading", "The special glint told from the plain one", "by all" if mixed.is_empty() else "not by " + ", ".join(mixed.map(func(it: Dictionary) -> String: return "%s at %.0f m" % [it.eyes, it.away])), "by all, in grey too", mixed.is_empty(), Limit.TRIAL)
+	var faintest: Dictionary = glints.reduce(func(least: Dictionary, it: Dictionary) -> Dictionary: return it if it.contrast < least.contrast else least)
+	add("Reading", "Faintest special glint against the water", "%.1f to 1, %s" % [faintest.contrast, faintest.eyes])
+
+func _judge_the_menus(screen: Dictionary) -> void:
+	if not screen.has("offered"):
+		add("Access", "Everything about menus and buttons", null)
+		return
+	var lacking := []
+	for menu: Array in [["pause-0", "settings"], ["sea-pause", "settings"], ["settings-home-controls", "winch_toggle"], ["settings-sea-controls", "winch_toggle"]]:
+		if not screen.offered.keys().any(func(at: String) -> bool: return at.begins_with(menu[0]) and menu[1] in screen.offered[at]):
+			lacking.append("%s has no %s" % menu)
+	add("Access", "Settings and a winch that needn't be held, at Home and at sea", "all there" if lacking.is_empty() else ", ".join(lacking), "all there", lacking.is_empty(), Limit.FIRM)
+	var out_of_reach := InputMap.get_actions().filter(func(action: StringName) -> bool: return not action.begins_with("ui_") and not InputMap.action_get_events(action).any(func(event: InputEvent) -> bool: return event is InputEventJoypadButton or event is InputEventJoypadMotion))
+	add("Access", "Actions not on the pad", _listed(out_of_reach), "0", out_of_reach.is_empty(), Limit.FIRM)
+	var no_picture: Array = screen.buttons.keys().filter(func(button: String) -> bool: return not InputGlyphs.PAD_ICON_PATH_FOR_BUTTON_LABEL.has(button))
+	add("Access", "Buttons shown without a picture", _listed(no_picture), "0", no_picture.is_empty(), Limit.FIRM)
+	var named := {}
+	for text: String in screen.explained + Fleeting.said_at_sea():
+		if RegEx.create_from_string("[a-z,:] (A|B|X|Y|LB|RB|LT|RT)\\b").search(text) != null:
+			named[text] = true
+	add("Access", "Words that name a button by letter, wrong once it's moved", _listed(named.keys()), "0", named.is_empty(), Limit.FIRM)
+
+static func _listed(faults: Array) -> String:
+	return str(faults.size()) if faults.is_empty() else "%d: %s" % [faults.size(), "; ".join(faults)]
+
+# The worst line on each kind of screen, faintest first
+static func _worst_of(faint: Array) -> String:
+	var worst := {}
+	for line: Dictionary in faint:
+		var kind: String = line.screen.get_slice("-", 0)
+		if not worst.has(kind) or line.contrast < worst[kind].contrast:
+			worst[kind] = line
+	var kinds := worst.values()
+	kinds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.contrast < b.contrast)
+	return "" if kinds.is_empty() else ". Worst: " + ", ".join(kinds.map(func(line: Dictionary) -> String: return "%.1f in %s" % [line.contrast, line.screen]))
+
 # --- The report ---
 
 func written(about: String, last: Dictionary) -> String:

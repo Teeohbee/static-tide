@@ -36,3 +36,43 @@ func test_a_game_that_stopped_early_doesnt_pass_for_a_whole_one() -> void:
 	findings.judge_the_games([_game({"everything": false})], 0)
 	var row: Dictionary = findings.rows.filter(func(it: Dictionary) -> bool: return it.measure == "Nights to find and buy everything")[0]
 	assert_str(row.verdict).is_equal(Findings.NOT_MEASURED)
+
+func _screen(about := {}) -> Dictionary:
+	var screen := {"finds_faults": true, "lines": [{"screen": "title", "at": [1, 1, 50, 14], "letters": 14.0, "contrast": 9.0, "needs": 4.5}],
+		"glints": [{"eyes": "grey", "away": 55.0, "plain": 4, "special": 14, "contrast": 3.4, "is_told": true}], "overflow": [], "toasts": [],
+		"offered": {"pause-0": ["settings"], "sea-pause": ["settings"], "settings-home-controls": ["winch_toggle"], "settings-sea-controls": ["winch_toggle"]},
+		"explained": ["A lower cap. Hold it up."], "buttons": {"A": true}}
+	screen.merge(about, true)
+	return screen
+
+func _failed_on_screen(screen: Dictionary) -> Array:
+	var findings := Findings.new()
+	findings.judge_the_screen(screen)
+	return findings.rows.filter(func(row: Dictionary) -> bool: return row.verdict == Findings.FAIL and row.kind == "firm").map(func(row: Dictionary) -> String: return row.measure)
+
+func test_a_screen_with_nothing_wrong_passes() -> void:
+	assert_array(_failed_on_screen(_screen())).is_empty()
+
+@warning_ignore("unused_parameter")
+func test_each_fault_on_screen_fails_its_own_measure(fault: Dictionary, measure: String, test_parameters := [
+	[{"finds_faults": false}, "planted"],
+	[{"lines": [{"screen": "title", "at": [1, 1, 50, 14], "letters": 14.0, "contrast": 2.0, "needs": 4.5}]}, "faint"],
+	[{"lines": [{"screen": "title", "at": [1, 1, 50, 6], "letters": 6.0, "contrast": 9.0, "needs": 4.5}]}, "Smallest"],
+	[{"overflow": ["tug: too long"]}, "fit"],
+	[{"offered": {"pause-0": ["settings"], "sea-pause": []}}, "Settings"],
+	[{"buttons": {"PADDLE": true}}, "picture"],
+	[{"explained": ["Toggle: A starts the winch."]}, "letter"],
+]) -> void:
+	var failed := _failed_on_screen(_screen(fault))
+	assert_int(failed.size()).is_equal(1)
+	assert_str(failed[0]).contains(measure)
+
+func test_no_pictures_is_not_measured_rather_than_passed() -> void:
+	var findings := Findings.new()
+	var screen := _screen()
+	for told: String in ["finds_faults", "lines", "glints"]:
+		screen.erase(told)
+	findings.judge_the_screen(screen)
+	for measure: String in ["Smallest", "faint", "glint"]:
+		var row: Dictionary = findings.rows.filter(func(it: Dictionary) -> bool: return it.measure.contains(measure))[0]
+		assert_str(row.verdict).is_equal(Findings.NOT_MEASURED)

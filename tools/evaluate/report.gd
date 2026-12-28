@@ -15,21 +15,29 @@ func _ready() -> void:
 			"--lifts":
 				lifts = int(value)
 	var games := []
+	var screen := {}
 	var errors := 0
 	var missing := 0
 	for file in DirAccess.get_files_at(folder):
-		if file.ends_with(".log"):
+		if file.begins_with("screen-") and file.ends_with(".json"):
+			_add_to(screen, JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(file))))
+		elif file.ends_with(".log"):
 			errors += FileAccess.get_file_as_string(folder.path_join(file)).count("SCRIPT ERROR")
 			missing += int(not FileAccess.file_exists(folder.path_join(file.get_basename() + ".json")))
 		elif file.ends_with(".json") and file != "results.json":
 			games.append(JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(file))))
 	Parked.is_on = true
 	var findings := Findings.new()
-	findings.add("Works", "Games that crashed or ran out of time", missing, "0", missing == 0, Findings.Limit.FIRM)
-	findings.judge_the_games(games, errors)
-	findings.judge_the_choices(lifts)
+	findings.add("Works", "Runs that crashed or ran out of time", missing, "0", missing == 0, Findings.Limit.FIRM)
+	if games.is_empty():
+		findings.add("Works", "Script errors", errors, "0", errors == 0, Findings.Limit.FIRM)
+		findings.add("Works", "Everything about whole games and choices", null)
+	else:
+		findings.judge_the_games(games, errors)
+		findings.judge_the_choices(lifts)
+	findings.judge_the_screen(screen)
 	findings.add("Not measured here", "Frame rate on a Steam Deck", null, "40 average, 33 1% low")
-	findings.add("Not measured here", "Whether it can be read, heard and understood", null)
+	findings.add("Not measured here", "Whether it can be understood", null)
 	findings.add("Not measured here", "Whether anybody enjoys it", null)
 	var version: String = ProjectSettings.get_setting("application/config/version", "?")
 	var text := findings.written("Version %s, %d games." % [version, games.size()], last)
@@ -39,3 +47,13 @@ func _ready() -> void:
 		file.close()
 	print(text)
 	get_tree().quit(0 if findings._how_many(Findings.FAIL) == 0 else 1)
+
+# Home's half and the sea's half make one
+func _add_to(screen: Dictionary, part: Dictionary) -> void:
+	for told: String in part:
+		if part[told] is Array:
+			screen[told] = screen.get(told, []) + part[told]
+		elif told == "finds_faults":
+			screen[told] = screen.get(told, true) and part[told]
+		else:
+			screen[told] = part[told]
