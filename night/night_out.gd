@@ -46,6 +46,7 @@ var since := 0.0  # Seconds in this stage
 var leaving := false
 var _waits_for_release := false
 var _act_was_down := false
+var _winch_is_on := false  # With the winch on toggle
 var _catch: Node3D
 var _stowed := 0
 var _aside := 0.0  # 0 following the tug to 1 at the console
@@ -201,7 +202,7 @@ func _play(input: WardInput, delta: float) -> void:
 			if input.just_pressed("next_target"):
 				wants_full = not wants_full
 				Audio.play_cue("ui_select")
-			_haul(delta, input.act_down and not _waits_for_release)
+			_haul(delta, _is_lifting(input))
 		HaulNight.Stage.UP:
 			_look_it_over(delta)
 	_offer()
@@ -277,10 +278,19 @@ func _sail_on() -> void:
 	elif night.can_hook(barge.at(), barge.velocity.length()):
 		_go_to_the_console()
 
+func _is_lifting(input: WardInput) -> bool:
+	if not settings.winch_toggle:
+		_winch_is_on = false
+		return input.act_down and not _waits_for_release
+	if input.act_pressed:
+		_winch_is_on = not _winch_is_on
+	return _winch_is_on
+
 func _go_to_the_console() -> void:
 	night.begin(barge.at())
 	since = 0.0
 	_waits_for_release = true
+	_winch_is_on = false
 	barge.at_work = true
 	deck.power(true)
 	deck.machine.drop()
@@ -329,6 +339,7 @@ func _answer(event: StringName, haul: SteerHaul) -> void:
 			Haptics.play("load_free")
 			barge.knock(0.4 + haul.thing.buried)
 		&"down":
+			_winch_is_on = false
 			Audio.play_cue("hull_bump", 0.7, -5.0)
 			hud.say("Set down. Move the hook and lift again, or leave it.")
 		&"bumped":
@@ -383,6 +394,11 @@ func _stow() -> void:
 	_leave_the_console()
 	hud.say("The hold's full. Make for Home's lights and stop by the flashing buoy." if night.is_full() else "Stowed. Room for %d more." % (night.hold - night.results.size()))
 
+func _winch_prompt() -> String:
+	if not settings.winch_toggle:
+		return "Hold to lift"
+	return "Stop the winch" if _winch_is_on else "Start the winch"
+
 func _offer() -> void:
 	var says: Array = []
 	match night.stage:
@@ -399,7 +415,7 @@ func _offer() -> void:
 				says.append_array([["THROTTLE", "Go"], ["ASTERN", "Slow down"], ["STICK", "Steer"]])
 			says.append(["R-STICK", "Lamp"])
 		HaulNight.Stage.HAULING:
-			says = [["STICK", "Steer" if night.current.haul.hooked else "Move the hook"], ["A", "Hold to lift"], ["LB", "Back to the deck" if wants_full else "Fill the screen"]]
+			says = [["STICK", "Steer" if night.current.haul.hooked else "Move the hook"], ["A", _winch_prompt()], ["LB", "Back to the deck" if wants_full else "Fill the screen"]]
 			if night.can_leave():
 				says.append(["B", "Leave it"])
 		HaulNight.Stage.UP:

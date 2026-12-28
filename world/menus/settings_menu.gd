@@ -51,6 +51,8 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 		Group.CONTROLS:
 			rows.append({"id": "rumble", "text": "Rumble", "value": GameSettings.RUMBLE_NAMES[settings.rumble],
 				"desc": "How hard the pad shakes."})
+			rows.append({"id": "winch_toggle", "text": "Winch", "value": "TOGGLE" if settings.winch_toggle else "HOLD",
+				"desc": "Toggle: A starts the winch and A again stops it, so you needn't hold it down."})
 			rows.append({"id": "reel_toggle", "text": "Reel", "value": "TOGGLE" if settings.reel_toggle else "HOLD",
 				"desc": "Toggle: A starts reeling and A again stops it, so you needn't hold it down."})
 			rows.append({"id": "invert_y", "text": "Invert Y", "value": _on(settings.invert_y),
@@ -86,6 +88,8 @@ func choose(id: String) -> void:
 			settings.crt = GameSettings.next_crt(settings.crt)
 		"rumble":
 			settings.rumble = GameSettings.next_rumble(settings.rumble)
+		"winch_toggle":
+			settings.winch_toggle = not settings.winch_toggle
 		"reel_toggle":
 			settings.reel_toggle = not settings.reel_toggle
 		"invert_y":

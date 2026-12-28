@@ -187,9 +187,75 @@ func test_settings_at_sea_leave_out_what_only_shows_at_home() -> void:
 		settings.group = group as SettingsMenu.Group
 		out.open_menu(settings)
 		offered.append_array(out.menu.options.map(func(row: Dictionary) -> String: return row.id))
-	assert_array(offered).contains(["music", "quality", "rumble", "invert_y", "text_size", "screen_effects"])
+	assert_array(offered).contains(["music", "quality", "rumble", "winch_toggle", "invert_y", "text_size", "screen_effects"])
 	for id: String in NightOut.ONLY_AT_HOME + SettingsMenu.OLD_GAME_ROWS:
 		assert_array(offered).not_contains([id])
+
+func _at_the_winch(toggle: bool) -> NightOut:
+	var out := _night_out()
+	out.settings.winch_toggle = toggle
+	await _until(func() -> bool: return not out.fx.is_busy())
+	_stop_over_something(out)
+	await get_tree().process_frame
+	return out
+
+func _stop_over_something(out: NightOut) -> void:
+	var at := out.night.lying[0].at
+	out.barge.position = Vector3(at.x, 0, at.y)
+	out._go_to_the_console()
+
+func _frames(count: int) -> void:
+	for frame in count:
+		await get_tree().process_frame
+
+func test_the_winch_lifts_only_while_a_is_held() -> void:
+	var out := await _at_the_winch(false)
+	assert_array(out.hud.prompts.prompts).contains([["A", "Hold to lift"]])
+	Input.action_press("act")
+	await _frames(20)
+	assert_float(out.night.current.haul.motor).is_greater(0.3)
+	Input.action_release("act")
+	await _frames(40)
+	assert_float(out.night.current.haul.motor).is_less(0.05)
+
+func test_on_toggle_a_press_starts_the_winch_and_the_next_stops_it() -> void:
+	var out := await _at_the_winch(true)
+	assert_array(out.hud.prompts.prompts).contains([["A", "Start the winch"]])
+	await _tap("act")
+	await _frames(20)
+	assert_float(out.night.current.haul.motor).is_greater(0.3)
+	assert_array(out.hud.prompts.prompts).contains([["A", "Stop the winch"]])
+	await _tap("act")
+	await _frames(40)
+	assert_float(out.night.current.haul.motor).is_less(0.05)
+
+func test_on_toggle_a_load_set_down_waits_for_another_press() -> void:
+	var out := await _at_the_winch(true)
+	await _tap("act")
+	var haul := out.night.current.haul
+	haul.stuck = 0.0
+	haul.lift = 0.01
+	haul.speed = -4.0
+	haul._safe = SteerHaul.BUMP_SAFE
+	await _frames(30)
+	assert_bool(haul.hooked).is_false()
+
+func test_on_toggle_the_winch_is_as_you_left_it_after_a_pause() -> void:
+	var out := await _at_the_winch(true)
+	await _tap("act")
+	await _tap("pause")
+	await _tap("back")
+	await _frames(20)
+	assert_float(out.night.current.haul.motor).is_greater(0.3)
+
+func test_on_toggle_the_next_lift_starts_with_the_winch_off() -> void:
+	var out := await _at_the_winch(true)
+	await _tap("act")
+	out._surface(out.night.current.haul)
+	out._stow()
+	_stop_over_something(out)
+	await _frames(10)
+	assert_bool(out.night.current.haul.hooked).is_false()
 
 func test_only_clear_days_leave_the_sea_calm() -> void:
 	assert_float(NightOut.swell_in("clear")).is_equal(0.0)

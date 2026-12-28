@@ -23,7 +23,7 @@ The sound and music are made in code. Built with Godot 4.8 for SteamOS (controll
 | Steer the tug | Left stick or D-pad, left and right | A / D or left / right |
 | Throttle / astern | RT / LT | W / S or up / down |
 | Sweep the lamp | Right stick | Q / E |
-| Lower the hook, then lift | Hold A | Hold Space |
+| Lower the hook, then lift | Hold A (or press it on and off: Settings, Controls, Winch) | Hold Space |
 | Fill the screen with the sonar | LB (L1) | C |
 
 ## How it plays

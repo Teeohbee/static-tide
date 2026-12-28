@@ -203,7 +203,7 @@ func test_settings_leave_out_the_reel_and_the_terminal() -> void:
 		home.open_menu(settings)
 		offered.append_array(_rows())
 		settings.tab(1)
-	assert_array(offered).contains(["music", "quality", "rumble", "text_size", "brisk_walk"])
+	assert_array(offered).contains(["music", "quality", "rumble", "winch_toggle", "text_size", "brisk_walk"])
 	for id: String in SettingsMenu.OLD_GAME_ROWS:
 		assert_array(offered).not_contains([id])
 
