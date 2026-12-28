@@ -113,6 +113,7 @@ func _arrive(here: Node) -> void:
 		_last_news = log.now
 		if log.night > 0:
 			_sum_up_the_night()
+			print("Night %d over at %.0f min" % [log.night, log.now / 60.0])
 			if not wanderer and log.night >= most_nights:
 				_finish()
 	elif here is NightOut:

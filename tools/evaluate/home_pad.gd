@@ -114,13 +114,13 @@ func _wanted(menu: ZoneMenu, rows: Array) -> String:
 		_been_to_hex = true
 		return "work" if _cheapest(Upgrades.offers(GameState.upgrades, "hex", GameState.credits)) != "" else "leave"
 	if menu is ShopMenu:
+		_been_shopping = _been_shopping or (menu as ShopMenu).shop == "catalogue"
 		var buy := _cheapest(rows)
 		return buy if buy != "" else "back"
 	if menu is TugMenu:
 		if not _is_ready_to_go():
 			return "close"
 		if not _been_shopping and _cheapest(Upgrades.offers(GameState.upgrades, "catalogue", GameState.credits)) != "":
-			_been_shopping = true
 			return "catalogue"
 		return "haul"
 	return "resume" if "resume" in ids else ""

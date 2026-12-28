@@ -36,6 +36,21 @@ func test_it_carries_on_from_wherever_random_pressing_left_it(timeout := 3600000
 	assert_array(game.log.all("wandered")).has_size(1)
 	assert_str(game.stuck).is_empty()
 
+func test_it_buys_all_it_can_afford_before_casting_off() -> void:
+	var home: Home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
+	add_child(home)
+	home._start_game(true)
+	GameState.credits = 60
+	var pad := HomePad.new(PlayLog.new())
+	pad._chatted = HomePad.CHATS
+	for frame in 1800:
+		pad.play(home, get_process_delta_time())
+		await get_tree().process_frame
+		if home.fx.is_busy():
+			break
+	pad.let_go()
+	assert_dict(GameState.upgrades).contains_keys(["lanterns", "wind_chimes"])
+
 func test_somebody_it_cant_walk_to_is_noticed() -> void:
 	var home: Home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
 	add_child(home)

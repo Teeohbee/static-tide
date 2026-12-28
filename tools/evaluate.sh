@@ -16,8 +16,8 @@ if [ "${1:-}" = --game ]; then
 	exit 0
 fi
 
-seeds=(1 2 3) nights=25 wander=1200 LONGEST=900 lifts=8
-[ "${1:-}" = quick ] && seeds=(1) nights=3 wander=300 LONGEST=150 lifts=2
+games="average:1 average:2 average:3 first_timer:1 first_timer:2 practised:1 holds_on:1" wanders="1 2" nights=25 wander=1200 LONGEST=900 lifts=8
+[ "${1:-}" = quick ] && games="average:1 first_timer:1 practised:1 holds_on:1" wanders=1 nights=3 wander=300 LONGEST=150 lifts=2
 last=$(ls -1d reports/evaluation/*/results.json 2>/dev/null | tail -1)
 OUT="$PWD/reports/evaluation/$(date +%Y-%m-%d-%H%M%S)"
 RUN_DIR=$(mktemp -d)
@@ -34,13 +34,15 @@ if grep -q "SCRIPT ERROR" "$RUN_DIR/lint"; then
 	exit 1
 fi
 
-for seed in "${seeds[@]}"; do
-	for skill in average first_timer practised holds_on; do
-		echo "$skill-$seed --skill=$skill --seed=$seed --nights=$nights"
+{
+	for game in $games; do
+		echo "${game/:/-} --skill=${game%:*} --seed=${game#*:} --nights=$nights"
 	done
-	echo "wander-home-$seed --seed=$seed --nights=1 --wander=$wander"
-	echo "wander-sea-$seed --seed=$seed --nights=1 --wander=$wander --at-sea"
-done | xargs -P "${JOBS:-$((cores > 3 ? cores - 2 : 1))}" -L 1 tools/evaluate.sh --game
+	for seed in $wanders; do
+		echo "wander-home-$seed --seed=$seed --nights=1 --wander=$wander"
+		echo "wander-sea-$seed --seed=$seed --nights=1 --wander=$wander --at-sea"
+	done
+} | xargs -P "${JOBS:-$((cores > 3 ? cores - 2 : 1))}" -L 1 tools/evaluate.sh --game
 
 godot --headless --path . res://tools/evaluate/report.tscn -- "--in=$OUT" "--lifts=$lifts" ${last:+"--last=$PWD/$last"} | sed -n '/^# How/,$p'
 status=${PIPESTATUS[0]}
