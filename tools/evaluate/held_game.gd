@@ -85,7 +85,8 @@ func _process(delta: float) -> void:
 			elif not pad.is_busy():
 				_settle()
 			elif _something_new_is_up():
-				told.append("Something new came up on the screen, so the rest of your presses weren't made.")
+				if not pad.steps.is_empty():
+					told.append("Something new came up on the screen, so the rest of your presses weren't made.")
 				_settle()
 		LIFTING:
 			_lift(delta)
@@ -107,6 +108,7 @@ func _settle() -> void:
 
 func _arrive() -> void:
 	_was = here()
+	Engine.max_fps = 0  # Each place puts the player's cap back
 	here().get("focus_pause").allowed = func() -> bool: return false
 	_aboard = 0
 	if here() is NightOut:
