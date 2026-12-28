@@ -232,11 +232,16 @@ func _hold() -> void:
 		RenderingServer.force_draw(false)
 		stage.get_texture().get_image().save_png(folder.path_join("still-%d.png" % turn))
 	is_over = reached.has("out_again") or turn > most_turns
-	_write("turn-%d.json" % turn, {"turn": turn, "told": told, "reached": reached, "had_lost": had_lost, "night": log.night, "seconds": log.now, "over": is_over})
+	_write("turn-%d.json" % turn, {"turn": turn, "told": told, "reached": reached, "had_lost": had_lost, "night": log.night, "seconds": log.now, "tug": _where_the_tug_is(), "over": is_over})
 	told.clear()
 	_asked_at = Time.get_ticks_msec()
 	if is_over:
 		_finish()
+
+# For whoever reads the run afterwards. The newcomer isn't told.
+func _where_the_tug_is() -> Array:
+	var out := here() as NightOut
+	return [] if out == null else [snappedf(out.barge.at().x, 0.1), snappedf(out.barge.at().y, 0.1), snappedf(rad_to_deg(out.barge.heading), 0.1)]
 
 func _hide_the_hints() -> void:
 	if not hides_hints:
