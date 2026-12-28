@@ -2,7 +2,7 @@
 	{
 		"id": "soup_pot", "kind": "item", "owner": "rui",
 		"name": "Big soup pot",
-		"note": "Dented on one side. Feeds forty.",
+		"note": "Copper, and the lid stayed on. Feeds forty.",
 		"buried": 0.2,
 		"parts": [
 			{"shape": "box", "at": [0, 0.62], "size": [1.9, 1.1], "density": 0.42, "colour": "#b06a3a"},
