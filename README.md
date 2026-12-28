@@ -23,7 +23,7 @@ The sound and music are made in code. Built with Godot 4.8 for SteamOS (controll
 | Steer the tug | Left stick or D-pad, left and right | A / D or left / right |
 | Throttle / astern | RT / LT | W / S or up / down |
 | Sweep the lamp | Right stick | Q / E |
-| Lower the hook, then lift | Hold A | Hold Space |
+| Lower the hook, then lift | Hold A (or press it on and off: Settings, Controls, Winch) | Hold Space |
 | Fill the screen with the sonar | LB (L1) | C |
 
 ## How it plays
@@ -33,7 +33,7 @@ The sound and music are made in code. Built with Godot 4.8 for SteamOS (controll
 - **Out hauling.** Head out from the tug at any hour and it's dusk. Sail out, sweep the lamp with the right stick and look for
   still water; stop over it and press A. On the deck sonar, the stick moves the hook, holding A lifts, and the stick steers the load through
   the gaps; LB fills the screen with it. Knocks cost some of its worth. There are 40 kinds, and the ones you haven't had yet come first. Two of the night's eight finds are things the neighbours lost: they can't be damaged or sold, and what you miss comes up another night. Turn back for Home's lights when the hold's full (four things, to start with) or you've had enough, stop by the flashing buoy, and you wake at
-  Home with them on the tug's deck. Hex buys salvage, and unsold finds wait there. Talk to whoever lost something to give it back, and it stays beside them on the roof. At Home Hex sells a faster engine, a hold for five and then six, a quicker winch that's kinder to knocks, and a lamp that reaches further and then glints pink over anything that isn't salvage. Hex mends neon signs for nothing. Leave Hex's counter after a sale or a sign and dusk falls, with the camera on each new sign as it lights. Clear days leave the sea calm. Leaving partway puts you back at dusk with nothing.
+  Home with them on the tug's deck. Hex buys salvage, and unsold finds wait there. Talk to whoever lost something to give it back, and it stays beside them on the roof. At Home Hex sells a faster engine, a hold for five and then six, a quicker winch that's kinder to knocks, and a lamp that reaches further and then glints in pink stars over anything that isn't salvage. Hex mends neon signs for nothing. Leave Hex's counter after a sale or a sign and dusk falls, with the camera on each new sign as it lights. Clear days leave the sea calm. Leaving partway puts you back at dusk with nothing.
 
 ### In the ward (not in the game, to be deleted)
 

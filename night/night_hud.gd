@@ -5,8 +5,8 @@ extends CanvasLayer
 const SAYS_FOR := 3.2  # Seconds
 
 var prompts := PromptBar.new()
-var advice := UiKit.outline(UiKit.bold("", UiKit.px(26)))
-var hold := UiKit.outline(UiKit.mono("", UiKit.px(30), Color.WHITE))
+var advice := UiKit.outline(UiKit.bold(""))
+var hold := UiKit.outline(UiKit.mono("", 30, Color.WHITE))
 var card := PanelContainer.new()
 var _said_for := 0.0
 var _hint := ""
@@ -28,6 +28,11 @@ func _ready() -> void:
 	add_child(card)
 	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 70)
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	apply_text_size()
+
+func apply_text_size() -> void:
+	advice.add_theme_font_size_override("font_size", UiKit.px(26))
+	hold.add_theme_font_size_override("font_size", UiKit.px(30))
 
 func _process(delta: float) -> void:
 	_said_for -= delta

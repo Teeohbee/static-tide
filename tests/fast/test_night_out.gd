@@ -1,6 +1,8 @@
 extends GameSuite
 # A night's hauling joined to Home: out on the tug, back with finds in the morning or empty-handed at dusk
 
+const PRESSES: Array[String] = ["act", "back", "pause", "throttle", "move_down", "move_right"]
+
 var place: Node
 
 func before_test() -> void:
@@ -10,7 +12,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	Zone.back_from_sea = Zone.Back.TITLE
-	for action: String in ["act", "back", "throttle"]:
+	for action: String in PRESSES:
 		Input.action_release(action)
 	super()
 
@@ -100,8 +102,8 @@ func test_giving_up_goes_back_to_the_same_dusk_with_nothing() -> void:
 	var credits := GameState.credits
 	out.night.results.append({"name": "Trunk", "condition": 1.0, "worth": 20, "fetched": 20})
 	out.night.results.append({"name": "Star globe", "treasure": "star_globe", "condition": 1.0, "worth": 0, "fetched": 0})
-	out._open_the_menu()
-	out._on_chosen("give_up")
+	out.open_menu(out.pause_menu())
+	out.current_menu.choose("give_up")
 	assert_bool(await _until(func() -> bool: return _only_child() is Home)).is_true()
 	assert_int((_only_child() as Home).mode).is_equal(Zone.Mode.WALK)
 	assert_int(GameState.day).is_equal(day)
@@ -109,6 +111,151 @@ func test_giving_up_goes_back_to_the_same_dusk_with_nothing() -> void:
 	assert_array(GameState.haul).is_empty()
 	assert_dict(GameState.treasures).is_empty()
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
+
+func _tap(action: String) -> void:
+	Input.action_press(action)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.action_release(action)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+func _pick(out: NightOut, id: String) -> void:
+	for row in out.menu.options.size():
+		if out.menu.options[out.menu.selected].id == id:
+			break
+		await _tap("move_down")
+	assert_str(out.menu.options[out.menu.selected].id).is_equal(id)
+	await _tap("act")
+
+func _open_settings(out: NightOut, group: SettingsMenu.Group) -> void:
+	await _until(func() -> bool: return not out.fx.is_busy())
+	await _tap("pause")
+	await _pick(out, "settings")
+	for step in group:
+		await _tap("move_right")
+
+func test_settings_can_be_changed_at_sea_and_take_effect_at_once() -> void:
+	var out := _night_out()
+	await _open_settings(out, SettingsMenu.Group.DISPLAY)
+	await _pick(out, "quality")
+	assert_bool(out.look.light_touch).is_true()
+	await _tap("move_right")
+	await _pick(out, "rumble")
+	assert_int(Haptics.strength).is_equal(GameSettings.RUMBLE_NORMAL + 1)
+	await _tap("move_right")
+	var advice := out.hud.advice.get_theme_font_size("font_size")
+	await _pick(out, "text_size")
+	assert_int(out.hud.advice.get_theme_font_size("font_size")).is_greater(advice)
+	await _pick(out, "screen_effects")
+	assert_float(out.rig.steadiness).is_equal(NightOut.STEADINESS[GameSettings.EFFECTS_REDUCED])
+	var saved := GameSettings.load_from(Zone.settings_path)
+	assert_str(saved.quality).is_equal(GameSettings.QUALITY_DECK)
+	assert_int(saved.text_size).is_equal(1)
+
+func test_backing_out_of_the_settings_at_sea_goes_to_the_pause_menu_then_the_water() -> void:
+	var out := _night_out()
+	await _open_settings(out, SettingsMenu.Group.CONTROLS)
+	await _pick(out, "remap")
+	for row: String in ["remap", "settings"]:
+		await _tap("back")
+		assert_str(out.menu.options[out.menu.selected].id).is_equal(row)
+	await _tap("back")
+	assert_bool(out.menu.is_open()).is_false()
+	assert_int(out.night.stage).is_equal(HaulNight.Stage.SAILING)
+
+func test_a_button_can_be_changed_at_sea() -> void:
+	var out := _night_out()
+	await _open_settings(out, SettingsMenu.Group.CONTROLS)
+	await _pick(out, "remap")
+	await _pick(out, "next_target")
+	var press := InputEventJoypadButton.new()
+	press.button_index = JOY_BUTTON_RIGHT_STICK
+	press.pressed = true
+	Input.parse_input_event(press)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(InputRemap.pad_button("next_target")).is_equal(JOY_BUTTON_RIGHT_STICK)
+	press.pressed = false
+	Input.parse_input_event(press)
+
+func test_settings_at_sea_leave_out_what_only_shows_at_home() -> void:
+	var out := _night_out()
+	var offered := []
+	for group in SettingsMenu.Group.size():
+		var settings := SettingsMenu.new(out)
+		settings.group = group as SettingsMenu.Group
+		out.open_menu(settings)
+		offered.append_array(out.menu.options.map(func(row: Dictionary) -> String: return row.id))
+	assert_array(offered).contains(["music", "quality", "rumble", "winch_toggle", "invert_y", "text_size", "screen_effects"])
+	for id: String in NightOut.ONLY_AT_HOME + SettingsMenu.OLD_GAME_ROWS:
+		assert_array(offered).not_contains([id])
+
+func _at_the_winch(toggle: bool) -> NightOut:
+	var out := _night_out()
+	out.settings.winch_toggle = toggle
+	await _until(func() -> bool: return not out.fx.is_busy())
+	_stop_over_something(out)
+	await get_tree().process_frame
+	return out
+
+func _stop_over_something(out: NightOut) -> void:
+	var at := out.night.lying[0].at
+	out.barge.position = Vector3(at.x, 0, at.y)
+	out._go_to_the_console()
+
+func _frames(count: int) -> void:
+	for frame in count:
+		await get_tree().process_frame
+
+func test_the_winch_lifts_only_while_a_is_held() -> void:
+	var out := await _at_the_winch(false)
+	assert_array(out.hud.prompts.prompts).contains([["A", "Hold to lift"]])
+	Input.action_press("act")
+	await _frames(20)
+	assert_float(out.night.current.haul.motor).is_greater(0.3)
+	Input.action_release("act")
+	await _frames(40)
+	assert_float(out.night.current.haul.motor).is_less(0.05)
+
+func test_on_toggle_a_press_starts_the_winch_and_the_next_stops_it() -> void:
+	var out := await _at_the_winch(true)
+	assert_array(out.hud.prompts.prompts).contains([["A", "Start the winch"]])
+	await _tap("act")
+	await _frames(20)
+	assert_float(out.night.current.haul.motor).is_greater(0.3)
+	assert_array(out.hud.prompts.prompts).contains([["A", "Stop the winch"]])
+	await _tap("act")
+	await _frames(40)
+	assert_float(out.night.current.haul.motor).is_less(0.05)
+
+func test_on_toggle_a_load_set_down_waits_for_another_press() -> void:
+	var out := await _at_the_winch(true)
+	await _tap("act")
+	var haul := out.night.current.haul
+	haul.stuck = 0.0
+	haul.lift = 0.01
+	haul.speed = -4.0
+	haul._safe = SteerHaul.BUMP_SAFE
+	await _frames(30)
+	assert_bool(haul.hooked).is_false()
+
+func test_on_toggle_the_winch_is_as_you_left_it_after_a_pause() -> void:
+	var out := await _at_the_winch(true)
+	await _tap("act")
+	await _tap("pause")
+	await _tap("back")
+	await _frames(20)
+	assert_float(out.night.current.haul.motor).is_greater(0.3)
+
+func test_on_toggle_the_next_lift_starts_with_the_winch_off() -> void:
+	var out := await _at_the_winch(true)
+	await _tap("act")
+	out._surface(out.night.current.haul)
+	out._stow()
+	_stop_over_something(out)
+	await _frames(10)
+	assert_bool(out.night.current.haul.hooked).is_false()
 
 func test_only_clear_days_leave_the_sea_calm() -> void:
 	assert_float(NightOut.swell_in("clear")).is_equal(0.0)

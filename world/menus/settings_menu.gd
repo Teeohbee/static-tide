@@ -22,8 +22,8 @@ func open(keep_row := 0) -> void:
 	show_rows("Settings", shown_rows(), UiKit.TEAL, "%s  ← →" % tabs, keep_row)
 
 func shown_rows() -> Array:
-	return group_rows(group, zone.settings, zone.on_a_deck_screen).filter(func(row: Dictionary) -> bool:
-		return zone.has_old_game() or row.id not in OLD_GAME_ROWS)
+	var left_out := host.settings_left_out()
+	return group_rows(group, host.settings, host.on_a_deck_screen).filter(func(row: Dictionary) -> bool: return row.id not in left_out)
 
 func tab(step: int) -> void:
 	group = wrapi(group + step, 0, Group.size()) as Group
@@ -51,6 +51,8 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 		Group.CONTROLS:
 			rows.append({"id": "rumble", "text": "Rumble", "value": GameSettings.RUMBLE_NAMES[settings.rumble],
 				"desc": "How hard the pad shakes."})
+			rows.append({"id": "winch_toggle", "text": "Winch", "value": "TOGGLE" if settings.winch_toggle else "HOLD",
+				"desc": "Toggle: A starts the winch and A again stops it, so you needn't hold it down."})
 			rows.append({"id": "reel_toggle", "text": "Reel", "value": "TOGGLE" if settings.reel_toggle else "HOLD",
 				"desc": "Toggle: A starts reeling and A again stops it, so you needn't hold it down."})
 			rows.append({"id": "invert_y", "text": "Invert Y", "value": _on(settings.invert_y),
@@ -72,7 +74,7 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 	return rows
 
 func choose(id: String) -> void:
-	var settings := zone.settings
+	var settings := host.settings
 	match id:
 		"music", "effects", "ambience", "voice":
 			settings.set(id, GameSettings.next_volume(settings.get(id)))
@@ -86,6 +88,8 @@ func choose(id: String) -> void:
 			settings.crt = GameSettings.next_crt(settings.crt)
 		"rumble":
 			settings.rumble = GameSettings.next_rumble(settings.rumble)
+		"winch_toggle":
+			settings.winch_toggle = not settings.winch_toggle
 		"reel_toggle":
 			settings.reel_toggle = not settings.reel_toggle
 		"invert_y":
@@ -105,18 +109,18 @@ func choose(id: String) -> void:
 		"spot_outlines":
 			settings.spot_outlines = not settings.spot_outlines
 		"remap":
-			zone.open_menu(RemapMenu.new(zone))
+			host.open_menu(RemapMenu.new(host))
 			return
 		"back":
 			back()
 			return
-	zone.apply_settings()
+	host.apply_settings()
 	settings.save()
-	open(zone.menu.selected)
+	open(host.menu.selected)
 
 func back() -> void:
-	var pause := PauseMenu.new(zone)
-	zone.open_menu(pause, row_of("settings", pause.shown_rows()))
+	var pause := host.pause_menu()
+	host.open_menu(pause, row_of("settings", pause.shown_rows()))
 
 static func _on(on: bool) -> String:
 	return "ON" if on else "OFF"

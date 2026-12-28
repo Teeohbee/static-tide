@@ -1,5 +1,5 @@
 class_name NightOut
-extends Node3D
+extends MenuHost
 # A night's hauling: out over the drowned ward at dusk, a few things off the bed, and home by daybreak
 
 const SCENE := "res://night/night_out.tscn"
@@ -25,6 +25,7 @@ const CARD_AFTER := 1.1  # Seconds to see it come up
 const GOES_OVER := 3.5  # How fast the camera moves between the sail and the console
 # Where things are stowed, in the hull's frame
 const STOWED_AT: Array[Vector3] = [Vector3(-0.5, 0.96, -1.6), Vector3(0.5, 0.98, -1.8), Vector3(0.0, 1.10, -2.7), Vector3(0.0, 1.45, -1.5), Vector3(0.0, 0.98, -3.15), Vector3(-0.1, 1.5, -2.15)]
+const ONLY_AT_HOME: Array[String] = ["retro", "text_speed", "brisk_walk"]
 const STEADINESS: Array[float] = [1.0, 0.5, 0.0]  # GameSettings.EFFECTS_*
 
 var map := NightMap.new()
@@ -36,10 +37,7 @@ var barge := HaulTug.new()
 var deck: HaulDeck
 var rig: NightCamera
 var hud := NightHud.new()
-var menu := ChoiceMenu.new()
-var fx := ScreenFx.new()
 var focus_pause := FocusPause.new()
-var settings: GameSettings
 var rng := RandomNumberGenerator.new()
 var hour := DUSK
 var lamp := 0.0  # Which way the lamp points off the bow, to port
@@ -47,6 +45,8 @@ var wants_full := false
 var since := 0.0  # Seconds in this stage
 var leaving := false
 var _waits_for_release := false
+var _act_was_down := false
+var _winch_is_on := false  # With the winch on toggle
 var _catch: Node3D
 var _stowed := 0
 var _aside := 0.0  # 0 following the tug to 1 at the console
@@ -58,16 +58,17 @@ var _buoy_lamp: Node3D
 
 func _init() -> void:
 	rng.randomize()
+	menu = ChoiceMenu.new()
+	fx = ScreenFx.new()
 	places = HaulPlaces.new(map)
 	deck = HaulDeck.new(barge, look)
 
 func _ready() -> void:
-	settings = GameSettings.load_from(Ward.settings_path)
+	settings = GameSettings.load_from(Zone.settings_path)
+	on_a_deck_screen = GameSettings.on_a_deck_screen()
 	look.sea = sea
 	look.sky = WeatherLook.sky("sunset")
 	look.clear_air = WeatherLook.LOOKS.sunset.fog
-	look.light_touch = GameSettings.uses_deck_preset(settings.quality, GameSettings.on_a_deck_screen())
-	look.ink_on_people = settings.ink_on_people
 	add_child(look)
 	_build()
 	barge.name = "Barge"
@@ -87,6 +88,7 @@ func _ready() -> void:
 	add_child(painter)
 	painter.paint_all(self)
 	_add_the_screen()
+	apply_settings()
 	Ambience.set_indoors(false)
 	Ambience.set_weather("sunset")
 	Ambience.on_water = true
@@ -101,7 +103,6 @@ func _add_camera() -> void:
 	add_child(camera)
 	look.follow(camera)
 	rig = NightCamera.new(camera, barge, map)
-	rig.steadiness = STEADINESS[settings.screen_effects]
 
 func _add_the_screen() -> void:
 	add_child(hud)
@@ -109,12 +110,23 @@ func _add_the_screen() -> void:
 	over.layer = 2
 	add_child(over)
 	over.add_child(menu)
-	menu.chosen.connect(_on_chosen)
+	menu.chosen.connect(_on_menu_chosen)
 	focus_pause.allowed = func() -> bool: return not menu.is_open()
 	over.add_child(focus_pause)
 	add_child(fx)
-	fx.set_effects(settings.screen_effects)
-	fx.leave_the_picture_alone()
+	_add_remap_capture()
+
+func apply_settings() -> void:
+	super()
+	look.light_touch = uses_deck_preset()
+	look.ink_on_people = settings.ink_on_people
+	rig.steadiness = STEADINESS[settings.screen_effects]
+	hud.apply_text_size()
+	if hud.card.visible:
+		hud.show_card(night.current.haul.thing, night.what_it_fetched())
+
+func settings_left_out() -> Array:
+	return super() + ONLY_AT_HOME
 
 func _build() -> void:
 	var kit := NightKit.new(map)
@@ -157,9 +169,11 @@ func cast_off(weather: String) -> void:
 func _process(delta: float) -> void:
 	since += delta
 	sea.time += delta
-	var input := WardInput.for_frame(false, false)
+	var act := Input.is_action_pressed("act")
+	var input := WardInput.for_frame(act, _act_was_down)
+	_act_was_down = act
 	if menu.is_open():
-		_choose_from_the_menu()
+		run_the_menu(input)
 	elif not (leaving or fx.is_busy()):
 		_play(input, delta)
 	_look(input, delta)
@@ -173,10 +187,9 @@ func _process(delta: float) -> void:
 
 func _play(input: WardInput, delta: float) -> void:
 	if input.just_pressed("pause"):
-		_open_the_menu()
+		open_menu(pause_menu())
 		return
-	var act := Input.is_action_pressed("act")
-	_waits_for_release = _waits_for_release and act
+	_waits_for_release = _waits_for_release and input.act_down
 	if night.stage == HaulNight.Stage.SAILING:
 		barge.drive(input.rudder(), input.throttle(), delta)
 	else:
@@ -189,7 +202,7 @@ func _play(input: WardInput, delta: float) -> void:
 			if input.just_pressed("next_target"):
 				wants_full = not wants_full
 				Audio.play_cue("ui_select")
-			_haul(delta, act and not _waits_for_release)
+			_haul(delta, _is_lifting(input))
 		HaulNight.Stage.UP:
 			_look_it_over(delta)
 	_offer()
@@ -265,10 +278,19 @@ func _sail_on() -> void:
 	elif night.can_hook(barge.at(), barge.velocity.length()):
 		_go_to_the_console()
 
+func _is_lifting(input: WardInput) -> bool:
+	if not settings.winch_toggle:
+		_winch_is_on = false
+		return input.act_down and not _waits_for_release
+	if input.act_pressed:
+		_winch_is_on = not _winch_is_on
+	return _winch_is_on
+
 func _go_to_the_console() -> void:
 	night.begin(barge.at())
 	since = 0.0
 	_waits_for_release = true
+	_winch_is_on = false
 	barge.at_work = true
 	deck.power(true)
 	deck.machine.drop()
@@ -317,6 +339,7 @@ func _answer(event: StringName, haul: SteerHaul) -> void:
 			Haptics.play("load_free")
 			barge.knock(0.4 + haul.thing.buried)
 		&"down":
+			_winch_is_on = false
 			Audio.play_cue("hull_bump", 0.7, -5.0)
 			hud.say("Set down. Move the hook and lift again, or leave it.")
 		&"bumped":
@@ -371,6 +394,11 @@ func _stow() -> void:
 	_leave_the_console()
 	hud.say("The hold's full. Make for Home's lights and stop by the flashing buoy." if night.is_full() else "Stowed. Room for %d more." % (night.hold - night.results.size()))
 
+func _winch_prompt() -> String:
+	if not settings.winch_toggle:
+		return "Hold to lift"
+	return "Stop the winch" if _winch_is_on else "Start the winch"
+
 func _offer() -> void:
 	var says: Array = []
 	match night.stage:
@@ -387,7 +415,7 @@ func _offer() -> void:
 				says.append_array([["THROTTLE", "Go"], ["ASTERN", "Slow down"], ["STICK", "Steer"]])
 			says.append(["R-STICK", "Lamp"])
 		HaulNight.Stage.HAULING:
-			says = [["STICK", "Steer" if night.current.haul.hooked else "Move the hook"], ["A", "Hold to lift"], ["LB", "Back to the deck" if wants_full else "Fill the screen"]]
+			says = [["STICK", "Steer" if night.current.haul.hooked else "Move the hook"], ["A", _winch_prompt()], ["LB", "Back to the deck" if wants_full else "Fill the screen"]]
 			if night.can_leave():
 				says.append(["B", "Leave it"])
 		HaulNight.Stage.UP:
@@ -412,31 +440,12 @@ func _go_home(slept: bool) -> void:
 	Zone.back_from_sea = Zone.Back.IN_THE_MORNING if slept else Zone.Back.AT_DUSK
 	SceneSwap.to(self, StartScreen.MAIN_SCENE)
 
-func _open_the_menu() -> void:
-	Audio.play_cue("menu_open")
-	menu.open("Paused", [
-		{"id": "resume", "text": "Back to the water"},
-		{"id": "give_up", "text": "Give up the night", "desc": "You're back at dusk with nothing hauled."},
-		{"id": "quit", "text": "Quit", "desc": "Tonight isn't kept: you'll carry on from dusk."},
-	], UiKit.TEAL)
+func pause_menu() -> ZoneMenu:
+	return NightPauseMenu.new(self)
 
-func _choose_from_the_menu() -> void:
-	var step := int(Input.is_action_just_pressed("move_down")) - int(Input.is_action_just_pressed("move_up"))
-	if step != 0:
-		menu.move(step)
-	elif Input.is_action_just_pressed("act"):
-		menu.pick()
-	elif Input.is_action_just_pressed("back") or Input.is_action_just_pressed("pause"):
-		_on_chosen("resume")
-
-func _on_chosen(id: String) -> void:
+func close_menu_and_resume() -> void:
+	super()
 	_waits_for_release = true
-	menu.close()
-	match id:
-		"resume":
-			Audio.play_cue("menu_close")
-		"give_up":
-			_go_home(false)
-		"quit":
-			Lifecycle.write("quit from a night's hauling")
-			get_tree().quit()
+
+func tell(text: String) -> void:
+	hud.say(text)

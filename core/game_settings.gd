@@ -48,6 +48,7 @@ var screen_effects := EFFECTS_FULL
 var text_speed := TEXT_SPEED_NORMAL
 var invert_y := false  # Right stick up looks down
 var reel_toggle := false  # A starts and stops reeling instead of being held
+var winch_toggle := false  # The same for the winch out hauling
 var frame_cap := FRAME_CAP_AUTO
 var bindings := {}  # InputRemap.changes(): only what differs from project.godot
 
@@ -73,6 +74,7 @@ static func load_from(settings_path: String) -> GameSettings:
 	settings.rumble = clampi(int(file.get_value("controls", "rumble", RUMBLE_NORMAL)), 0, RUMBLE_NAMES.size() - 1)
 	settings.invert_y = bool(file.get_value("controls", "invert_y", false))
 	settings.reel_toggle = bool(file.get_value("controls", "reel_toggle", false))
+	settings.winch_toggle = bool(file.get_value("controls", "winch_toggle", false))
 	settings.text_size = clampi(int(file.get_value("display", "text_size", 0)), 0, TEXT_SCALES.size() - 1)
 	settings.spot_outlines = bool(file.get_value("display", "spot_outlines", false))
 	settings.screen_effects = clampi(int(file.get_value("display", "screen_effects", EFFECTS_FULL)), 0, EFFECT_NAMES.size() - 1)
@@ -98,6 +100,7 @@ func save() -> void:
 	file.set_value("controls", "brisk_walk", brisk_walk)
 	file.set_value("controls", "invert_y", invert_y)
 	file.set_value("controls", "reel_toggle", reel_toggle)
+	file.set_value("controls", "winch_toggle", winch_toggle)
 	file.set_value("controls", "bindings", bindings)
 	file.set_value("display", "text_size", text_size)
 	file.set_value("display", "spot_outlines", spot_outlines)

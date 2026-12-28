@@ -1,17 +1,22 @@
 class_name ZoneMenu
 extends RefCounted
-# One of a zone's menus: it builds its rows on the shared ChoiceMenu and handles what's picked. The zone keeps
-# whichever menu is open (Zone.current_menu) and hands it every pick and every press of back.
+# One of a place's menus: it builds its rows on the shared ChoiceMenu and handles what's picked. The place keeps
+# whichever menu is open (MenuHost.current_menu) and hands it every pick and every press of back.
 
-var zone: Zone
+var host: MenuHost
+var zone: Zone  # The same place, or null out hauling
 
-func _init(menu_zone: Zone) -> void:
-	zone = menu_zone
+func _init(menu_host: MenuHost) -> void:
+	host = menu_host
+	zone = menu_host as Zone
 
 # Builds the rows and shows them. keep_row puts the highlight back where it was when a menu reopens (row 0 isn't
 # kept: the highlight goes to the first row you can pick, as it always has).
 func open(_keep_row := 0) -> void:
 	pass
+
+func shown_rows() -> Array:
+	return []
 
 func choose(_id: String) -> void:
 	pass
@@ -22,15 +27,15 @@ func tab(_step: int) -> void:
 
 # What back (B) does: by default the menu closes and you're back on the water or the quay
 func back() -> void:
-	zone.close_menu_and_resume()
+	host.close_menu_and_resume()
 
 # --- Helpers the menus share ---
 
 func show_rows(title: String, rows: Array, accent: Color, subtitle: String, keep_row := 0) -> void:
-	zone.menu.open(title, rows, accent, subtitle)
+	host.menu.open(title, rows, accent, subtitle)
 	if keep_row > 0:
-		zone.menu.select(keep_row)
-	zone._set_mode(Zone.Mode.MENU)
+		host.menu.select(keep_row)
+	host._on_menu_shown()
 
 static func row_of(id: String, rows: Array) -> int:
 	return rows.find_custom(func(row: Dictionary) -> bool: return row.id == id)
