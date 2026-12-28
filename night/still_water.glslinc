@@ -1,9 +1,10 @@
 // Still water over whatever lies below, and the tug's lamp on the sea. Needs nz(), falling() and hash().
 
 const int SIGNS = 8;
+const int STARS = 3;
 
 layout(set = 0, binding = 8, std140) uniform Still {
-	vec4 signs[SIGNS];  // x, z, how wide (0 for none), and 1 for a glint of another colour
+	vec4 signs[SIGNS];  // x, z, how wide (0 for none), and 1 to glint in pink stars
 	vec4 beam;          // Which way the lamp points: x, z, then how bright and how far
 	vec4 beam_from;     // x, z, then how much of a sign shows without the lamp
 } still_water;
@@ -24,6 +25,21 @@ float in_beam(vec2 at) {
 	return still_water.beam.z * falling(0.21, 0.17, across) * falling(reach, reach * 0.75, away) * smoothstep(2.0, 6.0, away);
 }
 
+// Four-pointed stars in a row, upright on the screen however flat the water's seen, all swelling together
+float stars_at(vec2 at, vec2 middle, float wide, float to_water) {
+	vec2 away = middle - eye().xz;
+	away /= max(length(away), 0.1);
+	vec2 off = at - middle;
+	vec2 seen = vec2(dot(off, vec2(-away.y, away.x)), dot(off, away) * abs(eye().y) / max(to_water, 1.0));
+	float size = (0.42 + 0.0085 * to_water) * (0.8 + 0.2 * sin(uT * 3.0));
+	float lit = 0.0;
+	for (int i = 0; i < STARS; i++) {
+		vec2 from = abs(seen - vec2(float(i - 1) * wide * 0.5, 0.0)) / (i == 1 ? size * 1.25 : size);
+		lit = max(lit, step(sqrt(from.x) + sqrt(from.y), 1.0));
+	}
+	return lit;
+}
+
 Sign sign_at(vec2 at, float to_water, float beam) {
 	Sign s = Sign(0.0, 0.0, 0.0, 0.0, 0.0);
 	for (int i = 0; i < SIGNS; i++) {
@@ -42,8 +58,11 @@ Sign sign_at(vec2 at, float to_water, float beam) {
 		float wander = length(q) / it.z + (nz(at * 0.11 + it.x).g - 0.5) * 0.7;
 		float parts = step(0.50, nz(at * 0.07 + age * 0.4).b);
 		s.foam = max(s.foam, falling(line, line * 0.5, abs(wander - age)) * (1.0 - age) * step(0.12, age) * parts * 0.8);
-		if (d < 1.0) {
-			s.rare = still_water.signs[i].w;
+		if (still_water.signs[i].w > 0.5) {
+			float stars = stars_at(at, it.xy, it.z, to_water);
+			s.glint = max(s.glint, stars);
+			s.rare = max(s.rare, stars);
+		} else if (d < 1.0) {
 			vec2 g = at * 1.1;
 			float h = hash(floor(g));
 			float size = 0.26 + 0.007 * to_water;

@@ -97,7 +97,7 @@
 				"desc": "The lamp reaches half as far again, so you see still water sooner.",
 				"says": "Off a pilot boat. Don't point it at anyone's window."},
 			{"name": "Two-colour lamp", "cost": 150, "reach": 95.0, "tells": 1,
-				"desc": "Still water glints pink when there's something under it that isn't salvage.",
+				"desc": "Still water glints in pink stars when there's something under it that isn't salvage.",
 				"says": "I put a second filament in. If it glints pink, somebody will want it back. Or I will."}
 		]
 	},
