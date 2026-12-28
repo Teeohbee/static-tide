@@ -124,3 +124,11 @@ func test_giving_up_a_night_isnt_getting_home() -> void:
 	_game._settle()
 	var turn := await _next_turn()
 	assert_dict(turn.reached).not_contains_keys(["home"])
+
+func test_quitting_the_game_is_told_from_a_crash() -> void:
+	await _start()
+	var left := _game.folder.path_join("left.json")
+	assert_bool(FileAccess.file_exists(left)).is_false()
+	remove_child(_game)
+	assert_bool(FileAccess.file_exists(left)).is_true()
+	add_child(_game)

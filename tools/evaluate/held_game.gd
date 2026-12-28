@@ -2,7 +2,7 @@ class_name HeldGame
 extends Node
 # Plays a new game a turn at a time for somebody who sees only stills: it holds, saves one, waits for presses, plays them and holds again.
 #   godot --path . --fixed-fps 60 res://tools/evaluate/held_game.tscn -- --out=<folder> [--hide-hints] [--turns=150]
-# Each turn it writes still-<n>.png then turn-<n>.json, and waits for press-<n>.json: {"presses": [{"hold": ["RT"], "seconds": 2}]} or {"stop": true}.
+# Each turn it writes still-<n>.png then turn-<n>.json, and waits for press-<n>.json: {"presses": [{"hold": ["RT"], "seconds": 2}]} or {"stop": true}. If they quit the game it writes left.json.
 
 enum { SETTLING, HELD, PLAYING, LIFTING }
 
@@ -62,6 +62,11 @@ func _ready() -> void:
 	InputGlyphs.set_mode(InputGlyphs.Mode.PAD)
 	Zone.back_from_sea = Zone.Back.TITLE
 	stage.add_child((load(StartScreen.MAIN_SCENE) as PackedScene).instantiate())
+
+# Quit from one of the game's own menus. A crash never gets this far.
+func _exit_tree() -> void:
+	if not is_over:
+		_write("left.json", {"turn": turn})
 
 func here() -> Node:
 	return stage.get_child(-1) if stage.get_child_count() > 0 else null

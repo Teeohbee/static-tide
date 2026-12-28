@@ -88,8 +88,9 @@ def json_in(text):
 
 def wait_for(path):
     began = time.time()
+    left = os.path.join(os.path.dirname(path), "left.json")
     while not os.path.exists(path):
-        if time.time() - began > GAME_GONE:
+        if os.path.exists(left) or time.time() - began > GAME_GONE:
             return None
         time.sleep(0.05)
     with open(path) as file:
@@ -108,7 +109,7 @@ def play(folder, player, diary):
     while True:
         now = wait_for(os.path.join(folder, "turn-%d.json" % turn))
         if now is None:
-            return last, "the game closed"
+            return last, "quit the game" if os.path.exists(os.path.join(folder, "left.json")) else "the game crashed"
         last = now
         if now["over"]:
             return last, "went round" if "out_again" in now["reached"] else "ran out of turns"
