@@ -203,8 +203,19 @@ vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
 	day += gleam * ward_sunlight.rgb * 0.55 + 0.05 * day_amount;
 	vec3 wave = show(v_world.y + v_extra.z * 14.0);
 	float led = (1.0 - smoothstep(0.03, 0.10, abs(fract(q.x * 0.5 + 0.25) - 0.5))) * step(0.35, fract(v_extra.z * 5.3));
-	return day * (1.0 - 0.30 * city) + city * (e * 0.80 + wave * (0.16 + 0.46 * up)
+	vec3 lit = day * (1.0 - 0.30 * city) + city * (e * 0.80 + wave * (0.16 + 0.46 * up)
 		+ wave * led * (0.30 + 0.45 * pow(0.5 + 0.5 * sin(v_world.y * 0.09 - ward_time * 0.9), 4.0)));
+#ifdef OUT_AT_SEA
+	// Near black by night, coloured only at the foot, with a few sharp windows that melt into a glow too far off to tell apart
+	float share = mix(0.10, 0.34, step(0.72, hash(vec2(i.y, v_extra.y))));
+	float melts = smoothstep(0.35, 0.9, max(fwidth(q.x), fwidth(q.y)));
+	vec3 windows = mix(tint * rib * mullion * step(1.0 - share, h) * (0.75 + 0.6 * fract(h * 13.0)), vec3(0.72, 0.60, 0.50) * share * 0.5, melts);
+	vec3 dark = day * 0.22 + city * (windows * 1.25 + wave * 0.62 * exp(-max(v_world.y - 9.0, 0.0) / 16.0)
+		+ wave * led * step(0.7, fract(v_extra.z * 9.7)) * 0.9);
+	return mix(lit, dark, ward_light_up.a);
+#else
+	return lit;
+#endif
 }
 
 // Panes, bulbs and bent tubes. Each has its own moment of coming on.
