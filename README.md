@@ -142,8 +142,6 @@ A fail means a lot and a pass means little: it reads every word and already know
 Releases: push a `v*` tag. CI runs the lint and the fast tests, exports `StaticTide.x86_64` and publishes a GitHub Release, which
 the Steam Machine's launcher picks up (`steam/game.conf`).
 
-Prototypes: a push to a `proto/<name>` branch publishes a `proto-<name>` prerelease, played from the start screen (`start/`, ADR 0014).
-
 ## Where things are
 
 | Folder | What |

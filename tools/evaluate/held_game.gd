@@ -61,7 +61,7 @@ func _ready() -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	InputGlyphs.set_mode(InputGlyphs.Mode.PAD)
 	Zone.back_from_sea = Zone.Back.TITLE
-	stage.add_child((load(StartScreen.MAIN_SCENE) as PackedScene).instantiate())
+	stage.add_child((load(Home.SCENE) as PackedScene).instantiate())
 
 # Quit from one of the game's own menus. A crash never gets this far.
 func _exit_tree() -> void:

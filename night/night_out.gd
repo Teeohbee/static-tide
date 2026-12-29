@@ -526,7 +526,7 @@ func _go_home(slept: bool) -> void:
 			await get_tree().process_frame
 	await fx.go_dark()
 	Zone.back_from_sea = Zone.Back.IN_THE_MORNING if slept else Zone.Back.AT_DUSK
-	SceneSwap.to(self, StartScreen.MAIN_SCENE)
+	SceneSwap.to(self, Home.SCENE)
 
 func pause_menu() -> ZoneMenu:
 	return NightPauseMenu.new(self)

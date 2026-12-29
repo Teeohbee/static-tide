@@ -13,7 +13,7 @@ func after_test() -> void:
 func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 	var place: Node = auto_free(Node.new())
 	add_child(place)
-	var first: Home = (load(StartScreen.MAIN_SCENE) as PackedScene).instantiate()
+	var first: Home = (load(Home.SCENE) as PackedScene).instantiate()
 	place.add_child(first)
 	first._start_game(true)
 	var day := GameState.day

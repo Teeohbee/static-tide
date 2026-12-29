@@ -48,7 +48,7 @@ func _ready() -> void:
 	if wanders_for > 0.0:
 		wanderer = Wanderer.new(_rng.randi())
 	Zone.back_from_sea = Zone.Back.TITLE
-	stage.add_child((load(StartScreen.MAIN_SCENE) as PackedScene).instantiate())
+	stage.add_child((load(Home.SCENE) as PackedScene).instantiate())
 
 func _read_the_arguments() -> void:
 	if get_tree().current_scene != self:
