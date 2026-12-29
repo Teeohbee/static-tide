@@ -67,3 +67,8 @@ func test_toggle_reeling_starts_on_a_press_and_stops_on_the_next() -> void:
 	assert_bool(step[0]).is_false()
 	assert_bool(FishMode.reel_input(false, false, true, false)[0]).is_true()
 	assert_bool(FishMode.reel_input(false, true, false, false)[0]).is_false()
+
+func test_no_setting_names_a_button_by_its_letter() -> void:
+	for group in SettingsMenu.Group.size():
+		for row: Dictionary in SettingsMenu.group_rows(group as SettingsMenu.Group, GameSettings.new(), true):
+			assert_str(row.get("desc", "")).override_failure_message(row.id).not_contains(" A ")
