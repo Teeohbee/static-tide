@@ -2,6 +2,7 @@
 
 const int SIGNS = 8;
 const int STARS = 3;
+const vec2 WEDGE = vec2(0.21, 0.17);  // Radians off the lamp's middle where its light ends, and where it's full
 
 layout(set = 0, binding = 8, std140) uniform Still {
 	vec4 signs[SIGNS];  // x, z, how wide (0 for none), and 1 to glint in pink stars
@@ -22,7 +23,7 @@ float in_beam(vec2 at) {
 	float away = length(q);
 	float across = acos(clamp(dot(q / max(away, 0.1), still_water.beam.xy), -1.0, 1.0));
 	float reach = still_water.beam.w;
-	return still_water.beam.z * falling(0.21, 0.17, across) * falling(reach, reach * 0.75, away) * smoothstep(2.0, 6.0, away);
+	return still_water.beam.z * falling(WEDGE.x, WEDGE.y, across) * falling(reach, reach * 0.75, away) * smoothstep(2.0, 6.0, away);
 }
 
 // Four-pointed stars in a row, upright on the screen however flat the water's seen, all swelling together

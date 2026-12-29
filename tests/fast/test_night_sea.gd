@@ -48,6 +48,15 @@ func test_the_shaders_have_the_buoy_and_home_where_the_map_does() -> void:
 		assert_str(FileAccess.get_file_as_string(path)).contains("vec4(%.1f, %.1f, %.1f, " % [NightMap.BUOY.x, NightMap.BUOY_LAMP, NightMap.BUOY.y]).contains("FLASH = vec2(%.1f, %.1f)" % [NightOut.FLASH.x, NightOut.FLASH.y])
 	assert_str(FileAccess.get_file_as_string("res://night/night_picture.glsl")).contains("HOME = vec2(%.1f, %.1f)" % [NightMap.HOME.x, NightMap.HOME.y])
 
+func test_the_lamp_lights_the_water_and_what_stands_in_it_alike() -> void:
+	var wedge := RegEx.create_from_string("const vec2 WEDGE = .*;")
+	var found: Array[String] = []
+	for path: String in ["res://night/still_water.glslinc", "res://night/night_lights.gdshaderinc"]:
+		var line := wedge.search(FileAccess.get_file_as_string(path))
+		found.append(line.get_string() if line != null else "")
+	assert_str(found[0]).is_not_empty()
+	assert_str(found[1]).is_equal(found[0])
+
 func test_the_picture_shaders_compile() -> void:
 	for path: String in ["res://night/night_picture.glsl", "res://world_v2/look/ward_picture.glsl"]:
 		assert_str((load(path) as RDShaderFile).get_spirv().compile_error_fragment).override_failure_message("%s doesn't compile" % path).is_empty()

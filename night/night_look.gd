@@ -37,6 +37,9 @@ func _apply() -> void:
 	_set_global(&"ward_sonar_light", sonar_light)
 	if tug == null:
 		return
+	var lamp := beam_from()
+	_set_global(&"ward_beam", beam_now())
+	_set_global(&"ward_beam_from", Vector4(lamp.x, lamp.y, lamp.z, 0.0))
 	var away := Vector2(tug.global_position.x, tug.global_position.z).length()
 	var alone := smoothstep(ALONE_FROM, ALONE_BY, away) * smoothstep(0.5, 1.0, state.night)
 	var cast := Color.WHITE.lerp(ALONE, alone)
@@ -49,6 +52,13 @@ func _apply() -> void:
 	_set_global(&"ward_zenith", _with(state.zenith, state.lamps))
 	_set_global(&"ward_horizon", _with(state.horizon, state.city))
 	_set_global(&"ward_sun", Vector4(state.towards_sun.x, state.towards_sun.y, state.towards_sun.z, state.adverts))
+
+# Which way the lamp points, how bright and how far. It's out while you're at the console
+func beam_now() -> Vector4:
+	return Vector4(beam_way.x, beam_way.y, beam * (1.0 - at_work), beam_reach)
+
+func beam_from() -> Vector3:
+	return tug.global_position + Vector3(0, RhodaKit.LAMP_HEIGHT, 0)
 
 func _tug_lamp() -> Vector4:
 	return super().lerp(console_lamp, at_work)
@@ -94,7 +104,8 @@ func still_uniforms() -> RID:
 	for i in SIGNS:
 		var it := still[i] if i < still.size() else Vector4.ZERO
 		numbers.append_array([it.x, it.y, it.z, it.w])
-	numbers.append_array([beam_way.x, beam_way.y, beam * (1.0 - at_work), beam_reach])
+	var points := beam_now()
+	numbers.append_array([points.x, points.y, points.z, points.w])
 	numbers.append_array([tug.global_position.x, tug.global_position.z, SHOWS, 0.0])
 	_still_buffer = _fill(_still_buffer, numbers)
 	return _still_buffer

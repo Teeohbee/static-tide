@@ -1,6 +1,8 @@
 // The lights out at sea that the lamp volume doesn't reach. night_picture.glsl has the same ones for the water
 global uniform vec4 ward_work_lamp;    // Over the tug's line, and how strong
 global uniform vec4 ward_sonar_light;  // What the sonar's screen throws on whoever stands at it
+global uniform vec4 ward_beam;         // Which way the tug's lamp points: x, z, then how bright and how far
+global uniform vec4 ward_beam_from;
 
 // The lantern at Washline, the buoy, then NightLandmarks: machine, street (two), temple, bus, roofs
 const int LAMP_COUNT = 8;
@@ -46,6 +48,21 @@ vec3 far_lamps(vec3 p, float on) {
 		light += LAMP_COLOURS[i] * (i == 1 ? flashing(ward_time) : 1.0) * LAMPS[i].w * on / (1.0 + dot(to_lamp, to_lamp) * 0.10);
 	}
 	return light;
+}
+
+const vec2 WEDGE = vec2(0.21, 0.17);  // Radians off the lamp's middle where its light ends, and where it's full
+const float ON_ROOFS = 0.7;  // The lamp only grazes a level roof, which would leave it dark
+
+// The tug's lamp on whatever stands above the water, in line with its light on the sea
+vec3 beam_light(vec3 p, vec3 n) {
+	vec3 to_lamp = ward_beam_from.xyz - p;
+	float away = length(to_lamp.xz);
+	float across = acos(clamp(dot(-to_lamp.xz / max(away, 0.1), ward_beam.xy), -1.0, 1.0));
+	float reach = ward_beam.w;
+	float inside = (1.0 - smoothstep(WEDGE.y, WEDGE.x, across)) * (1.0 - smoothstep(reach * 0.75, reach, away)) * smoothstep(4.0, 8.0, away);
+	float height = smoothstep(-0.3, 0.2, p.y) * (1.0 - smoothstep(10.0, 22.0, p.y));
+	float facing = max(smoothstep(0.0, 0.5, dot(n, normalize(to_lamp))), ON_ROOFS * step(0.6, n.y));
+	return vec3(1.0, 0.82, 0.52) * ward_beam.z * inside * height * facing;
 }
 
 vec3 night_lights(vec3 p) {
