@@ -26,10 +26,8 @@ func _init(tug: HaulTug, night: NightLook) -> void:
 	barge.machine = machine
 
 func _ready() -> void:
-	var kit := DeckKit.new()
-	kit.build()
-	for piece: MeshInstance3D in kit.to_pieces(look.surface):
-		barge.hull.add_child(piece)
+	barge.refit(look.surface)
+	barge.dress(GameState.upgrades, [])
 	_mount(face, SonarFace.SIZE, DeckKit.SCREEN_AT, DeckKit.SCREEN)
 	for i in 2:
 		var gauge := GaugeFace.new()
@@ -40,6 +38,7 @@ func _ready() -> void:
 		for setting: Array in [[&"bow", 0.0], [&"lines", 0.0], [&"gain", 0.60], [&"is_round", true]]:
 			glass.set_shader_parameter(setting[0], setting[1])
 	machine.hull = barge.hull
+	machine.rhoda = barge.rhoda
 	machine.load_dial = gauges[0]
 	machine.worth_dial = gauges[1]
 	add_child(machine)

@@ -93,6 +93,7 @@ var _float_was := Vector3.INF
 const FLIGHT_HEIGHT := 2.4  # How high the float arcs on a full cast
 const RIPPLE_SECONDS := 0.9
 var dressing: BargeDressing  # What the upgrades look like
+var rhoda: Rhoda  # The tug you haul with, or null for the ward's old one (see refit)
 var rig: NightRig  # The night haul's cable and grab off the stern winch
 var list_aft := 0.0  # Radians the hull sits stern-down, from the rig's load
 var terminal_screen: MeshInstance3D  # The aft terminal's screen on the cabin wall (see mount_terminal)
@@ -207,7 +208,10 @@ func fisher_face() -> Vector3:
 func dress(levels: Dictionary, tank: Array) -> void:
 	max_speed = Upgrades.stat(levels, "engine", "speed", MAX_SPEED)
 	accel = Upgrades.stat(levels, "engine", "accel", ACCEL)
-	dressing.rebuild(levels, tank)
+	if rhoda != null:
+		rhoda.dress(levels)
+	else:
+		dressing.rebuild(levels, tank)
 	var winch := Upgrades.level(levels, "winch")
 	rig.fit(BargeDressing.winch_head(winch), BargeDressing.winch_drum(winch))
 	_dress_float(Upgrades.level(levels, "rod"))
@@ -679,6 +683,14 @@ func mount_terminal(screen_texture: Texture2D) -> void:
 	terminal_screen.material_override = screen_material
 	terminal_screen.position = AFT_TERMINAL + Vector3(0, 0, 0.03)  # Just proud of the bezel, facing aft (+z)
 	hull.add_child(terminal_screen)
+
+# Puts RHODA on this hull in place of the ward's tug and what it carries
+func refit(surface: Material) -> void:
+	for replaced: Node3D in [hull.get_node("Tug"), hull.get_node("Locker"), tiller, dressing]:
+		replaced.visible = false
+	rhoda = Rhoda.new(surface)
+	hull.add_child(rhoda)
+	cabin_lamp.position.y = RhodaKit.LAMP_HEIGHT
 
 const TUG := "res://world_v2/parts/baked/tug.tscn"
 const ROOF_Y := 3.73
