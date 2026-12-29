@@ -337,6 +337,20 @@ func test_the_lamp_shines_from_the_tug_until_shes_at_the_console() -> void:
 	out.look.at_work = 1.0
 	assert_float(out.look.beam_now().z).is_equal(0.0)
 
+func test_far_out_the_sea_goes_dark_and_the_city_doesnt() -> void:
+	var out := _night_out()
+	out.look.hour = NightOut.NIGHT
+	out.barge.position = Vector3.ZERO
+	out.look._apply()
+	var near := out.look.state
+	var lit := out.look.skyline
+	out.barge.position = Vector3(-400, 0, 60)
+	out.look._apply()
+	assert_float(out.look.state.deep.b).is_less(near.deep.b * 0.5)
+	assert_float(out.look.state.zenith.b).is_less(near.zenith.b * 0.5)
+	assert_float(out.look.state.city).is_less(near.city * 0.5)
+	assert_vector(out.look.skyline).is_equal(lit).is_equal(Vector2.ONE)
+
 func test_what_hex_fitted_goes_out_with_you() -> void:
 	GameState.upgrades = {"hold": 2, "haul_winch": 2, "lamp": 2}
 	var out := _night_out()

@@ -216,7 +216,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 back = reflection(m, at, mix(ward.horizon.rgb, ward.zenith.rgb, 0.5) * mix(1.0, 0.7, uNight));
 	float bright = max(max(back.r, back.g), back.b);
 	float k = mix(0.14, 0.08 + 0.72 * step(0.55, bright), uNight) * step(0.25, m.a)
-		* mix(1.0, step(0.4, spill(at)), step(0.75, m.a) * uNight);
+		* mix(1.0, step(0.4, spill(at)) * uCity, step(0.75, m.a) * uNight);
 	c = mix(c, back * mix(vec3(0.74, 0.80, 0.70), vec3(1.0), uNight), k * w.band);
 	c += show(40.0) * uCity * step(0.35, spill(at)) * w.band * step(0.44, nz(vec2(at.x * 0.02 + w.row * 0.3, w.row * 0.2)).r) * 0.36;
 	c = mix(c, mix(shallow, vec3(1.0), 0.45) * (ward.light_up.rgb + ward.sunlight.rgb), w.glitter * mix(0.35, 0.85, uDay));
