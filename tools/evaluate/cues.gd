@@ -12,7 +12,7 @@ const SHOWN := {
 	"home/home_signs_mode.gd": {"sign_lights": "the sign"},
 	"home/home_stall_menu.gd": {"sell": "the credits"},
 	"night/night_out.gd": {
-		"hook_thunk": "the sonar", "hook": "the sonar", "strain": "the LOAD dial", "load_free": "the tug rocks, and the sonar",
+		"cast_plop": "the hook goes in", "hook_thunk": "the sonar", "hook": "the sonar", "strain": "the LOAD dial", "load_free": "the tug rocks, and the sonar",
 		"hull_bump": "the tug rocks, or what's said", "line_hit": "what's said", "load_bump": "what's said", "load_scrape": "what's said",
 		"land_splash": "the catch", "haul_land": "the catch", "sell": "the card", "gift": "the card"},
 	"ui/choice_menu.gd": {"ui_deny": "the row's grey, and why is under the list"},

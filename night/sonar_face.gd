@@ -20,6 +20,7 @@ var haul: SteerHaul
 var contact: int
 var time := 0.0
 var jolt := 0.0  # 1 as something hits, then settling
+var sunk := 1.0  # The hook, 0 at the surface to 1 at the bed
 var view := SonarView.new()
 var _strokes: Array[Vector4] = []  # From x, to x, height off the bed, and how dense, 0 to 1
 var _floors: Array[PackedVector4Array] = []  # For each storey: from x, to x, height and how bright
@@ -149,7 +150,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, HEADER - 4, SIZE.x, 5), _paint(0.4))
 	_mark_the_next_gap()
 	draw_string(FONT, Vector2(70, 70), "CONTACT %d" % contact, HORIZONTAL_ALIGNMENT_LEFT, -1, 58, _paint(0.62))
-	draw_string(FONT, Vector2(0, 70), "%d M" % roundi(SteerHaul.DEEP - haul.lift), HORIZONTAL_ALIGNMENT_RIGHT, SIZE.x - 70, 58, HOT)
+	draw_string(FONT, Vector2(0, 70), "%d M" % roundi((SteerHaul.DEEP - haul.lift) * sunk), HORIZONTAL_ALIGNMENT_RIGHT, SIZE.x - 70, 58, HOT)
 
 # Where the next gap is, on the header's rule until the gap itself comes into view
 func _mark_the_next_gap() -> void:
@@ -219,11 +220,17 @@ func _hold_at() -> Vector2:
 	var shake := jolt * sin(time * 70.0) * 9.0
 	return Vector2(_across(haul.across if haul.hooked else haul.hook) + shake, _down(haul.lift + haul.thing.top_at(haul.hook) + SteerHaul.STROP))
 
-func _draw_line() -> void:
+# The hook itself, which comes down from over the screen
+func hook_at() -> Vector2:
 	var at := _hold_at()
 	if not haul.hooked:
-		var touches := at.y + SteerHaul.STROP * _scale() - 10.0
 		at.y -= 0.25 * _scale() + sin(time * 2.0) * 4.0
+	return Vector2(at.x, lerpf(HEADER - 40.0, at.y, sunk))
+
+func _draw_line() -> void:
+	var at := hook_at()
+	if not haul.hooked and sunk >= 1.0:
+		var touches := _hold_at().y + SteerHaul.STROP * _scale() - 10.0
 		var dash := at.y + 40.0
 		while dash < touches - 20.0:
 			draw_line(Vector2(at.x, dash), Vector2(at.x, dash + 9), _paint(0.6), 5.0)

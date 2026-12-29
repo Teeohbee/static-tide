@@ -55,6 +55,7 @@ func _show(thing: SalvageThing, shot: String) -> void:
 	it.thing = thing
 	_out.barge.position = Vector3(it.at.x, 0, it.at.y)
 	_out._go_to_the_console()
+	_out.drop.skip()
 	_out.wants_full = true
 	it.haul.hook = thing.balance.x
 	if not line_only:

@@ -29,6 +29,10 @@ func stir(near: float, across: float) -> void:
 	bubbles.position.x = across * 0.14
 	bubbles.scale = Vector3.ONE * lerpf(0.5, 1.5, near)
 
+func take_the_hook() -> void:
+	splash.emission_box_extents.x = 0.1
+	splash.restart()
+
 func break_surface(wide: float) -> void:
 	bubbles.emitting = false
 	splash.emission_box_extents.x = wide * 0.5

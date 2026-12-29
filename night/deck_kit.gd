@@ -16,6 +16,7 @@ const SPOT := Vector3(3.27, 0, 3.94)  # Where the line goes in
 const HEAD := Vector3(3.27, 2.75, 3.94)
 const LINE_OUT := Vector3(0.12, 0, 0)  # The line's side of the sheave
 const LINE_LONG := 3.0
+const ARM := Vector3(1.3, 0, 4.02)  # What the lifting arm swings about
 const WINCH := Vector3(0.52, 0.95, 3.88)
 const WORK_LAMP := Vector3(2.9, 2.35, 3.9)
 const WORK_LIGHT := 2.6

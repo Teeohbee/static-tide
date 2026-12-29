@@ -305,13 +305,25 @@ func _on_rail(side: float, z: float, up: float) -> Vector3:
 
 # --- The lifting arm's rope, winch and lamp ---
 
-func _run_the_line(over: Vector3, foot: Vector3) -> void:
-	var big: float = [0.11, 0.14, 0.21][tier]
-	_sheave(HEAD, big)
-	_sheave(over, 0.10)
+func _begin_the_arm() -> void:
+	push(ARM.x, ARM.y, ARM.z)
+	begin_part("arm")
+	push(-ARM.x, -ARM.y, -ARM.z)
+
+func _end_the_arm() -> void:
+	pop()
+	end_part()
+	pop()
+
+func _run_to_the_winch(over: Vector3, foot: Vector3) -> void:
 	_sheave(foot, 0.09)
 	tube(WINCH + Vector3(0.3, 0.16, 0), foot + Vector3(0, -0.09, 0), 0.012, 0.012, "cloth1", Role.CABLE, FLAT)
 	tube(foot + Vector3(0.09, 0, 0), over + Vector3(-0.1, 0, 0), 0.012, 0.012, "cloth1", Role.CABLE, FLAT)
+
+func _hang_from_the_arm(over: Vector3) -> void:
+	var big: float = [0.11, 0.14, 0.21][tier]
+	_sheave(HEAD, big)
+	_sheave(over, 0.10)
 	tube(over + Vector3(0, 0.1, 0), HEAD + Vector3(0, big, 0), 0.012, 0.012, "cloth1", Role.CABLE, FLAT)
 	var hangs := HEAD + LINE_OUT
 	push(hangs.x, hangs.y, hangs.z)
@@ -321,10 +333,23 @@ func _run_the_line(over: Vector3, foot: Vector3) -> void:
 		for i in 3:
 			tube(Vector3(0, -LINE_LONG + 0.1 + i * 0.34, 0), Vector3(0, -LINE_LONG + 0.4 + i * 0.34, 0), 0.075, 0.075, ["tarp2", "cloth1", "tarp2"][i], Role.CLOTH, {"sides": 8, "exact": true})
 	end_part()
+	begin_part("hook")
+	_hook()
+	end_part()
 	pop()
 	pillar(WORK_LAMP + Vector3(0, 0.05, 0), 0.24, 0.07, 0.17, "sheet1", Role.METAL, {"sides": 12})
 	tube(WORK_LAMP + Vector3(0, 0.2, 0), WORK_LAMP + Vector3(0, 0.42, 0.04), 0.02, 0.02, "steel", Role.METAL)
 	lamp(WORK_LAMP + Vector3(0, 0.02, 0), 0.1)
+
+func _hook() -> void:
+	const BEND := 0.1
+	const MIDDLE := Vector3(0, -0.3, 0)
+	pillar(Vector3(0, -0.14, 0), 0.075, 0.05, 0.16, "sheet3", Role.METAL, {"sides": 8})
+	tube(Vector3(0, -0.12, 0), MIDDLE + Vector3(0, BEND, 0), 0.028, 0.028, "steel", Role.METAL, FLAT)
+	for i in 6:
+		var from := PI / 2.0 - i * PI / 4.0
+		var to := from - PI / 4.0
+		tube(MIDDLE + Vector3(cos(from), sin(from), 0) * BEND, MIDDLE + Vector3(cos(to), sin(to), 0) * BEND, 0.03, 0.03, "steel", Role.METAL, {"exact": true, "sides": 6, "joined": i > 0})
 
 func _arm_paint() -> String:
 	return ["rust", "sheet3", "sheet3"][tier]
@@ -535,8 +560,11 @@ func _side_saddle() -> void:
 	block(plan(-1.32, 1.3, 2.0, 3.98, 0.3, 0.45), 2.76, 2.88, "sheet1", Role.SHEET)
 	block(plan(-1.12, 1.1, 2.2, 3.75, 0.25, 0.35), 2.88, 2.94, "sheet1", Role.SHEET)
 	# A braced knuckle
-	const FOOT := Vector3(1.3, 0.72, 4.02)
+	const FOOT := Vector3(ARM.x, 0.72, ARM.z)
 	const ELBOW := Vector3(1.48, 3.0, 4.02)
+	const OVER := ELBOW + Vector3(-0.02, 0.2, 0)
+	const BLOCK := Vector3(1.12, 1.1, 4.14)
+	_begin_the_arm()
 	tube(FOOT, ELBOW, 0.1 * _fat(), 0.085 * _fat(), _arm_paint(), Role.METAL, {"sides": 8})
 	tube(ELBOW, HEAD, 0.085 * _fat(), 0.055 * _fat(), _arm_paint(), Role.METAL, {"sides": 8})
 	ball(ELBOW, Vector3.ONE * 0.125 * _fat(), "sheet2" if tier else "rust", Role.METAL, {"sides": 9})
@@ -544,7 +572,9 @@ func _side_saddle() -> void:
 	tube(FOOT.lerp(ELBOW, 0.45), ELBOW.lerp(HEAD, 0.45), 0.036, 0.036, "steel")
 	if tier == 2:
 		tube(FOOT.lerp(ELBOW, 0.3), ELBOW.lerp(HEAD, 0.72), 0.05, 0.05, "sheet2")
-	_run_the_line(ELBOW + Vector3(-0.02, 0.2, 0), Vector3(1.12, 1.1, 4.14))
+	_hang_from_the_arm(OVER)
+	_end_the_arm()
+	_run_to_the_winch(OVER, BLOCK)
 	_terrace_lanterns()
 	for side: float in [-1.0, 1.0]:
 		_planter(side, 0.84, TOP + 0.06, 1.5, 0.66)
