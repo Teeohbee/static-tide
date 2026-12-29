@@ -83,6 +83,14 @@ func test_hidden_hints_are_neither_seen_nor_stopped_for(hides: bool, test_parame
 	assert_float(out.hud.advice.modulate.a).is_equal(0.0 if hides else 1.0)
 	assert_bool("Steer" in _game._words()).is_equal(not hides)
 
+func test_the_buoy_is_caught_flashing_in_every_still() -> void:
+	await _start()
+	var out := await _go_to_sea()
+	for i in 4:
+		assert_bool(NightOut.is_flashing(out.look.time)).is_true()
+		assert_bool(out._buoy_lamp.visible).is_true()
+		await _press([{"hold": [], "seconds": 0.7}])
+
 func test_the_winch_is_worked_for_them_once_they_have_hold_of_it() -> void:
 	await _start()
 	var out := await _go_to_sea()
