@@ -258,7 +258,7 @@ func _buoy() -> void:
 	pillar(Vector3(0, MAST - 1.6, 0), 1.3, 0.12, 1.5, "hull", Role.TANK, {"sides": 8})
 	end_part()
 	begin_part("buoy_lamp")
-	ball(Vector3(0, NightMap.BUOY_LAMP, 0), Vector3.ONE * 0.4, "ncream", Role.LAMP, {"sides": 8, "random": 0.0})
+	ball(Vector3(0, NightMap.BUOY_LAMP, 0), Vector3.ONE * 0.4, "ngreen", Role.LAMP, {"sides": 8, "random": 0.0})
 	end_part()
 
 # --- The city ---

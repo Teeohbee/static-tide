@@ -17,7 +17,7 @@ const vec4 LAMPS[LAMP_COUNT] = {
 	vec4(-392.0, 5.5, 93.0, 5.0)};
 const vec3 LAMP_COLOURS[LAMP_COUNT] = {
 	vec3(0.18, 0.88, 0.82),
-	vec3(1.0, 0.9, 0.7),
+	vec3(0.22, 1.0, 0.34),
 	vec3(1.0, 0.75, 0.45),
 	vec3(1.0, 0.62, 0.34),
 	vec3(0.95, 0.5, 0.42),

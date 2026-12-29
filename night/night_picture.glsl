@@ -50,7 +50,7 @@ const vec4 LAMPS[LAMP_COUNT] = vec4[](
 	vec4(-392.0, 5.5, 93.0, 5.0));
 const vec3 LAMP_COLOURS[LAMP_COUNT] = vec3[](
 	vec3(0.18, 0.88, 0.82),
-	vec3(1.0, 0.9, 0.7),
+	vec3(0.22, 1.0, 0.34),
 	vec3(1.0, 0.75, 0.45),
 	vec3(1.0, 0.62, 0.34),
 	vec3(0.95, 0.5, 0.42),
@@ -262,8 +262,8 @@ vec3 home_glow(vec3 rd, float far) {
 vec3 buoy_glint(vec3 rd, float far) {
 	vec3 to_buoy = LAMPS[1].xyz - eye();
 	float away = length(to_buoy);
-	float glow = dot(rd, to_buoy) > 0.0 ? falling(1.2 / away + 0.018, 0.0, length(cross(rd, to_buoy)) / away) : 0.0;
-	return vec3(1.0, 0.92, 0.74) * glow * glow * flashing(uT) * step(away - 2.0, far) * 0.9;
+	float glow = dot(rd, to_buoy) > 0.0 ? falling(1.4 / away + 0.022, 0.0, length(cross(rd, to_buoy)) / away) : 0.0;
+	return LAMP_COLOURS[1] * glow * glow * flashing(uT) * step(away - 2.0, far) * 1.6;
 }
 
 // The landmarks from far off, when their lamps are too small to steer by

@@ -36,7 +36,7 @@ func test_the_shader_has_the_same_waves() -> void:
 		assert_str(shader).contains(line)
 
 func test_the_picture_and_the_surfaces_have_the_same_lamps() -> void:
-	var lamps := RegEx.create_from_string("vec4\\(-?[\\d.]+, [\\d.]+, -?[\\d.]+, [\\d.]+\\)")
+	var lamps := RegEx.create_from_string("vec4\\(-?[\\d.]+, [\\d.]+, -?[\\d.]+, [\\d.]+\\)|\\tvec3\\([\\d., ]+\\)")
 	var lists: Array[Array] = []
 	for path: String in ["res://night/night_picture.glsl", "res://night/night_lights.gdshaderinc"]:
 		lists.append(lamps.search_all(FileAccess.get_file_as_string(path)).map(func(m: RegExMatch) -> String: return m.get_string()))
