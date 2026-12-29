@@ -121,9 +121,14 @@ vec3 show(float y) {
 	return mix(c, vec3(0.56, 0.15, 0.44), smoothstep(0.70, 1.0, 0.5 + 0.5 * sin(y * 0.021 - ward_time * 0.21 + 1.0)) * 0.8);
 }
 
-// The adverts turn over together, every six seconds
+// The adverts turn over together, every six seconds. Out at sea each keeps its own time, 4 to 11 seconds
 vec3 advert(vec2 q, float cell, float distance_away) {
+#ifdef OUT_AT_SEA
+	float own = fract(cell * 8.0);
+	float b = ward_time / mix(11.0, 4.0, own) + own * 37.0;
+#else
 	float b = ward_time / 6.0;
+#endif
 	float n = floor(b);
 	float f = fract(b);
 	float a = floor(cell * 8.0);
@@ -131,9 +136,12 @@ vec3 advert(vec2 q, float cell, float distance_away) {
 	float k = mod(a + n + 7.0 + step(1.0 - w, q.y), 8.0);
 	vec2 u = vec2(q.x + 0.012 * sin(ward_time * 0.7), q.y);
 	u = (u - 0.5) * (1.0 - 0.05 * f) + 0.5;
+#ifdef OUT_AT_SEA
+	u.y = (u.y - 0.5) * min(1.0, 2.0 * v_size.y / v_size.x) + 0.5;  // A wide one shows a band across the picture's middle
+#endif
 	vec2 g = (vec2(mod(k, 4.0), 1.0 - floor(k / 4.0)) + clamp(u, 0.01, 0.99)) / vec2(4.0, 2.0);
 	vec3 c = textureLod(advert_sheet, vec2(g.x, 1.0 - g.y), clamp(log2(distance_away / 70.0) + 0.6, 0.0, 4.0)).rgb;
-	float sheen = 1.0 - smoothstep(0.0, 0.10, abs(q.x + q.y * 0.4 - fract(ward_time / 6.0 + 0.35) * 2.2 + 0.4));
+	float sheen = 1.0 - smoothstep(0.0, 0.10, abs(q.x + q.y * 0.4 - fract(b + 0.35) * 2.2 + 0.4));
 	return c + sheen * 0.16 + (1.0 - smoothstep(0.0, 0.03, abs(q.y - 1.0 + w))) * step(w, 0.999) * 0.8;
 }
 

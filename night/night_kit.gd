@@ -276,6 +276,8 @@ func _front(prefix: String, from: float, to: float, has_trams: bool) -> void:
 	const TOP := WardCity.WALL_TOP
 	var r := WardRng.new(prefix.hash() % 1000)
 	var x := from
+	var towers := NightSkyline.towers(r, from, to)
+	var adverts := NightSkyline.adverts(r, towers)
 	while x < to:
 		var end := minf(x + CHUNK, to)
 		begin_part("%s_%d" % [prefix, int(x)])
@@ -287,15 +289,11 @@ func _front(prefix: String, from: float, to: float, has_trams: bool) -> void:
 			box(Vector3(centre, 31.4, -16.0), Vector3(end - x, 0.9, 3.4), WardCity.PAINT, Role.WHITE, EXACT)
 			for i in int((end - x) / 25.0):
 				pillar(Vector3(x + i * 25.0, TOP, -16.0), 0.6, 1.3, 22, WardCity.PAINT, Role.WHITE, {"sides": 8, "exact": true})
-		_towers(r, x, end)
+		for it in towers:
+			if it.x >= x and it.x < end:
+				NightSkyline.draw_tower(self, r, it)
+		for it in adverts:
+			if it.at.x >= x and it.at.x < end:
+				NightSkyline.draw_advert(self, it)
 		end_part()
 		x = end
-
-func _towers(r: WardRng, from: float, to: float) -> void:
-	for row: Array in [[33.0, -44.0, 45.0, 65.0], [46.0, -112.0, 90.0, 110.0]]:
-		var x := from + 14.0
-		while x < to:
-			WardCity._tower(self, r, x, row[1] - r.next() * 22.0, 19.0 + r.next() * 10.0, row[2] + r.next() * row[3], int(r.next() * 5.0) as WardCity.Tower, 12)
-			if row[2] < 50.0 and r.next() < 0.36:
-				WardCity._screen(self, Vector3(x + 14.0, 34.0 + r.next() * 26.0, -30.0), 13.0 + r.next() * 6.0, 22.0 + r.next() * 9.0, int(r.next() * 8.0))
-			x += row[0] * (0.8 + r.next() * 0.5)
