@@ -46,6 +46,7 @@ func test_the_picture_and_the_surfaces_have_the_same_lamps() -> void:
 func test_the_shaders_have_the_buoy_and_home_where_the_map_does() -> void:
 	for path: String in ["res://night/night_picture.glsl", "res://night/night_lights.gdshaderinc"]:
 		assert_str(FileAccess.get_file_as_string(path)).contains("vec4(%.1f, %.1f, %.1f, " % [NightMap.BUOY.x, NightMap.BUOY_LAMP, NightMap.BUOY.y]).contains("FLASH = vec2(%.1f, %.1f)" % [NightOut.FLASH.x, NightOut.FLASH.y])
+	assert_str(FileAccess.get_file_as_string("res://night/night_picture.glsl")).contains("min(p.z + %.1f, p.x + %.1f)" % [-NightKit.CITY_NORTH, -NightKit.CITY_WEST])
 	assert_str(FileAccess.get_file_as_string("res://night/night_picture.glsl")).contains("HOME = vec2(%.1f, %.1f)" % [NightMap.HOME.x, NightMap.HOME.y])
 
 func test_the_lamp_lights_the_water_and_what_stands_in_it_alike() -> void:

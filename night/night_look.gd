@@ -26,6 +26,7 @@ var _still_buffer: RID
 
 func _init() -> void:
 	_picture = NightPicture.new()
+	city_x = NightKit.CITY_WEST + 9.0
 	surface.shader = preload("res://night/night_surface.gdshader")
 	for texture: StringName in [&"noise_map", &"advert_sheet"]:
 		surface.set_shader_parameter(texture, SURFACE.get_shader_parameter(texture))

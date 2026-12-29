@@ -7,6 +7,8 @@ const SEEN_DOWN_TO := -15.0
 const WALLS := ["wallA", "wallB", "wallC", "slab", "sheet2", "tarp3", "hull2"]
 const DEAD_LAMP_EVERY := 7
 const WARNING_EVERY := 21
+const CITY_WEST := -810.0
+const CITY_NORTH := -240.0
 
 var map: NightMap
 
@@ -262,10 +264,10 @@ func _buoy() -> void:
 # --- The city ---
 
 func _city() -> void:
-	push(0, 0, -240.0)
+	push(0, 0, CITY_NORTH)
 	_front("city_n", -1000.0, 1400.0, true)
 	pop()
-	push(-810.0, 0, 0, PI / 2.0)
+	push(CITY_WEST, 0, 0, PI / 2.0)
 	_front("city_w", -560.0, 300.0, false)
 	pop()
 
