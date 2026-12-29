@@ -63,9 +63,21 @@ func test_nothing_drawn_stands_where_you_can() -> void:
 	kit.build()
 	assert_array(_in_your_way(kit)).is_empty()
 
+func test_the_kiosk_stays_inside_its_floor() -> void:
+	var kiosk: Kiosk = auto_free(Kiosk.new())
+	var floor_taken := RooftopPlan.kiosk_rect().grow(0.05)
+	for piece: Node in kiosk.get_children():
+		for p in (piece as WardPiece).mesh.get_faces():
+			var at := kiosk.transform * (piece as Node3D).transform * p
+			if at.y < RooftopPlan.DECK_Y + 1.5:
+				assert_bool(floor_taken.has_point(Vector2(at.x, at.z))).is_true()
+
 func test_you_can_walk_up_to_everyone() -> void:
 	for id: String in RooftopPlan.PEOPLE:
 		assert_float(_closest(RooftopPlan.PEOPLE[id][0])).override_failure_message(id).is_less(REACH)
+
+func test_you_can_walk_up_to_the_kiosk() -> void:
+	assert_float(_closest(RooftopPlan.KIOSK_FRONT)).is_less(0.3)
 
 func test_the_garden_is_up_the_stairs() -> void:
 	assert_bool(walked.any(func(p: Vector3) -> bool: return is_equal_approx(p.y, RooftopPlan.GARDEN_Y))).is_true()

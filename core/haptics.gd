@@ -23,6 +23,7 @@ const CUES := {
 	"haul_snap": {"weak": 0.9, "strong": 0.7, "seconds": 0.35},
 	"haul_land": {"weak": 0.3, "strong": 0.35, "seconds": 0.2},
 	"returned": {"weak": 0.35, "strong": 0.15, "seconds": 0.25},
+	"drone_drops": {"weak": 0.25, "strong": 0.4, "seconds": 0.16},
 	"sign_lights": {"weak": 0.5, "strong": 0.25, "seconds": 0.35},
 	"load_free": {"weak": 0.15, "strong": 0.5, "seconds": 0.16},
 	"load_scrape": {"weak": 0.4, "strong": 0.1, "seconds": 0.12},

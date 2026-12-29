@@ -130,7 +130,7 @@ func _talk(home: Home) -> void:
 func _home_menus(home: Home) -> void:
 	for credits: int in [0, PLENTY]:
 		GameState.credits = credits
-		var menus := {"tug": home.cabin_menu(), "catalogue": ShopMenu.new(home, "catalogue"), "hex": home.local_menu("hex"), "hex-work": ShopMenu.new(home, "hex"), "pause": home.pause_menu()}
+		var menus := {"tug": home.cabin_menu(), "catalogue": HomeKioskMenu.new(home), "hex": home.local_menu("hex"), "hex-work": ShopMenu.new(home, "hex"), "pause": home.pause_menu()}
 		for menu: String in menus:
 			await _open_and_look(menus[menu], "%s-%d" % [menu, credits])
 	await _settings("home")

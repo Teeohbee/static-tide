@@ -3,7 +3,7 @@ extends MenuHost
 # A place the game is played in, with your barge at it: the screen, the menus, talk, sleep, the hour, the weather and the
 # modes. Ward and Home each build their own place and say what's different about it.
 
-enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN, CREDITS, SIGNS, PASSAGE }
+enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN, CREDITS, SIGNS, PASSAGE, DELIVERY }
 
 const FOV := 56.7  # The reference's lens
 
@@ -481,6 +481,7 @@ func _build_mode_controllers() -> void:
 		Mode.OPEN: ColdOpenMode.new(self),
 		Mode.SIGNS: ZoneMode.new(self),
 		Mode.PASSAGE: ZoneMode.new(self),
+		Mode.DELIVERY: ZoneMode.new(self),
 	}
 
 func _set_mode(new_mode: Mode) -> void:
@@ -655,11 +656,15 @@ func _on_dialogue_finished() -> void:
 		_resume_free()
 
 func _redress() -> void:
-	var key := str(GameState.upgrades) + str(GameState.tank)
+	var fitted := _fitted()
+	var key := str(fitted) + str(GameState.tank)
 	if key == _dressed:
 		return
 	_dressed = key
-	barge.dress(GameState.upgrades, GameState.tank)
+	barge.dress(fitted, GameState.tank)
+
+func _fitted() -> Dictionary:
+	return GameState.upgrades
 
 # --- The title ---
 

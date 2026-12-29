@@ -26,6 +26,7 @@ var signs_due: Array[String] = []  # Mended, and dark until then
 var life: HomeLife
 var talk := HomeTalk.new()
 var passing: HomePassageMode
+var orders_due: Array[String] = []  # Paid for at the kiosk, and not on the tug yet
 
 func _enter_tree() -> void:
 	Parked.is_on = true
@@ -43,6 +44,7 @@ func _build_place() -> void:
 	kit.build()
 	for piece in kit.to_pieces(WardLook.SURFACE):
 		add_child(piece)
+	add_child(Kiosk.new())
 	life = HomeLife.new()
 	add_child(life)
 	walk_map = RooftopDecks.new()
@@ -107,6 +109,12 @@ func _redress() -> void:
 	if signs.show_only(hung):
 		look.lamps_moved()
 
+func _fitted() -> Dictionary:
+	var fitted := GameState.upgrades.duplicate()
+	for id in orders_due:
+		fitted.erase(id)
+	return fitted
+
 # What's returned can land where you're standing
 func _step_clear() -> void:
 	var at := Vector2(walker.position.x, walker.position.z)
@@ -161,6 +169,7 @@ func _build_mode_controllers() -> void:
 	mode_controllers[Mode.SIGNS] = HomeSignsMode.new(self)
 	passing = HomePassageMode.new(self)
 	mode_controllers[Mode.PASSAGE] = passing
+	mode_controllers[Mode.DELIVERY] = HomeDeliveryMode.new(self)
 
 func camera_shot() -> CameraRig.Shot:
 	if mode == Mode.TITLE:
@@ -174,13 +183,14 @@ func camera_shot() -> CameraRig.Shot:
 func _begin_here() -> void:
 	evening_is_due = false
 	signs_due.clear()
+	orders_due.clear()
 	_redress()
 	walker.place(walk_map, RooftopPlan.STARTS_AT, RooftopPlan.FACING_IN)
 	camera_rig.yaw = RooftopPlan.FACING_IN
 	snap_camera()
 
 func _run_place(delta: float) -> void:
-	walker.visible = not is_resting() and mode not in [Mode.OPEN, Mode.SIGNS, Mode.PASSAGE]
+	walker.visible = not is_resting() and mode not in [Mode.OPEN, Mode.SIGNS, Mode.PASSAGE, Mode.DELIVERY]
 	if walker.visible:
 		barge.fisher.visible = false
 	passing.advance(delta)
@@ -317,6 +327,24 @@ static func sign_view(id: String) -> Transform3D:
 	var at: Vector3 = RooftopPlan.SIGNS[id][0]
 	var eye := at + Basis(Vector3.UP, RooftopPlan.SIGNS[id][1]) * (RooftopPlan.SIGNS[id][2] as Vector3)
 	return Transform3D(Basis.looking_at(at - eye), eye)
+
+# --- The kiosk ---
+
+static func on_the_tug(at: Vector3) -> Vector3:
+	return RooftopPlan.TUG + Basis(Vector3.UP, RooftopPlan.TUG_HEADING) * at
+
+static func order_view(id: String) -> Transform3D:
+	var at := on_the_tug(RooftopPlan.ORDERS[id][0])
+	var eye := on_the_tug(RooftopPlan.ORDERS[id][0] + RooftopPlan.ORDERS[id][1])
+	return Transform3D(Basis.looking_at(at - eye), eye)
+
+func fit_the_tug() -> void:
+	_redress()
+
+func leave_the_kiosk() -> void:
+	close_menu_and_resume()
+	if not orders_due.is_empty():
+		blink_to(_set_mode.bind(Mode.DELIVERY))
 
 # --- The opening ---
 

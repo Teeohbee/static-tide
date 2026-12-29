@@ -66,7 +66,7 @@ func test_no_menu_mentions_the_old_game() -> void:
 		_assert_current(text)
 
 func _read_every_menu(home: Home) -> void:
-	var menus: Array[ZoneMenu] = [home.cabin_menu(), home.local_menu("hex"), ShopMenu.new(home, "hex"), ShopMenu.new(home, "catalogue"),
+	var menus: Array[ZoneMenu] = [home.cabin_menu(), home.local_menu("hex"), ShopMenu.new(home, "hex"), HomeKioskMenu.new(home),
 		PauseMenu.new(home), RemapMenu.new(home)]
 	for group in SettingsMenu.Group.size():
 		var settings := SettingsMenu.new(home)

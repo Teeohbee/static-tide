@@ -75,6 +75,22 @@ const CANVAS := Rect2(-3.85, 1.2, 7.9, 4.0)
 const BOARDS := Rect2(-4.2, 0.9, 8.4, 4.6)
 const JUKEBOX := Rect2(-2.85, -2.8, 0.86, 0.45)
 
+const KIOSK := Vector3(-5.2, DECK_Y, 6.15)  # Opposite Rui's, its customers on -z
+const KIOSK_TURN := PI
+const KIOSK_SIZE := Vector2(2.1, 1.0)  # Wide, deep
+const KIOSK_HIGH := 2.35
+const KIOSK_FRONT := Vector3(-5.2, DECK_Y, 5.0)
+
+const ORDERS := {  # Upgrade: [where the drone leaves it, where the camera sees that from], in the tug's frame
+	"lanterns": [Vector3(0.42, 2.64, 0.88), Vector3(3.6, 0.7, 1.6)],
+	"planters": [Vector3(0.95, 1.95, 1.5), Vector3(3.2, 1.3, 1.6)],
+	"deck_chair": [Vector3(0.4, 2.2, -0.2), Vector3(3.4, 1.4, -2.2)],
+	"koi_sign": [Vector3(-0.45, 2.2, 1.5), Vector3(-2.3, 1.1, -2.0)],
+	"radio": [Vector3(-0.5, 1.4, 2.13), Vector3(-1.7, 0.8, 1.2)],
+	"wind_chimes": [Vector3(-0.06, 2.5, 0.3), Vector3(-1.5, 0.25, -0.5)],
+	"hammock": [Vector3(-0.45, 2.5, 0.2), Vector3(-3.0, 1.2, -1.2)],
+}
+
 const NEIGHBOURS: Array[AABB] = [AABB(Vector3(-29, SEABED_Y, -20), Vector3(14, 35.5, 13)), AABB(Vector3(15.5, SEABED_Y, -21), Vector3(12, 26.5, 11))]
 
 static func stools(bar: Vector3, wide: float) -> Array[Vector2]:
@@ -92,6 +108,9 @@ static func table_stools(at: Vector2) -> Array[Vector2]:
 static func bar_rect(bar: Vector3, wide: float) -> Rect2:
 	return Rect2(bar.x - wide / 2.0, bar.z - BAR_DEEP, wide, BAR_DEEP + 0.2)
 
+static func kiosk_rect() -> Rect2:
+	return Rect2(Vector2(KIOSK.x, KIOSK.z) - KIOSK_SIZE / 2.0, KIOSK_SIZE)
+
 static func stair_y(p: Vector2) -> float:
 	return lerpf(GARDEN_Y, DECK_Y, clampf(inverse_lerp(STAIR_TOP.x, STAIR_FOOT.x, p.x), 0.0, 1.0))
 
@@ -105,6 +124,7 @@ static func solids() -> Array[AABB]:
 		_box(PENTHOUSE, DECK_Y, GARDEN_Y), _box(GARDEN, GARDEN_Y - 0.2, GARDEN_Y),
 		_box(LIFT_HOUSE, DECK_Y, DECK_Y + LIFT_HOUSE_HIGH + 2.6),
 		_box(CANVAS, CANVAS_Y - 0.2, CANVAS_Y + 0.2),
+		_box(kiosk_rect(), DECK_Y, DECK_Y + KIOSK_HIGH),
 		_box(Rect2(-7.2, 1.05, 2.4, 0.15), DECK_Y + 2.2, DECK_Y + 2.74),
 	]
 	for bar: Array in [[RUIS_BAR, RUIS_WIDE], [HEXS_BAR, HEXS_WIDE]]:

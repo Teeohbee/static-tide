@@ -165,7 +165,7 @@ func test_the_tug_always_offers_the_sea_and_a_bed() -> void:
 	for hour: float in [7.0, 13.0, 18.0]:
 		GameState.hour = hour
 		home.open_menu(home.cabin_menu())
-		assert_array(_rows()).is_equal(["haul", "rest", "catalogue", "close"])
+		assert_array(_rows()).is_equal(["haul", "rest", "close"])
 
 func test_resting_shuts_the_menu_and_brings_dusk() -> void:
 	GameState.hour = 10.0
@@ -176,13 +176,6 @@ func test_resting_shuts_the_menu_and_brings_dusk() -> void:
 	assert_bool(home.menu.is_open()).is_false()
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
 	assert_int(home.mode).is_equal(Zone.Mode.WALK)
-
-func test_a_shop_opened_from_the_tug_goes_back_to_the_tug() -> void:
-	home.open_menu(home.cabin_menu())
-	home.current_menu.choose("catalogue")
-	home.current_menu.back()
-	assert_object(home.current_menu).is_instanceof(TugMenu)
-	assert_str(home.menu.options[home.menu.selected].id).is_equal("catalogue")
 
 func test_rui_has_nothing_to_sell() -> void:
 	_press_act_on("rui")
