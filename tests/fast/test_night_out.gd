@@ -337,6 +337,23 @@ func test_the_lamp_shines_from_the_tug_until_shes_at_the_console() -> void:
 	out.look.at_work = 1.0
 	assert_float(out.look.beam_now().z).is_equal(0.0)
 
+func _hints() -> Array[String]:
+	var out := _night_out()
+	var sailing := out.hud._hint
+	var it := out.night.lying[0]
+	out.barge.position = Vector3(it.at.x, 0, it.at.y)
+	out._go_to_the_console()
+	return [sailing, out.hud._hint]
+
+func test_the_first_night_says_what_to_look_for_and_how_to_hook_it() -> void:
+	var hints := _hints()
+	assert_str(hints[0]).contains("still water").contains("green buoy")
+	assert_str(hints[1]).contains("Where you hook it")
+
+func test_later_nights_leave_the_screen_alone() -> void:
+	GameState.flags[GameState.HAS_HAULED] = true
+	assert_array(_hints()).is_equal(["", ""])
+
 func test_far_out_the_sea_goes_dark_and_the_city_doesnt() -> void:
 	var out := _night_out()
 	out.look.hour = NightOut.NIGHT
