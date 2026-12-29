@@ -55,6 +55,8 @@ func test_casting_off_shows_her_pull_away_with_you_aboard() -> void:
 	var home := await _casting_off()
 	assert_bool(home.barge.fisher.visible).is_true()
 	assert_bool(home.walker.visible).is_false()
+	var hand := home.barge.fisher.transform * HarbourFigure.held_at(home.barge.fisher_figure, "l")
+	assert_float(hand.distance_to(home.barge.rhoda.tiller_grip().origin)).is_less(0.03)
 	await _until(func() -> bool: return home.fx.is_busy())
 	assert_float(home.barge.position.distance_to(RooftopPlan.TUG)).is_greater(4.0)
 	assert_bool(await _until(func() -> bool: return _here() is NightOut)).is_true()
