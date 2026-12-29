@@ -85,3 +85,26 @@ func test_she_carries_what_you_bought_out_to_sea() -> void:
 	assert_dict(_drawn(barge.rhoda)).is_equal(_drawn(_with(_everything())))
 	for replaced: String in ["Tug", "Locker", "Tiller", "Dressing"]:
 		assert_bool((barge.hull.get_node(replaced) as Node3D).visible).override_failure_message(replaced).is_false()
+
+func _at_home() -> Home:
+	var home: Home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
+	add_child(home)
+	home._start_game(true)
+	return home
+
+func test_shes_the_same_boat_at_home_and_at_sea() -> void:
+	var at_home := _at_home().barge
+	GameState.upgrades = _everything()
+	GameState.changed.emit()
+	assert_dict(_drawn(at_home.rhoda)).is_equal(_drawn(_with(_everything())))
+	for replaced: String in ["Tug", "Locker", "Tiller", "Dressing"]:
+		assert_bool((at_home.hull.get_node(replaced) as Node3D).visible).override_failure_message(replaced).is_false()
+
+func test_what_hex_sells_goes_straight_on_her() -> void:
+	var home := _at_home()
+	var bare := _drawn(home.barge.rhoda)
+	GameState.credits = 1000
+	home.open_menu(ShopMenu.new(home, "hex"))
+	home.current_menu.choose("buy:haul_winch")
+	assert_dict(_drawn(home.barge.rhoda)).is_not_equal(bare)
+	assert_dict(_drawn(home.barge.rhoda)).is_equal(_drawn(_with({"haul_winch": 1})))

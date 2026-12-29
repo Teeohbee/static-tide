@@ -86,8 +86,13 @@ func _moor_the_tug() -> void:
 	barge.heading = RooftopPlan.TUG_HEADING
 	barge.can_move = false
 	add_child(barge)
-	barge.go_to_helm()
 	barge.fisher.visible = false
+	barge.refit(WardLook.SURFACE)
+	barge.rhoda.redrawn.connect(look.lamps_moved)
+	barge.dress(GameState.upgrades, [])
+	var screens := DeckScreens.new(barge)
+	add_child(screens)
+	screens.power(false)
 
 func _redress() -> void:
 	super()

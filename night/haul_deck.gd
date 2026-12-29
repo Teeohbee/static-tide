@@ -10,13 +10,12 @@ const UNDER_WAY := 0.25  # What the console's lights are turned down to while sh
 const LAMP := 0.95
 const RIDES := 0.85  # Share of the swell the camera rides with the tug
 
-var face := SonarFace.new()
+var screens: DeckScreens
+var face: SonarFace
 var machine := DeckMachine.new()
 var full := FullSonar.new()
-var gauges: Array[GaugeFace] = []
 var barge: HaulTug
 var look: NightLook
-var _views: Array[SubViewport] = []
 var _lean := 0.0
 var _turn := 0.0
 
@@ -24,56 +23,23 @@ func _init(tug: HaulTug, night: NightLook) -> void:
 	barge = tug
 	look = night
 	barge.machine = machine
+	screens = DeckScreens.new(tug)
+	face = screens.face
 
 func _ready() -> void:
 	barge.refit(look.surface)
 	barge.dress(GameState.upgrades, [])
-	_mount(face, SonarFace.SIZE, DeckKit.SCREEN_AT, DeckKit.SCREEN)
-	for i in 2:
-		var gauge := GaugeFace.new()
-		gauge.title = ["LOAD", "WORTH"][i]
-		gauge.red = [Vector2(0.75, 1.0), Vector2(0.0, 0.3)][i]
-		gauges.append(gauge)
-		var glass := _mount(gauge, GaugeFace.SIZE, DeckKit.DIALS[i], Vector2.ONE * DeckKit.DIAL)
-		for setting: Array in [[&"bow", 0.0], [&"lines", 0.0], [&"gain", 0.60], [&"is_round", true]]:
-			glass.set_shader_parameter(setting[0], setting[1])
+	add_child(screens)
 	machine.hull = barge.hull
 	machine.rhoda = barge.rhoda
-	machine.load_dial = gauges[0]
-	machine.worth_dial = gauges[1]
+	machine.load_dial = screens.gauges[0]
+	machine.worth_dial = screens.gauges[1]
 	add_child(machine)
 	add_child(full)
-	full.show_these(face, gauges)
+	full.show_these(face, screens.gauges)
 
-func _mount(panel: Control, pixels: Vector2i, at: Vector3, size: Vector2) -> ShaderMaterial:
-	var view := SubViewport.new()
-	view.size = pixels
-	view.disable_3d = true
-	view.transparent_bg = true
-	panel.size = pixels
-	view.add_child(panel)
-	add_child(view)
-	_views.append(view)
-	var glass := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = size
-	glass.mesh = quad
-	var shine := ShaderMaterial.new()
-	shine.shader = preload("res://night/deck_screen.gdshader")
-	shine.set_shader_parameter(&"screen_texture", view.get_texture())
-	glass.material_override = shine
-	glass.transform = DeckKit.console() * Transform3D(Basis.IDENTITY, at)
-	barge.hull.add_child(glass)
-	return shine
-
-# The screen and dials are only drawn while somebody's at them, and go dark when they leave
 func power(is_on: bool) -> void:
-	if not is_on:
-		face.haul = null
-		face.queue_redraw()
-	for view in _views:
-		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_on else SubViewport.UPDATE_ONCE
-		view.process_mode = Node.PROCESS_MODE_INHERIT if is_on else Node.PROCESS_MODE_DISABLED
+	screens.power(is_on)
 
 func fill_the_screen(is_full: bool) -> void:
 	if is_full != full.visible:
