@@ -162,6 +162,9 @@ func passerby(id: String) -> Array:
 func _welcome_line() -> String:
 	return ""
 
+func _say_on_waking(when: String) -> void:
+	hud.toast(_wake_line(when))
+
 func _wake_line(_when: String) -> String:
 	return ""
 
@@ -542,7 +545,7 @@ func rest() -> void:
 		hinted = when == "morning" and show_hint(Onboarding.FIRST_MORNING)
 	, "DAY %02d" % to.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(to.day).to_upper(), to.hour, Calendar.WEATHER_NAMES[Calendar.weather(to.day)].to_upper()], 1.0, REST_FADE_SECONDS)
 	if not hinted:
-		hud.toast(_wake_line(when))
+		_say_on_waking(when)
 
 # Out on NightOut until daybreak. The save waits at dusk, so a night that's quit starts again from there.
 func go_hauling() -> void:
@@ -563,7 +566,7 @@ func _come_back_from_sea() -> void:
 	var hinted := show_hint(Onboarding.FIRST_MORNING)
 	await fx.come_up("DAY %02d" % GameState.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(GameState.day).to_upper(), int(GameState.hour), Calendar.WEATHER_NAMES[GameState.weather()].to_upper()], 1.0)
 	if not hinted:
-		hud.toast(_wake_line("morning"))
+		_say_on_waking("morning")
 
 func is_resting() -> bool:
 	return _rest_shot > 0.0

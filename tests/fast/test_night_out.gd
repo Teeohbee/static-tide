@@ -72,9 +72,24 @@ func test_tying_up_wakes_at_home_with_the_finds_on_deck() -> void:
 	var home := _only_child() as Home
 	assert_int(home.mode).is_not_equal(Zone.Mode.TITLE)
 	assert_int(home.haul_on_deck.get_child_count()).is_equal(1)
-	assert_str(home._wake_line("morning")).contains("Hex buys salvage.")
+	assert_bool(await _until(func() -> bool: return "Hex buys salvage." in home.hud.toast_text)).is_true()
 	assert_int(GameState.credits).is_equal(credits)
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
+
+func test_coming_home_says_only_what_you_havent_been_told() -> void:
+	var home := _home()
+	home._start_game(true)
+	GameState.haul = [{"name": "Tin trunk", "condition": 1.0, "worth": 20, "fetched": 20}]
+	home._say_on_waking("morning")
+	assert_str(home.hud.toast_text).contains("Hex buys salvage.")
+	GameState.load_from_disk()
+	home.hud.toast("")
+	home._say_on_waking("morning")
+	assert_str(home.hud.toast_text).is_empty()
+	GameState.haul = [{"name": "Tin trunk", "condition": 1.0, "worth": 20, "fetched": 20}]
+	GameState.treasures[Treasures.ids(Treasures.SIGN)[0]] = Treasures.ABOARD
+	home._say_on_waking("morning")
+	assert_str(home.hud.toast_text).contains("mend that sign").not_contains("Hex buys salvage.")
 
 func test_you_can_head_home_from_the_buoy_at_full_speed() -> void:
 	var out := _night_out()

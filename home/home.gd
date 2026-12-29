@@ -7,6 +7,11 @@ const FIDGETS := {"rui": "stir", "hex": "visor"}
 const CITY := ["city_wall", "city_towers", "city_front", "city_crowd", "wheel", "airship"]
 const DUSK_FALLS := 1.1  # Seconds
 const WELCOME := "Home, at dusk. Have a look round and say hello. Your tug's at the edge when you want to head out."
+const NEWS := {  # Flag -> what's said once
+	"told_of_salvage": "Your haul's on the deck. Hex buys salvage.",
+	"told_of_signs": "Hex could mend that sign.",
+	"told_of_items": "Somebody up here lost something you've found.",
+}
 
 # In the hull's frame: the first sits on the coiled rope
 const HAUL_AT: Array[Vector3] = [Vector3(-0.34, 1.26, -2.2), Vector3(0.55, 0.98, -1.95), Vector3(0.12, 1.12, -2.75), Vector3(0.0, 0.97, -1.4), Vector3(0.0, 0.98, -3.15), Vector3(-0.1, 1.5, -2.15)]
@@ -221,14 +226,28 @@ func _welcome_line() -> String:
 func _wake_line(when: String) -> String:
 	if when == "dusk":
 		return "You nap in the cabin until dusk."
-	var line := "You sleep until morning. %s today." % Calendar.WEATHER_NAMES[GameState.weather()]
-	if not GameState.haul.is_empty():
-		line += " Your haul's on the deck. Hex buys salvage."
-	if not Treasures.aboard(GameState.treasures, Treasures.SIGN).is_empty():
-		line += " Hex could mend that sign."
-	if not Treasures.aboard(GameState.treasures, Treasures.ITEM).is_empty():
-		line += " Somebody up here lost something you've found."
-	return line
+	return " ".join(_news().map(func(told: String) -> String: return NEWS[told]))
+
+# What's come home that you haven't been told about before
+func _news() -> Array:
+	var is_aboard := {
+		"told_of_salvage": not GameState.haul.is_empty(),
+		"told_of_signs": not Treasures.aboard(GameState.treasures, Treasures.SIGN).is_empty(),
+		"told_of_items": not Treasures.aboard(GameState.treasures, Treasures.ITEM).is_empty(),
+	}
+	return NEWS.keys().filter(func(told: String) -> bool: return is_aboard[told] and not GameState.flag(told))
+
+func _say_on_waking(when: String) -> void:
+	if when == "dusk":
+		super(when)
+		return
+	var news := _news()
+	if news.is_empty():
+		return
+	super(when)
+	for told: String in news:
+		GameState.set_flag(told)
+	GameState.save()
 
 # --- Dusk ---
 
