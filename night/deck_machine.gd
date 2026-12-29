@@ -60,11 +60,11 @@ func follow(haul: SteerHaul, hold: bool, move: float, delta: float) -> void:
 	_line_leans = lerpf(_line_leans, leans, 1.0 - exp(-delta * 9.0))
 	rhoda.hang_the_line(WinchDrop.UNDER, Basis(across, _line_leans))
 
-# Under way: the hook's hauled up out of the water and the levers go with the helm
-func stow(rudder: float, throttle: float, delta: float) -> void:
+# Under way: the hook's hauled up out of the water
+func stow(delta: float) -> void:
 	_time += delta
 	_swing(0.0, SWINGS_IN, delta)
-	_ease_levers(rudder, maxf(throttle, 0.0), delta)
+	_ease_levers(0.0, 0.0, delta)
 	load_dial.share = 0.04
 	_line_leans = 0.0
 	rhoda.hang_the_line(Rhoda.STOWED, Basis(Vector3.RIGHT, 0.03 * sin(_time * 1.9)))

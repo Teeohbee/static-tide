@@ -9,6 +9,10 @@ const FORE := -0.8
 
 const LAMP_HEIGHT := 3.35  # Over the pilothouse roof
 const DRIVES: Array[float] = [-0.72, 0.62]
+const STEERS_AT := 4.3  # The motors turn about here, on the transom
+const THRUST := Vector3(0, 0.36, 0.32)  # From where its drive turns
+const TILLER_BEND := Vector3(-0.02, 1.22, -0.1)
+const TILLER_GRIP := Vector3(-0.12, 1.5, -0.7)
 
 var levels: Dictionary
 var tier: int  # The winch's
@@ -187,32 +191,47 @@ func _wires() -> void:
 # --- The motor on the transom ---
 
 func _motor() -> void:
-	const X := -0.72
 	var level := lv("engine")
-	if level == 2:
-		for i in DRIVES.size():
-			var x := DRIVES[i]
-			box(Vector3(x, 0.62, 4.3), Vector3(0.2, 0.5, 0.26), "hull2", Role.METAL, FLAT)
-			tube(Vector3(x, 0.36, 4.12), Vector3(x, 0.36, 4.62), 0.17, 0.24, "tank2", Role.TANK, {"sides": 12, "exact": true})
-			tube(Vector3(x, 0.36, 4.5), Vector3(x, 0.36, 4.56), 0.25, 0.26, "sheet2", Role.TANK, {"sides": 12, "exact": true})
-			push(x, 0.36, 4.62)
-			begin_part("thrust_%d" % i)
-			tube(Vector3.ZERO, Vector3(0, 0, 0.04), 0.19, 0.17, "njade", Role.LAMP, {"sides": 12, "exact": true, "random": 0.03})
-			glow(Vector3(0, 0, 0.3), "njade", 0.4, 0.03)
-			end_part()
-			pop()
-		return
+	for i in 2 if level == 2 else 1:
+		push(DRIVES[i], 0, STEERS_AT)
+		begin_part("motor_%d" % i)
+		if level == 2:
+			_drive(i)
+		else:
+			_outboard(level)
+		if i == 0:
+			_tiller()
+		end_part()
+		pop()
+
+func _drive(i: int) -> void:
+	box(Vector3(0, 0.62, 0), Vector3(0.2, 0.5, 0.26), "hull2", Role.METAL, FLAT)
+	tube(Vector3(0, 0.36, -0.18), Vector3(0, 0.36, 0.32), 0.17, 0.24, "tank2", Role.TANK, {"sides": 12, "exact": true})
+	tube(Vector3(0, 0.36, 0.2), Vector3(0, 0.36, 0.26), 0.25, 0.26, "sheet2", Role.TANK, {"sides": 12, "exact": true})
+	push(THRUST.x, THRUST.y, THRUST.z)
+	begin_part("thrust_%d" % i)
+	tube(Vector3.ZERO, Vector3(0, 0, 0.04), 0.19, 0.17, "njade", Role.LAMP, {"sides": 12, "exact": true, "random": 0.03})
+	glow(Vector3(0, 0, 0.3), "njade", 0.4, 0.03)
+	end_part()
+	pop()
+
+func _outboard(level: int) -> void:
 	var paint: String = ["rust", "cloth2"][level]
 	var big: float = [0.85, 1.1][level]
-	box(Vector3(X, 0.78, 4.28), Vector3(0.3, 0.42, 0.12), "hull2", Role.METAL, FLAT)
-	tube(Vector3(X, 0.7, 4.46), Vector3(X, -0.75, 4.46), 0.075, 0.06, "steel", Role.METAL, {"sides": 7, "exact": true})
-	var cowl := plan(X - 0.19 * big, X + 0.19 * big, 4.46 - 0.24 * big, 4.46 + 0.24 * big, 0.12 * big, 0.12 * big, 3)
+	box(Vector3(0, 0.78, -0.02), Vector3(0.3, 0.42, 0.12), "hull2", Role.METAL, FLAT)
+	tube(Vector3(0, 0.7, 0.16), Vector3(0, -0.75, 0.16), 0.075, 0.06, "steel", Role.METAL, {"sides": 7, "exact": true})
+	var cowl := plan(-0.19 * big, 0.19 * big, 0.16 - 0.24 * big, 0.16 + 0.24 * big, 0.12 * big, 0.12 * big, 3)
 	block(cowl, 0.72, 0.72 + 0.4 * big, paint, Role.TANK, {"narrow": 0.84})
 	if level == 1:
 		block(grown(cowl, 0.015), 0.76, 0.83, "sheet3", Role.TANK)
 		block(grown(cowl, 0.0), 0.87, 0.92, "cloth1", Role.TANK)
 	else:
-		box(Vector3(X + 0.02, 1.0, 4.46), Vector3(0.36, 0.14, 0.42), "tank", Role.SHEET, {"turn_y": 0.1})
+		box(Vector3(0.02, 1.0, 0.16), Vector3(0.36, 0.14, 0.42), "tank", Role.SHEET, {"turn_y": 0.1})
+
+func _tiller() -> void:
+	var bar := TILLER_GRIP - TILLER_BEND
+	bend([Vector3(0, 0.82, 0), TILLER_BEND, TILLER_GRIP + bar.normalized() * 0.09], 0.028, "wood2", Role.WOOD, 7)
+	tube(TILLER_GRIP - bar.normalized() * 0.09, TILLER_GRIP + bar.normalized() * 0.1, 0.036, 0.036, "nboard", Role.TANK, {"sides": 8, "exact": true})
 
 # --- What the engine breathes through, up where the cameras see it ---
 

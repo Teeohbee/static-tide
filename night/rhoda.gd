@@ -13,6 +13,7 @@ var _dressed_for := {}
 var _pieces := {}
 var _time := 0.0
 var _arm := Basis.IDENTITY
+var _over := 0.0  # Radians the motors are turned
 
 func _init(p_surface: Material) -> void:
 	name = "Rhoda"
@@ -32,6 +33,7 @@ func dress(levels: Dictionary) -> void:
 		add_child(piece)
 	swing(0.0)
 	hang_the_line(STOWED, Basis.IDENTITY)
+	steer(_over)
 	set_process(_pieces.has("thrust_0"))
 	redrawn.emit()
 
@@ -52,6 +54,19 @@ func hang_the_line(height: float, leans: Basis) -> void:
 	var line := part("line")
 	line.basis = leans * Basis.from_scale(Vector3(1.0, (DeckKit.HEAD.y - height) / DeckKit.LINE_LONG, 1.0))
 	part("hook").transform = Transform3D(leans, line.transform * Vector3(0, -DeckKit.LINE_LONG, 0))
+
+func steer(over: float) -> void:
+	_over = over
+	for i in RhodaKit.DRIVES.size():
+		if not _pieces.has("motor_%d" % i):
+			continue
+		part("motor_%d" % i).rotation.y = over
+		if _pieces.has("thrust_%d" % i):
+			part("thrust_%d" % i).rotation.y = over
+			part("thrust_%d" % i).position = part("motor_%d" % i).transform * RhodaKit.THRUST
+
+func tiller_grip() -> Transform3D:
+	return part("motor_0").transform * Transform3D(Basis.IDENTITY, RhodaKit.TILLER_GRIP)
 
 func _process(delta: float) -> void:
 	_time += delta
