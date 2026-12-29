@@ -111,3 +111,12 @@ func test_two_of_five_going_wrong_fails(fault: Dictionary, measure: String, test
 func test_a_newcomer_cut_short_counts_for_nothing() -> void:
 	assert_str(_verdicts(_newcomers(6, {"cut_short": "usage limit"}))["Went"]).is_equal(Findings.RECORDED)
 	assert_str(_verdicts(_newcomers(2, {"cut_short": "usage limit"}))["Whether"]).is_equal(Findings.NOT_MEASURED)
+
+@warning_ignore("unused_parameter")
+func test_a_winch_is_worth_it_if_its_quicker_or_kinder(seconds: float, knocks: float, is_worth_it: bool, test_parameters := [
+	[90.0, 1.0, true],
+	[95.0, 0.75, true],
+	[95.0, 0.8, false],
+	[100.0, 1.0, false],
+]) -> void:
+	assert_bool(Findings.is_a_better_winch(100.0, seconds, 1.0, knocks)).is_equal(is_worth_it)
