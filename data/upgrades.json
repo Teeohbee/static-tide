@@ -79,7 +79,7 @@
 		"shop": "hex",
 		"base": {"name": "Old winch", "lifts": 1.0, "knocks": 1.0},
 		"tiers": [
-			{"name": "Rebuilt winch", "cost": 90, "lifts": 1.12, "knocks": 0.75,
+			{"name": "Rebuilt winch", "cost": 90, "lifts": 1.18, "knocks": 0.75,
 				"desc": "Lifts faster, and a knock costs a find less of its worth.",
 				"says": "New bearings, new brake. It comes up quicker, so steer quicker."},
 			{"name": "Tram winch", "cost": 160, "lifts": 1.25, "knocks": 0.5,
