@@ -15,7 +15,7 @@ const PAINT := {
 	"pot": "8a4f30", "tank": "52656a", "tank2": "ddcfa8", "hull": "8e2f22", "hull2": "2f3a36", "cabin": "e6d9b8",
 	"cabin2": "667a3d", "funnel": "c9962e", "rubber": "2c2c2e", "city": "8d8070", "city2": "9a8c78", "crane": "c9962e",
 	"crane2": "9c6a24", "panel": "3a3f3c", "lamp": "ffc36b", "deep": "4a5248", "rope": "b39a6c", "cable": "2e211c",
-	"nred": "ff5a3c", "namber": "ffa63c", "npink": "e84a97", "njade": "2fe0d0", "ncream": "ffe0a8", "nsalv": "cfe0c8",
+	"nred": "ff5a3c", "namber": "ffa63c", "npink": "e84a97", "njade": "2fe0d0", "ncream": "ffe0a8", "ngreen": "5cff74", "nsalv": "cfe0c8",
 	"cwhite": "a39684", "cgreen": "6f7f42", "cstrip": "e0b070", "nboard": "2a1c17",
 }
 

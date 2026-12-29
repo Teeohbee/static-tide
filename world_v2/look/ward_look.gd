@@ -43,6 +43,7 @@ var tug: Node3D  # Whose lamps move
 var tug_lamps := 1.0
 var light_touch := false  # The Deck preset: a smaller mirror and fewer shadow redraws
 var shared := WardShared.new()
+var city_x := -1e5  # What's west of here is city, as well as what's to the north
 
 var _picture := WardPicture.new()
 var _finish := WardFinish.new()
@@ -242,6 +243,7 @@ func _helper_view(size: Vector2i, from_sun: bool) -> SubViewport:
 	var capture := WardCapture.new()
 	capture.shared = shared
 	capture.from_sun = from_sun
+	capture.city_x = city_x
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [capture]
 	camera.compositor = compositor

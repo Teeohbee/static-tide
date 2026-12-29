@@ -162,7 +162,7 @@ func cast_off(weather: String) -> void:
 	night.lifts = Upgrades.stat(GameState.upgrades, "haul_winch", "lifts")
 	night.knocks = Upgrades.stat(GameState.upgrades, "haul_winch", "knocks")
 	look.beam_reach = Upgrades.stat(GameState.upgrades, "lamp", "reach")
-	hud.hint("Look for still water. Something's under it. The flashing buoy is your way home.")
+	hud.hint("Look for still water. Something's under it. The flashing green buoy is your way home." if GameState.is_first_night() else "")
 	_show_signs()
 	_show_the_night()
 
@@ -236,7 +236,7 @@ func _pass_the_night(delta: float) -> void:
 	var was_homeward := night.is_homeward
 	night.sail_to(barge.at())
 	if night.is_homeward and not was_homeward:
-		hud.say("Homeward. Make for the flashing buoy.")
+		hud.say("Homeward. Make for the flashing green buoy.")
 	var due := lerpf(DUSK, NIGHT, night.darkness())
 	if night.is_homeward:
 		due = lerpf(SMALL_HOURS, DAWN, clampf(night.daybreak() / DAWN_BY, 0.0, 1.0))
@@ -301,7 +301,7 @@ func _go_to_the_console() -> void:
 	deck.machine.drop()
 	deck.face.watch(night.current.haul, night.results.size() + 1)
 	hud.quiet()
-	hud.hint("Where you hook it sets how it hangs, and it has to fit through the gaps." if night.results.is_empty() else "")
+	hud.hint("Where you hook it sets how it hangs, and it has to fit through the gaps." if GameState.is_first_night() and night.results.is_empty() else "")
 	Audio.play_cue("line_zing")
 	_show_signs()
 
@@ -397,7 +397,7 @@ func _stow() -> void:
 	Audio.play_cue("fish_flop")
 	night.stow(barge.at())
 	_leave_the_console()
-	hud.say("The hold's full. Make for the flashing buoy." if night.is_full() else "Stowed. Room for %d more." % (night.hold - night.results.size()))
+	hud.say("The hold's full. Make for the flashing green buoy." if night.is_full() else "Stowed. Room for %d more." % (night.hold - night.results.size()))
 
 func _winch_prompt() -> String:
 	if not settings.winch_toggle:

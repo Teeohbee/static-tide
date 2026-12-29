@@ -337,6 +337,37 @@ func test_the_lamp_shines_from_the_tug_until_shes_at_the_console() -> void:
 	out.look.at_work = 1.0
 	assert_float(out.look.beam_now().z).is_equal(0.0)
 
+func _hints() -> Array[String]:
+	var out := _night_out()
+	var sailing := out.hud._hint
+	var it := out.night.lying[0]
+	out.barge.position = Vector3(it.at.x, 0, it.at.y)
+	out._go_to_the_console()
+	return [sailing, out.hud._hint]
+
+func test_the_first_night_says_what_to_look_for_and_how_to_hook_it() -> void:
+	var hints := _hints()
+	assert_str(hints[0]).contains("still water").contains("green buoy")
+	assert_str(hints[1]).contains("Where you hook it")
+
+func test_later_nights_leave_the_screen_alone() -> void:
+	GameState.flags[GameState.HAS_HAULED] = true
+	assert_array(_hints()).is_equal(["", ""])
+
+func test_far_out_the_sea_goes_dark_and_the_city_doesnt() -> void:
+	var out := _night_out()
+	out.look.hour = NightOut.NIGHT
+	out.barge.position = Vector3.ZERO
+	out.look._apply()
+	var near := out.look.state
+	var lit := out.look.skyline
+	out.barge.position = Vector3(-400, 0, 60)
+	out.look._apply()
+	assert_float(out.look.state.deep.b).is_less(near.deep.b * 0.5)
+	assert_float(out.look.state.zenith.b).is_less(near.zenith.b * 0.5)
+	assert_float(out.look.state.city).is_less(near.city * 0.5)
+	assert_vector(out.look.skyline).is_equal(lit).is_equal(Vector2.ONE)
+
 func test_what_hex_fitted_goes_out_with_you() -> void:
 	GameState.upgrades = {"hold": 2, "haul_winch": 2, "lamp": 2}
 	var out := _night_out()

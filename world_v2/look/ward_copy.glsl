@@ -20,10 +20,11 @@ layout(set = 0, binding = 1) uniform sampler2D depth_map;
 layout(push_constant, std430) uniform Push {
 	vec4 lens;       // Half width and half height at 1 m, then the two numbers that turn depth into metres
 	vec4 z_row;      // World z of a point in view space
+	vec4 x_row;      // The same for world x
 	float from_sun;
+	float city_x;    // The city is west of here too
 	float unused_a;
 	float unused_b;
-	float unused_c;
 } push;
 
 const float CITY_Z = -80.0;
@@ -39,6 +40,7 @@ void main() {
 		return;
 	}
 	float d = push.lens.w / (raw + push.lens.z);
-	float z = dot(push.z_row, vec4((uv * 2.0 - 1.0) * push.lens.xy * d, -d, 1.0));
-	out_colour = vec4(texelFetch(colour_map, ivec2(gl_FragCoord.xy), 0).rgb, z < CITY_Z ? 1.0 : 0.5);
+	vec4 seen = vec4((uv * 2.0 - 1.0) * push.lens.xy * d, -d, 1.0);
+	bool city = dot(push.z_row, seen) < CITY_Z || dot(push.x_row, seen) < push.city_x;
+	out_colour = vec4(texelFetch(colour_map, ivec2(gl_FragCoord.xy), 0).rgb, city ? 1.0 : 0.5);
 }

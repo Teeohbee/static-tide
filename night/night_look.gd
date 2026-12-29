@@ -19,18 +19,20 @@ var beam := 1.0  # How bright the lamp she sweeps is
 var work_lamp := Vector4.ZERO  # Where the lamp over the line is, and how bright
 var sonar_light := Vector4.ZERO  # The same for the light off the sonar's screen
 var console_lamp := Vector4.ZERO  # The same for the lamp over the console
+var skyline := Vector2.ZERO  # How bright the city's own lights are, then its adverts
 var at_work := 0.0  # 0 sailing to 1 at the console
 var _sea_buffer: RID
 var _still_buffer: RID
 
 func _init() -> void:
 	_picture = NightPicture.new()
+	city_x = NightKit.CITY_WEST + 9.0
 	surface.shader = preload("res://night/night_surface.gdshader")
 	for texture: StringName in [&"noise_map", &"advert_sheet"]:
 		surface.set_shader_parameter(texture, SURFACE.get_shader_parameter(texture))
 	dress(surface)
 
-# Out far the night is darker and colder, and the city's glow doesn't reach
+# Out far the night is darker and colder, and the city's glow doesn't reach. The city itself stays bright
 func _apply() -> void:
 	super()
 	_set_global(&"ward_work_lamp", work_lamp)
@@ -45,13 +47,13 @@ func _apply() -> void:
 	var cast := Color.WHITE.lerp(ALONE, alone)
 	for colour: StringName in [&"zenith", &"horizon", &"light_up", &"light_down", &"shallow", &"deep", &"fog"]:
 		state.set(colour, (state.get(colour) as Color) * cast)
+	skyline = Vector2(state.city, state.adverts)
 	state.city *= lerpf(1.0, CITY_ALONE, alone)
-	state.adverts *= lerpf(1.0, CITY_ALONE, alone)
 	_set_global(&"ward_light_up", _with(state.light_up, state.night))
 	_set_global(&"ward_light_down", _with(state.light_down, state.day))
 	_set_global(&"ward_zenith", _with(state.zenith, state.lamps))
-	_set_global(&"ward_horizon", _with(state.horizon, state.city))
-	_set_global(&"ward_sun", Vector4(state.towards_sun.x, state.towards_sun.y, state.towards_sun.z, state.adverts))
+	_set_global(&"ward_horizon", _with(state.horizon, skyline.x))
+	_set_global(&"ward_sun", Vector4(state.towards_sun.x, state.towards_sun.y, state.towards_sun.z, skyline.y))
 
 # Which way the lamp points, how bright and how far. It's out while you're at the console
 func beam_now() -> Vector4:

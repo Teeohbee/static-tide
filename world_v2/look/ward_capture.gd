@@ -7,6 +7,7 @@ const COPY := preload("res://world_v2/look/ward_copy.glsl")
 
 var shared: WardShared
 var from_sun := false
+var city_x := -1e5  # What's west of here is city too
 var _pass: WardScreenPass
 var _sampler: RID
 
@@ -28,7 +29,8 @@ func _render_callback(_type: int, data: RenderData) -> void:
 		shared.size_mirror(buffers.get_internal_size())
 		target = shared.mirror.texture_rd_rid
 	var push := PackedFloat32Array([1.0 / projection.x.x, absf(1.0 / projection.y.y), projection.z.z, projection.w.z,
-		camera.basis.x.z, camera.basis.y.z, camera.basis.z.z, camera.origin.z, 1.0 if from_sun else 0.0, 0, 0, 0])
+		camera.basis.x.z, camera.basis.y.z, camera.basis.z.z, camera.origin.z,
+		camera.basis.x.x, camera.basis.y.x, camera.basis.z.x, camera.origin.x, 1.0 if from_sun else 0.0, city_x, 0, 0])
 	_pass.draw(target, [WardScreenPass.sampled(0, _sampler, buffers.get_color_layer(0)),
 		WardScreenPass.sampled(1, _sampler, buffers.get_depth_layer(0))], push.to_byte_array())
 
