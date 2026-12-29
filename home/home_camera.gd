@@ -68,6 +68,9 @@ func _title_target() -> Transform3D:
 	return Transform3D(Basis.looking_at(TITLE_LOOK - eye), eye)
 
 func _rest_target() -> Transform3D:
-	var turn := Basis(Vector3.UP, barge.heading)
-	var eye := barge.position + turn * (REST_EYE * RESTS_OFF_THE_SEA_SIDE)
-	return Transform3D(Basis.looking_at(barge.position + turn * REST_LOOK - eye), eye)
+	return rests_at(barge.position, barge.heading)
+
+func rests_at(tug: Vector3, heading: float) -> Transform3D:
+	var turn := Basis(Vector3.UP, heading)
+	var eye := tug + turn * (REST_EYE * RESTS_OFF_THE_SEA_SIDE)
+	return Transform3D(Basis.looking_at(tug + turn * REST_LOOK - eye), eye)

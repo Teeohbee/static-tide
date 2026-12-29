@@ -25,6 +25,7 @@ var evening_is_due := false  # Hex has bought or mended something, so dusk falls
 var signs_due: Array[String] = []  # Mended, and dark until then
 var life: HomeLife
 var talk := HomeTalk.new()
+var passing: HomePassageMode
 
 func _enter_tree() -> void:
 	Parked.is_on = true
@@ -80,13 +81,12 @@ func _add_person(id: String) -> void:
 		FigureIdle.attach(figure, FIDGETS[id])
 
 func _moor_the_tug() -> void:
-	barge = Barge.new()
+	barge = MooredTug.new()
 	barge.name = "Barge"
 	barge.position = RooftopPlan.TUG
 	barge.heading = RooftopPlan.TUG_HEADING
 	barge.can_move = false
 	add_child(barge)
-	barge.fisher.visible = false
 	barge.refit(WardLook.SURFACE)
 	barge.rhoda.redrawn.connect(look.lamps_moved)
 	barge.dress(GameState.upgrades, [])
@@ -159,6 +159,8 @@ func _build_mode_controllers() -> void:
 	mode_controllers[Mode.WALK] = walking
 	mode_controllers[Mode.OPEN] = HomeOpenMode.new(self)
 	mode_controllers[Mode.SIGNS] = HomeSignsMode.new(self)
+	passing = HomePassageMode.new(self)
+	mode_controllers[Mode.PASSAGE] = passing
 
 func camera_shot() -> CameraRig.Shot:
 	if mode == Mode.TITLE:
@@ -177,8 +179,11 @@ func _begin_here() -> void:
 	camera_rig.yaw = RooftopPlan.FACING_IN
 	snap_camera()
 
-func _run_place(_delta: float) -> void:
-	walker.visible = not is_resting() and mode not in [Mode.OPEN, Mode.SIGNS]
+func _run_place(delta: float) -> void:
+	walker.visible = not is_resting() and mode not in [Mode.OPEN, Mode.SIGNS, Mode.PASSAGE]
+	if walker.visible:
+		barge.fisher.visible = false
+	passing.advance(delta)
 
 func _animate_world(delta: float) -> void:
 	super(delta)
@@ -192,6 +197,22 @@ func pass_time(_seconds: float) -> void:
 func go_hauling() -> void:
 	GameState.cast_off()
 	super()
+
+func _put_to_sea() -> void:
+	menu.close()
+	current_menu = null
+	await fx.blink(func() -> void:
+		_apply_time_of_day(true)
+		_set_mode(Mode.PASSAGE)
+		passing.leave())
+	await passing.over
+
+func _come_alongside() -> void:
+	_set_mode(Mode.PASSAGE)
+	passing.arrive()
+	passing.over.connect(func() -> void:
+		passing.finish()
+		_resume_free(), CONNECT_ONE_SHOT)
 
 # --- Talk ---
 
@@ -243,6 +264,8 @@ func _news() -> Array:
 	return NEWS.keys().filter(func(told: String) -> bool: return is_aboard[told] and not GameState.flag(told))
 
 func _say_on_waking(when: String) -> void:
+	if mode == Mode.PASSAGE:
+		await passing.over
 	if when == "dusk":
 		super(when)
 		return

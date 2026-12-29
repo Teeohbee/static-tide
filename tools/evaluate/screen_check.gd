@@ -111,6 +111,7 @@ func _look_at_glints() -> void:
 	out.focus_pause.allowed = func() -> bool: return false
 	while out.fx.is_busy():
 		await get_tree().process_frame
+	out.settle_astern()
 	out.hour = NightOut.NIGHT
 	out.hud.visible = false
 	out.barge.position = Vector3(-200, 0, 65)

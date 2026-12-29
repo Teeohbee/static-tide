@@ -173,6 +173,9 @@ func blink(middle: Callable, seconds := BLINK_SECONDS) -> void:
 func is_busy() -> bool:
 	return _bars > 0.001
 
+func is_shut() -> bool:
+	return _bars >= 1.0
+
 func is_blinking() -> bool:
 	return is_busy() and _thin
 

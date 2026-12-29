@@ -3,7 +3,7 @@ extends MenuHost
 # A place the game is played in, with your barge at it: the screen, the menus, talk, sleep, the hour, the weather and the
 # modes. Ward and Home each build their own place and say what's different about it.
 
-enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN, CREDITS, SIGNS }
+enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN, CREDITS, SIGNS, PASSAGE }
 
 const FOV := 56.7  # The reference's lens
 
@@ -510,6 +510,7 @@ func _build_mode_controllers() -> void:
 		Mode.HINT: HintMode.new(self),
 		Mode.OPEN: ColdOpenMode.new(self),
 		Mode.SIGNS: ZoneMode.new(self),
+		Mode.PASSAGE: ZoneMode.new(self),
 	}
 
 func _set_mode(new_mode: Mode) -> void:
@@ -551,8 +552,16 @@ func rest() -> void:
 func go_hauling() -> void:
 	GameState.save()
 	barge.can_move = false
+	await _put_to_sea()
 	await fx.go_dark()
 	SceneSwap.to(self, NightOut.SCENE)
+
+# What you see of the tug going and coming, if anything
+func _put_to_sea() -> void:
+	pass
+
+func _come_alongside() -> void:
+	pass
 
 func _come_back_from_sea() -> void:
 	var slept := back_from_sea == Back.IN_THE_MORNING
@@ -563,6 +572,7 @@ func _come_back_from_sea() -> void:
 		return
 	camera_rig.snap(CameraRig.Shot.REST)
 	_rest_shot = REST_WAKE_SECONDS
+	_come_alongside()
 	var hinted := show_hint(Onboarding.FIRST_MORNING)
 	await fx.come_up("DAY %02d" % GameState.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(GameState.day).to_upper(), int(GameState.hour), Calendar.WEATHER_NAMES[GameState.weather()].to_upper()], 1.0)
 	if not hinted:

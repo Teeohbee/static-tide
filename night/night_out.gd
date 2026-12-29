@@ -14,6 +14,11 @@ const LAMPS_OUT := Vector2(28.8, 30.3)
 const FAR := 3000.0
 const NEAR := 0.1
 const CASTS_OFF := atan2(30.0, -27.5)  # Out past the buoy
+const RUNS_IN := 5.5  # Metres a second as the night opens
+const COMES_ROUND := 3.4  # Seconds for the camera to swing from her bow to astern
+const FROM_THE_BOW := 2.5  # Radians round
+const LOOKS_DOWN := 0.3
+const SAILS_OFF := 2.6  # Seconds you watch her go before it fades
 const FLASH := Vector2(3.0, 1.0)  # Seconds from one to the next, and how long each lasts
 const TRAM_TRACK := 1000.0
 const LAMP_HANGS := Vector3(1.3, 13.3, 0)  # From the foot of the lantern's mast
@@ -53,6 +58,9 @@ var _catch: Node3D
 var _stowed := 0
 var _aside := 0.0  # 0 following the tug to 1 at the console
 var _sail_view := Transform3D.IDENTITY  # Where the sail's own camera has got to
+var _round := 1.0  # 0 off her bow as the night opens, to 1 astern
+var _left_from := Transform3D.IDENTITY  # Where the camera stays as she makes for Home
+var _gone_for := -1.0  # Seconds since, or below 0
 var _trams: Array[Node3D] = []
 var _airship: Node3D
 var _buoy: Node3D
@@ -95,6 +103,7 @@ func _ready() -> void:
 	Ambience.set_weather("sunset")
 	Ambience.on_water = true
 	cast_off(GameState.weather())
+	_run_in()
 	fx.come_up("NIGHT %02d" % GameState.day, "OUT HAULING", 1.0)
 
 func _add_camera() -> void:
@@ -154,6 +163,7 @@ static func swell_in(weather: String) -> float:
 
 func cast_off(weather: String) -> void:
 	sea.swell = swell_in(weather)
+	settle_astern()
 	barge.heading = CASTS_OFF
 	rig.snap(CameraRig.Shot.SAIL)
 	_sail_view = rig.camera.global_transform
@@ -178,9 +188,11 @@ func _process(delta: float) -> void:
 	if menu.is_open():
 		run_the_menu(input)
 	elif leaving:
-		barge.drive(0.0, 0.0, delta)
+		_sail_off(input, delta)
 	elif not fx.is_busy():
 		_play(input, delta)
+	elif not fx.is_shut():
+		barge.drive(0.0, 0.7, delta)
 	_look(input, delta)
 	_pass_the_night(delta)
 	_move_the_city()
@@ -227,7 +239,10 @@ func _look(input: WardInput, delta: float) -> void:
 	lamp = clampf(lamp - push.x * LAMP_TURNS * delta, -LAMP_SWING, LAMP_SWING)
 	var way := barge.heading + lamp
 	look.beam_way = Vector2(-sin(way), -cos(way))
-	rig.swing = lerp_angle(rig.swing, lamp * 0.5, 1.0 - exp(-4.0 * delta))
+	if _round < 1.0:
+		_come_round(input, delta)
+	else:
+		rig.swing = lerp_angle(rig.swing, lamp * 0.5, 1.0 - exp(-4.0 * delta))
 	rig.camera.global_transform = _sail_view
 	rig.look(Vector2(0.0, -push.y if settings.invert_y else push.y), CameraRig.Shot.SAIL, delta)
 	rig.update(delta, CameraRig.Shot.SAIL)
@@ -235,6 +250,49 @@ func _look(input: WardInput, delta: float) -> void:
 	deck.ease_to(to_console and night.current.haul.hooked, night.stage == HaulNight.Stage.UP or night.stage == HaulNight.Stage.HAULING and not drop.is_wet(), delta)
 	if _aside > 0.002:
 		rig.camera.global_transform = _sail_view.interpolate_with(deck.camera_at(), smoothstep(0.0, 1.0, _aside))
+
+	if _gone_for >= 0.0:
+		rig.camera.global_transform = _left_from.interpolate_with(_watching_her_go(), smoothstep(0.0, 1.2, _gone_for))
+
+# --- Coming and going ---
+
+# She's already under way as the night opens, and yours to steer
+func _run_in() -> void:
+	barge.velocity = barge.forward() * RUNS_IN
+	_round = 0.0
+	rig.swing = FROM_THE_BOW
+	rig.tilt = LOOKS_DOWN
+	_sail_view = rig.target(CameraRig.Shot.SAIL)
+	rig.camera.global_transform = _sail_view
+
+# Straight to sailing, for anything that puts her somewhere itself
+func settle_astern() -> void:
+	_round = 1.0
+	barge.velocity = Vector3.ZERO
+	rig.swing = 0.0
+	rig.tilt = 0.0
+
+# Touching anything hurries the camera round
+func _come_round(input: WardInput, delta: float) -> void:
+	var is_steering := input.act_down or absf(input.rudder()) > 0.1 or absf(input.throttle()) > 0.1 or input.look() != Vector2.ZERO
+	if not fx.is_shut():
+		_round = minf(_round + delta / COMES_ROUND * (3.0 if is_steering else 1.0), 1.0)
+	var left := 1.0 - smoothstep(0.0, 1.0, _round)
+	rig.swing = FROM_THE_BOW * left
+	rig.tilt = LOOKS_DOWN * left
+
+func _sail_off(input: WardInput, delta: float) -> void:
+	if _gone_for < 0.0:
+		barge.drive(0.0, 0.0, delta)
+		return
+	_gone_for += delta
+	if input.act_pressed or input.just_pressed("back") or input.just_pressed("pause"):
+		_gone_for = maxf(_gone_for, SAILS_OFF)
+	var home := NightMap.HOME - barge.at()
+	barge.drive(clampf(-angle_difference(barge.heading, atan2(-home.x, -home.y)) * 1.5, -1.0, 1.0), 1.0, delta)
+
+func _watching_her_go() -> Transform3D:
+	return Transform3D(Basis.looking_at(barge.position + Vector3(0, 2.5, 0) - _left_from.origin), _left_from.origin)
 
 # Dusk to dark on the way out, and day breaks on the way home. It follows the trip, not a clock.
 func _pass_the_night(delta: float) -> void:
@@ -461,6 +519,11 @@ func _tie_up() -> void:
 
 func _go_home(slept: bool) -> void:
 	leaving = true
+	if slept:
+		_left_from = rig.camera.global_transform
+		_gone_for = 0.0
+		while _gone_for < SAILS_OFF:
+			await get_tree().process_frame
 	await fx.go_dark()
 	Zone.back_from_sea = Zone.Back.IN_THE_MORNING if slept else Zone.Back.AT_DUSK
 	SceneSwap.to(self, StartScreen.MAIN_SCENE)
