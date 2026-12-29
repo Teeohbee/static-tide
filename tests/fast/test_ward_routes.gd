@@ -1013,9 +1013,7 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	await _choose("quality")
 	assert_str(ward.settings.quality).is_equal(GameSettings.QUALITY_DECK)
 	assert_bool(ward.uses_deck_preset()).is_true()
-	# The retro filter and the terminal's CRT
-	await _choose("retro")
-	assert_bool(ward.retro_filter).is_true()
+	# The terminal's CRT
 	await _choose("crt")
 	assert_float(ward.terminal_view.crt_material.get_shader_parameter("scan_alpha")).is_equal(GameSettings.CRT_SCAN_ALPHAS[2])
 	# Rumble steps from normal to strong
@@ -1040,7 +1038,6 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	assert_int(saved.music).is_equal(0)
 	assert_int(saved.effects).is_equal(0)
 	assert_str(saved.quality).is_equal(GameSettings.QUALITY_DECK)
-	assert_bool(saved.retro_filter).is_true()
 	assert_int(saved.crt).is_equal(2)
 	assert_int(saved.rumble).is_equal(3)
 	assert_bool(saved.easy_reel).is_true()

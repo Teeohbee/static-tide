@@ -202,5 +202,5 @@ window wouldn't hold 1080p) 64 to 74 average, lowest 1% low 31.0, in the gallery
 The old world is gone: its builders, look, model kits and test suites. The tug's fittings, the rod and float, and the
 night rig take their shapes and materials from `world/part_kit.gd`.
 
-Kept: `world/look/environment/grade_post.gdshader`, which the ward loads at every start, and the ward's own script and
-checked sign words (`world/look/neon/ward_script.gd`, `world/sign_words.gd`), which nothing draws yet.
+Kept: the ward's own script and checked sign words (`world/look/neon/ward_script.gd`, `world/sign_words.gd`), which
+nothing draws yet.

@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-# The player's settings: volumes, quality, the retro filter and the terminal's CRT, kept outside the save
+# The player's settings: volumes, quality and the terminal's CRT, kept outside the save
 
 const SCRATCH_PATH := "user://test_settings.cfg"
 
@@ -16,7 +16,6 @@ func test_a_first_launch_has_full_volumes_auto_quality_and_a_faint_crt() -> void
 	assert_int(settings.ambience).is_equal(GameSettings.VOLUME_STEPS)
 	assert_int(settings.voice).is_equal(GameSettings.VOLUME_STEPS)
 	assert_str(settings.quality).is_equal(GameSettings.QUALITY_AUTO)
-	assert_bool(settings.retro_filter).is_false()
 	assert_int(settings.crt).is_equal(1)
 
 func test_settings_come_back_the_same_after_saving() -> void:
@@ -26,7 +25,6 @@ func test_settings_come_back_the_same_after_saving() -> void:
 	settings.ambience = 4
 	settings.voice = 1
 	settings.quality = GameSettings.QUALITY_DECK
-	settings.retro_filter = true
 	settings.crt = 3
 	settings.save()
 	var loaded := GameSettings.load_from(SCRATCH_PATH)
@@ -35,16 +33,7 @@ func test_settings_come_back_the_same_after_saving() -> void:
 	assert_int(loaded.ambience).is_equal(4)
 	assert_int(loaded.voice).is_equal(1)
 	assert_str(loaded.quality).is_equal(GameSettings.QUALITY_DECK)
-	assert_bool(loaded.retro_filter).is_true()
 	assert_int(loaded.crt).is_equal(3)
-
-func test_the_retro_filter_saved_before_this_menu_existed_is_kept() -> void:
-	var old_file := ConfigFile.new()
-	old_file.set_value("display", "retro_filter", true)
-	old_file.save(SCRATCH_PATH)
-	var loaded := GameSettings.load_from(SCRATCH_PATH)
-	assert_bool(loaded.retro_filter).is_true()
-	assert_bool(loaded.arcade_look).is_false()
 
 func test_a_volume_step_is_a_level_in_decibels_and_zero_is_silent() -> void:
 	assert_float(GameSettings.volume_offset_db(GameSettings.VOLUME_STEPS)).is_equal_approx(0.0, 0.001)

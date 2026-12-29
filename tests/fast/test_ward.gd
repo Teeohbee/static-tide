@@ -120,17 +120,6 @@ func test_fish_land_sell_and_meet_hex() -> void:
 	assert_bool(GameState.talked_to.get("hex", false)).is_true()
 	assert_int(GameState.cooler.size()).is_equal(0)
 
-func test_the_retro_filter_toggles_from_the_settings_menu() -> void:
-	ward._start_game(true)
-	var start: bool = ward.retro_filter
-	ward.open_menu(SettingsMenu.new(ward))
-	ward._on_menu_chosen("retro")
-	assert_bool(ward.retro_filter).is_equal(not start)
-	assert_int(int((ward.grade.material as ShaderMaterial).get_shader_parameter("mode"))).is_equal(1 if not start else 0)
-	assert_int(ward.mode).is_equal(Ward.Mode.MENU)
-	ward._on_menu_chosen("retro")
-	assert_bool(ward.retro_filter).is_equal(start)
-
 func test_rui_menu_closes_while_she_talks() -> void:
 	ward._start_game(true)
 	GameState.talked_to["rui"] = true

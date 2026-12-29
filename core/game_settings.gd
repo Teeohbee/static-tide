@@ -1,7 +1,7 @@
 class_name GameSettings
 extends RefCounted
 # The player's settings, kept in their own file outside the save so a new game keeps them: music, effects and
-# ambience volumes, the quality preset, the retro filter, the terminal's CRT, how hard the pad rumbles and the
+# ambience volumes, the quality preset, the terminal's CRT, how hard the pad rumbles and the
 # assists (easy reel, brisk walk, spot outlines). The ward loads them at start and applies them (Ward.apply_settings);
 # SettingsMenu steps them and saves.
 
@@ -35,7 +35,6 @@ var effects := VOLUME_STEPS
 var ambience := VOLUME_STEPS
 var voice := VOLUME_STEPS
 var quality := QUALITY_AUTO
-var retro_filter := false
 var arcade_look := true  # The old world's, kept so its key survives
 var ink_on_people := false
 var crt := 1
@@ -65,8 +64,7 @@ static func load_from(settings_path: String) -> GameSettings:
 	settings.quality = str(file.get_value("display", "quality", QUALITY_AUTO))
 	if not settings.quality in QUALITIES:
 		settings.quality = QUALITY_AUTO
-	settings.retro_filter = bool(file.get_value("display", "retro_filter", false))  # The key from before this menu
-	settings.arcade_look = bool(file.get_value("display", "arcade_trial", not settings.retro_filter))  # Its key from the trial
+	settings.arcade_look = bool(file.get_value("display", "arcade_trial", true))  # Its key from the trial
 	settings.ink_on_people = bool(file.get_value("display", "ink_on_people", false))
 	settings.crt = clampi(int(file.get_value("display", "crt", 1)), 0, CRT_SCAN_ALPHAS.size() - 1)
 	settings.easy_reel = bool(file.get_value("controls", "easy_reel", false))
@@ -91,7 +89,6 @@ func save() -> void:
 	file.set_value("audio", "ambience", ambience)
 	file.set_value("audio", "voice", voice)
 	file.set_value("display", "quality", quality)
-	file.set_value("display", "retro_filter", retro_filter)
 	file.set_value("display", "arcade_trial", arcade_look)
 	file.set_value("display", "ink_on_people", ink_on_people)
 	file.set_value("display", "crt", crt)
