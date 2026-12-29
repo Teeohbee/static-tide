@@ -82,7 +82,6 @@ func _run() -> void:
 	add_child(zone)
 	zone.focus_pause.allowed = func() -> bool: return false
 	zone.settings.quality = quality
-	zone.settings.retro_filter = false
 	zone.apply_settings()
 	Engine.max_fps = 0  # Measure the frame's cost, not the player's cap
 	zone._start_game(true)

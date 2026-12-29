@@ -31,8 +31,6 @@ var cold_open_log: ColdOpenLog
 var credits: CreditsRoll
 var focus_pause: FocusPause
 var dim: ColorRect
-var grade: ColorRect  # The optional retro filter over the 3D world, under the UI
-var retro_filter := false
 
 static var settings_path := GameSettings.DEFAULT_PATH  # Tests point it at a scratch file
 enum Back { TITLE, IN_THE_MORNING, AT_DUSK }
@@ -77,7 +75,6 @@ func _ready() -> void:
 	rng.randomize()
 	settings = GameSettings.load_from(settings_path)
 	on_a_deck_screen = GameSettings.on_a_deck_screen()
-	_build_grade()
 	_build_place()
 	barge.bumped.connect(_on_barge_bumped)
 	Ambience.lightning.connect(flash)
@@ -190,37 +187,10 @@ func _add_dev_notes() -> void:
 
 # --- Scene ---
 
-# The low-res retro filter (270 lines, ordered dither), under the UI. Hidden unless the setting is on.
-func _build_grade() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = -1
-	add_child(layer)
-	grade = ColorRect.new()
-	grade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var m := ShaderMaterial.new()
-	m.shader = load("res://world/look/environment/grade_post.gdshader")
-	m.set_shader_parameter("pixel_height", 270.0)
-	m.set_shader_parameter("levels", 12.0)
-	m.set_shader_parameter("mode", 1)
-	m.set_shader_parameter("vignette", 0.0)
-	m.set_shader_parameter("grain", 0.0)
-	grade.material = m
-	layer.add_child(grade)
-	set_retro_filter(settings.retro_filter, false)
-
-func set_retro_filter(on: bool, remember := true) -> void:
-	retro_filter = on
-	settings.retro_filter = on
-	grade.visible = on
-	if remember:
-		settings.save()
-
 func apply_settings() -> void:
 	super()
 	look.light_touch = uses_deck_preset()
 	look.ink_on_people = settings.ink_on_people
-	set_retro_filter(settings.retro_filter, false)
 	terminal_view.crt_material.set_shader_parameter("scan_alpha", GameSettings.CRT_SCAN_ALPHAS[settings.crt])
 	walker.brisk = settings.brisk_walk
 	hud.apply_text_size()

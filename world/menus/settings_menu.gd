@@ -42,8 +42,6 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 				"desc": "Auto uses the lighter Steam Deck preset on an 800-line screen. Fewer shadows and lighter fog."})
 			rows.append({"id": "frame_cap", "text": "Frame cap", "value": _frame_cap_text(settings),
 				"desc": "A lower cap saves the Deck's battery. Auto leaves it to the screen's refresh."})
-			rows.append({"id": "retro", "text": "Retro filter", "value": _on(settings.retro_filter),
-				"desc": "Coarse pixels over the ward, as on an old screen."})
 			rows.append({"id": "ink_on_people", "text": "Outlines on people", "value": _on(settings.ink_on_people),
 				"desc": "Draws people with the ward's ink lines, or leaves them clean."})
 			rows.append({"id": "crt", "text": "Terminal CRT", "value": GameSettings.CRT_NAMES[settings.crt],
@@ -80,8 +78,6 @@ func choose(id: String) -> void:
 			settings.set(id, GameSettings.next_volume(settings.get(id)))
 		"quality":
 			settings.quality = GameSettings.next_quality(settings.quality)
-		"retro":
-			settings.retro_filter = not settings.retro_filter
 		"ink_on_people":
 			settings.ink_on_people = not settings.ink_on_people
 		"crt":

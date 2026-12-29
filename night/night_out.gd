@@ -25,7 +25,7 @@ const CARD_AFTER := 1.1  # Seconds to see it come up
 const GOES_OVER := 3.5  # How fast the camera moves between the sail and the console
 # Where things are stowed, in the hull's frame
 const STOWED_AT: Array[Vector3] = [Vector3(-0.5, 0.96, -1.6), Vector3(0.5, 0.98, -1.8), Vector3(0.0, 1.10, -2.7), Vector3(0.0, 1.45, -1.5), Vector3(0.0, 0.98, -3.15), Vector3(-0.1, 1.5, -2.15)]
-const ONLY_AT_HOME: Array[String] = ["retro", "text_speed", "brisk_walk"]
+const ONLY_AT_HOME: Array[String] = ["text_speed", "brisk_walk"]
 const STEADINESS: Array[float] = [1.0, 0.5, 0.0]  # GameSettings.EFFECTS_*
 
 var map := NightMap.new()
