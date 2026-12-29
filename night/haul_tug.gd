@@ -18,11 +18,7 @@ var _jolt := 0.0
 
 func _ready() -> void:
 	super()
-	tiller.visible = false
-	(hull.get_node("Locker") as Node3D).visible = false
 	rod_mount.visible = false
-	dressing.visible = false
-	(hull.get_node("Tug") as Node3D).visible = false
 	fisher.position = DeckKit.console() * STANDS
 	fisher.rotation.y = DeckKit.TURNED - 0.35
 	HarbourFigure.rig_of(fisher_figure).stance = FEET_APART
