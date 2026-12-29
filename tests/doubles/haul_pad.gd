@@ -65,6 +65,8 @@ func _sail(out: NightOut) -> void:
 	_press(false)
 	while _way.size() > AHEAD and at.distance_to(_way[0]) < at.distance_to(_way[AHEAD]) + 3.0 and at.distance_to(_way[0]) < 14.0:
 		_way.remove_at(0)
+	while _way.size() > AHEAD and at.distance_to(_way[AHEAD]) < NEAR:
+		_way.remove_at(0)
 	var aim := to if _way.size() <= AHEAD else _way[AHEAD]
 	var off := angle_difference(out.barge.heading, atan2(-(aim - at).x, -(aim - at).y))
 	_stick(clampf(-off * 2.5, -1.0, 1.0) if absf(off) > 0.04 else 0.0)

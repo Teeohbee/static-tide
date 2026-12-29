@@ -4,7 +4,6 @@ extends WardKit
 
 const CHUNK := 250.0
 const SEEN_DOWN_TO := -15.0
-const AWASH := 0.45  # A roof level with the water draws as one sheet of foam, so none is
 const WALLS := ["wallA", "wallB", "wallC", "slab", "sheet2", "tarp3", "hull2"]
 const DEAD_LAMP_EVERY := 7
 const WARNING_EVERY := 21
@@ -19,6 +18,8 @@ func build() -> void:
 	for building: Dictionary in map.data.buildings:
 		if building.top > SEEN_DOWN_TO:
 			_building(building)
+	for thing: Dictionary in map.stands:
+		_in_chunk("ward", thing.at, _still_stands.bind(thing))
 	_washing_lines()
 	_expressway()
 	_walls()
@@ -51,21 +52,13 @@ func block(shape: PackedVector2Array, bottom: float, top: float, paint: String, 
 	for i in range(0, corners.size(), 3):
 		triangle(rim[corners[i]], rim[corners[i + 1]], rim[corners[i + 2]])
 
-static func middle(shape: PackedVector2Array) -> Vector2:
-	var sum := Vector2.ZERO
-	for p in shape:
-		sum += p
-	return sum / shape.size()
-
 func _building(building: Dictionary) -> void:
 	var shape := NightMap.shape_of(building.shape)
-	var centre := middle(shape)
+	var centre := NightMap.middle(shape)
 	var top: float = building.top
-	if absf(top) < AWASH:
-		top = AWASH if top > 0.0 else -AWASH
 	_in_chunk("ward", centre, func() -> void:
 		block(shape, minf(top, 0.0) - 6.0, top, rng.pick(WALLS))
-		if top > -NightMap.DRAUGHT and Geometry2D.is_point_in_polygon(centre, shape):
+		if top > 0.0 and Geometry2D.is_point_in_polygon(centre, shape):
 			if building.kind == "wash":
 				LeftToRot.roof(self, centre, top, WardRng.new(int(absf(centre.x * 7.0 + centre.y))))
 			else:
@@ -73,21 +66,36 @@ func _building(building: Dictionary) -> void:
 		if top > 1.8:
 			_windows(shape, top, building.kind != "wash"))
 
-# Whatever a roof had on it still stands out of the water, so a sunk one shows
 func _on_the_roof(at: Vector2, top: float) -> void:
 	var q := rng.next()
-	var turn := rng.next() * TAU
-	push(at.x, top, at.y, turn)
+	push(at.x, top, at.y, rng.next() * TAU)
 	if q < 0.4:
-		box(Vector3(0, 1.3, 0), Vector3(2.6, 2.6 - minf(top, 0.0), 2.2), rng.pick(WALLS))
-		box(Vector3(0, 2.7 - minf(top, 0.0) * 0.5, 0), Vector3(3.0, 0.16, 2.6), "rust", Role.SHEET)
+		_hut(0.0)
 	elif q < 0.7:
 		roof_tank(Vector3.ZERO, 1.0, rng)
 	if q > 0.55 or q < 0.15:
-		pillar(Vector3(1.8, 0, 0.8), 0.07, 0.04, 5.0, "steel")
-		for i in 3:
-			box(Vector3(1.8, 3.6 + i * 0.6, 0.8), Vector3(1.5 - i * 0.35, 0.05, 0.05), "steel", Role.METAL)
+		push(1.8, 0, 0.8)
+		_mast()
+		pop()
 	pop()
+
+func _still_stands(thing: Dictionary) -> void:
+	push(thing.at.x, -NightMap.DRAUGHT, thing.at.y, thing.turn)
+	match thing.kind:
+		"hut": _hut(NightMap.DRAUGHT)
+		"tank": roof_tank(Vector3.ZERO, 1.0, rng)
+		"mast": _mast()
+		"pole": tube(Vector3(thing.lean * -0.35, 0, 0), Vector3(thing.lean * 0.65, 4.4, 0.2), 0.07, 0.05, "wood2", Role.WOOD)
+	pop()
+
+func _hut(sunk: float) -> void:
+	box(Vector3(0, 1.3, 0), Vector3(2.6, 2.6 + sunk, 2.2), rng.pick(WALLS))
+	box(Vector3(0, 2.7 + sunk * 0.5, 0), Vector3(3.0, 0.16, 2.6), "rust", Role.SHEET)
+
+func _mast() -> void:
+	pillar(Vector3.ZERO, 0.07, 0.04, 5.0, "steel")
+	for i in 3:
+		box(Vector3(0, 3.6 + i * 0.6, 0), Vector3(1.5 - i * 0.35, 0.05, 0.05), "steel", Role.METAL)
 
 func _windows(shape: PackedVector2Array, top: float, may_be_lit: bool) -> void:
 	for i in shape.size():
@@ -114,7 +122,7 @@ func _washing_lines() -> void:
 	var roofs: Array[Vector3] = []
 	for building: Dictionary in map.data.buildings:
 		if building.kind == "wash" and building.top > 1.0:
-			var at := middle(NightMap.shape_of(building.shape))
+			var at := NightMap.middle(NightMap.shape_of(building.shape))
 			roofs.append(Vector3(at.x, building.top, at.y))
 	for i in roofs.size():
 		for j in range(i + 1, roofs.size()):
@@ -158,14 +166,14 @@ func _lantern() -> void:
 func _expressway() -> void:
 	for ring: Array in map.data.deck_shows:
 		var shape := NightMap.shape_of(ring)
-		_in_chunk("road", middle(shape), _deck.bind(shape))
+		_in_chunk("road", NightMap.middle(shape), _deck.bind(shape))
 	for kind: String in ["deck_under", "jam"]:
 		for ring: Array in map.data[kind]:
 			var shape := NightMap.shape_of(ring)
-			_in_chunk("road", middle(shape), block.bind(shape, -2.2, -0.35, "slab"))
+			_in_chunk("road", NightMap.middle(shape), block.bind(shape, -2.2, NightMap.FREEBOARD, "slab"))
 	for ring: Array in map.data.slabs:
 		var shape := NightMap.shape_of(ring)
-		_in_chunk("road", middle(shape), block.bind(shape, -2.0, 0.4 + rng.next() * 2.4, rng.pick(["slab", "rust", "sheet2", "wallC"])))
+		_in_chunk("road", NightMap.middle(shape), block.bind(shape, -2.0, NightMap.FREEBOARD + rng.next() * 2.1, rng.pick(["slab", "rust", "sheet2", "wallC"])))
 	var fly: Array = map.data.fly
 	for i in fly.size() - 1:
 		if fly[i][2] == 0 and rng.next() < 0.8:
@@ -184,14 +192,14 @@ func _deck(shape: PackedVector2Array) -> void:
 		var at := (a + b) * 0.5 - Vector2(side.y, -side.x) * 0.3
 		box(Vector3(at.x, 1.5, at.y), Vector3(a.distance_to(b), 0.8, 0.3), "wallB", Role.WALL, {"exact": true, "turn_y": -side.angle()})
 
-# Where the road is just under, its crash barriers still break the surface
+# Where the road is almost under, some of its crash barriers still stand
 func _broken_rail(from: Vector2, to: Vector2) -> void:
 	var along := (to - from).normalized()
 	if from.distance_to(to) > 12.0:
 		return
 	for side: float in [-9.0, 9.0]:
 		var at := (from + to) * 0.5 + Vector2(-along.y, along.x) * side
-		box(Vector3(at.x, 0.1, at.y), Vector3(2.6 + rng.next() * 2.2, 0.9 + rng.next() * 0.5, 0.35), "wallB", Role.WALL,
+		box(Vector3(at.x, NightMap.FREEBOARD + 0.3, at.y), Vector3(2.6 + rng.next() * 2.2, 0.9 + rng.next() * 0.5, 0.35), "wallB", Role.WALL,
 			{"turn_y": -along.angle(), "turn_z": (rng.next() - 0.5) * 0.16})
 
 func _street_lamp(at: Vector2, along: Vector2, warns: bool) -> void:
