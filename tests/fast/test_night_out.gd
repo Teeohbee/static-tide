@@ -88,6 +88,33 @@ func test_you_can_head_home_from_the_buoy_at_full_speed() -> void:
 	assert_bool(await _until(func() -> bool: return out.leaving, 2.0)).is_true()
 	assert_int(out.night.stage).is_equal(HaulNight.Stage.HOME)
 
+func test_youre_told_to_stop_over_a_find_only_until_youve_done_it() -> void:
+	const TOLD := "Something's below. Ease off and stop."
+	var out := _night_out()
+	await _until(func() -> bool: return not out.fx.is_busy())
+	var at := out.night.lying[0].at
+	out.barge.position = Vector3(at.x, 0, at.y)
+	out.barge.velocity = out.barge.forward() * 6.0
+	out._offer()
+	assert_str(out.hud.advice.text).is_equal(TOLD)
+	out._go_to_the_console()
+	out.night.leave()
+	out._leave_the_console()
+	out.hud.say("")
+	out._offer()
+	assert_str(out.hud.advice.text).is_empty()
+
+func test_later_nights_dont_say_to_stop_over_a_find() -> void:
+	GameState.set_flag(GameState.HAS_HAULED)
+	var out := _night_out()
+	await _until(func() -> bool: return not out.fx.is_busy())
+	var at := out.night.lying[0].at
+	out.barge.position = Vector3(at.x, 0, at.y)
+	out.barge.velocity = out.barge.forward() * 6.0
+	out.hud.say("")
+	out._offer()
+	assert_str(out.hud.advice.text).is_empty()
+
 func test_a_treasure_comes_home_on_the_tug_and_is_never_in_the_haul() -> void:
 	var out := _night_out()
 	await _until(func() -> bool: return not out.fx.is_busy())
