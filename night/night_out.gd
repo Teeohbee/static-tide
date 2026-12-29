@@ -174,7 +174,9 @@ func _process(delta: float) -> void:
 	_act_was_down = act
 	if menu.is_open():
 		run_the_menu(input)
-	elif not (leaving or fx.is_busy()):
+	elif leaving:
+		barge.drive(0.0, 0.0, delta)
+	elif not fx.is_busy():
 		_play(input, delta)
 	_look(input, delta)
 	_pass_the_night(delta)
@@ -273,7 +275,7 @@ func _show_signs() -> void:
 func _sail_on() -> void:
 	if not Input.is_action_just_pressed("act"):
 		return
-	if night.can_tie_up(barge.at(), barge.velocity.length()):
+	if night.is_by_home(barge.at()):
 		_tie_up()
 	elif night.can_hook(barge.at(), barge.velocity.length()):
 		_go_to_the_console()
@@ -403,10 +405,8 @@ func _offer() -> void:
 	var says: Array = []
 	match night.stage:
 		HaulNight.Stage.SAILING:
-			if night.can_tie_up(barge.at(), barge.velocity.length()):
+			if night.is_by_home(barge.at()):
 				says.append(["A", "Head home"])
-			elif night.is_by_home(barge.at()):
-				hud.say("Ease off to head home.")
 			elif night.can_hook(barge.at(), barge.velocity.length()):
 				says.append(["A", "Lower the line"])
 			elif not night.is_full() and night.nearest(barge.at()) != null:

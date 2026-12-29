@@ -76,6 +76,18 @@ func test_tying_up_wakes_at_home_with_the_finds_on_deck() -> void:
 	assert_int(GameState.credits).is_equal(credits)
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
 
+func test_you_can_head_home_from_the_buoy_at_full_speed() -> void:
+	var out := _night_out()
+	await _until(func() -> bool: return not out.fx.is_busy())
+	out.night.sail_to(Vector2(-60, 0))
+	out.barge.position = Vector3(5, 0, 0)
+	out.barge.velocity = out.barge.forward() * 6.0
+	out._offer()
+	assert_array(out.hud.prompts.prompts).contains([["A", "Head home"]])
+	Input.action_press("act")
+	assert_bool(await _until(func() -> bool: return out.leaving, 2.0)).is_true()
+	assert_int(out.night.stage).is_equal(HaulNight.Stage.HOME)
+
 func test_a_treasure_comes_home_on_the_tug_and_is_never_in_the_haul() -> void:
 	var out := _night_out()
 	await _until(func() -> bool: return not out.fx.is_busy())

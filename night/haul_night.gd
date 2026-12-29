@@ -110,8 +110,5 @@ func stow(at: Vector2) -> void:
 func is_by_home(at: Vector2) -> bool:
 	return stage == Stage.SAILING and _furthest > HAS_LEFT and at.length() < HOME_WITHIN
 
-func can_tie_up(at: Vector2, speed: float) -> bool:
-	return is_by_home(at) and speed <= SLOW
-
 func tie_up() -> void:
 	stage = Stage.HOME
