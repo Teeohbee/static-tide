@@ -15,7 +15,7 @@ var _high_round: Array = []
 func _init() -> void:
 	super(RooftopPlan.DECK_Y)
 	near_y = RooftopPlan.DECK_Y
-	_low.assign([RooftopPlan.PENTHOUSE, RooftopPlan.LIFT_HOUSE, RooftopPlan.JUKEBOX])
+	_low.assign([RooftopPlan.PENTHOUSE, RooftopPlan.LIFT_HOUSE, RooftopPlan.JUKEBOX, RooftopPlan.kiosk_rect()])
 	_low.append(RooftopPlan.bar_rect(RooftopPlan.RUIS_BAR, RooftopPlan.RUIS_WIDE))
 	_low.append(RooftopPlan.bar_rect(RooftopPlan.HEXS_BAR, RooftopPlan.HEXS_WIDE))
 	_low.append_array(RooftopPlan.SOFAS + RooftopPlan.BEDS)

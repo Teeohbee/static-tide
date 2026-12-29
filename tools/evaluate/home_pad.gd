@@ -118,11 +118,7 @@ func _wanted(menu: ZoneMenu, rows: Array) -> String:
 		var buy := _cheapest(rows)
 		return buy if buy != "" else "back"
 	if menu is TugMenu:
-		if not _is_ready_to_go():
-			return "close"
-		if not _been_shopping and _cheapest(Upgrades.offers(GameState.upgrades, "catalogue", GameState.credits)) != "":
-			return "catalogue"
-		return "haul"
+		return "haul" if _is_ready_to_go() else "close"
 	return "resume" if "resume" in ids else ""
 
 static func _cheapest(rows: Array) -> String:
@@ -156,6 +152,8 @@ func _errand() -> String:
 		var ids := RooftopPlan.PEOPLE.keys().filter(func(id: String) -> bool: return id != "hex" and id not in _asked)
 		if not ids.is_empty():
 			return ids[_chats_from % ids.size()]
+	if not _been_shopping and _cheapest(Upgrades.offers(GameState.upgrades, "catalogue", GameState.credits)) != "":
+		return "kiosk"
 	return "tug"
 
 func _set_off_for(id: String) -> void:
@@ -190,7 +188,7 @@ func _walk(home: Home, delta: float) -> void:
 	var picker := home.walking.picker
 	if picker.current != to:
 		pad.tap("next_target")
-	elif _tap_after("at " + to, "act", 0, delta) and to != "tug":
+	elif _tap_after("at " + to, "act", 0, delta) and to not in ["tug", "kiosk"]:
 		_asked.append(to)
 		_reading = ""
 		if to != "hex":
@@ -204,6 +202,7 @@ static func way_to(home: Home, id: String) -> Array[Vector2]:
 	for found: String in RooftopPlan.PEOPLE:
 		offers[found] = [RooftopPlan.PEOPLE[found][0], HomeWalkMode.OVER_A_COUNTER if found in HomeWalkMode.STALLS else WalkMode.TALK_RADIUS]
 	offers["tug"] = [RooftopPlan.GANGPLANK, HomeWalkMode.BY_THE_GANGPLANK]
+	offers["kiosk"] = [RooftopPlan.KIOSK_FRONT, HomeWalkMode.AT_THE_KIOSK]
 	var goal: Vector3 = offers[id][0]
 	var reach: float = offers[id][1] - CLOSER
 	var map := home.walk_map

@@ -189,7 +189,7 @@ func _is_still() -> bool:
 		return false
 	if here() is Home:
 		var home := here() as Home
-		return not (home.mode in [Zone.Mode.OPEN, Zone.Mode.SIGNS, Zone.Mode.PASSAGE] or home.is_resting() or home.dialogue.visible and home.dialogue.is_typing())
+		return not (home.mode in [Zone.Mode.OPEN, Zone.Mode.SIGNS, Zone.Mode.PASSAGE, Zone.Mode.DELIVERY] or home.is_resting() or home.dialogue.visible and home.dialogue.is_typing())
 	var out := here() as NightOut
 	if out.night.stage == HaulNight.Stage.HAULING and not out.drop.is_down():
 		return false

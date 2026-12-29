@@ -9,6 +9,7 @@ const SHOWN := {
 	"core/ambience.gd": {"thunder": "a flash"},
 	"core/audio.gd": {"hull_bump": "a splash, and the tug stops"},
 	"home/home.gd": {"gift": "their thanks", "returned": "their thanks"},
+	"home/home_delivery_mode.gd": {"drone_drops": "what you ordered, in place of the parcel"},
 	"home/home_signs_mode.gd": {"sign_lights": "the sign"},
 	"home/home_stall_menu.gd": {"sell": "the credits"},
 	"night/night_out.gd": {

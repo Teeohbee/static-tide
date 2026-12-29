@@ -29,7 +29,7 @@ The sound and music are made in code. Built with Godot 4.8 for SteamOS (controll
 ## How it plays
 
 - **Home.** On foot only. Talk to six neighbours, sell your haul to Hex and buy work on the tug, climb to the garden for the view. The clock doesn't
-  run. At the edge, your tug's menu has the sea, a rest and things to order.
+  run. At the edge, your tug's menu has the sea and a rest. The Junk and Joy kiosk sells things for her deck, and a drone drops each one into place when you step away.
 - **Out hauling.** Head out from the tug at any hour and it's dusk. Sail out, sweep the lamp with the right stick and look for
   still water; stop over it and press A. On the deck sonar, the stick moves the hook, holding A lifts, and the stick steers the load through
   the gaps; LB fills the screen with it. Knocks cost some of its worth. There are 40 kinds, and the ones you haven't had yet come first. Two of the night's eight finds are things the neighbours lost: they can't be damaged or sold, and what you miss comes up another night. When the hold's full (four things, to start with) or you've had enough, make for the flashing buoy, stop by it, and you wake at

@@ -48,5 +48,8 @@ func _buy(upgrade_id: String) -> void:
 	if who != "" and tier.has("says"):
 		zone.play_dialogue([{"who": who, "text": tier.says}], zone.open_menu.bind(self, row))
 	else:
-		zone.hud.toast("%s delivered by drone. It's on the barge." % tier.name, 3.5)
+		zone.hud.toast(_sold(tier), 3.5)
 		open(row)
+
+func _sold(tier: Dictionary) -> String:
+	return "%s delivered by drone. It's on the barge." % tier.name
