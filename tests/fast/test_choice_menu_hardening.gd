@@ -30,6 +30,29 @@ func test_six_and_eight_row_menus_keep_their_height() -> void:
 	await _settle()
 	assert_float(menu.size.y).is_equal(656.0)
 
+func test_a_menu_keeps_its_size_and_place_whatever_the_row_says() -> void:
+	var options := _rows(4)
+	options[1].desc = "A short line."
+	options[2].desc = "A description long enough to run onto a second line under the list, and then well onto a third, however big the text."
+	options[3].merge({"enabled": false, "why": "12 CR short. Not today."})
+	for text_scale in GameSettings.TEXT_SCALES:
+		UiKit.text_scale = text_scale
+		var menu := _menu()
+		menu.open("Menu", options)
+		_run(menu, 0.3)
+		await _settle()
+		var opened := menu.get_rect()
+		for i in options.size():
+			menu.select(i)
+			await _settle()
+			assert_that(menu.get_rect()).is_equal(opened)
+	UiKit.text_scale = 1.0
+
+func test_a_menu_with_nothing_to_describe_leaves_no_gap() -> void:
+	var menu := _menu()
+	menu.open("Menu", _rows(4))
+	assert_bool(menu.desc_label.visible).is_false()
+
 func test_a_twenty_row_menu_fits_an_800_line_screen() -> void:
 	var menu := _menu()
 	menu.open("Twenty", _rows(20, "A description long enough to run onto a second line under the list of rows."), UiKit.AMBER, "SUB")
