@@ -85,6 +85,7 @@ const CUES := {
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
 	"hull_bump": {"sound": "hull_bump", "bus": SFX_BUS, "volume_db": -6.0, "pitch": 1.0, "pitch_variation": 0.08},
 	# The signs coming on at dusk
+	"drone_drops": {"sound": "drone_drops", "bus": STINGS_BUS, "volume_db": -9.0, "pitch": 1.0, "pitch_variation": 0.03},
 	"sign_lights": {"sound": "sign_lights", "bus": STINGS_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"neon_buzz": {"sound": "buzz_up", "bus": AMBIENT_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.0},
 	# A storm (Ambience plays it as each strike's thunder arrives, quieter the farther off)
@@ -379,6 +380,8 @@ func _render_cue_variation(cue: Dictionary, variation_number: int) -> AudioStrea
 			return SoundKit.hull_bump()
 		"thunder":
 			return SoundKit.thunder()
+		"drone_drops":
+			return SoundKit.drone_drops()
 		"sign_lights":
 			return SoundKit.sign_lights()
 		"buzz_up":

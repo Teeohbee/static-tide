@@ -539,6 +539,23 @@ static func sign_lights() -> AudioStreamWAV:
 		samples.append(buzz + tick + glow)
 	return _to_wav(_fade_out(samples), false)
 
+const DRONE_SECONDS := 1.6
+
+# A parcel set down: a soft knock and two bright notes, under rotors that climb away
+static func drone_drops() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	var turned := 0.0
+	for frame in int(DRONE_SECONDS * MIX_RATE):
+		var seconds := frame / MIX_RATE
+		turned += (150.0 + 70.0 * seconds) / MIX_RATE
+		var rotors := (sin(TAU * turned) + 0.5 * sin(TAU * turned * 2.02) + 0.3 * sin(TAU * turned * 3.01)) * 0.16 * exp(-seconds * 2.4)
+		var knock := sin(TAU * 95.0 * seconds) * exp(-seconds * 26.0) * 0.7
+		var notes := sin(TAU * 659.25 * seconds) * exp(-seconds * 6.0) * 0.16
+		if seconds > 0.12:
+			notes += sin(TAU * 987.77 * seconds) * exp(-(seconds - 0.12) * 4.5) * 0.16
+		samples.append(rotors + knock + notes)
+	return _to_wav(_fade_out(samples), false)
+
 # --- Weather: four rain loops (wide, at full rate so the hiss keeps its top), the city hum and thunder ---
 
 const RAIN_MIX_RATE := 44100.0
