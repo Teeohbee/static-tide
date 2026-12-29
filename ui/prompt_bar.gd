@@ -91,7 +91,7 @@ func _draw() -> void:
 		# A soft dark backing so prompts read over bright neon
 		var text := String(pair[1]).to_upper()
 		var tw := UiKit.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		draw_rect(Rect2(x - 8, cy - 20, gw + tw + 26, 40), Color(0, 0, 0, 0.45))
+		draw_rect(Rect2(x - 8, cy - 20, gw + tw + 26, 40), Color(0, 0, 0, 0.6))
 		draw_button_glyph(glyph, Vector2(x + gw / 2.0, cy))
 		x += gw + 10
 		draw_string(UiKit.BOLD_FONT, Vector2(x, cy + font_size * 0.34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
