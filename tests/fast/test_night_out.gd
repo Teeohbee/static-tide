@@ -327,6 +327,16 @@ func test_the_tug_rises_with_the_swell() -> void:
 		highest = maxf(highest, out.barge.heave)
 	assert_float(highest).is_between(0.05, 1.0)
 
+func test_the_lamp_shines_from_the_tug_until_shes_at_the_console() -> void:
+	var out := _night_out()
+	out.look.beam_way = Vector2(1, 0)
+	out.look.at_work = 0.0
+	assert_vector(out.look.beam_now()).is_equal(Vector4(1, 0, 1, out.look.beam_reach))
+	var over := out.look.beam_from() - out.barge.hull.global_position
+	assert_float(over.y).is_equal_approx(RhodaKit.LAMP_HEIGHT, 0.01)
+	out.look.at_work = 1.0
+	assert_float(out.look.beam_now().z).is_equal(0.0)
+
 func test_what_hex_fitted_goes_out_with_you() -> void:
 	GameState.upgrades = {"hold": 2, "haul_winch": 2, "lamp": 2}
 	var out := _night_out()

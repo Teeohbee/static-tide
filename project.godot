@@ -843,3 +843,11 @@ ward_sonar_light={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+ward_beam={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ward_beam_from={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
