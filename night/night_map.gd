@@ -3,7 +3,9 @@ extends RefCounted
 # The flooded ward as the tug finds it: what stands in the water, in metres with home at the origin
 
 const MAP := "res://data/night_map.json"
-const DRAUGHT := 1.5
+const DRAUGHT := 1.5  # Everything sunk lies at least this deep, and she sails over it
+const FREEBOARD := 0.7  # Everything else stands at least this high, clear of the swell
+const FOOTPRINTS := {"hut": Vector2(3.0, 2.6), "tank": Vector2(2.0, 2.0), "mast": Vector2(0.4, 0.4), "pole": Vector2(0.4, 0.4), "machine": Vector2(5.4, 3.4)}
 const CELL := 32.0
 const FAR := 30.0
 const LANTERN := Vector2(-538.5, 183.0)
@@ -15,6 +17,7 @@ const EAST := 150.0  # As far towards it as she goes
 
 var data: Dictionary
 var bounds: PackedVector2Array
+var stands: Array[Dictionary] = []  # What still shows over the sunken roofs: kind, at, turn and how far a pole leans
 var _solids: Array[PackedVector2Array] = []
 var _tall: Array[bool] = []
 var _cells := {}  # Vector2i -> indices into _solids
@@ -23,14 +26,52 @@ func _init() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string(MAP))
 	bounds = Geometry2D.intersect_polygons(shape_of(data.bounds), _box(Rect2(-5000, -5000, 5000 + EAST, 10000)))[0]
 	for building: Dictionary in data.buildings:
-		if building.top > -DRAUGHT:
-			_add(shape_of(building.shape), building.top > 5.0)
+		var shape := shape_of(building.shape)
+		if building.top > 0.0:
+			building.top = maxf(building.top, FREEBOARD)
+			_add(shape, building.top > 5.0)
+		elif building.top > -DRAUGHT:
+			building.top = -DRAUGHT
+			_leave_standing(shape, building.kind == "wash")
 	for kind: String in ["deck_shows", "deck_under", "jam", "slabs"]:
 		for ring: Array in data[kind]:
 			_add(shape_of(ring), false)
 	_add(shape_of(data.temple), true)
 	_add(_box(Rect2(BUOY, Vector2.ZERO).grow(BUOY_HALF)), false)
 	_add(_box(Rect2(LANTERN - Vector2.ONE, Vector2.ONE * 2.0)), false)
+	_add(footprint("machine", NightLandmarks.MACHINE, NightLandmarks.MACHINE_TURN), false)
+
+# Whatever a sunken roof had on it that's tall enough to show
+func _leave_standing(shape: PackedVector2Array, is_wash: bool) -> void:
+	var at := middle(shape)
+	if not Geometry2D.is_point_in_polygon(at, shape) or at.distance_to(NightLandmarks.MACHINE) < 6.0:
+		return
+	var rng := WardRng.new(int(absf(at.x * 7.0 + at.y)))
+	var turn := rng.next() * TAU
+	var kind := rng.next()
+	if is_wash:
+		if kind < 0.6:
+			_stand("pole", at, turn, rng.next() * 2.4)
+		return
+	if kind < 0.7:
+		_stand("hut" if kind < 0.4 else "tank", at, turn)
+	if kind > 0.55 or kind < 0.15:
+		_stand("mast", at + Vector2(1.8, 0.8).rotated(-turn), turn)
+
+func _stand(kind: String, at: Vector2, turn: float, lean := 0.0) -> void:
+	stands.append({"kind": kind, "at": at, "turn": turn, "lean": lean})
+	_add(footprint(kind, at, turn), false)
+
+# The ground a thing covers, turned the way the kit turns it
+static func footprint(kind: String, at: Vector2, turn: float) -> PackedVector2Array:
+	var size: Vector2 = FOOTPRINTS[kind]
+	return Transform2D(-turn, at) * _box(Rect2(-size / 2.0, size))
+
+static func middle(shape: PackedVector2Array) -> Vector2:
+	var sum := Vector2.ZERO
+	for p in shape:
+		sum += p
+	return sum / shape.size()
 
 static func shape_of(ring: Array) -> PackedVector2Array:
 	var shape := PackedVector2Array()

@@ -7,6 +7,7 @@ const EXACT := {"exact": true}
 const FROM_DUSK := 0.05
 const FLICKERS := 0.806  # Where the neon shader looks for a failing tube
 const MACHINE := Vector2(-117.4, 50.4)
+const MACHINE_TURN := 0.75
 const STREET := DrownedStreet.MIDDLE
 const TEMPLE := Vector2(-300.0, -18.0)
 const BUS := Vector2(-201.0, 286.5)
@@ -27,9 +28,9 @@ static func _paper_lantern(kit: NightKit, from: Vector3, drop: float, size: floa
 	for end: float in [-1.15, 1.0]:
 		kit.pillar(middle + Vector3(0, end * size, 0), size * 0.5, size * 0.5, size * 0.2, "nboard", Role.TANK, {"sides": 8, "exact": true})
 
-# A drinks machine still plugged into something, on a roof just under the water
+# A drinks machine still plugged into something, on the last dry bit of its roof
 static func _machine(kit: NightKit) -> void:
-	kit.push(MACHINE.x, -1.2, MACHINE.y, 0.75)
+	kit.push(MACHINE.x, -0.6, MACHINE.y, MACHINE_TURN)
 	kit.box(Vector3(0.3, 0.4, 0), Vector3(5.4, 1.8, 3.4), "wallC", Role.WALL)
 	kit.push(0, 1.3, 0, 0, 0, 0.05)
 	kit.box(Vector3(0, 1.5, 0), Vector3(1.6, 3.0, 1.1), "cloth2", Role.TANK, EXACT)
