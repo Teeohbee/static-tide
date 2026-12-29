@@ -82,7 +82,7 @@ func _draw() -> void:
 	var rule_y := top + big * 2.15
 	draw_rect(Rect2(left, rule_y, name_w * 0.55, 6), UiKit.RED)
 	draw_rect(Rect2(left + name_w * 0.55 + 10, rule_y, 40, 6), UiKit.BONE)
-	draw_string(UiKit.MONO_FONT, Vector2(left, rule_y + 40), "SALVAGE NIGHTS IN THE SALTLIGHT WARD  //  塩光区", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.DIM)
+	draw_string(UiKit.MONO_FONT, Vector2(left, rule_y + 40), "SALVAGE NIGHTS IN THE SALTLIGHT WARD  //  塩光区", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.BONE)
 	var menu_y := rule_y + 100
 	if not pressed_start:
 		var blink := 0.35 + 0.65 * absf(sin(_time * 2.2))
@@ -109,7 +109,8 @@ func _draw() -> void:
 	# Top right: a station ident and the time
 	var stamp := "%s  //  CH.07" % Time.get_time_string_from_system().substr(0, 5)
 	var sw := UiKit.MONO_FONT.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	draw_string(UiKit.MONO_FONT, Vector2(s.x - sw - 40, 50), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.DIM)
+	draw_rect(Rect2(s.x - sw - 76, 26, sw + 48, 36), Color(0.0, 0.0, 0.02, 0.7))
+	draw_string(UiKit.MONO_FONT, Vector2(s.x - sw - 40, 50), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.BONE)
 	if fmod(_time, 1.6) < 0.8:
 		draw_circle(Vector2(s.x - sw - 58, 44), 6, UiKit.RED)
 	# Bottom: the ticker on a black band with a red edge

@@ -2,7 +2,7 @@ class_name NightHud
 extends CanvasLayer
 # What's on screen out hauling: the hold, the buttons, a line of advice and what came up
 
-const SAYS_FOR := 3.2  # Seconds
+const SAYS_FOR := 3.2  # Seconds at least
 
 var prompts := PromptBar.new()
 var advice := UiKit.outline(UiKit.bold(""))
@@ -45,7 +45,10 @@ func hint(text: String) -> void:
 
 func say(text: String) -> void:
 	advice.text = text
-	_said_for = SAYS_FOR
+	_said_for = stays_for(text)
+
+static func stays_for(text: String) -> float:
+	return maxf(SAYS_FOR, UiKit.seconds_to_read(text))
 
 func quiet() -> void:
 	_said_for = 0.0

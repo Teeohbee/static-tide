@@ -7,8 +7,8 @@ const TURNED := -0.64  # The screen faces aft and to port
 # In the console's own frame, the screen facing +z
 const SCREEN_AT := Vector3(0, 2.04, 0.335)
 const SCREEN := Vector2(1.12, 0.84)
-const DIALS: Array[Vector3] = [Vector3(0.82, 2.31, 0.31), Vector3(0.82, 2.005, 0.31)]
-const DIAL := 0.23
+const DIALS: Array[Vector3] = [Vector3(0.82, 2.28, 0.31), Vector3(0.82, 1.95, 0.31)]
+const DIAL := 0.26
 const LEVERS: Array[Vector3] = [Vector3(-0.56, 1.495, 0.47), Vector3(-0.30, 1.495, 0.5)]
 const LAMP := Vector3(-0.98, 2.36, 0.62)
 # In the hull's frame

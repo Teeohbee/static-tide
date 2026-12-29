@@ -70,6 +70,10 @@ func test_each_line_of_a_wrapped_toast_fits_its_width() -> void:
 func test_a_longer_toast_stays_up_longer() -> void:
 	var width := Hud.toast_text_width(1280.0)
 	assert_float(Hud.toast_seconds("Short.", 3.5, width)).is_equal(3.5)
-	var long_hint: String = Onboarding.HINTS[Onboarding.FIRST_NIGHT]
-	var extra_lines := Hud.wrap_toast(long_hint, width).size() - 1
-	assert_float(Hud.toast_seconds(long_hint, 7.0, width)).is_equal(7.0 + Hud.EXTRA_LINE_SECONDS * extra_lines)
+	var two_lines := "%s %s" % ["Incomprehensibilities".repeat(3), "Incomprehensibilities".repeat(3)]
+	assert_float(Hud.toast_seconds(two_lines, 3.5, width)).is_equal(3.5 + Hud.EXTRA_LINE_SECONDS)
+
+func test_a_toast_stays_until_its_been_read() -> void:
+	for moment: String in Onboarding.HINTS:
+		var hint: String = Onboarding.HINTS[moment]
+		assert_float(Hud.toast_seconds(hint, 1.0, Hud.toast_text_width(1280.0))).override_failure_message(moment).is_greater_equal(Fleeting.seconds_to_read(hint))

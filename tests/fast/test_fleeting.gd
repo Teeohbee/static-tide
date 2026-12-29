@@ -13,3 +13,11 @@ func test_every_choice_of_words_is_found_in_the_source() -> void:
 
 func test_the_nights_own_words_are_found() -> void:
 	assert_array(Fleeting.said_at_sea()).contains(["Scraped it.", "Ease off to head home."])
+
+func test_nothing_goes_before_its_read() -> void:
+	assert_array(Fleeting.too_quick(Fleeting.all())).is_empty()
+	assert_array(Fleeting.too_quick([Fleeting.of_toast("word ".repeat(26))])).is_empty()
+
+func test_a_line_at_sea_stays_as_long_as_its_words_take() -> void:
+	assert_float(NightHud.stays_for("Scraped it.")).is_equal(NightHud.SAYS_FOR)
+	assert_float(NightHud.stays_for("word ".repeat(20))).is_equal(8.0)

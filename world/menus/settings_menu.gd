@@ -52,9 +52,9 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 			rows.append({"id": "rumble", "text": "Rumble", "value": GameSettings.RUMBLE_NAMES[settings.rumble],
 				"desc": "How hard the pad shakes."})
 			rows.append({"id": "winch_toggle", "text": "Winch", "value": "TOGGLE" if settings.winch_toggle else "HOLD",
-				"desc": "Toggle: A starts the winch and A again stops it, so you needn't hold it down."})
+				"desc": "Toggle: press once to start the winch and again to stop it, so you needn't hold it down."})
 			rows.append({"id": "reel_toggle", "text": "Reel", "value": "TOGGLE" if settings.reel_toggle else "HOLD",
-				"desc": "Toggle: A starts reeling and A again stops it, so you needn't hold it down."})
+				"desc": "Toggle: press once to start reeling and again to stop it, so you needn't hold it down."})
 			rows.append({"id": "invert_y", "text": "Invert Y", "value": _on(settings.invert_y),
 				"desc": "Push the right stick up to look down, and down to look up."})
 			rows.append({"id": "remap", "text": "Buttons and keys", "desc": "Move any action to another button or key."})
