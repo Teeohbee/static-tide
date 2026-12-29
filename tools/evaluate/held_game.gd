@@ -191,6 +191,8 @@ func _is_still() -> bool:
 		var home := here() as Home
 		return not (home.mode in [Zone.Mode.OPEN, Zone.Mode.SIGNS] or home.is_resting() or home.dialogue.visible and home.dialogue.is_typing())
 	var out := here() as NightOut
+	if out.night.stage == HaulNight.Stage.HAULING and not out.drop.is_down():
+		return false
 	return not out.leaving and (out.night.stage != HaulNight.Stage.UP or out.hud.card.visible)
 
 # The words that call for attention. With the hints hidden they can't.

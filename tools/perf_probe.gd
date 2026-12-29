@@ -279,6 +279,7 @@ func _night_out(zone: Zone) -> void:
 	out.barge.velocity = Vector3.ZERO
 	out.barge.position = Vector3(out.night.lying[0].at.x, 0, out.night.lying[0].at.y)
 	out._go_to_the_console()
+	out.drop.skip()
 	await _record("night_console")
 	out.wants_full = true
 	await _record("night_sonar")

@@ -42,6 +42,7 @@ var rng := RandomNumberGenerator.new()
 var hour := DUSK
 var lamp := 0.0  # Which way the lamp points off the bow, to port
 var wants_full := false
+var drop := WinchDrop.new()
 var since := 0.0  # Seconds in this stage
 var leaving := false
 var _waits_for_release := false
@@ -206,13 +207,17 @@ func _play(input: WardInput, delta: float) -> void:
 			if input.just_pressed("next_target"):
 				wants_full = not wants_full
 				Audio.play_cue("ui_select")
-			_haul(delta, _is_lifting(input))
+			if not drop.is_down() and input.act_pressed:
+				drop.skip()
+				_waits_for_release = true
+			else:
+				_haul(delta, drop.is_down() and _is_lifting(input))
 		HaulNight.Stage.UP:
 			_look_it_over(delta)
 	_offer()
 
 func is_full_screen() -> bool:
-	return night.stage == HaulNight.Stage.HAULING and wants_full and _aside > 0.9
+	return night.stage == HaulNight.Stage.HAULING and wants_full and drop.is_wet() and _aside > 0.9
 
 # The right stick sweeps the lamp, and the camera follows it half as far
 func _look(input: WardInput, delta: float) -> void:
@@ -227,7 +232,7 @@ func _look(input: WardInput, delta: float) -> void:
 	rig.look(Vector2(0.0, -push.y if settings.invert_y else push.y), CameraRig.Shot.SAIL, delta)
 	rig.update(delta, CameraRig.Shot.SAIL)
 	_sail_view = rig.camera.global_transform
-	deck.ease_to(to_console and night.current.haul.hooked, night.stage == HaulNight.Stage.UP, delta)
+	deck.ease_to(to_console and night.current.haul.hooked, night.stage == HaulNight.Stage.UP or night.stage == HaulNight.Stage.HAULING and not drop.is_wet(), delta)
 	if _aside > 0.002:
 		rig.camera.global_transform = _sail_view.interpolate_with(deck.camera_at(), smoothstep(0.0, 1.0, _aside))
 
@@ -293,6 +298,8 @@ func _is_lifting(input: WardInput) -> bool:
 func _go_to_the_console() -> void:
 	_needs_telling_to_stop = false
 	night.begin(barge.at())
+	drop = WinchDrop.new()
+	deck.face.sunk = 0.0
 	since = 0.0
 	_waits_for_release = true
 	_winch_is_on = false
@@ -321,6 +328,10 @@ func _haul(delta: float, hold: bool) -> void:
 		night.leave()
 		_leave_the_console()
 		return
+	if not drop.is_down():
+		_lower(delta)
+		return
+	deck.face.sunk = 1.0
 	var haul := night.current.haul
 	var move := Input.get_axis("move_left", "move_right")
 	deck.machine.follow(haul, hold, move, delta)
@@ -331,6 +342,15 @@ func _haul(delta: float, hold: bool) -> void:
 		Audio.strain_cable(clampf(haul.tension * 0.7 + haul.hurt * 0.3, 0.0, 1.0))
 		Haptics.hold("strain", haul.motor * 0.16 + haul.hurt * 0.5)
 	_answer(event, haul)
+
+func _lower(delta: float) -> void:
+	if drop.step(delta) == &"wet":
+		Audio.play_cue("cast_plop")
+		deck.machine.water.take_the_hook()
+	if drop.is_paying_out():
+		Audio.reel_winch(0.35, 0.0)
+	deck.face.sunk = drop.sunk()
+	deck.machine.lower(drop, delta)
 
 func _answer(event: StringName, haul: SteerHaul) -> void:
 	match event:
@@ -419,6 +439,8 @@ func _offer() -> void:
 			says.append(["R-STICK", "Lamp"])
 		HaulNight.Stage.HAULING:
 			says = [["STICK", "Steer" if night.current.haul.hooked else "Move the hook"], ["A", _winch_prompt()], ["LB", "Back to the deck" if wants_full else "Fill the screen"]]
+			if not drop.is_down():
+				says = [["A", "Skip"]]
 			if night.can_leave():
 				says.append(["B", "Leave it"])
 		HaulNight.Stage.UP:

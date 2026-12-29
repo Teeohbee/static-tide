@@ -30,7 +30,10 @@ func play(out: NightOut, delta: float) -> void:
 			_sail(out)
 		HaulNight.Stage.HAULING:
 			_trigger(0.0)
-			_work(out.night, delta)
+			if out.drop.is_down():
+				_work(out.night, delta)
+			else:
+				_press(false)
 		_:
 			_stick(0.0)
 			_tap(READS_FOR)

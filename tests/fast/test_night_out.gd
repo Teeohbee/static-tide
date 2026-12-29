@@ -257,6 +257,7 @@ func _stop_over_something(out: NightOut) -> void:
 	var at := out.night.lying[0].at
 	out.barge.position = Vector3(at.x, 0, at.y)
 	out._go_to_the_console()
+	out.drop.skip()
 
 func _frames(count: int) -> void:
 	for frame in count:

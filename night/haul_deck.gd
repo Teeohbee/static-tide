@@ -49,14 +49,14 @@ func fill_the_screen(is_full: bool) -> void:
 func light_up(at_work: float) -> void:
 	var bright := lerpf(UNDER_WAY, 1.0, at_work)
 	look.at_work = at_work
-	look.work_lamp = DeckKit.light_on(barge.hull, DeckKit.WORK_LAMP, DeckKit.WORK_LIGHT * bright)
+	look.work_lamp = DeckKit.light_on(barge.hull, barge.rhoda.on_the_arm(DeckKit.WORK_LAMP), DeckKit.WORK_LIGHT * bright)
 	look.sonar_light = DeckKit.light_on(barge.hull, DeckKit.SCREEN_LIGHT, DeckKit.SCREEN_GLOWS * bright)
 	look.console_lamp = DeckKit.light_on(barge.hull, DeckKit.lamp_at(), LAMP)
 
-func ease_to(is_hooked: bool, is_up: bool, delta: float) -> void:
+func ease_to(is_hooked: bool, at_the_line: bool, delta: float) -> void:
 	var share := 1.0 - exp(-delta * 3.0 / LEAN_TAKES)
 	_lean = lerpf(_lean, 1.0 if is_hooked else 0.0, share)
-	_turn = lerpf(_turn, 1.0 if is_up else 0.0, share)
+	_turn = lerpf(_turn, 1.0 if at_the_line else 0.0, share)
 
 func camera_at() -> Transform3D:
 	var steady := Transform3D(Basis(Vector3.UP, barge.heading), barge.position + Vector3(0, barge.heave * RIDES, 0)) * DeckKit.console()

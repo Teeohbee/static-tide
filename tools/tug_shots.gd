@@ -78,6 +78,8 @@ func _outline(look: String) -> void:
 	var kit := RhodaKit.new(GameState.upgrades)
 	kit.build()
 	for piece: MeshInstance3D in kit.to_pieces(ink):
+		if piece.name == "hook":
+			piece.position.y = Rhoda.STOWED
 		if piece.name == "line":
 			piece.scale.y = (DeckKit.HEAD.y - Rhoda.STOWED) / DeckKit.LINE_LONG
 		view.add_child(piece)
@@ -178,6 +180,7 @@ func _sea(look: String) -> void:
 	var it := out.night.lying[0]
 	out.barge.position = Vector3(it.at.x, 0, it.at.y)
 	out._go_to_the_console()
+	out.drop.skip()
 	await _still("%s-console" % look, 150)
 	if extra:
 		out.process_mode = Node.PROCESS_MODE_DISABLED

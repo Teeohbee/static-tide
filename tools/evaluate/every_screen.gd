@@ -198,6 +198,7 @@ func _at_the_console(out: NightOut) -> void:
 	var at := out.night.lying[0].at
 	out.barge.position = Vector3(at.x, 0, at.y)
 	out._go_to_the_console()
+	out.drop.skip()
 	await _wait(120)
 	await _look("console")
 	out.wants_full = true
