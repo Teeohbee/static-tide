@@ -266,11 +266,11 @@ vec3 home_glow(vec3 rd, float far) {
 }
 
 // The buoy's flash, never smaller than a few pixels
-vec3 buoy_glint(vec3 rd, float far) {
+float buoy_glint(vec3 rd, float far) {
 	vec3 to_buoy = LAMPS[1].xyz - eye();
 	float away = length(to_buoy);
 	float glow = dot(rd, to_buoy) > 0.0 ? falling(1.4 / away + 0.022, 0.0, length(cross(rd, to_buoy)) / away) : 0.0;
-	return LAMP_COLOURS[1] * glow * glow * flashing(uT) * step(away - 2.0, far) * 1.6;
+	return min(glow * glow * flashing(uT) * step(away - 2.0, far) * 1.6, 1.0);
 }
 
 // The landmarks from far off, when their lamps are too small to steer by
@@ -308,7 +308,8 @@ void main() {
 	vec3 c = wet ? water(uv, at, to_water, rd) : thing(uv, rd, to_thing);
 	float far = wet ? to_water : to_thing > 0.0 ? to_thing : 1000.0;
 	c += bloom(sea.work_lamp.xyz, rd, far, 0.12 * sea.work_lamp.w);
-	c += buoy_glint(rd, far);
+	float glint = buoy_glint(rd, far);
+	c = mix(c, mix(LAMP_COLOURS[1], vec3(0.85, 1.0, 0.85), smoothstep(0.8, 1.0, glint) * 0.7), glint);
 	c += far_lights(rd, far);
 	out_colour = vec4(to_linear(c + home_glow(rd, wet ? to_water : to_thing)), 1.0);
 }
