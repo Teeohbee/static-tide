@@ -95,6 +95,7 @@ func open(title: String, p_options: Array, edge := UiKit.AMBER, subtitle := "") 
 	if not same:  # Reopening the same menu (a tab, a pick) stays put; a new one over an old one dips
 		_enter = maxf(_enter, REPLACE_FROM) if was_open else 0.0
 		modulate.a = _enter
+	_make_room_for_descriptions()
 	_build_rows()
 	_scroll_to_selection()
 
@@ -172,12 +173,26 @@ func _build_rows() -> void:
 		rows.append(row)
 	_refresh()
 
+# Room for the longest description, so the menu doesn't resize as you move
+func _make_room_for_descriptions() -> void:
+	var font := desc_label.get_theme_font("font")
+	var font_size := desc_label.get_theme_font_size("font_size")
+	var width := maxf(desc_label.custom_minimum_size.x, custom_minimum_size.x - get_theme_stylebox("panel").get_minimum_size().x)
+	var lines := 0
+	for option: Dictionary in options:
+		var text := reason(option)
+		if text != "":
+			var height := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y
+			lines = maxi(lines, roundi(height / font.get_height(font_size)))
+	var spacing := desc_label.get_theme_constant("line_spacing")
+	desc_label.custom_minimum_size.y = lines * font.get_height(font_size) + maxi(lines - 1, 0) * spacing
+	desc_label.visible = lines > 0
+
 func _refresh() -> void:
 	for row in rows:
 		row.queue_redraw()
 	var desc: String = reason(options[selected]) if not options.is_empty() else ""
 	desc_label.text = desc
-	desc_label.visible = desc != ""
 
 func _process(delta: float) -> void:
 	if not visible:
