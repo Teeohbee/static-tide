@@ -174,6 +174,35 @@ vec3 sunken_glow(vec2 u, float to_water) {
 	return light / 8.0;
 }
 
+const float DRAUGHT = 1.5;  // As NightMap has it
+const float SHOALS_SHOW = 130.0;
+
+// White water breaking over whatever's too near the surface to sail across: torn, always moving, and never a calm patch
+float shoal(vec3 at, float to_water) {
+	float torn = nz(at.xz * 0.060 + WIND * uT * 0.010).r;  // Before any return, or its mip goes wrong at the edges
+	float holes = nz(at.xz * 0.210 - WIND * uT * 0.022 + torn * 0.4).g;
+	if (to_water > SHOALS_SHOW) {
+		return 0.0;
+	}
+	vec2 ragged = (vec2(torn, holes) - 0.5) * 5.0;
+	vec3 v = (at + vec3(ragged.x, -DRAUGHT * 0.5, ragged.y) - eye()) * mat3(ward.camera);
+	vec2 u = v.xy / (-v.z * ward.lens.xy) * 0.5 + 0.5;
+	float d = depth_of(u);
+	if (d <= 0.0) {
+		return 0.0;
+	}
+	vec3 rd = ray(u);
+	vec3 roof = eye() + rd * d / dot(rd, forwards());
+	vec3 n = texelFetch(normal_map, pixel(u), 0).xyz * 2.0 - 1.0;
+	float up = dot(n, vec3(ward.camera[0].y, ward.camera[1].y, ward.camera[2].y));
+	if (roof.y > 0.0 || roof.y < -DRAUGHT || up < 0.7) {
+		return 0.0;
+	}
+	float breaks = 0.5 + 0.5 * sin(uT * 0.9 + torn * 14.0);
+	float web = step(abs(holes - 0.5), 0.030 + 0.0006 * to_water + 0.045 * breaks);
+	return web * step(0.40, torn) * (1.0 - smoothstep(SHOALS_SHOW * 0.6, SHOALS_SHOW, to_water));
+}
+
 vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec3 deep = ward.deep.rgb;
 	vec3 shallow = ward.shallow.rgb;
@@ -241,6 +270,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	c = mix(c, foam_light() * 0.75, step(9.0, lip) * step(0.05, uSwell) * (1.0 - smoothstep(40.0, 150.0, to_water)) * 0.7);
 	float touching = step(abs(depth_below(u)), 0.16 + 0.12 * uSwell) * step(to_water, 100.0);
 	c = mix(c, mix(vec3(1.0), shallow, 0.2) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight, touching);
+	c = mix(c, foam_light(), shoal(at, to_water) * (1.0 - sign.still) * 0.85);
 	return mix(c, ward.fog.rgb + dome(rd) * 0.2, stepped_fog(fog_at(to_water)));
 }
 
