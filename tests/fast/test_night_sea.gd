@@ -51,3 +51,6 @@ func test_the_shaders_have_the_buoy_and_home_where_the_map_does() -> void:
 func test_the_picture_shaders_compile() -> void:
 	for path: String in ["res://night/night_picture.glsl", "res://world_v2/look/ward_picture.glsl"]:
 		assert_str((load(path) as RDShaderFile).get_spirv().compile_error_fragment).override_failure_message("%s doesn't compile" % path).is_empty()
+
+func test_the_water_breaks_over_what_stops_the_tug() -> void:
+	assert_str(FileAccess.get_file_as_string("res://night/night_picture.glsl")).contains("DRAUGHT = %.1f;" % NightMap.DRAUGHT)

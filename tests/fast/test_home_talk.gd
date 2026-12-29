@@ -77,3 +77,7 @@ func _read_every_menu(home: Home) -> void:
 		for row: Dictionary in home.menu.options:
 			for key: String in ["text", "value", "desc", "why"]:
 				_assert_current(str(row.get(key, "")))
+
+func test_the_hail_says_what_to_look_for() -> void:
+	var said := " ".join(HomeTalk.hail().map(func(line: Dictionary) -> String: return line.text))
+	assert_str(said).contains("still")

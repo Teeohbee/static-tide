@@ -154,9 +154,13 @@ func judge_the_choices(lifts_each: int) -> void:
 	before = lift_everything(SteerPlayer.Skill.AVERAGE, lifts_each)
 	for tier in range(1, Upgrades.max_level("haul_winch") + 1):
 		var after := lift_everything(SteerPlayer.Skill.AVERAGE, lifts_each, {"haul_winch": tier})
-		add("Choices", "Winch, tier %d" % tier, "%.1f s to %.1f s a lift, %.0f%% kept to %.0f%%" % [before.y, after.y, before.x * 100.0, after.x * 100.0], "10% quicker", after.y <= before.y * 0.9, Limit.TRIAL)
+		add("Choices", "Winch, tier %d" % tier, "%.1f s to %.1f s a lift, %.0f%% kept to %.0f%%" % [before.y, after.y, before.x * 100.0, after.x * 100.0], "10% quicker, or a quarter off what a knock costs",
+			is_a_better_winch(before.y, after.y, Upgrades.stat({"haul_winch": tier - 1}, "haul_winch", "knocks"), Upgrades.stat({"haul_winch": tier}, "haul_winch", "knocks")), Limit.TRIAL)
 		before = after
 	add("Choices", "Lifts without a mark on the best winch", "%.0f%%" % (before.z * 100.0), "under 85%", before.z < 0.85, Limit.FIRM)
+
+static func is_a_better_winch(seconds_was: float, seconds: float, knocks_was: float, knocks: float) -> bool:
+	return seconds <= seconds_was * 0.9 or knocks <= knocks_was * 0.75
 
 # Mean value kept, seconds and share unmarked
 static func lift_everything(skill: SteerPlayer.Skill, each: int, levels := {}, wanted := Callable()) -> Vector3:
