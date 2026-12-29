@@ -96,6 +96,7 @@ func test_the_winch_is_worked_for_them_once_they_have_hold_of_it() -> void:
 	var out := await _go_to_sea()
 	var at := out.night.lying[0].at
 	out.barge.position = Vector3(at.x, 0, at.y)
+	out.barge.velocity = Vector3.ZERO
 	await _press([{"hold": ["A"]}])
 	assert_int(out.night.stage).is_equal(HaulNight.Stage.HAULING)
 	var turn := await _press([{"hold": ["A"], "seconds": 1.0}])

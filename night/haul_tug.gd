@@ -19,9 +19,7 @@ var _jolt := 0.0
 func _ready() -> void:
 	super()
 	rod_mount.visible = false
-	fisher.position = DeckKit.console() * STANDS
-	fisher.rotation.y = DeckKit.TURNED - 0.35
-	HarbourFigure.rig_of(fisher_figure).stance = FEET_APART
+	stand_at_the_console(self)
 
 # She's steered standing, so there's no going to sit at the tiller
 func go_to_helm() -> void:
@@ -40,8 +38,16 @@ func knock(force: float) -> void:
 	_jolt = maxf(_jolt, force)
 
 func _pose_the_fisher(_delta: float) -> void:
-	FigurePose.apply(fisher_figure, {"torso": Vector3(-0.12, 0, 0), "head": Vector3(-0.08, -0.3, 0)})
-	var here := fisher.transform.affine_inverse()
+	hold_the_levers(self, machine.levers)
+
+static func stand_at_the_console(tug: Barge) -> void:
+	tug.fisher.position = DeckKit.console() * STANDS
+	tug.fisher.rotation.y = DeckKit.TURNED - 0.35
+	HarbourFigure.rig_of(tug.fisher_figure).stance = FEET_APART
+
+static func hold_the_levers(tug: Barge, over: Array[float]) -> void:
+	FigurePose.apply(tug.fisher_figure, {"torso": Vector3(-0.12, 0, 0), "head": Vector3(-0.08, -0.3, 0)})
+	var here := tug.fisher.transform.affine_inverse()
 	for i in 2:
 		var side: String = ["l", "r"][i]
-		HarbourFigure.grip(fisher_figure, side, here * (DeckKit.console() * (DeckKit.LEVERS[i] + DeckMachine.lever_leans(machine.levers, i) * HANDLE)), Vector3.UP, ELBOW_HINTS[side])
+		HarbourFigure.grip(tug.fisher_figure, side, here * (DeckKit.console() * (DeckKit.LEVERS[i] + DeckMachine.lever_leans(over, i) * HANDLE)), Vector3.UP, ELBOW_HINTS[side])

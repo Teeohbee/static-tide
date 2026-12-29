@@ -272,6 +272,7 @@ func _night_out(zone: Zone) -> void:
 	out.focus_pause.allowed = func() -> bool: return false
 	while out.fx.is_busy():
 		await get_tree().process_frame
+	out.settle_astern()
 	out.hour = NightOut.NIGHT
 	out.barge.position = OUT_AT_SEA
 	out.barge.heading = atan2(OUT_AT_SEA.x, OUT_AT_SEA.z)
