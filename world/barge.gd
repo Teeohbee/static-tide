@@ -664,6 +664,8 @@ const AFT_TERMINAL := Vector3(0.42, 1.62, 1.95)  # On the wheelhouse's aft wall
 # The aft terminal: a screen in a dark bezel on the cabin's aft wall, starboard of the door and clear of everything
 # the stern deck can hold (deck chair, tip jar, radio, engine). It shows the terminal's viewport.
 func mount_terminal(screen_texture: Texture2D) -> void:
+	if rhoda != null:
+		return
 	var bezel := MeshInstance3D.new()
 	bezel.name = "AftTerminalBezel"
 	var bezel_box := BoxMesh.new()
