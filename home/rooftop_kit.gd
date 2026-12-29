@@ -50,24 +50,23 @@ func _roof_deck() -> void:
 const FLOOR := Y + 0.02
 
 func _floor() -> void:
+	var way := PackedVector2Array([Vector2(3.06, 6.98), Vector2(3.06, 6.3), Vector2(4.75, 5.0), Vector2(4.75, 0.0), Vector2(4.1, -0.85), Vector2(-2.9, -0.85)])
 	for i in 3:
-		var aside := i * 0.34
-		HomeProps.floor_band(self, FLOOR + 0.006, PackedVector2Array([Vector2(3.06 + aside, 6.98), Vector2(3.06 + aside, 6.3), Vector2(4.75 + aside, 5.0),
-			Vector2(4.75 + aside, 0.0 - aside), Vector2(4.1 + aside * 0.3, -0.85 - aside), Vector2(-2.9, -0.85 - aside)]), 0.3, WardPeriod.STRIPES[i])
+		HomeProps.floor_band(self, FLOOR + 0.006, way, 0.3, WardPeriod.STRIPES[i], i * -0.34)
 	var r := WardRng.new(12)
 	for i in 34:  # Where feet and weather have had the paint
 		var t := r.next()
 		var on := Vector2(4.5 - t * 7.4, -0.8 - r.next() * 0.8) if i % 3 else Vector2(4.65 + r.next() * 0.9, 5.2 - t * 5.4)
 		if i > 26:
 			on = Vector2(-2.9 + r.next() * 1.1, -0.8 - r.next() * 0.9)
-		HomeProps.blot(self, Vector3(on.x, FLOOR + 0.01, on.y), Vector2(0.08 + r.next() * 0.24, 0.05 + r.next() * 0.13), "slab", i, 0.5)
+		HomeProps.blot(self, Vector3(on.x, FLOOR + 0.01, on.y), Vector2(0.08 + r.next() * 0.24, 0.05 + r.next() * 0.13), "slab", i, 0.5, i > 0)
 	push(7.9, FLOOR + 0.006, 1.4, 0, -PI / 2.0)
 	_worn_mark(1.55)
 	pop()
 	for i in 13:
 		var a := r.next() * TAU
 		var out := 0.5 + r.next() * 1.1
-		HomeProps.blot(self, Vector3(7.9 + cos(a) * out, FLOOR + 0.024, 1.4 + sin(a) * out), Vector2(0.1 + r.next() * 0.25, 0.06 + r.next() * 0.14), "slab", 60 + i, 0.5)
+		HomeProps.blot(self, Vector3(7.9 + cos(a) * out, FLOOR + 0.024, 1.4 + sin(a) * out), Vector2(0.1 + r.next() * 0.25, 0.06 + r.next() * 0.14), "slab", 60 + i, 0.5, i > 0)
 	for patch: Array in [[Rect2(8.9, 2.6, 1.5, 1.1), "c9b48c"], [Rect2(1.5, -2.6, 1.7, 1.0), "c4ae84"], [Rect2(-10.2, 0.2, 1.3, 1.2), "c9b48c"], [Rect2(4.5, 3.2, 1.3, 0.6), "c4ae84"]]:
 		_block(patch[0], FLOOR, FLOOR + 0.02, patch[1], Role.SHEET)
 	HomeProps.drain(self, Vector3(-7.4, FLOOR, 1.7))

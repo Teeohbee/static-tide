@@ -47,6 +47,7 @@ var leaving := false
 var _waits_for_release := false
 var _act_was_down := false
 var _winch_is_on := false  # With the winch on toggle
+var _needs_telling_to_stop := false
 var _catch: Node3D
 var _stowed := 0
 var _aside := 0.0  # 0 following the tug to 1 at the console
@@ -156,6 +157,7 @@ func cast_off(weather: String) -> void:
 	rig.snap(CameraRig.Shot.SAIL)
 	_sail_view = rig.camera.global_transform
 	night = HaulNight.new(rng, places.deal(rng, HaulNight.THINGS, GameState.is_first_night()), NightDeal.deal(rng, HaulNight.THINGS, GameState.treasures, GameState.is_first_night(), GameState.kinds))
+	_needs_telling_to_stop = GameState.is_first_night()
 	night.hold = int(Upgrades.stat(GameState.upgrades, "hold", "holds"))
 	night.lifts = Upgrades.stat(GameState.upgrades, "haul_winch", "lifts")
 	night.knocks = Upgrades.stat(GameState.upgrades, "haul_winch", "knocks")
@@ -174,7 +176,9 @@ func _process(delta: float) -> void:
 	_act_was_down = act
 	if menu.is_open():
 		run_the_menu(input)
-	elif not (leaving or fx.is_busy()):
+	elif leaving:
+		barge.drive(0.0, 0.0, delta)
+	elif not fx.is_busy():
 		_play(input, delta)
 	_look(input, delta)
 	_pass_the_night(delta)
@@ -273,7 +277,7 @@ func _show_signs() -> void:
 func _sail_on() -> void:
 	if not Input.is_action_just_pressed("act"):
 		return
-	if night.can_tie_up(barge.at(), barge.velocity.length()):
+	if night.is_by_home(barge.at()):
 		_tie_up()
 	elif night.can_hook(barge.at(), barge.velocity.length()):
 		_go_to_the_console()
@@ -287,6 +291,7 @@ func _is_lifting(input: WardInput) -> bool:
 	return _winch_is_on
 
 func _go_to_the_console() -> void:
+	_needs_telling_to_stop = false
 	night.begin(barge.at())
 	since = 0.0
 	_waits_for_release = true
@@ -403,13 +408,11 @@ func _offer() -> void:
 	var says: Array = []
 	match night.stage:
 		HaulNight.Stage.SAILING:
-			if night.can_tie_up(barge.at(), barge.velocity.length()):
+			if night.is_by_home(barge.at()):
 				says.append(["A", "Head home"])
-			elif night.is_by_home(barge.at()):
-				hud.say("Ease off to head home.")
 			elif night.can_hook(barge.at(), barge.velocity.length()):
 				says.append(["A", "Lower the line"])
-			elif not night.is_full() and night.nearest(barge.at()) != null:
+			elif _needs_telling_to_stop and not night.is_full() and night.nearest(barge.at()) != null:
 				hud.say("Something's below. Ease off and stop.")
 			if GameState.is_first_night() or barge.at().length() < HaulNight.HAS_LEFT:
 				says.append_array([["THROTTLE", "Go"], ["ASTERN", "Slow down"], ["STICK", "Steer"]])

@@ -111,13 +111,12 @@ func test_it_gets_dark_with_distance_or_with_things_aboard() -> void:
 	_fill(close)
 	assert_float(close.darkness()).is_equal(1.0)
 
-func test_home_counts_only_after_leaving_it_and_stopped() -> void:
+func test_home_counts_only_after_leaving_it() -> void:
 	var night := _night()
-	assert_bool(night.can_tie_up(Vector2.ZERO, 0.0)).is_false()
+	assert_bool(night.is_by_home(Vector2.ZERO)).is_false()
 	night.sail_to(Vector2(-60, 0))
-	assert_bool(night.can_tie_up(Vector2(-60, 0), 0.0)).is_false()
-	assert_bool(night.can_tie_up(Vector2(5, 0), 5.0)).is_false()
-	assert_bool(night.can_tie_up(Vector2(5, 0), 0.5)).is_true()
+	assert_bool(night.is_by_home(Vector2(-60, 0))).is_false()
+	assert_bool(night.is_by_home(Vector2(5, 0))).is_true()
 	night.tie_up()
 	assert_int(night.stage).is_equal(HaulNight.Stage.HOME)
 

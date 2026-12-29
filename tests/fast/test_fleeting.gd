@@ -12,7 +12,7 @@ func test_every_choice_of_words_is_found_in_the_source() -> void:
 	assert_array(Fleeting.said_in(source)).is_equal(["Full.", "Room for 3."])
 
 func test_the_nights_own_words_are_found() -> void:
-	assert_array(Fleeting.said_at_sea()).contains(["Scraped it.", "Ease off to head home."])
+	assert_array(Fleeting.said_at_sea()).contains(["Scraped it.", "Something's below. Ease off and stop."])
 
 func test_nothing_goes_before_its_read() -> void:
 	assert_array(Fleeting.too_quick(Fleeting.all())).is_empty()

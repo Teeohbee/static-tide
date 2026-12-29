@@ -72,9 +72,63 @@ func test_tying_up_wakes_at_home_with_the_finds_on_deck() -> void:
 	var home := _only_child() as Home
 	assert_int(home.mode).is_not_equal(Zone.Mode.TITLE)
 	assert_int(home.haul_on_deck.get_child_count()).is_equal(1)
-	assert_str(home._wake_line("morning")).contains("Hex buys salvage.")
+	assert_bool(await _until(func() -> bool: return "Hex buys salvage." in home.hud.toast_text)).is_true()
 	assert_int(GameState.credits).is_equal(credits)
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
+
+func test_coming_home_says_only_what_you_havent_been_told() -> void:
+	var home := _home()
+	home._start_game(true)
+	GameState.haul = [{"name": "Tin trunk", "condition": 1.0, "worth": 20, "fetched": 20}]
+	home._say_on_waking("morning")
+	assert_str(home.hud.toast_text).contains("Hex buys salvage.")
+	GameState.load_from_disk()
+	home.hud.toast("")
+	home._say_on_waking("morning")
+	assert_str(home.hud.toast_text).is_empty()
+	GameState.haul = [{"name": "Tin trunk", "condition": 1.0, "worth": 20, "fetched": 20}]
+	GameState.treasures[Treasures.ids(Treasures.SIGN)[0]] = Treasures.ABOARD
+	home._say_on_waking("morning")
+	assert_str(home.hud.toast_text).contains("mend that sign").not_contains("Hex buys salvage.")
+
+func test_you_can_head_home_from_the_buoy_at_full_speed() -> void:
+	var out := _night_out()
+	await _until(func() -> bool: return not out.fx.is_busy())
+	out.night.sail_to(Vector2(-60, 0))
+	out.barge.position = Vector3(5, 0, 0)
+	out.barge.velocity = out.barge.forward() * 6.0
+	out._offer()
+	assert_array(out.hud.prompts.prompts).contains([["A", "Head home"]])
+	Input.action_press("act")
+	assert_bool(await _until(func() -> bool: return out.leaving, 2.0)).is_true()
+	assert_int(out.night.stage).is_equal(HaulNight.Stage.HOME)
+
+func test_youre_told_to_stop_over_a_find_only_until_youve_done_it() -> void:
+	const TOLD := "Something's below. Ease off and stop."
+	var out := _night_out()
+	await _until(func() -> bool: return not out.fx.is_busy())
+	var at := out.night.lying[0].at
+	out.barge.position = Vector3(at.x, 0, at.y)
+	out.barge.velocity = out.barge.forward() * 6.0
+	out._offer()
+	assert_str(out.hud.advice.text).is_equal(TOLD)
+	out._go_to_the_console()
+	out.night.leave()
+	out._leave_the_console()
+	out.hud.say("")
+	out._offer()
+	assert_str(out.hud.advice.text).is_empty()
+
+func test_later_nights_dont_say_to_stop_over_a_find() -> void:
+	GameState.set_flag(GameState.HAS_HAULED)
+	var out := _night_out()
+	await _until(func() -> bool: return not out.fx.is_busy())
+	var at := out.night.lying[0].at
+	out.barge.position = Vector3(at.x, 0, at.y)
+	out.barge.velocity = out.barge.forward() * 6.0
+	out.hud.say("")
+	out._offer()
+	assert_str(out.hud.advice.text).is_empty()
 
 func test_a_treasure_comes_home_on_the_tug_and_is_never_in_the_haul() -> void:
 	var out := _night_out()

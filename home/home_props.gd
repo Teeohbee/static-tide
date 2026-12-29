@@ -32,9 +32,9 @@ static func puddle(b: WardKit, at: Vector3, across: Vector2, seed_value: int) ->
 	blot(b, at + Vector3(across.x * 0.2, 0.012, -across.y * 0.15), across * Vector2(0.5, 0.3), "b8a690", seed_value + 2, 0.4, true)
 
 # A band of floor paint along a line of points (x, z), its corners mitred
-static func floor_band(b: WardKit, y: float, line: PackedVector2Array, width: float, paint: String) -> void:
+static func floor_band(b: WardKit, y: float, line: PackedVector2Array, width: float, paint: String, aside := 0.0) -> void:
 	b.push(0, y, 0, 0, PI / 2.0)
-	WardPeriod.ribbon(b, line, width, paint, 0.0, 0.0, Role.SHEET)
+	WardPeriod.ribbon(b, line, width, paint, 0.0, aside, Role.SHEET)
 	b.pop()
 
 static func ring(b: WardKit, at: Vector3, radius: float, thick: float, paint: String, upright := false, role := Role.TANK, sides := 12) -> void:

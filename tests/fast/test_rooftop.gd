@@ -103,3 +103,30 @@ func test_nothing_that_moves_ever_comes_in_over_the_deck_at_head_height() -> voi
 		for thing: Node3D in life.get_children():
 			if RooftopPlan.DECK.has_point(Vector2(thing.position.x, thing.position.z)):
 				assert_float(thing.position.y).is_greater(RooftopPlan.DECK_Y + 1.2)
+
+func test_nothing_painted_on_the_floor_shares_a_height_with_what_it_overlaps() -> void:
+	var kit := RooftopKit.new()
+	kit.begin_part("floor")
+	kit._floor()
+	var floor_part: WardMesher.Part = kit.parts.floor
+	var laid := {}  # Height -> [shape id, triangle] for each
+	for i in range(0, floor_part.indices.size(), 3):
+		var corners := Array(floor_part.indices.slice(i, i + 3)).map(func(k: int) -> Vector3: return floor_part.points[k])
+		if absf(corners[0].y - corners[1].y) + absf(corners[0].y - corners[2].y) > 0.0001:
+			continue
+		var flat := PackedVector2Array(corners.map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.z)))
+		laid.get_or_add(roundi(corners[0].y * 5000.0), []).append([floor_part.extra[floor_part.indices[i] * 4 + 1], flat])
+	var fights := {}
+	for at_height: Array in laid.values():
+		for i in at_height.size():
+			for j in i:
+				if at_height[i][0] != at_height[j][0] and _shared_area(at_height[i][1], at_height[j][1]) > 0.0001:
+					fights["%d over %d" % [at_height[i][0], at_height[j][0]]] = true
+	assert_array(fights.keys()).is_empty()
+
+func _shared_area(a: PackedVector2Array, b: PackedVector2Array) -> float:
+	var area := 0.0
+	for shared in Geometry2D.intersect_polygons(a, b):
+		for i in shared.size():
+			area += shared[i].cross(shared[(i + 1) % shared.size()]) / 2.0
+	return absf(area)
