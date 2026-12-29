@@ -1,6 +1,6 @@
 class_name WardTug
 extends RefCounted
-# MAVIS: a stubby, over-mended working boat, bow along +x, 8.4 m long. Her skipper is the game's own, so only the
+# RHODA: a stubby, over-mended working boat, bow along +x, 8.4 m long. Her skipper is the game's own, so only the
 # boathook is here, as a part of its own.
 
 const Role := WardPalette.Role
@@ -135,7 +135,7 @@ static func _wheelhouse(b: WardKit) -> void:
 	b.lamp(Vector3(3.0, 1.75, 0.62), 0.11, "njade", 0.5)
 	b.lamp(Vector3(2.8, 1.75, -0.62), 0.11, "nred", 0.5)
 	b.neon([Vector3(-1.3, 3.52, 1.09), Vector3(-0.2, 3.56, 1.12), Vector3(0.9, 3.6, 1.09)], 0.035, "namber", 0.02)
-	b.neon_text("MAVIS", Vector3(-1.06, 2.03, 0.9), 0.36, "nred", {"comes_on": 0.03, "gap": 0.98, "radius": 0.032, "power": 0.22})
+	b.neon_text("RHODA", Vector3(-1.06, 2.03, 0.9), 0.36, "nred", {"comes_on": 0.03, "gap": 0.98, "radius": 0.032, "power": 0.22})
 
 static func _working_deck(b: WardKit) -> void:
 	b.box(Vector3(-3.05, 0.92, 0.35), Vector3(0.75, 0.55, 0.7), "wood", Role.WOOD, {"turn_y": 0.2})

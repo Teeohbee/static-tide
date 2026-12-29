@@ -657,7 +657,7 @@ func _draw_line() -> void:
 		line_mesh.surface_add_vertex(p)
 	line_mesh.surface_end()
 
-# The boat itself: MAVIS, the ward's tug (WardTug). You fish from her bow; everything you buy comes from BargeDressing.
+# The boat itself: RHODA, the ward's tug (WardTug). You fish from her bow; everything you buy comes from BargeDressing.
 const TERMINAL_SCREEN_SHADER := preload("res://world_v2/look/ward_screen.gdshader")
 const AFT_TERMINAL := Vector3(0.42, 1.62, 1.95)  # On the wheelhouse's aft wall
 
@@ -704,7 +704,7 @@ const CABIN_LAMP := Vector2(1.6, 0.9)  # By night and by day
 func light_cabin(daylight: float) -> void:
 	cabin_lamp.light_energy = lerpf(CABIN_LAMP.x, CABIN_LAMP.y, daylight)
 
-# MAVIS lies bow along +x in her own frame
+# RHODA lies bow along +x in her own frame
 # How far on the tug's lamps are: 1, down to 0 as you fall asleep
 func lamp_share() -> float:
 	return clampf(cabin_lamp.light_energy / CABIN_LAMP.y, 0.0, 1.0) if visible else 0.0
