@@ -6,7 +6,7 @@ global uniform vec4 ward_sonar_light;  // What the sonar's screen throws on whoe
 const int LAMP_COUNT = 8;
 const vec4 LAMPS[LAMP_COUNT] = {
 	vec4(-538.5, 5.0, 183.0, 16.0),
-	vec4(-1.8, 2.6, 9.8, 3.0),
+	vec4(-1.8, 7.6, 9.8, 8.0),
 	vec4(-116.6, 1.9, 51.6, 9.0),
 	vec4(-188.0, -6.0, 65.0, 20.0),
 	vec4(-220.0, -6.0, 65.0, 20.0),
@@ -23,7 +23,7 @@ const vec3 LAMP_COLOURS[LAMP_COUNT] = {
 	vec3(1.0, 0.78, 0.45),
 	vec3(1.2, 0.72, 0.32)};
 
-const vec2 FLASH = vec2(4.0, 0.5);  // As NightOut has it
+const vec2 FLASH = vec2(3.0, 1.0);  // As NightOut has it
 
 float flashing(float time) {
 	return step(mod(time, FLASH.x), FLASH.y);

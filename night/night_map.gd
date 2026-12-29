@@ -9,6 +9,7 @@ const FAR := 30.0
 const LANTERN := Vector2(-538.5, 183.0)
 const BUOY := Vector2(-1.8, 9.8)  # Where to stop to head home
 const BUOY_HALF := 0.6
+const BUOY_LAMP := 7.6  # Metres up
 const HOME := Vector2(600, 60)  # Only ever seen
 const EAST := 150.0  # As far towards it as she goes
 
