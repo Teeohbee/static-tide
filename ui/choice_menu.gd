@@ -213,8 +213,8 @@ func _draw_row(row: Control, slot: int) -> void:
 	var value: String = option.get("value", "")
 	if is_sel:
 		var slide := ease(_enter, 0.3)
-		row.draw_rect(Rect2(0, 0, s.x * slide, s.y), SELECTION if enabled else UiKit.FAINT)
-	var ink := UiKit.INK if is_sel else (UiKit.BONE if enabled else UiKit.FAINT)
+		row.draw_rect(Rect2(0, 0, s.x * slide, s.y), SELECTION if enabled else UiKit.DIM)
+	var ink := UiKit.INK if is_sel else (UiKit.BONE if enabled else UiKit.DIM)
 	row.draw_string(UiKit.MONO_FONT, Vector2(12, s.y * 0.66), "%02d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(18), UiKit.INK if is_sel else UiKit.FAINT)
 	row.draw_string(UiKit.BOLD_FONT, Vector2(UiKit.px(56), s.y * 0.7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, row_font_size(), ink)
 	var right := s.x - 14
