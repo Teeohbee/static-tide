@@ -64,3 +64,13 @@ func test_with_nothing_in_sight_it_makes_for_a_light() -> void:
 	assert_vector(_pad._next(_out.night, Vector2.ZERO)).is_not_equal(HaulPad.BY_THE_BUOY)
 	_pad._visited.assign(NightLandmarks.ALL + [NightMap.LANTERN])
 	assert_vector(_pad._next(_out.night, Vector2.ZERO)).is_equal(HaulPad.BY_THE_BUOY)
+
+func test_a_corner_she_cant_turn_tightly_enough_for_is_let_go() -> void:
+	_lay(_ahead(50.0))
+	_pad.look_round(_out)
+	var at := _out.barge.at()
+	_pad._bound_for = _pad._next(_out.night, at)
+	for i in 8:
+		_pad._way.append(at + Vector2(2.0, (i - HaulPad.AHEAD) * HaulPlaces.CELL))
+	_pad._sail(_out)
+	assert_float(at.distance_to(_pad._way[HaulPad.AHEAD])).is_greater(HaulPad.NEAR)
