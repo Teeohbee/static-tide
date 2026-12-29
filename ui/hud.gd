@@ -186,7 +186,7 @@ static func wrap_toast(text: String, width: float) -> PackedStringArray:
 	return lines
 
 static func toast_seconds(text: String, seconds: float, width: float) -> float:
-	return seconds + EXTRA_LINE_SECONDS * maxi(0, wrap_toast(text, width).size() - 1)
+	return maxf(seconds + EXTRA_LINE_SECONDS * maxi(0, wrap_toast(text, width).size() - 1), UiKit.seconds_to_read(text))
 
 static func _toast_text_size(text: String) -> float:
 	return UiKit.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(TOAST_FONT_SIZE)).x

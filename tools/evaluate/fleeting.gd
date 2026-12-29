@@ -18,7 +18,7 @@ static func too_quick(shown: Array[Dictionary]) -> Array[Dictionary]:
 static func all() -> Array[Dictionary]:
 	var shown: Array[Dictionary] = []
 	for text in said_at_sea():
-		shown.append(_shown(text, NightHud.SAYS_FOR))
+		shown.append(_shown(text, NightHud.stays_for(text)))
 	shown.append(_shown(Home.WELCOME, Hud.toast_seconds(Home.WELCOME, WELCOME_STAYS, Hud.toast_text_width(WIDE))))
 	return shown
 

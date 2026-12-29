@@ -41,6 +41,8 @@ const SPEAKERS := {
 	"Local": {"color": DIM, "kana": "通りすがり", "pitch": 600.0, "mark": "?", "portrait": "local_slim"},
 }
 
+const WORDS_A_SECOND := 2.5  # 150 a minute, an unhurried reader
+
 static var _theme: Theme
 static var text_scale := 1.0  # The player's text size; reading type goes through px()
 
@@ -53,6 +55,9 @@ static func _static_init() -> void:
 # Which of PortraitKit's faces a speaker has, or "" for one drawn as their mark
 static func portrait_for(speaker: String) -> String:
 	return SPEAKERS.get(speaker, {}).get("portrait", "")
+
+static func seconds_to_read(text: String) -> float:
+	return text.split(" ", false).size() / WORDS_A_SECOND
 
 static func px(size: int) -> int:
 	return roundi(size * text_scale)
