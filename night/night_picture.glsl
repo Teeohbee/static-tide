@@ -41,7 +41,7 @@ float depth_below(vec2 u) {
 const int LAMP_COUNT = 8;
 const vec4 LAMPS[LAMP_COUNT] = vec4[](
 	vec4(-538.5, 5.0, 183.0, 16.0),
-	vec4(-1.8, 2.6, 9.8, 3.0),
+	vec4(-1.8, 7.6, 9.8, 8.0),
 	vec4(-116.6, 1.9, 51.6, 9.0),
 	vec4(-188.0, -6.0, 65.0, 20.0),
 	vec4(-220.0, -6.0, 65.0, 20.0),
@@ -61,7 +61,7 @@ const vec3 LAMP_COLOURS[LAMP_COUNT] = vec3[](
 const vec2 STREET = vec2(-204.0, 65.0);  // DrownedStreet.MIDDLE
 const vec2 TEMPLE = vec2(-300.0, -18.0);
 
-const vec2 FLASH = vec2(4.0, 0.5);  // As NightOut has it
+const vec2 FLASH = vec2(3.0, 1.0);  // As NightOut has it
 
 float flashing(float time) {
 	return step(mod(time, FLASH.x), FLASH.y);
@@ -262,8 +262,8 @@ vec3 home_glow(vec3 rd, float far) {
 vec3 buoy_glint(vec3 rd, float far) {
 	vec3 to_buoy = LAMPS[1].xyz - eye();
 	float away = length(to_buoy);
-	float glow = dot(rd, to_buoy) > 0.0 ? falling(1.2 / away + 0.011, 0.0, length(cross(rd, to_buoy)) / away) : 0.0;
-	return vec3(1.0, 0.92, 0.74) * glow * glow * flashing(uT) * ward.zenith.a * step(away - 2.0, far) * 0.9;
+	float glow = dot(rd, to_buoy) > 0.0 ? falling(1.2 / away + 0.018, 0.0, length(cross(rd, to_buoy)) / away) : 0.0;
+	return vec3(1.0, 0.92, 0.74) * glow * glow * flashing(uT) * step(away - 2.0, far) * 0.9;
 }
 
 // The landmarks from far off, when their lamps are too small to steer by

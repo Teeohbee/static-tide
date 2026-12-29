@@ -224,13 +224,20 @@ func _words() -> Array[String]:
 func _something_new_is_up() -> bool:
 	return _words().any(func(words: String) -> bool: return words not in _seen)
 
+# The buoy is dark two seconds in three, and most stills would miss it
+func _catch_the_flash(out: NightOut) -> void:
+	if not NightOut.is_flashing(out.look.time):
+		out.look.time = ceilf(out.look.time / NightOut.FLASH.x) * NightOut.FLASH.x + NightOut.FLASH.y * 0.5
+	out.look._process(0.0)
+	out._buoy_lamp.visible = true
+
 func _hold() -> void:
 	doing = HELD
 	turn += 1
 	get_tree().paused = true
 	_hide_the_hints()
 	if here() is NightOut:
-		(here() as NightOut)._buoy_lamp.visible = true  # It's lit an eighth of the time, and most stills would miss it
+		_catch_the_flash(here() as NightOut)
 	for i in 3:
 		await get_tree().process_frame
 	if DisplayServer.get_name() != "headless":

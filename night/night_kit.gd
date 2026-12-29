@@ -235,16 +235,20 @@ func _home() -> void:
 static func _standing(on: Rect2, top: float) -> AABB:
 	return AABB(Vector3(on.position.x, RooftopPlan.SEABED_Y, on.position.y), Vector3(on.size.x, top - RooftopPlan.SEABED_Y, on.size.y))
 
+# Its mast and topmark are far too big for it, or they'd be too small to steer by from Washline
 func _buoy() -> void:
+	const MAST := NightMap.BUOY_LAMP - 0.4
 	begin_part("buoy")
 	pillar(Vector3(0, -0.6, 0), 0.6, 0.66, 0.95, "hull", Role.TANK, {"sides": 10, "exact": true})
 	for i in 3:
 		var foot := Vector3(0.5, 0, 0).rotated(Vector3.UP, i * TAU / 3.0)
-		tube(foot + Vector3(0, 0.3, 0), foot * 0.3 + Vector3(0, 2.3, 0), 0.05, 0.04, "steel")
-	pillar(Vector3(0, 2.25, 0), 0.24, 0.24, 0.1, "steel", Role.METAL, {"sides": 10})
+		tube(foot + Vector3(0, 0.3, 0), Vector3(0, 3.0, 0), 0.07, 0.05, "hull2")
+	pillar(Vector3(0, 0.3, 0), 0.13, 0.1, MAST - 0.3, "hull2")
+	pillar(Vector3(0, MAST - 3.2, 0), 0.12, 1.3, 1.5, "hull", Role.TANK, {"sides": 8})
+	pillar(Vector3(0, MAST - 1.6, 0), 1.3, 0.12, 1.5, "hull", Role.TANK, {"sides": 8})
 	end_part()
 	begin_part("buoy_lamp")
-	ball(Vector3(0, 2.6, 0), Vector3.ONE * 0.26, "ncream", Role.LAMP, {"sides": 8, "random": 0.0})
+	ball(Vector3(0, NightMap.BUOY_LAMP, 0), Vector3.ONE * 0.4, "ncream", Role.LAMP, {"sides": 8, "random": 0.0})
 	end_part()
 
 # --- The city ---

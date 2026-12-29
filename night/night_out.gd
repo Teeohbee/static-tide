@@ -14,7 +14,7 @@ const LAMPS_OUT := Vector2(28.8, 30.3)
 const FAR := 3000.0
 const NEAR := 0.1
 const CASTS_OFF := atan2(30.0, -27.5)  # Out past the buoy
-const FLASH := Vector2(4.0, 0.5)  # Seconds from one to the next, and how long each lasts
+const FLASH := Vector2(3.0, 1.0)  # Seconds from one to the next, and how long each lasts
 const TRAM_TRACK := 1000.0
 const LAMP_HANGS := Vector3(1.3, 13.3, 0)  # From the foot of the lantern's mast
 const LAMP_TURNS := 1.5  # Radians a second
@@ -232,7 +232,7 @@ func _pass_the_night(delta: float) -> void:
 	var was_homeward := night.is_homeward
 	night.sail_to(barge.at())
 	if night.is_homeward and not was_homeward:
-		hud.say("Homeward. Make for Home's lights and stop by the flashing buoy.")
+		hud.say("Homeward. Make for the flashing buoy.")
 	var due := lerpf(DUSK, NIGHT, night.darkness())
 	if night.is_homeward:
 		due = lerpf(SMALL_HOURS, DAWN, clampf(night.daybreak() / DAWN_BY, 0.0, 1.0))
@@ -392,7 +392,7 @@ func _stow() -> void:
 	Audio.play_cue("fish_flop")
 	night.stow(barge.at())
 	_leave_the_console()
-	hud.say("The hold's full. Make for Home's lights and stop by the flashing buoy." if night.is_full() else "Stowed. Room for %d more." % (night.hold - night.results.size()))
+	hud.say("The hold's full. Make for the flashing buoy." if night.is_full() else "Stowed. Room for %d more." % (night.hold - night.results.size()))
 
 func _winch_prompt() -> String:
 	if not settings.winch_toggle:
