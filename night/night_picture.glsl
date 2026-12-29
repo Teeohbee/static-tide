@@ -106,6 +106,11 @@ float spill(vec3 p) {
 	return falling(330.0, 110.0, off_the_city(p));
 }
 
+// How strongly the city shows in the water: out far, bright under its walls and thinning to nothing
+float city_shine(vec3 p) {
+	return max(step(0.4, spill(p)) * uCity, falling(330.0, 130.0, off_the_city(p)));
+}
+
 bool in_the_city(vec3 p) {
 	return off_the_city(p) < 9.0;
 }
@@ -214,9 +219,11 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	vec2 slope_seen = vec2(dot(wave.yz, ward.camera[0].xz), dot(wave.yz, ward.camera[2].xz));
 	vec4 m = mirrored(u + vec2(w.cut * 0.022 + 0.010 * w.sway, n.z * 0.02) + slope_seen * vec2(-0.35, 0.9) / (1.0 + to_water * 0.02));
 	vec3 back = reflection(m, at, mix(ward.horizon.rgb, ward.zenith.rgb, 0.5) * mix(1.0, 0.7, uNight));
+	float from_city = step(0.75, m.a) * uNight;
+	back = mix(back, m.rgb, from_city);
 	float bright = max(max(back.r, back.g), back.b);
 	float k = mix(0.14, 0.08 + 0.72 * step(0.55, bright), uNight) * step(0.25, m.a)
-		* mix(1.0, step(0.4, spill(at)) * uCity, step(0.75, m.a) * uNight);
+		* mix(1.0, city_shine(at), from_city);
 	c = mix(c, back * mix(vec3(0.74, 0.80, 0.70), vec3(1.0), uNight), k * w.band);
 	c += show(40.0) * uCity * step(0.35, spill(at)) * w.band * step(0.44, nz(vec2(at.x * 0.02 + w.row * 0.3, w.row * 0.2)).r) * 0.36;
 	c = mix(c, mix(shallow, vec3(1.0), 0.45) * (ward.light_up.rgb + ward.sunlight.rgb), w.glitter * mix(0.35, 0.85, uDay));
