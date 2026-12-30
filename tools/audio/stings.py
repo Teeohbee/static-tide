@@ -25,14 +25,14 @@ def hz(note):
     return 440.0 * 2 ** ((note - 69) / 12)
 
 
-def midi(events, instrument):
-    """events: (second, length, note, how hard)"""
-    ticks = 960
-    messages = [(0, 1, bytes([0xC0, instrument]))]
+def midi(events, instrument, bpm):
+    """events: (beat, length, note, how hard). An instrument below 0 is a drum kit"""
+    ticks, channel = 960, 9 if instrument < 0 else 0
+    messages = [(0, 1, bytes([0xC0 | channel, abs(instrument)]))]
     for at, length, note, hard in events:
         begins = round(at * ticks)
-        messages += [(begins, 2, bytes([0x90, note, hard])), (begins + max(1, int(length * ticks)), 0, bytes([0x80, note, 0]))]
-    track, last = b"\0\xff\x51\x03" + struct.pack(">I", 1_000_000)[1:], 0
+        messages += [(begins, 2, bytes([0x90 | channel, note, hard])), (begins + max(1, int(length * ticks)), 0, bytes([0x80 | channel, note, 0]))]
+    track, last = b"\0\xff\x51\x03" + struct.pack(">I", int(60_000_000 / bpm))[1:], 0
     for at, _, message in sorted(messages, key=lambda m: m[:2]):
         track += variable_length(at - last) + message
         last = at
@@ -47,10 +47,10 @@ def variable_length(n):
     return bytes(out)
 
 
-def played(events, instrument, seconds):
+def played(events, instrument, seconds, bpm=60):
     with tempfile.TemporaryDirectory() as folder:
         song, raw = Path(folder) / "song.mid", Path(folder) / "song.raw"
-        song.write_bytes(midi([*events, (seconds, 0.01, 1, 1)], instrument))
+        song.write_bytes(midi([*events, (seconds * bpm / 60, 0.01, 1, 1)], instrument, bpm))
         subprocess.run(["fluidsynth", "-ni", "-q", "-R", "0", "-C", "0", "-g", "0.7", "-r", str(SR), "-O", "float", "-T", "raw", "-F", raw, SOUNDFONT, song], check=True, capture_output=True)
         x = np.fromfile(raw, "<f4").reshape(-1, 2).astype(float)
     out = np.zeros((int(seconds * SR), 2))
@@ -116,8 +116,8 @@ def heard_in(where, x, amount):
     return x + amount * np.stack([fftconvolve(x[:, side], where[:, side])[: len(x)] for side in (0, 1)], 1)
 
 
-def tremolo(x):
-    turn = np.sin(2 * np.pi * 4.6 * np.arange(len(x)) / SR) * 0.22
+def tremolo(x, rate=4.6, depth=0.22):
+    turn = np.sin(2 * np.pi * rate * np.arange(len(x)) / SR) * depth
     return x * np.stack([1 + turn, 1 - turn], 1)
 
 
