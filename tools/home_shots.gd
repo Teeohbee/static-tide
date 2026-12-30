@@ -135,7 +135,7 @@ func _gear() -> void:
 		return {"name": record.name, "worth": int(record.worth), "fetched": int(record.worth), "condition": 1.0})
 	home.camera_rig.hold = true
 	for tier in 3:
-		for id: String in ["engine"] + Parked.ONLY_HERE:
+		for id: String in ["engine", "hold", "haul_winch", "lamp"]:
 			GameState.upgrades[id] = tier
 		GameState.changed.emit()
 		home.barge.dress(GameState.upgrades)

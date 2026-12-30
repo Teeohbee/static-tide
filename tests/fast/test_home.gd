@@ -196,9 +196,3 @@ func test_back_from_the_buttons_lands_on_the_row_it_came_from() -> void:
 	assert_str(home.menu.options[home.menu.selected].id).is_equal("remap")
 	home.current_menu.back()
 	assert_str(home.menu.options[home.menu.selected].id).is_equal("settings")
-
-func test_the_ward_isnt_parked_once_home_is_gone() -> void:
-	assert_bool(Parked.is_on).is_true()
-	remove_child(home)
-	assert_bool(Parked.is_on).is_false()
-	add_child(home)

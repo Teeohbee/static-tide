@@ -83,8 +83,7 @@ func _run() -> void:
 	for id in Treasures.ids(Treasures.ITEM) + Treasures.ids(Treasures.SIGN):
 		GameState.hand_over(id)
 	for entry: Dictionary in Upgrades.all():
-		if entry.id not in Parked.GEAR:
-			GameState.upgrades[entry.id] = Upgrades.max_level(entry.id)
+		GameState.upgrades[entry.id] = Upgrades.max_level(entry.id)
 	GameState.day = _first_day_of(weather_name)
 	GameState.hour = 21.0
 	home._apply_time_of_day(true)

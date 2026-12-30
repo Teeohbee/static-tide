@@ -28,12 +28,6 @@ var talk := HomeTalk.new()
 var passing: HomePassageMode
 var orders_due: Array[String] = []  # Paid for at the kiosk, and not on the tug yet
 
-func _enter_tree() -> void:
-	Parked.is_on = true
-
-func _exit_tree() -> void:
-	Parked.is_on = false
-
 func _build_place() -> void:
 	back_to = "Back to Home"
 	look = WardLook.new()
