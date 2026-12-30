@@ -18,10 +18,13 @@ const LEANING := 0.45
 const POST := "a8a288"
 const DEAD_HEAD := "908a70"  # Its level top catches the most light, and mustn't look switched on
 const FALLEN_IN := 0.7  # Share of the roofs with room for it
+const THE_STREET := 56.0  # Metres round its middle where nothing has fallen or grown
 const PIT := 2.8
 const BROKEN := 0.75  # Share of the lengths of parapet with a gap in them
-const KELP := ["2f3a1c", "4a4420", "26381f", "5a4a22"]
-const WEED := ["26381f", "39401f"]
+const FELL_INWARDS := 0.35  # Share of the gaps with what fell from them lying below
+const CURRENT := Vector2(-0.8, 0.45)
+const KELP := ["5a6440", "5a5a3c", "4c5e44", "5e583a"]
+const WEED := ["3e4c34", "4a5238"]
 const PLANT := ["3d4a45", "44473a", "50352a", "42504f", "57533f", "54402f"]
 
 static func draw(kit: NightKit) -> void:
@@ -62,39 +65,46 @@ static func roof(kit: WardKit, shape: PackedVector2Array, top: float) -> void:
 	var decay := WardRng.new(int(absf(at.x * 17.0 + at.y * 3.0)))
 	var room := CLEAR_OF_HER - top
 	var hole := fallen_in(shape, top)
-	_parapet(kit, shape, top, minf(0.7, room), decay)
+	var is_ruin := not _by_the_street(shape)
+	_parapet(kit, shape, top, minf(0.7, room), decay, is_ruin)
 	if not hole.is_empty():
 		_pit(kit, hole, top, decay)
 	if room > 0.25:
 		_clutter(kit, shape, top, room, r, hole)
-	if room > 0.5:
+	if room > 0.5 and is_ruin:
 		_kelp_beds(kit, shape, top, room, decay, hole)
 
-static func _parapet(kit: WardKit, shape: PackedVector2Array, top: float, high: float, r: WardRng) -> void:
+static func _parapet(kit: WardKit, shape: PackedVector2Array, top: float, high: float, r: WardRng, is_ruin: bool) -> void:
 	for i in shape.size():
 		var a := shape[i]
 		var b := shape[(i + 1) % shape.size()]
 		var long := a.distance_to(b)
-		var gap := 0.0 if r.next() > BROKEN or long < 5.0 else minf(2.5 + r.next() * 5.0, long * 0.6)
+		var gap := 0.0 if not is_ruin or r.next() > BROKEN or long < 5.0 else minf(2.5 + r.next() * 5.0, long * 0.6)
 		var from := (long - gap) * (0.15 + r.next() * 0.7)
 		var along := (b - a) / maxf(long, 0.01)
 		if gap > 0.0:
 			_curb(kit, shape, a, a + along * from, top, high)
-			_curb(kit, shape, a + along * from, a + along * (from + gap * 0.35), top, high * 0.4)
 			_curb(kit, shape, a + along * (from + gap), b, top, high)
-			_rubble(kit, shape, a + along * (from + gap * 0.6), top, high, r)
+			if r.next() < FELL_INWARDS:
+				_rubble(kit, shape, a + along * (from + gap * 0.5), top, high, r)
 		else:
 			_curb(kit, shape, a, b, top, high)
-		_weed(kit, shape, a, b, top, high, r)
+		if is_ruin:
+			_weed(kit, shape, a, b, top, high, r)
 
-# What fell inwards from a gap in the parapet
+# What fell inwards from a gap in the parapet, in a heap at the foot of it
 static func _rubble(kit: WardKit, shape: PackedVector2Array, gap: Vector2, top: float, high: float, r: WardRng) -> void:
-	var at := gap.move_toward(NightMap.middle(shape), 1.4 + r.next())
-	if high < 0.3 or -NightMap.outside(shape, at) < 0.9:
+	if high < 0.3:
 		return
-	kit.push(at.x, top - 0.1, at.y, r.next() * TAU, 0.0, 0.16)
-	_crate(kit, Vector3.ZERO, Vector3(1.3, high * 0.6, 0.5), "cloth1", Role.WALL)
-	kit.pop()
+	var heap := gap.move_toward(NightMap.middle(shape), 1.2)
+	for i in 4:
+		var at := heap + Vector2.from_angle(r.next() * TAU) * 0.55 * minf(i, 1.0)
+		var size := 1.3 - i * 0.28
+		if -NightMap.outside(shape, at) < size * 0.7:
+			continue
+		kit.push(at.x, top - 0.12, at.y, r.next() * TAU, 0.0, 0.2 * r.next())
+		_crate(kit, Vector3.ZERO, Vector3(size, high * 0.5 * size, size * 0.6), "cloth1", Role.WALL)
+		kit.pop()
 
 # Weed hanging down the wall from the roof's edge, in clumps
 static func _weed(kit: WardKit, shape: PackedVector2Array, a: Vector2, b: Vector2, top: float, high: float, r: WardRng) -> void:
@@ -108,49 +118,57 @@ static func _weed(kit: WardKit, shape: PackedVector2Array, a: Vector2, b: Vector
 		if r.next() < 0.45:
 			continue
 		for i in 4:
-			var along := clampf(middle + (i - 1.5) * 0.55, 0.5, long - 0.5)
+			var along := clampf(middle + (i - 1.5) * 0.55, 0.9, long - 0.9)
 			var foot := a + (b - a) / long * along + out * 0.12
 			kit.push(foot.x, top + high * 0.5, foot.y, atan2(out.x, out.y))
-			_frond(kit, Vector3(0, -1.2 - r.next() * 2.4, 0.1), 0.5, 0.5, paint)
+			_frond(kit, Vector3((r.next() - 0.5) * 0.6, -0.5 - r.next() * r.next() * 3.4, 0.1), 0.3 + r.next() * 0.3, 0.5, paint, Vector3.BACK)
 			kit.pop()
 
+# Each clump springs from one spot and leans the way the current runs: a few long fronds among many short ones
 static func _kelp_beds(kit: WardKit, shape: PackedVector2Array, top: float, room: float, r: WardRng, hole: PackedVector2Array) -> void:
 	var around := _around(shape)
-	for bed in 2 + int(r.next() * 3.0):
+	for bed in 2 + int(r.next() * 4.0):
 		var at := around.position + around.size * Vector2(r.next(), r.next())
 		var paint: String = r.pick(KELP)
-		var tall := minf(room - 0.15, 2.0 + r.next() * 3.6)
-		for i in 9 + int(r.next() * 6.0):
-			var foot := at + Vector2(r.next() - 0.5, r.next() - 0.5) * 3.4
+		var tall := minf(room - 0.15, 1.2 + r.next() * 4.0)
+		var count := 4 + int(r.next() * 9.0)
+		for i in count:
+			var from_root := Vector2.from_angle(r.next() * TAU) * r.next()
+			var foot := at + from_root * 0.8
+			var up := tall * lerpf(0.2, 1.0, pow(r.next(), 1.8))
+			var wide := 0.2 + r.next() * 0.35
 			var turn := r.next() * TAU
-			var up := tall * (0.55 + 0.45 * r.next())
-			var bend := (r.next() - 0.5) * minf(up, 2.0) * 0.5
-			if -NightMap.outside(shape, foot) < 1.1 or (not hole.is_empty() and Geometry2D.is_point_in_polygon(foot, hole)):
+			var lean := (from_root * 0.5 + CURRENT * (0.4 + 0.4 * r.next())) * minf(up, 2.4)
+			if NightMap.outside(shape, foot) > -1.1 or NightMap.outside(shape, foot + lean) > -0.2 or (not hole.is_empty() and Geometry2D.is_point_in_polygon(foot, hole)):
 				continue
 			kit.push(foot.x, top, foot.y, turn)
-			_frond(kit, Vector3(bend, up, bend * 0.5), 0.6, 1.0, paint)
+			lean = lean.rotated(turn)
+			_frond(kit, Vector3(lean.x, up, lean.y), wide, 1.0, paint)
 			kit.pop()
 
-# A ribbon from here to `tip`, narrowing, that sways more the further along it is
-static func _frond(kit: WardKit, tip: Vector3, wide: float, sway: float, paint: String) -> void:
-	const PARTS := 3
+# A ribbon from here to `tip`, narrowing, that sways more the further along it is. It takes the light as the roof under it does
+static func _frond(kit: WardKit, tip: Vector3, wide: float, sway: float, paint: String, facing := Vector3(0, 0.8, 0.6)) -> void:
+	const PARTS := 4
 	kit.start(paint, Role.LEAF)
 	var before := Vector2i.ZERO
 	for i in PARTS + 1:
 		var t := float(i) / PARTS
 		var at := Vector3(tip.x * t * t, tip.y * t, tip.z * t * t)
-		var half := Vector3(wide * 0.5 * (1.0 - t * t * 0.85), 0, 0)
-		var pair := Vector2i(kit.vertex(at - half, Vector3.BACK, 0, at.y, 1, 1, sway * t), kit.vertex(at + half, Vector3.BACK, 1, at.y, 1, 1, sway * t))
+		var half := Vector3(wide * 0.5 * (0.45 + 1.1 * t - 1.45 * t * t), 0, 0)
+		var pair := Vector2i(kit.vertex(at - half, facing, 0, at.y, 1, 1, sway * t), kit.vertex(at + half, facing, 1, at.y, 1, 1, sway * t))
 		if i > 0:
 			kit.quad(before.x, before.y, pair.y, pair.x)
 		before = pair
+
+static func _by_the_street(shape: PackedVector2Array) -> bool:
+	return NightMap.outside(shape, DrownedStreet.MIDDLE) < THE_STREET
 
 # Where a sunken roof has fallen in, as a ragged ring, or nothing
 static func fallen_in(shape: PackedVector2Array, top: float) -> PackedVector2Array:
 	var middle := NightMap.middle(shape)
 	var r := WardRng.new(int(absf(middle.x * 5.0 + middle.y * 19.0)))
 	var ring := PackedVector2Array()
-	if r.next() > FALLEN_IN:
+	if r.next() > FALLEN_IN or _by_the_street(shape):
 		return ring
 	var around := _around(shape)
 	for i in TRIES:

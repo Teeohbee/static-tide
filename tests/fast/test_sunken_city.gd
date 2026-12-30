@@ -82,6 +82,34 @@ func test_nothing_stands_over_a_hole() -> void:
 			for thing: Dictionary in _map.stands:
 				assert_bool(Geometry2D.is_point_in_polygon(thing.at, hole)).is_false()
 
+func test_kelp_grows_on_most_roofs_with_room_for_it() -> void:
+	var grown := 0
+	var roofs := 0
+	for building: Dictionary in _map.data.buildings:
+		var shape := NightMap.shape_of(building.shape)
+		if building.top < -5.0 and building.top > NightKit.SEEN_DOWN_TO and _area(shape) > 150.0 and NightMap.outside(shape, DrownedStreet.MIDDLE) > 80.0:
+			roofs += 1
+			grown += int(_leaves_on(shape, building.top).any(func(p: Vector3) -> bool: return p.y > building.top + 1.0))
+	assert_float(float(grown) / roofs).is_greater(0.6)
+
+func test_nothing_grows_or_falls_by_the_drowned_street() -> void:
+	for corner: Vector2 in [Vector2(30, 0), Vector2(-8, 45), Vector2(-50, -30)]:
+		var shape := _block_at(DrownedStreet.MIDDLE + corner, Vector2(16, 16))
+		assert_array(_leaves_on(shape, -8.0)).is_empty()
+		assert_array(SunkenCity.fallen_in(shape, -8.0)).is_empty()
+
+func test_a_long_roof_that_passes_the_street_has_nothing_on_it_though_its_corners_are_far_off() -> void:
+	assert_array(_leaves_on(_block_at(DrownedStreet.MIDDLE + Vector2(-100, 30), Vector2(200, 16)), -8.0)).is_empty()
+
+func _block_at(corner: Vector2, size: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([corner, corner + Vector2(size.x, 0), corner + size, corner + Vector2(0, size.y)])
+
+func _leaves_on(shape: PackedVector2Array, top: float) -> Array:
+	var kit := WardKit.new()
+	SunkenCity.roof(kit, shape, top)
+	var part: WardMesher.Part = kit.parts.loose
+	return range(part.points.size()).filter(func(i: int) -> bool: return int(part.extra[i * 4]) == WardPalette.Role.LEAF).map(func(i: int) -> Vector3: return part.points[i])
+
 func _area(shape: PackedVector2Array) -> float:
 	var twice := 0.0
 	for i in shape.size():
