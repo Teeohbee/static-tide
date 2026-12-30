@@ -14,6 +14,7 @@ const PIECES := {
 	"title": [["title"]],
 	"opening": [["opening"]],
 	"opening_end": [["opening"]],
+	"morning": [["morning"]],
 	"home": [["home-day", "home-evening", "part-rui", "part-hex", "part-pell", "part-bo", "part-yuki", "part-ines"],
 		["hum-moon", "hum-bath", "hum-open", "hum-cat", "hum-peach", "hum-swallow"]],
 	"heading_out": [["heading-out"]],
@@ -46,6 +47,7 @@ var _streams := {}  # Piece -> a stream for each voice
 var _hushed_db := 0.0
 var _next := ""  # What starts on the next beat
 var _next_in := 0.0
+var _next_layers: Array[float] = []
 var _next_falls := 0.0  # Seconds what's playing takes to make way for it
 
 func _ready() -> void:
@@ -68,7 +70,7 @@ func _process(delta: float) -> void:
 	if _next != "":
 		_next_in -= delta
 		if _next_in <= 0.0:
-			play(_next, 0.0, _next_falls)
+			play(_next, 0.0, _next_falls, _next_layers)
 	for name_of: String in _sounding.keys():
 		_step(name_of, delta)
 
@@ -98,14 +100,15 @@ func play(name_of: String, rises := 0.0, falls := 1.5, layers: Array[float] = []
 	_step(name_of, 0.0)
 
 # As play, but on the beat of what's playing now
-func play_on_the_beat(name_of: String, beat: float, falls := 1.5) -> void:
+func play_on_the_beat(name_of: String, beat: float, falls := 1.5, layers: Array[float] = []) -> void:
 	if not _sounding.has(piece) or name_of == piece:
-		play(name_of, 0.0, falls)
+		play(name_of, 0.0, falls, layers)
 		return
 	var at: float = (_sounding[piece] as Playing).players[0].get_playback_position()
 	_next = name_of
 	_next_in = beat - fposmod(at, beat)
 	_next_falls = falls
+	_next_layers = layers
 
 # How loud each layer of the piece should be, 0 to 1, and each voice's pitch
 func mix(layers: Array[float], pitches: Array[float] = []) -> void:

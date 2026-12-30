@@ -29,6 +29,7 @@ static var settings_path := GameSettings.DEFAULT_PATH  # Tests point it at a scr
 enum Back { TITLE, IN_THE_MORNING, AT_DUSK }
 
 static var back_from_sea := Back.TITLE  # How NightOut hands the player back
+static var first_morning := false  # NightOut has just brought the first finds there have been
 static var cold_open := true  # A new game opens on Mode.OPEN; tests and tools turn it off
 
 var back_to := "Back to the water"  # The pause menu's way out

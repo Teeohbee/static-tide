@@ -9,6 +9,7 @@ const BEAT := 60.0 / 78.0  # The groove's
 const ROUND := 64.0 * BEAT  # Once through it
 const ROUNDS := 3
 const RESTS := Vector2(45.0, 90.0)  # Seconds of quiet after them
+const TWO_BARS := 8.0 * BEAT  # Of piano by itself, before the groove on the first morning back
 const DUSK_TAKES := 16.0 * BEAT  # For the day's music to give way to the evening's
 const RISES := {"opening_end": 0.03}  # Seconds
 const FALLS := {"title": 1.0, "opening": 0.3, "home": 4.0 * BEAT}
@@ -18,12 +19,14 @@ var piece := ""
 var returned: Array[String] = []  # What's back with its owner
 var lit: Array[String] = []  # The signs that are on
 var is_evening := false
+var is_first_morning := false  # Until its two bars begin
 var rng := RandomNumberGenerator.new()
 
 var _parts: Array[String] = []  # What was back when the groove last came round
 var _evening := 0.0
 var _played := 0.0  # Seconds since the groove began
 var _rests_for := 0.0
+var _alone_for := 0.0  # Seconds of the two bars left
 
 # Call it every frame. is_sounding is whether any music still is, so nothing cuts in on something ringing out
 func step(place: Place, delta: float, is_sounding: bool) -> String:
@@ -52,21 +55,35 @@ func _at_home(delta: float, is_sounding: bool) -> void:
 			piece = ""
 			_rests_for = rng.randf_range(RESTS.x, RESTS.y)
 		return
+	if piece == "morning" and is_sounding:
+		_alone_for -= delta
+		if _alone_for <= 0.0:
+			_begin()
+		return
 	if piece == "title":
 		piece = ""
 	if is_sounding:
 		return
 	piece = ""
 	_rests_for -= delta
-	if _rests_for <= 0.0:
-		piece = "home"
-		_played = 0.0
-		_parts = returned
-		_evening = float(is_evening)
+	if _rests_for > 0.0:
+		return
+	if is_first_morning:
+		is_first_morning = false
+		piece = "morning"
+		_alone_for = TWO_BARS
+	else:
+		_begin()
+
+func _begin() -> void:
+	piece = "home"
+	_played = 0.0
+	_parts = returned
+	_evening = float(is_evening)
 
 # How loud each of the piece's layers is, in Music.PIECES' order
 func layers() -> Array[float]:
-	if piece == "home":
+	if piece in ["home", "morning"]:
 		return HomeMix.layers(_parts, lit, _evening)
 	return []
 

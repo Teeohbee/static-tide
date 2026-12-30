@@ -178,6 +178,8 @@ func _begin_here() -> void:
 	evening_is_due = false
 	signs_due.clear()
 	orders_due.clear()
+	music.is_first_morning = first_morning
+	first_morning = false
 	_redress()
 	walker.place(walk_map, RooftopPlan.STARTS_AT, RooftopPlan.FACING_IN)
 	camera_rig.yaw = RooftopPlan.FACING_IN
@@ -295,7 +297,10 @@ func _play_the_music(delta: float) -> void:
 	music.is_evening = GameState.phase() == Clock.Phase.DUSK
 	var was := music.piece
 	var now := music.step(_music_place(), delta, Music.is_sounding())
-	if now != was:
+	if now == "morning" and was != now:
+		Music.play(now)
+		Music.play_on_the_beat("home", HomeMusic.TWO_BARS, HomeMusic.FALLS_OTHERWISE, music.layers())
+	elif now != was and not (was == "morning" and now == "home"):
 		Music.play(now, HomeMusic.RISES.get(now, 0.0), HomeMusic.falls_in(was, now), music.layers())
 	Music.mix(music.layers())
 

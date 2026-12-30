@@ -618,6 +618,7 @@ func _tie_up() -> void:
 	hud.quiet()
 	hud.hint("")
 	Audio.play_cue("door")
+	Zone.first_morning = GameState.is_first_night() and not night.results.is_empty()
 	GameState.come_home_with(night.results)
 	_go_home(true)
 

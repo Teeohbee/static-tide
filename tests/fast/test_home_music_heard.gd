@@ -17,6 +17,7 @@ func after_test() -> void:
 	Audio.silence()
 	Music.stop()
 	Zone.back_from_sea = Zone.Back.TITLE
+	Zone.first_morning = false
 	super()
 
 func _home(fresh := true) -> Home:
@@ -146,3 +147,39 @@ func test_back_on_the_title_only_the_title_plays() -> void:
 	home.go_to_title()
 	await _wait(HomeMusic.FALLS_OTHERWISE + 0.1)
 	assert_array(Music._sounding.keys()).is_equal(["title"])
+	Zone.first_morning = true
+	home._start_game(false)
+	await _until(func() -> bool: return Music._sounding.has("morning"))
+	home.go_to_title()
+	await _wait(HomeMusic.TWO_BARS + 0.2)
+	assert_array(Music._sounding.keys()).is_equal(["title"])
+
+func _tie_up_with(finds: Array[Dictionary], skips: bool) -> Home:
+	var out := (load(NightOut.SCENE) as PackedScene).instantiate() as NightOut
+	place.add_child(out)
+	await _until(func() -> bool: return not out.fx.is_busy())
+	out.night.results.assign(finds)
+	out._tie_up()
+	await _until(func() -> bool: return place.get_child(-1) is Home)
+	var home := place.get_child(-1) as Home
+	await _until(func() -> bool: return not home.fx.is_busy())
+	if skips:
+		Input.action_press("back")
+	await _until(func() -> bool: return home.mode == Zone.Mode.WALK)
+	Input.action_release("back")
+	return home
+
+func test_the_first_morning_with_finds_has_its_two_bars_skipped_or_not_and_no_other_has() -> void:
+	var trunk: Array[Dictionary] = [{"name": "Tin trunk", "condition": 1.0, "worth": 20, "fetched": 20}]
+	for night: Array in [[[], false, false], [trunk, true, true], [trunk, false, false]]:
+		var finds: Array[Dictionary] = []
+		finds.assign(night[0])
+		var home := await _tie_up_with(finds, night[1])
+		await _until(func() -> bool: return not _heard().is_empty())
+		assert_array(_heard()).is_equal(["morning"] if night[2] else ["home"])
+		await _wait(HomeMusic.TWO_BARS + 0.2)
+		assert_array(_heard()).is_equal(["home"])
+		assert_float(_layers()[0]).is_equal(1.0)
+		home.free()
+		Music.stop()
+		GameState.hour = Clock.DUSK_START

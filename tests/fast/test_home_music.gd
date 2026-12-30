@@ -84,3 +84,9 @@ func test_what_came_back_during_the_rest_is_in_from_the_start() -> void:
 	while music.piece == "":
 		_play(STEP)
 	assert_array(music.layers()).is_equal(HomeMix.layers(["star_globe"], [], 0.0))
+
+func test_the_first_morning_has_two_bars_before_the_groove_and_only_once() -> void:
+	music.is_first_morning = true
+	var asked := _play(300.0)
+	assert_array(asked.map(func(it: Array) -> String: return it[0])).is_equal(["morning", "home", "", "home"])
+	assert_float(asked[1][1] - asked[0][1]).is_equal_approx(HomeMusic.TWO_BARS, 2.0 * STEP)
