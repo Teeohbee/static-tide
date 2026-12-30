@@ -8,10 +8,12 @@ const CARD_TITLE := "SALTLIGHT WARD"
 const CARD_SUB := "塩光区  //  DAY 01  //  18:00"
 
 var elapsed := 0.0
+var is_cut_short := false
 var _ending := false
 
 func enter() -> void:
 	elapsed = 0.0
+	is_cut_short = false
 	_ending = false
 	zone.camera_rig.hold = true
 	zone.camera.global_transform = zone.cold_open_view(0.0)
@@ -23,6 +25,7 @@ func process(delta: float, input: WardInput) -> void:
 	zone.camera.global_transform = zone.cold_open_view(elapsed)
 	var skipped := elapsed >= SKIP_AFTER and (input.act_pressed or input.just_pressed("back") or input.just_pressed("pause"))
 	if skipped or elapsed >= SECONDS:
+		is_cut_short = elapsed < SECONDS
 		_ending = true
 		zone.fx.cut(_meet_rui, CARD_TITLE, CARD_SUB, 1.4)
 

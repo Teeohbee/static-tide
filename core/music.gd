@@ -11,6 +11,9 @@ const LAYERS_CHANGE := 0.8  # How fast a layer comes and goes, in full strength 
 const HUSHES_AT := 12.0  # Decibels a second
 # A piece is the voices that play together, each of them layers that share a pitch and can't drift apart
 const PIECES := {
+	"title": [["title"]],
+	"opening": [["opening"]],
+	"opening_end": [["opening"]],
 	"heading_out": [["heading-out"]],
 	"held": [["held-left-dark", "held-left-bright"], ["held-middle-dark", "held-middle-bright", "held-top"], ["held-right-dark", "held-right-bright"]],
 	"homeward": [["homeward-guitar", "homeward-piano", "homeward-strings"]],
@@ -19,6 +22,7 @@ const PIECES := {
 	"night_5": [["night-05"]], "night_6": [["night-06"]], "night_7": [["night-07"]], "night_8": [["night-08"]],
 	"night_9": [["night-09"]], "night_10": [["night-10"]], "night_11": [["night-11"]], "night_12": [["night-12"]],
 }
+const STARTS_AT := {"opening_end": 8.98}  # Seconds into its file, just ahead of the chord under the title card
 const KEEPS_ITS_PLACE: Array[String] = ["homeward"]  # Waits where it was when another takes over, and carries on from there
 
 class Playing:
@@ -111,10 +115,11 @@ func mix(layers: Array[float], pitches: Array[float] = []) -> void:
 		if absf(playing.players[voice].pitch_scale - pitches[voice]) >= PITCH_STEP:
 			playing.players[voice].pitch_scale = pitches[voice]
 
-# Ends all of it, whatever was waiting included
+# Ends all of it, whatever was waiting included, and sooner than it was already falling away
 func stop(falls := 0.0) -> void:
 	play("", 0.0, falls)
 	for name_of: String in _sounding.keys():
+		_fall(_sounding[name_of], falls)
 		if falls <= 0.0:
 			_end(name_of)
 	forget()
@@ -162,11 +167,12 @@ func _start(name_of: String, layers: Array[float]) -> void:
 	_sounding[name_of] = starting
 	_write(starting)
 	for player in starting.players:
-		player.play()
+		player.play(STARTS_AT.get(name_of, 0.0))
 
 static func _fall(falling: Playing, falls: float) -> void:
+	var glides := 1.0 / falls if falls > 0.0 else INF
+	falling.glides = glides if falling.target > 0.0 else maxf(falling.glides, glides)
 	falling.target = 0.0
-	falling.glides = 1.0 / falls if falls > 0.0 else INF
 
 func _step(name_of: String, delta: float) -> void:
 	var playing: Playing = _sounding[name_of]
