@@ -25,7 +25,7 @@ if [ "${1:-}" = --screen ]; then
 	show=(godot)
 	see=(--headless --fixed-fps 60)
 	if [ "$part" != big ]; then
-		see=(--windowed --resolution 640x400)
+		see=(--windowed --resolution 640x400 --fixed-fps 60)  # Or she rocks to a different place each run
 		# In the background, so it doesn't take the focus
 		[ "$(uname)" = Darwin ] && show=(open -g -n -W -a Godot --env "HOME=$RUN_DIR/screen-$part" --stdout "$OUT/screen-$part.log" --stderr "$OUT/screen-$part.log" --args)
 	fi
