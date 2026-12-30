@@ -2,16 +2,21 @@ class_name NightSkyline
 extends RefCounted
 # The towers round the flooded ward and the adverts hung on them: along local x, facing local z
 
-enum Shape { STEPPED, ROUND, TWIN, SAUCER, TWISTED, BLOCK }  # The first five are WardCity.Tower's
+enum Shape { STEPPED, ROUND, TWIN, SAUCER, TWISTED, BLOCK, SLOPED, DOME, PYRAMID, BRIDGED, ARCH }  # The first five are WardCity.Tower's
 enum Light { AMBER, CREAM, COLD, PINK, DARK }  # In the order of TOWER_LIGHTS, in ward_surface.gdshaderinc
 enum Size { LOW, MIDDLE, THIN, GIANT }
 
 const SIZES := {
-	Size.LOW: {"wide": Vector2(35, 55), "high": Vector2(20, 40), "shapes": [Shape.BLOCK]},
-	Size.MIDDLE: {"wide": Vector2(19, 27), "high": Vector2(55, 85), "shapes": [Shape.STEPPED, Shape.ROUND, Shape.TWIN, Shape.SAUCER, Shape.TWISTED, Shape.BLOCK]},
-	Size.THIN: {"wide": Vector2(8, 12), "high": Vector2(85, 125), "shapes": [Shape.ROUND, Shape.BLOCK, Shape.STEPPED]},
-	Size.GIANT: {"wide": Vector2(32, 40), "high": Vector2(190, 225), "shapes": [Shape.STEPPED, Shape.ROUND, Shape.TWISTED]},
+	Size.LOW: {"wide": Vector2(35, 55), "high": Vector2(20, 40), "shapes": [Shape.BLOCK, Shape.SLOPED, Shape.DOME, Shape.PYRAMID]},
+	Size.MIDDLE: {"wide": Vector2(19, 27), "high": Vector2(55, 85), "shapes": [Shape.STEPPED, Shape.ROUND, Shape.TWIN, Shape.SAUCER, Shape.TWISTED, Shape.BLOCK, Shape.SLOPED, Shape.BRIDGED]},
+	Size.THIN: {"wide": Vector2(8, 12), "high": Vector2(85, 125), "shapes": [Shape.ROUND, Shape.BLOCK, Shape.STEPPED, Shape.SLOPED]},
+	Size.GIANT: {"wide": Vector2(32, 40), "high": Vector2(190, 225), "shapes": [Shape.STEPPED, Shape.ROUND, Shape.TWISTED, Shape.SLOPED]},
 }
+const BRIDGED_WIDE := Vector2(34, 44)
+const TALLER := {Shape.DOME: 1.4, Shape.PYRAMID: 1.6}  # Or they'd be lost among the blocks
+const ARCH_HIGH := Vector2(48, 62)
+const ARCH_EVERY := 3  # Gaps, so that there's only sky to see through it
+const SLOPES_FROM := 0.68  # The share of its height where a sloped one's low side ends
 const LIGHTS := {Light.AMBER: 0.28, Light.CREAM: 0.20, Light.COLD: 0.24, Light.PINK: 0.15, Light.DARK: 0.13}
 const FRONT := {"z": -44.0, "taller": 0.0, "share": 0.95, "sizes": {Size.LOW: 0.34, Size.MIDDLE: 0.42, Size.THIN: 0.24}}
 const BACK := {"z": -112.0, "taller": 30.0, "share": 0.8, "sizes": {Size.MIDDLE: 0.55, Size.THIN: 0.33, Size.GIANT: 0.25}}
@@ -46,9 +51,13 @@ static func towers(r: WardRng, from: float, to: float) -> Array[Dictionary]:
 		while true:
 			var it := _tower(r, row, last, giant, x - giant.x > GIANTS_APART)
 			x += it.wide / 2.0
-			for gap in gaps:
+			for i in gaps.size():
+				var gap := gaps[i]
 				if x + it.wide / 2.0 > gap.x and x - it.wide / 2.0 < gap.y:
 					x = gap.y + it.wide / 2.0
+					if row == FRONT and i % ARCH_EVERY == 1:
+						all.append(_arch(r, gap, last))
+						it.light = _light(r, [all[-1].light])
 			if x + it.wide / 2.0 > to:
 				break
 			it.x = x
@@ -79,16 +88,23 @@ static func _tower(r: WardRng, row: Dictionary, last: Dictionary, giant: Diction
 		if size == Size.GIANT and not may_be_giant or SIZES[size].shapes == [last.shape]:
 			sizes.erase(size)
 	var size: Size = _one_of(r, sizes)
-	var lights := LIGHTS.duplicate()
-	lights.erase(last.light)
-	var used := [last.shape]
-	if size == Size.GIANT:
-		lights.erase(giant.light)
-		used.append(giant.shape)
+	var befores := [last, giant] if size == Size.GIANT else [last]
 	var kind: Dictionary = SIZES[size]
-	return {"row": row, "size": size, "light": _one_of(r, lights), "own": r.next(), "z": row.z - r.next() * 22.0,
-		"shape": r.pick(kind.shapes.filter(func(shape: Shape) -> bool: return not shape in used)),
-		"wide": lerpf(kind.wide.x, kind.wide.y, r.next()), "high": lerpf(kind.high.x, kind.high.y, r.next()) + row.taller}
+	var light := _light(r, befores.map(func(it: Dictionary) -> int: return it.light))
+	var shape: Shape = r.pick(kind.shapes.filter(func(one: Shape) -> bool: return befores.all(func(it: Dictionary) -> bool: return it.shape != one)))
+	var wide: Vector2 = BRIDGED_WIDE if shape == Shape.BRIDGED else kind.wide
+	return {"row": row, "size": size, "light": light, "own": r.next(), "z": row.z - r.next() * 22.0, "shape": shape,
+		"wide": lerpf(wide.x, wide.y, r.next()), "high": lerpf(kind.high.x, kind.high.y, r.next()) * TALLER.get(shape, 1.0) + row.taller}
+
+static func _arch(r: WardRng, gap: Vector2, last: Dictionary) -> Dictionary:
+	return {"row": FRONT, "size": Size.MIDDLE, "light": _light(r, [last.light, Light.DARK]), "own": r.next(), "z": FRONT.z - 11.0, "shape": Shape.ARCH,
+		"x": (gap.x + gap.y) / 2.0, "wide": minf(gap.y - gap.x - 4.0, 44.0), "high": lerpf(ARCH_HIGH.x, ARCH_HIGH.y, r.next())}
+
+static func _light(r: WardRng, but_not: Array) -> Light:
+	var lights := LIGHTS.duplicate()
+	for light: Light in but_not:
+		lights.erase(light)
+	return _one_of(r, lights) as Light
 
 # One of the keys, each as likely as its share
 static func _one_of(r: WardRng, shares: Dictionary) -> int:
@@ -122,6 +138,8 @@ static func wall(it: Dictionary, up: float) -> Vector2:
 			return Vector2(wide, wide * 0.5 * (cos(turn) + sin(turn)))
 		Shape.BLOCK:
 			return Vector2(it.wide, _deep(it) / 2.0)
+		Shape.SLOPED:
+			return Vector2(it.wide if share < SLOPES_FROM else 0.0, _deep(it) / 2.0)
 	return Vector2.ZERO
 
 static func _deep(it: Dictionary) -> float:
@@ -129,19 +147,109 @@ static func _deep(it: Dictionary) -> float:
 
 static func draw_tower(kit: WardKit, r: WardRng, it: Dictionary) -> void:
 	kit.shared_random = random_for(it)
-	if it.shape == Shape.BLOCK:
-		_block(kit, r, it)
-	else:
+	var paint := "city" if it.own < 0.5 else "city2"
+	kit.push(it.x, WardCity.WALL_TOP, it.z)
+	match it.shape:
+		Shape.BLOCK:
+			_block(kit, r, it, paint)
+		Shape.SLOPED:
+			_sloped(kit, it, paint)
+		Shape.DOME:
+			_dome(kit, it, paint)
+		Shape.PYRAMID:
+			_pyramid(kit, it, paint)
+		Shape.BRIDGED:
+			_bridged(kit, it, paint)
+		Shape.ARCH:
+			_archway(kit, it, paint)
+	kit.pop()
+	if it.shape <= Shape.TWISTED:
 		WardCity._tower(kit, r, it.x, it.z, it.wide, it.high, it.shape, 12)
 	kit.shared_random = -1.0
 
-static func _block(kit: WardKit, r: WardRng, it: Dictionary) -> void:
-	var foot := Vector3(it.x, WardCity.WALL_TOP, it.z)
+static func _block(kit: WardKit, r: WardRng, it: Dictionary, paint: String) -> void:
 	var deep := _deep(it)
-	var paint := "city" if r.next() < 0.5 else "city2"
-	kit.box(foot + Vector3(0, it.high / 2.0, 0), Vector3(it.wide, it.high, deep), paint, WardCity.Role.CITY, WardCity.EXACT)
-	kit.box(foot + Vector3(0, it.high, 0), Vector3(it.wide + 0.7, 0.6, deep + 0.7), "cstrip", WardCity.Role.STRIP, WardCity.EXACT)
-	kit.box(foot + Vector3((r.next() - 0.5) * it.wide * 0.5, it.high + 2.0, 0), Vector3(it.wide * 0.3, 4.0, deep * 0.5), WardCity.PAINT, WardCity.Role.WHITE, WardCity.EXACT)
+	kit.box(Vector3(0, it.high / 2.0, 0), Vector3(it.wide, it.high, deep), paint, WardCity.Role.CITY, WardCity.EXACT)
+	_ledge(kit, it.high, it.wide, deep)
+	kit.box(Vector3((r.next() - 0.5) * it.wide * 0.5, it.high + 2.0, 0), Vector3(it.wide * 0.3, 4.0, deep * 0.5), WardCity.PAINT, WardCity.Role.WHITE, WardCity.EXACT)
+
+static func _ledge(kit: WardKit, up: float, wide: float, deep: float) -> void:
+	kit.box(Vector3(0, up, 0), Vector3(wide + 0.7, 0.6, deep + 0.7), "cstrip", WardCity.Role.STRIP, WardCity.EXACT)
+
+static func _sloped(kit: WardKit, it: Dictionary, paint: String) -> void:
+	var half: float = it.wide / 2.0
+	var side := 1.0 if fposmod(it.own * 10.0, 1.0) < 0.5 else -1.0
+	var low := Vector2(-half * side, it.high * SLOPES_FROM)
+	var top := Vector2(half * side, it.high)
+	_front(kit, [Vector2(low.x, 0), low, top, Vector2(top.x, 0)], it, paint)
+	var middle := (low + top) / 2.0
+	for edge: float in [-0.5, 0.5]:
+		kit.box(Vector3(middle.x, middle.y, _deep(it) * edge), Vector3(low.distance_to(top) + 0.7, 0.7, 0.7), "cstrip", WardCity.Role.STRIP,
+			{"exact": true, "turn_z": atan((top.y - low.y) / (top.x - low.x))})
+
+static func _dome(kit: WardKit, it: Dictionary, paint: String) -> void:
+	var base: float = it.high * 0.4
+	kit.box(Vector3(0, base / 2.0, 0), Vector3(it.wide, base, DEEPEST), paint, WardCity.Role.CITY, WardCity.EXACT)
+	_ledge(kit, base, it.wide, DEEPEST)
+	kit.ball(Vector3(0, base, 0), Vector3(it.wide * 0.4, it.high - base, DEEPEST * 0.48), paint, WardCity.Role.CITY, {"sides": 14})
+	kit.pillar(Vector3(0, it.high - 0.5, 0), 0.7, 0.1, it.high * 0.25, WardCity.PAINT, WardCity.Role.WHITE, {"sides": 5, "exact": true})
+
+static func _pyramid(kit: WardKit, it: Dictionary, paint: String) -> void:
+	const STEPS := 5
+	var step: float = it.high / STEPS
+	for i in STEPS:
+		var share := 1.0 - i * 0.19
+		kit.box(Vector3(0, step * (i + 0.5), 0), Vector3(it.wide * share, step, DEEPEST * share), paint, WardCity.Role.CITY, WardCity.EXACT)
+		_ledge(kit, step * (i + 1), it.wide * share, DEEPEST * share)
+
+static func _bridged(kit: WardKit, it: Dictionary, paint: String) -> void:
+	var leg: float = it.wide * 0.27
+	var out: float = (it.wide - leg) / 2.0
+	for side: float in [-1.0, 1.0]:
+		var high: float = it.high * (1.0 if side < 0.0 else 0.88)
+		kit.box(Vector3(out * side, high / 2.0, 0), Vector3(leg, high, leg), paint, WardCity.Role.CITY, WardCity.EXACT)
+		kit.box(Vector3(out * side, high, 0), Vector3(leg + 0.7, 0.6, leg + 0.7), "cstrip", WardCity.Role.STRIP, WardCity.EXACT)
+	var up: float = it.high * 0.66
+	kit.box(Vector3(0, up, 0), Vector3(it.wide - leg * 2.0, 5.0, leg * 0.6), paint, WardCity.Role.CITY, WardCity.EXACT)
+	for y: float in [-2.6, 2.6]:
+		kit.box(Vector3(0, up + y, 0), Vector3(it.wide - leg * 2.0, 0.5, leg * 0.6 + 0.6), "cstrip", WardCity.Role.STRIP, WardCity.EXACT)
+
+static func _archway(kit: WardKit, it: Dictionary, paint: String) -> void:
+	const BENDS := 8
+	var half: float = it.wide / 2.0
+	var opening := half * 0.58
+	var springs: float = it.high * 0.8 - opening
+	var inside := PackedVector2Array([Vector2(opening, 0)])
+	for i in BENDS + 1:
+		inside.append(Vector2(0, springs) + Vector2.from_angle(PI * i / BENDS) * opening)
+	inside.append(Vector2(-opening, 0))
+	_front(kit, PackedVector2Array([Vector2(-half, 0), Vector2(-half, it.high), Vector2(half, it.high), Vector2(half, 0)]) + inside, it, paint)
+	_ledge(kit, it.high, it.wide, _deep(it))
+	kit.start("cstrip", WardCity.Role.STRIP)
+	for i in inside.size() - 1:
+		var a := inside[i]
+		var b := inside[i + 1]
+		kit.tube(Vector3(a.x, a.y, _deep(it) / 2.0), Vector3(b.x, b.y, _deep(it) / 2.0), 0.45, 0.45, "cstrip", WardCity.Role.STRIP, {"sides": 4, "keep": true, "open": true, "exact": true})
+
+# A building cut to an outline as it's seen from the front
+static func _front(kit: WardKit, shape: PackedVector2Array, it: Dictionary, paint: String) -> void:
+	var half := _deep(it) / 2.0
+	kit.start(paint, WardCity.Role.CITY)
+	var corners := Geometry2D.triangulate_polygon(shape)
+	for side: float in [-1.0, 1.0]:
+		var rim := []
+		for p in shape:
+			rim.append(kit.vertex(Vector3(p.x, p.y, half * side), Vector3(0, 0, side), p.x + it.wide / 2.0, p.y, it.wide, it.high))
+		for i in range(0, corners.size(), 3):
+			kit.triangle(rim[corners[i]], rim[corners[i + 1]], rim[corners[i + 2]])
+	var turn := 1.0 if Geometry2D.is_polygon_clockwise(shape) else -1.0
+	for i in shape.size():
+		var a := shape[i]
+		var b := shape[(i + 1) % shape.size()]
+		var out := Vector3(a.y - b.y, b.x - a.x, 0).normalized() * turn
+		var along := a.distance_to(b)
+		kit.quad(kit.vertex(Vector3(a.x, a.y, -half), out, 0, a.y, half * 2.0, it.high), kit.vertex(Vector3(a.x, a.y, half), out, half * 2.0, a.y, half * 2.0, it.high),
+			kit.vertex(Vector3(b.x, b.y, half), out, half * 2.0, a.y + along, half * 2.0, it.high), kit.vertex(Vector3(b.x, b.y, -half), out, 0, a.y + along, half * 2.0, it.high))
 
 # --- Adverts ---
 

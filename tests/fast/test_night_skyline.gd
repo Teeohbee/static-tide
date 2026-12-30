@@ -26,7 +26,7 @@ func test_neighbours_never_share_a_shape_or_a_light() -> void:
 			assert_int(all[i].light).is_not_equal(all[i - 1].light)
 
 func test_there_are_wide_low_blocks_thin_towers_and_a_few_giants() -> void:
-	assert_bool(_of(Size.LOW).all(func(it: Dictionary) -> bool: return it.wide >= 35.0 and it.high <= 45.0)).is_true()
+	assert_bool(_of(Size.LOW).all(func(it: Dictionary) -> bool: return it.wide >= 34.0 and it.high <= 65.0)).is_true()
 	assert_bool(_of(Size.THIN).all(func(it: Dictionary) -> bool: return it.wide <= 12.0 and it.high >= 80.0)).is_true()
 	assert_bool(_of(Size.GIANT).all(func(it: Dictionary) -> bool: return it.high >= 190.0)).is_true()
 	assert_int(_of(Size.LOW).size()).is_greater(10)
@@ -56,6 +56,45 @@ func test_no_tower_stands_in_the_next() -> void:
 	for i in range(1, all.size()):
 		if all[i].row == all[i - 1].row:
 			assert_float(all[i].x - all[i].wide / 2.0).is_greater(all[i - 1].x + all[i - 1].wide / 2.0)
+
+func test_every_shape_is_used() -> void:
+	var used := {}
+	for it in _towers():
+		used[it.shape] = true
+	assert_int(used.size()).is_equal(Shape.size())
+
+func test_an_arch_has_only_sky_behind_it() -> void:
+	var all := _towers()
+	var arches := all.filter(func(it: Dictionary) -> bool: return it.shape == Shape.ARCH)
+	assert_int(arches.size()).is_greater(1)
+	for arch: Dictionary in arches:
+		for it in all:
+			assert_bool(it == arch or absf(it.x - arch.x) >= (it.wide + arch.wide) / 2.0).is_true()
+
+func test_an_arch_has_a_way_through_it() -> void:
+	var kit := WardKit.new()
+	NightSkyline.draw_tower(kit, WardRng.new(3), {"x": 0.0, "z": 0.0, "wide": 40.0, "high": 55.0, "shape": Shape.ARCH, "light": 0, "own": 0.3, "finish": 0})
+	var part: WardMesher.Part = kit.parts.loose
+	for up: float in [4.0, 15.0, 25.0]:
+		for i in range(0, part.indices.size(), 3):
+			var corners: Array[Vector2] = []
+			for k in 3:
+				var p := part.points[part.indices[i + k]]
+				corners.append(Vector2(p.x, p.y))
+			if Geometry2D.point_is_inside_triangle(Vector2(0.5, WardCity.WALL_TOP + up), corners[0], corners[1], corners[2]):
+				fail("closed %d m up" % up)
+				return
+
+func test_every_tower_reaches_its_height_within_its_width() -> void:
+	for shape: int in Shape.values():
+		var kit := WardKit.new()
+		NightSkyline.draw_tower(kit, WardRng.new(3), {"x": 0.0, "z": 0.0, "wide": 24.0, "high": 80.0, "shape": shape, "light": 0, "own": 0.3})
+		var bounds := AABB(Vector3.ZERO, Vector3.ZERO)
+		for point: Vector3 in kit.parts.loose.points:
+			bounds = bounds.expand(point)
+		assert_float(bounds.end.y).is_greater(WardCity.WALL_TOP + 79.0)
+		if shape > Shape.TWISTED:
+			assert_float(bounds.size.x).is_less(26.0)
 
 func test_every_light_is_used_and_few_are_dark() -> void:
 	var count := {}
