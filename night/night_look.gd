@@ -22,6 +22,8 @@ var sonar_light := Vector4.ZERO  # The same for the light off the sonar's screen
 var console_lamp := Vector4.ZERO  # The same for the lamp over the console
 var skyline := Vector2.ZERO  # How bright the city's own lights are, then its adverts
 var struck_at := 0.0  # Which way the lightning is, in radians round from north
+var afterglow := 0.0  # What is left of an amber sunset, low in the west
+var haze := 0.0  # Over the far skyline
 var at_work := 0.0  # 0 sailing to 1 at the console
 var _sea_buffer: RID
 var _still_buffer: RID
@@ -118,7 +120,7 @@ func sea_uniforms() -> RID:
 	var turn := tug.global_basis.get_euler().y
 	_sea_buffer = _fill(_sea_buffer, PackedFloat32Array([sea.swell, sea.time, bolt(), struck_at,
 		tug.global_position.x, tug.global_position.z, sin(turn), cos(turn),
-		work_lamp.x, work_lamp.y, work_lamp.z, work_lamp.w]))
+		work_lamp.x, work_lamp.y, work_lamp.z, work_lamp.w, afterglow, haze, 0.0, 0.0]))
 	return _sea_buffer
 
 # What still_water.glslinc reads: the signs, then the lamp

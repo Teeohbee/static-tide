@@ -337,6 +337,13 @@ func test_rain_ashore_is_rain_at_sea_and_any_other_night_is_amber() -> void:
 		assert_dict(out.look.sky).is_equal(WeatherLook.sky(weather if is_wet else "sunset"))
 		assert_bool(Ambience.storming).is_equal(weather == "storm")
 
+func test_amber_and_fog_nights_each_have_something_a_clear_one_has_not() -> void:
+	var out := _night_out()
+	for weather: String in Calendar.WEATHERS:
+		out.cast_off(weather)
+		assert_float(out.look.afterglow).is_equal(float(weather == "sunset"))
+		assert_float(out.look.haze).is_equal(float(weather == "fog"))
+
 func test_a_storm_at_sea_has_lightning_and_the_settings_soften_it() -> void:
 	var out := _night_out()
 	out.cast_off("storm")

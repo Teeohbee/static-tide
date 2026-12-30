@@ -4,6 +4,7 @@ layout(set = 0, binding = 7, std140) uniform Sea {
 	vec4 swell;      // How high, 0 to 1, then its clock; how bright a bolt of lightning is and which way
 	vec4 tug;        // Where she is (x, z), then the sine and cosine of her heading
 	vec4 work_lamp;  // Over the tug's line, and how bright
+	vec4 air;        // How much of the sunset is left, then how thick the haze is over the skyline
 } sea;
 
 #define uSwell sea.swell.x
@@ -17,9 +18,9 @@ const vec4 LENGTHS = vec4(54.0, 35.0, 22.0, 13.0);
 const float SHARP = 0.22;
 const float HIGHEST = 2.1;
 const vec3 LEE = vec3(35.0, 210.0, 0.10);
-const vec3 REEF = vec3(25.0, 120.0, 0.45);
 const vec2 STORM_LEE = vec2(25.0, 90.0);
 const float LIGHT_SWELL = 0.24;
+const vec3 REEF = vec3(25.0, 120.0, 0.45);
 const vec2 LANTERN = vec2(-538.5, 183.0);
 const vec3 HULL = vec3(1.35, 4.0, 2.0);  // Half her width and length, inside the planking, and how far the sea is pushed down within
 const int STEPS = 14;
