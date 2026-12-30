@@ -11,8 +11,8 @@ const AMBIENT_BUS := "Ambient"  # The engine and the water, under everything
 const VOICE_BUS := "Voice"
 const STINGS_BUS := "Stings"  # Records, the catch, story beats: the music and ambience duck under these and voices
 const BUS_NAMES: Array[String] = [SFX_BUS, AMBIENT_BUS, VOICE_BUS, STINGS_BUS]
-# Each key bus's threshold, set from its cues' peaks so a voice or a record pulls the mix down 6-8 dB
-const DUCK_THRESHOLD_DB := {VOICE_BUS: -45.0, STINGS_BUS: -30.0}
+# Each key bus's threshold, by measuring: a voice pulls the mix down 12 dB at its deepest, a find 9-15 and 5-6 on average
+const DUCK_THRESHOLD_DB := {VOICE_BUS: -45.0, STINGS_BUS: -22.0}
 const DUCK_RATIO := 2.0
 const DUCK_RELEASE_MS := 400.0
 
@@ -133,6 +133,28 @@ const CUES := {
 	"crack_glass_1": {"files": ["crack-glass-1"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.05},
 	"crack_glass_2": {"files": ["crack-glass-2"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.05},
 	"crack_glass_3": {"files": ["crack-glass-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.05},
+	# Up and out of the water, what it turned out to be, and onto the foredeck
+	"surface_rise": {"files": ["surface-rise"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	"surface_light": {"files": ["surface-light"], "waits": true, "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.02},
+	"surface_mid": {"files": ["surface-mid"], "waits": true, "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.02},
+	"surface_heavy": {"files": ["surface-heavy"], "waits": true, "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.02},
+	"surface_drips": {"layers": ["surface-drips"], "bus": SFX_BUS},
+	"found_salvage": {"files": ["sting-salvage-1", "sting-salvage-2", "sting-salvage-3", "sting-salvage-4", "sting-salvage-5"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_rui": {"files": ["sting-lost-rui"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_hex": {"files": ["sting-lost-hex"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_pell": {"files": ["sting-lost-pell"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_bo": {"files": ["sting-lost-bo"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_yuki": {"files": ["sting-lost-yuki"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_ines": {"files": ["sting-lost-ines"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_moon": {"files": ["sting-sign-moon"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_bath": {"files": ["sting-sign-bath"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_open": {"files": ["sting-sign-open"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_cat": {"files": ["sting-sign-cat"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_peach": {"files": ["sting-sign-peach"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"found_swallow": {"files": ["sting-sign-swallow"], "waits": true, "bus": STINGS_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"stow_light": {"files": ["stow-light"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	"stow_mid": {"files": ["stow-mid"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	"stow_heavy": {"files": ["stow-heavy"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
 	# Ashore
 	"footstep": {"sound": "footstep", "variations": 4,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},

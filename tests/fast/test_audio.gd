@@ -118,6 +118,22 @@ func test_a_new_cue_takes_a_free_player_rather_than_cutting_one_off() -> void:
 	assert_object(Audio.last_cue_player).is_not_same(first_player)
 	assert_bool(first_player.playing).is_true()
 
+func test_a_new_cue_leaves_a_paused_one_its_player() -> void:
+	Audio.silence()
+	Audio.play_cue("found_moon")
+	var paused := Audio.last_cue_player
+	get_tree().paused = true
+	Audio._update_cues(0.0)
+	get_tree().paused = false
+	assert_bool(paused.stream_paused).is_true()
+	for cue_name: String in ["ui_select", "ui_deny", "sell", "buy", "gift", "menu_open", "menu_close"]:
+		Audio.play_cue(cue_name)
+	var free := Audio.last_cue_player
+	free.stop()
+	Audio.play_cue("door")
+	assert_object(Audio.last_cue_player).is_same(free)
+	Audio.silence()
+
 func test_a_voice_plays_at_the_speakers_pitch() -> void:
 	var cue: Dictionary = Audio.CUES["voice"]
 	Audio.play_voice(Audio.VOICE_BASE_HZ * 0.5)

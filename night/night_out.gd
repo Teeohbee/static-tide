@@ -28,6 +28,7 @@ const LAMP_SWING := 2.4
 const SIGN_WIDTHS := Vector2(3.2, 6.0)  # Of still water, over the smallest thing and the biggest
 const THING_WIDTHS := Vector2(0.8, 2.6)
 const CARD_AFTER := 1.1  # Seconds to see it come up
+const DRIPS := Vector2(1.0, 3.0)  # Seconds up when the dripping's first heard, and when it's all there is
 const GOES_OVER := 3.5  # How fast the camera moves between the sail and the console
 # Where things are stowed, in the hull's frame
 const STOWED_AT: Array[Vector3] = [Vector3(-0.5, 0.96, -1.6), Vector3(0.5, 0.98, -1.8), Vector3(0.0, 1.10, -2.7), Vector3(0.0, 1.45, -1.5), Vector3(0.0, 0.98, -3.15), Vector3(-0.1, 1.5, -2.15)]
@@ -410,6 +411,8 @@ func _haul(delta: float, hold: bool) -> void:
 func _sound(haul: SteerHaul, delta: float) -> void:
 	for cue in sound.step(haul, minf(delta, 0.05)):
 		Audio.play_cue(cue)
+	if not sound.is_surfacing:
+		Audio.stop_cue("surface_rise")
 	var loops := HaulSound.loops(haul, sound.winch)
 	for cue: String in loops:
 		Audio.hold_cue(cue, loops[cue].x, loops[cue].y)
@@ -471,7 +474,6 @@ func _surface(haul: SteerHaul) -> void:
 	since = 0.0
 	barge.pulled = 0.35
 	deck.fill_the_screen(false)
-	Audio.play_cue("land_splash")
 	Haptics.play("haul_land")
 	hud.quiet()
 	hud.hint("")
@@ -481,11 +483,12 @@ func _surface(haul: SteerHaul) -> void:
 # It hangs in the lamplight while you see what it is, then goes on the foredeck
 func _look_it_over(delta: float) -> void:
 	deck.machine.hold_up(night.current.haul, delta)
+	Audio.hold_cue("surface_drips", clampf(inverse_lerp(DRIPS.x, DRIPS.y, since), 0.0, 1.0))
 	if since < CARD_AFTER:
 		return
 	if not hud.card.visible:
 		hud.show_card(night.current.haul.thing, night.what_it_fetched())
-		Audio.play_cue("sell" if night.current.thing.treasure == "" else "gift")
+		Audio.play_cue(HaulSound.found(night.current.thing))
 	elif Input.is_action_just_pressed("act"):
 		_stow()
 
@@ -493,7 +496,9 @@ func _stow() -> void:
 	deck.machine.hand_over()
 	SalvageModel.lay(_catch, STOWED_AT[_stowed], _stowed)
 	_stowed += 1
-	Audio.play_cue("fish_flop")
+	for pour in HaulSound.SURFACES:
+		Audio.stop_cue(pour)
+	Audio.play_cue(HaulSound.stowed(night.current.thing))
 	night.stow(barge.at())
 	_leave_the_console()
 	hud.say("The hold's full. Make for the flashing green buoy." if night.is_full() else "Stowed. Room for %d more." % (night.hold - night.results.size()))

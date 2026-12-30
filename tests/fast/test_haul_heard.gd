@@ -177,6 +177,86 @@ func test_a_scrape_is_only_a_scrape() -> void:
 	await _knock("Tin trunk", 0.2)
 	assert_array(heard).contains(["scrape"]).not_contains(["bump"])
 
+func _bring_up(thing: String, looks_for: float) -> void:
+	var haul := await _lift(2.0, thing)
+	haul.lift = maxf(haul.lift, 34.0)
+	for frame in 300:
+		if out.night.stage == HaulNight.Stage.UP:
+			break
+		await _wait(STEP)
+	Input.action_release("act")
+	assert_int(out.night.stage).is_equal(HaulNight.Stage.UP)
+	await _wait(looks_for)
+
+func test_coming_up_pours_then_drips_and_says_what_it_was() -> void:
+	await _bring_up("Tin trunk", 0.5)
+	assert_array(heard).contains(["surface_rise", "surface_mid"]).not_contains(["found_salvage"])
+	assert_array(Audio.held_cues()).not_contains(["winch_growl_old", "cable_strain"])
+	await _wait(2.0)
+	assert_array(heard).contains(["found_salvage"])
+	assert_array(Audio.held_cues()).is_equal(["surface_drips"])
+
+func test_stowing_it_ends_the_water() -> void:
+	await _bring_up("Battery stack", 2.5)
+	assert_bool(Audio.is_cue_playing("surface_heavy")).is_true()
+	await _tap("act")
+	assert_str(heard[-1]).is_equal("stow_heavy")
+	await _wait(0.6)
+	assert_bool(Audio.is_cue_playing("surface_heavy")).is_false()
+	assert_array(Audio.held_cues()).is_empty()
+
+func test_a_lost_thing_plays_its_owners_tune() -> void:
+	await _bring_up("Big soup pot", 1.5)
+	assert_array(heard).contains(["found_rui"]).not_contains(["found_salvage", "gift"])
+
+func test_a_pause_with_it_hanging_there_holds_the_water_and_the_tune() -> void:
+	await _bring_up("Big soup pot", 2.5)
+	out.open_menu(out.pause_menu())
+	await _wait(0.6)
+	assert_array(Audio.held_cues()).is_empty()
+	for cue: String in ["surface_heavy", "found_rui"]:
+		assert_bool(Audio.is_cue_playing(cue)).override_failure_message(cue).is_false()
+	out.close_menu_and_resume()
+	await _wait(0.6)
+	assert_array(Audio.held_cues()).is_equal(["surface_drips"])
+	for cue: String in ["surface_heavy", "found_rui"]:
+		assert_bool(Audio.is_cue_playing(cue)).override_failure_message(cue).is_true()
+
+func test_letting_go_just_under_the_surface_stops_the_rising_water() -> void:
+	var haul := await _lift(2.0)
+	haul.lift = 34.0
+	for frame in 120:
+		if "surface_rise" in heard:
+			break
+		await _wait(STEP)
+	assert_bool(Audio.is_cue_playing("surface_rise")).is_true()
+	Input.action_release("act")
+	for frame in 60:
+		if not out.sound.is_surfacing:
+			break
+		await _wait(STEP)
+	await _wait(0.05)
+	assert_int(out.night.stage).is_equal(HaulNight.Stage.HAULING)
+	assert_bool(Audio.is_cue_playing("surface_rise")).is_false()
+
+func test_giving_up_the_night_with_something_hanging_there_ends_all_of_it() -> void:
+	await _bring_up("Big soup pot", 2.5)
+	out.open_menu(out.pause_menu())
+	await _wait(0.1)
+	out.current_menu.choose("give_up")
+	for frame in 1200:
+		if not is_instance_valid(out):
+			break
+		await _wait(STEP)
+	var home := get_child(-1) as Home
+	assert_object(home).is_not_null()
+	await _wait(0.6)
+	assert_array(Audio.held_cues()).is_empty()
+	for cue: String in ["surface_heavy", "found_rui"]:
+		assert_bool(Audio.is_cue_playing(cue)).override_failure_message(cue).is_false()
+	assert_array(Audio.cue_players.filter(func(player: AudioStreamPlayer) -> bool: return player.stream_paused)).is_empty()
+	home.free()
+
 func test_a_pause_holds_the_line_where_it_is_and_it_carries_on_after() -> void:
 	_to_the_console()
 	await _wait(1.0)

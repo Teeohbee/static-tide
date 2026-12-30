@@ -24,7 +24,7 @@ func _play(haul: SteerHaul, sound: HaulSound, hold: bool, seconds: float) -> Arr
 	return due
 
 func test_every_cue_it_names_exists() -> void:
-	for cues: Array in [HaulSound.GROWLS, HaulSound.CLICKS] + HaulSound.CRACKS.values():
+	for cues: Array in [HaulSound.GROWLS, HaulSound.CLICKS] + HaulSound.CRACKS.values() + [HaulSound.SURFACES, HaulSound.STOWS, HaulSound.TUNES.values(), HaulSound.LIGHTS_UP.values()]:
 		for cue: String in cues:
 			assert_bool(Audio.CUES.has(cue)).override_failure_message(cue).is_true()
 
@@ -104,6 +104,44 @@ func test_a_bump_quietens_the_winch_for_a_moment_and_a_scrape_doesnt() -> void:
 	assert_float(HaulSound.loops(haul, OLD)["winch_growl_old"].x).is_equal(1.0)
 	haul.hurt = 1.0
 	assert_float(HaulSound.loops(haul, OLD)["winch_growl_old"].x).is_equal(HaulSound.DUCKED)
+
+func test_the_water_rises_so_that_it_peaks_as_the_load_comes_up() -> void:
+	var haul := _hooked()
+	var sound := HaulSound.new(OLD)
+	var due: Array[String] = []
+	var since := -1.0
+	while not haul.landed:
+		haul.step(STEP, true, 0.0)
+		due = sound.step(haul, STEP)
+		if "surface_rise" in due:
+			assert_float(since).override_failure_message("twice").is_equal(-1.0)
+			since = haul.seconds
+	assert_float(haul.seconds - since).is_equal_approx(HaulSound.RISE_TAKES, 0.05)
+
+func test_the_rising_water_stops_if_you_let_go_and_comes_again_when_you_lift() -> void:
+	var haul := _hooked()
+	var sound := HaulSound.new(OLD)
+	while not sound.is_surfacing:
+		_play(haul, sound, true, STEP)
+	_play(haul, sound, false, 1.5)
+	assert_bool(sound.is_surfacing).is_false()
+	assert_array(_play(haul, sound, true, 3.0)).contains(["surface_rise"])
+
+func test_heavier_things_shed_more_water_and_land_harder() -> void:
+	var heard := []
+	for thing: String in ["Rain meter", "Drinks machine", "Battery stack"]:
+		heard.append([HaulSound.answer(&"landed", _hooked(thing))[0], HaulSound.stowed(SalvageThing.named(thing))])
+	assert_array(heard).is_equal([["surface_light", "stow_light"], ["surface_mid", "stow_mid"], ["surface_heavy", "stow_heavy"]])
+
+func test_everything_lost_and_every_sign_has_a_tune_of_its_own() -> void:
+	var tunes := {}
+	for record: Dictionary in Treasures.all():
+		tunes[HaulSound.found(SalvageThing.new(record))] = record.name
+	assert_int(tunes.size()).is_equal(Treasures.all().size())
+	assert_array(tunes.keys()).not_contains(["found_salvage"])
+	assert_str(HaulSound.found(SalvageThing.named("Accordion in its case"))).is_equal("found_bo")
+	assert_str(HaulSound.found(SalvageThing.named("Star globe"))).is_equal("found_ines")
+	assert_str(HaulSound.found(SalvageThing.named("Tin trunk"))).is_equal("found_salvage")
 
 func test_the_growl_follows_the_motor() -> void:
 	var haul := _hooked()

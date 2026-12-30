@@ -19,10 +19,21 @@ const MADE_OF := {  # Anything else is metal
 	"Rocking horse": "wood", "Double bass": "wood",
 	"Drinks machine": "glass", "Sleep pod": "glass", "Advert screen": "glass", "Hologram koi": "glass", "Fortune machine": "glass",
 }
+const RISE_TAKES := 0.9  # Seconds of surface_rise, so it peaks as the load breaks the surface
+const HEAVIER_FROM: Array[float] = [1400.0, 2400.0]  # Mass
+const SURFACES: Array[String] = ["surface_light", "surface_mid", "surface_heavy"]
+const STOWS: Array[String] = ["stow_light", "stow_mid", "stow_heavy"]
+const TUNES := {  # By who lost it: the same tune on their own instrument
+	"rui": "found_rui", "hex": "found_hex", "courier": "found_pell", "bo": "found_bo", "yuki": "found_yuki", "watcher": "found_ines",
+}
+const LIGHTS_UP := {
+	"neon_moon": "found_moon", "neon_bath": "found_bath", "open_sign": "found_open", "neon_cat": "found_cat", "neon_peach": "found_peach", "neon_swallow": "found_swallow",
+}
 const CREAKS_FROM := 0.4  # Of the cable's load
 const NEARLY_FREE := 0.9  # Seconds of pull left when the silt starts to tighten
 
 var winch: int
+var is_surfacing := false
 var _climbed := 0.0  # Metres since the last click
 var _ticks_in := 0.0
 var _brake := SteerHaul.Brake.OFF
@@ -36,8 +47,13 @@ func step(haul: SteerHaul, delta: float) -> Array[String]:
 	if not haul.hooked or haul.stuck > 0.0:
 		_climbed = 0.0
 		_brake = SteerHaul.Brake.OFF
+		is_surfacing = false
 		return due
 	_work_the_brake(haul.brake(), delta, due)
+	var is_nearly_up := haul.speed > 0.0 and SteerHaul.DEEP - haul.lift <= haul.speed * RISE_TAKES
+	if is_nearly_up and not is_surfacing:
+		due.append("surface_rise")
+	is_surfacing = is_nearly_up
 	if haul.speed > CLICKS_FROM:
 		_climbed += haul.speed * delta
 		if _climbed >= CLICK_EVERY:
@@ -70,7 +86,19 @@ static func answer(event: StringName, haul: SteerHaul) -> Array[String]:
 			if haul.cost <= 0.0:
 				return ["bump_soft", "bump_safe"]
 			return ["bump", _crack(haul)]
+		&"landed":
+			return [SURFACES[_weight(haul.thing)]]
 	return []
+
+# Once you can see what it is
+static func found(thing: SalvageThing) -> String:
+	return LIGHTS_UP.get(thing.treasure, TUNES.get(Treasures.record(thing.treasure).get("owner", ""), "found_salvage"))
+
+static func stowed(thing: SalvageThing) -> String:
+	return STOWS[_weight(thing)]
+
+static func _weight(thing: SalvageThing) -> int:
+	return HEAVIER_FROM.filter(func(from: float) -> bool: return thing.mass >= from).size()
 
 static func _crack(haul: SteerHaul) -> String:
 	var credits := haul.cost * haul.thing.worth
