@@ -194,3 +194,45 @@ func test_the_settings_menu_steps_the_voice_volume() -> void:
 	home.open_menu(SettingsMenu.new(home))
 	home._on_menu_chosen("voice")
 	assert_int(home.settings.voice).is_equal(0)
+
+func _everything_returned_and_lit() -> void:
+	for it: Dictionary in Treasures.all():
+		GameState.treasures[it.id] = Treasures.HOME
+	GameState.save()
+
+# The loudest the groove gets all the way round, with every sign humming its loudest at once
+func test_the_busiest_music_at_home_stays_under_full_volume() -> void:
+	var evening := HomeMix.layers(Treasures.ids(Treasures.ITEM), Treasures.ids(Treasures.SIGN), 1.0)
+	var with_the_tune := HomeMix.layers(Treasures.ids(Treasures.ITEM), Treasures.ids(Treasures.SIGN), 1.0, true)
+	for layers: Array[float] in [evening, with_the_tune]:
+		var loudest := 0.0
+		var layer := 0
+		for files: Array in Music.PIECES.home:
+			var together := Music._stream_of(files) as AudioStreamSynchronized
+			for i in files.size():
+				together.set_sync_stream_volume(i, Music._in_db(layers[layer]))
+				layer += 1
+			var playback := together.instantiate_playback()
+			playback.start(0.0)
+			var samples := playback.mix_audio(1.0, int(HomeMusic.ROUND * AudioServer.get_mix_rate())).to_byte_array().to_float32_array()
+			samples.sort()
+			loudest += maxf(-samples[0], samples[-1])
+		assert_int(layer).is_equal(layers.size())
+		assert_float(loudest).is_between(0.3, 0.95)
+
+func test_the_busiest_evening_at_home_stays_under_full_volume_with_someone_talking_and_a_tune(_timeout := SOUND_LIMIT) -> void:
+	_everything_returned_and_lit()
+	home._start_game(false)
+	for frame in 30:
+		await get_tree().process_frame
+	assert_array((Music._sounding.home as Music.Playing).layers).is_equal(HomeMix.layers(Treasures.ids(Treasures.ITEM), Treasures.ids(Treasures.SIGN), 1.0))
+	var capture := AudioEffectCapture.new()
+	capture.buffer_length = 8.0
+	AudioServer.add_bus_effect(0, capture)
+	Audio.play_cue("found_pell")
+	Audio.play_cue("voice")
+	await _listen(capture, 6.0)
+	AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
+	var samples := capture.get_buffer(capture.get_frames_available()).to_byte_array().to_float32_array()
+	samples.sort()
+	assert_float(maxf(-samples[0], samples[-1])).is_between(0.1, 0.99)
