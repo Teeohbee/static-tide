@@ -81,13 +81,8 @@ func _bring_up() -> void:
 	out._surface(haul)
 	await _wait(2.0)
 
-func test_the_night_opens_on_heading_out_with_the_old_score_at_rest() -> void:
+func test_the_night_opens_on_heading_out() -> void:
 	assert_array(_heard()).is_equal(["heading_out"])
-	assert_str(Ambience.music_state).is_equal(Score.NONE)
-	await _wait(Score.STATE_FADE + 0.5)
-	for players: Array in Ambience._voice_sets:
-		for player: AudioStreamPlayer in players:
-			assert_bool(player.playing).is_false()
 
 func test_each_night_has_music_of_its_own() -> void:
 	for its_seed: int in [21, 22]:

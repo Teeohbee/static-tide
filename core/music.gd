@@ -2,7 +2,7 @@ extends Node
 # The Music autoload: plays the finished music in audio/, one piece at a time. A new piece takes over from the last,
 # which falls away under it. It's told what to play (NightMusic says, out at night) and knows nothing about the game.
 
-const BUS := "Soundtrack"  # The Music bus is the old score's, with its filter, chorus and reverb
+const BUS := "Music"
 const FILES := "res://audio/music-%s.ogg"
 const SILENT_DB := -60.0
 const STEP_DB := 0.25  # A playing volume is only written once it's this far behind (see Audio)

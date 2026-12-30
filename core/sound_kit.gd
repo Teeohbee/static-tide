@@ -1,6 +1,6 @@
 class_name SoundKit
 extends RefCounted
-# The sound effects made in code (the music has its own maker, Score). Each function renders one sound into a
+# The sound effects made in code (music is finished files, in audio/). Each function renders one sound into a
 # 16-bit AudioStreamWAV. One-shots (chimes, footsteps) end in silence; loops (the rain, a hum) are built
 # to loop forever without a click at the seam. The Audio autoload renders these once and plays them.
 

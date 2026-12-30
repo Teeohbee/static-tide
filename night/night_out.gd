@@ -25,7 +25,6 @@ const TRAM_TRACK := 1000.0
 const LAMP_HANGS := Vector3(1.3, 13.3, 0)  # From the foot of the lantern's mast
 const LAMP_TURNS := 1.5  # Radians a second
 const LAMP_SWING := 2.4
-const SCORE_ENDS_IN := 0.3  # Seconds, if the old score is still going when the night opens
 const SIGN_WIDTHS := Vector2(3.2, 6.0)  # Of still water, over the smallest thing and the biggest
 const THING_WIDTHS := Vector2(0.8, 2.6)
 const CARD_AFTER := 1.1  # Seconds to see it come up
@@ -111,7 +110,6 @@ func _ready() -> void:
 	Ambience.set_indoors(false)
 	Ambience.set_weather("sunset")
 	Ambience.on_water = true
-	Ambience.rest_score(SCORE_ENDS_IN)
 	cast_off(GameState.weather())
 	_run_in()
 	fx.come_up("NIGHT %02d" % GameState.day, "OUT HAULING", 1.0)

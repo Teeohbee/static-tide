@@ -317,7 +317,6 @@ func _process(delta: float) -> void:
 	_run_dusk_wave(delta)
 	_fade_flash()
 	Ambience.on_water = false
-	Ambience.set_music_state(Score.NONE)
 	camera_rig.menu_beside = mode == Mode.MENU and menu.docked_right
 	hud.dimmed = hud_dimmed_in(mode)
 	camera_rig.update(delta, camera_shot())
@@ -462,9 +461,6 @@ func show_target(target: Dictionary, among: TargetPicker, others := []) -> void:
 # --- Locals ---
 
 func play_dialogue(lines: Array, then: Callable) -> void:
-	if not GameState.flag("motif_heard_mei") and lines.any(func(l: Dictionary) -> bool: return UiKit.portrait_for(l.who) == "rui" and "Mei" in l.text):
-		GameState.set_flag("motif_heard_mei")
-		Ambience.play_motif()
 	_after_dialogue = then
 	menu.close(false)  # Hex's menu reopens after she's done talking; it shouldn't sit under the dialogue box
 	_set_mode(Mode.DIALOGUE)
@@ -508,8 +504,6 @@ func _open_title() -> void:
 	title.open(options)
 	title.note = OLD_SAVE_NOTE if GameState.old_save_found else ""
 	_set_mode(Mode.TITLE)
-	if GameState.flag("ending_seen"):
-		Ambience.play_motif()
 
 func _on_title_chosen(id: String) -> void:
 	match id:

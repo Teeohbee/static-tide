@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-# The bed (rain, hum, music, engine, water) steps back at the terminal and further before a landing, then returns
+# The bed (rain, hum, engine, water) steps back at the terminal and further before a landing, then returns
 
 const DT := 1.0 / 60.0
 
@@ -10,7 +10,6 @@ func before_test() -> void:
 	Ambience.on_water = true
 	Ambience.set_weather("drizzle")
 	Ambience.rain_offset_db = 0.0
-	Ambience.music_volume_db = Ambience.MUSIC_DB
 	Audio.set_indoors(false)
 	Ambience.indoors = false
 	barge = auto_free(Barge.new())
@@ -20,13 +19,11 @@ func before_test() -> void:
 func after_test() -> void:
 	Ambience.at_terminal = false
 	Ambience.rain_offset_db = 0.0
-	Ambience.music_volume_db = Ambience.MUSIC_DB
 	_run(8.0)
 
 func after() -> void:
 	await AudioSettle.silence_and_settle(get_tree())
 
-# Not Ambience._process: racing the score's clock ahead of its tweens would leave chords piled up for the next suite
 func _run(seconds: float, progress := -1.0, dt := DT) -> void:
 	for frame in roundi(seconds / dt):
 		if progress >= 0.0:
@@ -35,12 +32,9 @@ func _run(seconds: float, progress := -1.0, dt := DT) -> void:
 		Ambience._process_rain(dt)
 		Audio._process(dt)
 
-func _music_bus_db() -> float:
-	return AudioServer.get_bus_volume_db(AudioServer.get_bus_index(Ambience.MUSIC_BUS))
-
 # The heavy rain gusts, so the light rain stands for the rain
 func _bed() -> Dictionary:
-	return {"rain": Ambience.rain_players.light.volume_db, "hum": Ambience.hum_player.volume_db, "music": _music_bus_db(),
+	return {"rain": Ambience.rain_players.light.volume_db, "hum": Ambience.hum_player.volume_db,
 		"engine": Audio.engine_player.volume_db, "water": Audio.water_player.volume_db}
 
 func _assert_bed_moved(from: Dictionary, by_db: float) -> void:
@@ -97,24 +91,10 @@ func test_the_players_volumes_still_count_in_full() -> void:
 	_run(4.0)
 	var quiet := _bed()
 	Ambience.rain_offset_db = -12.0
-	Ambience.music_volume_db = Ambience.MUSIC_DB - 12.0
 	_run(2.0)
 	var now := _bed()
-	for part: String in ["rain", "hum", "music"]:
+	for part: String in ["rain", "hum"]:
 		assert_float(now[part] - quiet[part]).override_failure_message(part).is_equal_approx(-12.0, 2.0 * Ambience.VOLUME_STEP_DB)
-	Ambience.at_terminal = false
-	_run(6.0)
-	assert_float(_music_bus_db()).is_equal_approx(Ambience.MUSIC_DB - 12.0, 0.001)
-
-func test_the_score_hushes_at_the_terminal_and_comes_back_to_the_quiet_bed() -> void:
-	Ambience.at_terminal = true
-	_run(4.0)
-	Ambience.hush(true, 0.1)
-	await get_tree().create_timer(0.3).timeout
-	assert_float(_music_bus_db()).is_less_equal(Ambience.SILENT_DB)
-	Ambience.hush(false, 0.1)
-	await get_tree().create_timer(0.3).timeout
-	assert_float(_music_bus_db()).is_equal_approx(Ambience.MUSIC_DB + Ambience.BED_TERMINAL_DB, Ambience.VOLUME_STEP_DB)
 
 func test_silent_rain_layers_stay_silent() -> void:
 	Ambience.at_terminal = true
