@@ -1,7 +1,9 @@
 extends GdUnitTestSuite
-# The adverts over the flooded ward: all shapes and sizes, and never all changing at once
+# The city over the flooded ward: no two towers the same side by side, and adverts of all shapes that never all change at once
 
+const Shape := NightSkyline.Shape
 const Light := NightSkyline.Light
+const Size := NightSkyline.Size
 const BAKED := "res://world_v2/parts/baked/%s.res"
 
 func _towers() -> Array[Dictionary]:
@@ -10,6 +12,92 @@ func _towers() -> Array[Dictionary]:
 func _adverts() -> Array[Dictionary]:
 	var r := WardRng.new(7)
 	return NightSkyline.adverts(r, NightSkyline.towers(r, -1000.0, 1400.0))
+
+func _of(size: Size) -> Array[Dictionary]:
+	return _towers().filter(func(it: Dictionary) -> bool: return it.size == size)
+
+# --- Towers ---
+
+func test_neighbours_never_share_a_shape_or_a_light() -> void:
+	var all := _towers()
+	for i in range(1, all.size()):
+		if all[i].row == all[i - 1].row:
+			assert_int(all[i].shape).is_not_equal(all[i - 1].shape)
+			assert_int(all[i].light).is_not_equal(all[i - 1].light)
+
+func test_there_are_wide_low_blocks_thin_towers_and_a_few_giants() -> void:
+	assert_bool(_of(Size.LOW).all(func(it: Dictionary) -> bool: return it.wide >= 35.0 and it.high <= 45.0)).is_true()
+	assert_bool(_of(Size.THIN).all(func(it: Dictionary) -> bool: return it.wide <= 12.0 and it.high >= 80.0)).is_true()
+	assert_bool(_of(Size.GIANT).all(func(it: Dictionary) -> bool: return it.high >= 190.0)).is_true()
+	assert_int(_of(Size.LOW).size()).is_greater(10)
+	assert_int(_of(Size.THIN).size()).is_greater(20)
+	assert_int(_of(Size.GIANT).size()).is_between(3, 8)
+
+func test_giants_stand_apart_and_differ() -> void:
+	var giants := _of(Size.GIANT)
+	for i in range(1, giants.size()):
+		assert_float(giants[i].x - giants[i - 1].x).is_greater(250.0)
+		assert_int(giants[i].light).is_not_equal(giants[i - 1].light)
+		assert_int(giants[i].shape).is_not_equal(giants[i - 1].shape)
+
+func test_the_sky_shows_through_both_rows() -> void:
+	var gaps := 0
+	var clear_from := -1000.0
+	var all := _towers()
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.x - a.wide / 2.0 < b.x - b.wide / 2.0)
+	for it in all:
+		if it.x - it.wide / 2.0 - clear_from >= NightSkyline.GAPS.x:
+			gaps += 1
+		clear_from = maxf(clear_from, it.x + it.wide / 2.0)
+	assert_int(gaps).is_greater(6)
+
+func test_no_tower_stands_in_the_next() -> void:
+	var all := _towers()
+	for i in range(1, all.size()):
+		if all[i].row == all[i - 1].row:
+			assert_float(all[i].x - all[i].wide / 2.0).is_greater(all[i - 1].x + all[i - 1].wide / 2.0)
+
+func test_every_light_is_used_and_few_are_dark() -> void:
+	var count := {}
+	for it in _towers():
+		count[it.light] = count.get(it.light, 0) + 1
+	assert_int(count.size()).is_equal(Light.size())
+	assert_int(count[Light.DARK]).is_less(_towers().size() * 0.2)
+
+func test_every_part_of_a_tower_carries_its_light() -> void:
+	for shape: int in Shape.values():
+		for light: int in Light.values():
+			var kit := WardKit.new()
+			NightSkyline.draw_tower(kit, WardRng.new(3), {"x": 0.0, "z": 0.0, "wide": 20.0, "high": 80.0, "shape": shape, "light": light, "own": 0.99})
+			var extra: PackedFloat32Array = kit.parts.loose.extra
+			assert_int(extra.size()).is_greater(0)
+			for i in range(0, extra.size(), 4):
+				if int((extra[i + 2] - 1.0) * Light.size()) != light:
+					fail("shape %d, light %d carries %f" % [shape, light, extra[i + 2]])
+					return
+
+func test_what_is_drawn_after_a_tower_doesnt_carry_its_light() -> void:
+	var kit := WardKit.new()
+	NightSkyline.draw_tower(kit, WardRng.new(3), {"x": 0.0, "z": 0.0, "wide": 20.0, "high": 80.0, "shape": Shape.STEPPED, "light": Light.PINK, "own": 0.5, "finish": 0})
+	kit.box(Vector3.ZERO, Vector3.ONE, "city", WardCity.Role.CITY)
+	assert_float(kit.last_random()).is_between(0.0, 0.999)
+
+func test_homes_city_is_as_it_was_baked() -> void:
+	_is_as_baked(WardCity.build, 1339484944, 986)
+	_is_as_baked(WardCity.wheel, 77, 1210, "wheel")
+	_is_as_baked(WardCity.tram, 77, 1300, "tram")
+	_is_as_baked(WardCity.airship, 77, 1400, "airship")
+
+func _is_as_baked(build: Callable, seed_value: int, first_id: int, whole := "") -> void:
+	var kit := WardKit.new(seed_value)
+	kit.next_id = first_id
+	build.call(kit)
+	for part: String in kit.parts:
+		if not kit.parts[part].points.is_empty():
+			var baked: ArrayMesh = load(BAKED % (whole if part == "loose" else part))
+			assert_bool(kit.mesh_of(part).surface_get_arrays(0) == baked.surface_get_arrays(0)).override_failure_message(part + whole).is_true()
+
+# --- Adverts ---
 
 func test_adverts_come_in_all_shapes_and_sizes() -> void:
 	var shapes := {}
@@ -40,48 +128,11 @@ func test_adverts_dont_overlap() -> void:
 			var gap: Vector2 = (all[i].size + all[k].size) / 2.0
 			assert_bool(absf(all[i].at.x - all[k].at.x) > gap.x or absf(all[i].at.y - all[k].at.y) > gap.y).is_true()
 
-func test_every_advert_hangs_on_its_tower() -> void:
+func test_every_advert_fits_on_the_wall_behind_it() -> void:
 	for it in _adverts():
-		assert_float(it.at.y - it.size.y / 2.0).is_greater(WardCity.WALL_TOP)
-		assert_float(it.at.y + it.size.y / 2.0).is_less(WardCity.WALL_TOP + it.tower.high)
+		var bottom: float = it.at.y - it.size.y / 2.0 - WardCity.WALL_TOP
+		assert_float(bottom).is_greater(0.0)
+		assert_float(bottom + it.size.y).is_less(it.tower.high)
 		assert_float(it.at.x).is_equal_approx(it.tower.x, 0.01)
-
-func test_homes_city_is_as_it_was_baked() -> void:
-	_is_as_baked(WardCity.build, 1339484944, 986)
-	_is_as_baked(WardCity.wheel, 77, 1210, "wheel")
-	_is_as_baked(WardCity.tram, 77, 1300, "tram")
-	_is_as_baked(WardCity.airship, 77, 1400, "airship")
-
-func _is_as_baked(build: Callable, seed_value: int, first_id: int, whole := "") -> void:
-	var kit := WardKit.new(seed_value)
-	kit.next_id = first_id
-	build.call(kit)
-	for part: String in kit.parts:
-		if not kit.parts[part].points.is_empty():
-			var baked: ArrayMesh = load(BAKED % (whole if part == "loose" else part))
-			assert_bool(kit.mesh_of(part).surface_get_arrays(0) == baked.surface_get_arrays(0)).override_failure_message(part + whole).is_true()
-
-func test_neighbours_never_share_a_light() -> void:
-	var all := _towers()
-	for i in range(1, all.size()):
-		if all[i].row == all[i - 1].row:
-			assert_int(all[i].light).is_not_equal(all[i - 1].light)
-
-func test_every_light_is_used_and_few_are_dark() -> void:
-	var count := {}
-	for it in _towers():
-		count[it.light] = count.get(it.light, 0) + 1
-	assert_int(count.size()).is_equal(Light.size())
-	assert_int(count[Light.DARK]).is_less(_towers().size() * 0.2)
-
-func test_every_part_of_a_tower_carries_its_light() -> void:
-	for shape: int in WardCity.Tower.values():
-		for light: int in Light.values():
-			var kit := WardKit.new()
-			NightSkyline.draw_tower(kit, WardRng.new(3), {"x": 0.0, "z": 0.0, "wide": 20.0, "high": 80.0, "kind": shape, "light": light, "own": 0.99})
-			var extra: PackedFloat32Array = kit.parts.loose.extra
-			assert_int(extra.size()).is_greater(0)
-			for i in range(0, extra.size(), 4):
-				if int((extra[i + 2] - 1.0) * Light.size()) != light:
-					fail("shape %d, light %d carries %f" % [shape, light, extra[i + 2]])
-					return
+		for up: float in [bottom, bottom + it.size.y]:
+			assert_float(it.size.x).is_less(NightSkyline.wall(it.tower, up).x)
