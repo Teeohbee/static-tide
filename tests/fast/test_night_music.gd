@@ -174,6 +174,16 @@ func test_the_held_note_tightens_with_height_and_eases_if_it_sinks() -> void:
 	assert_float(bright[1]).is_greater(bright[0])
 	assert_float(bright[3]).is_equal(bright[1])
 
+func test_music_drops_back_near_something_until_the_hold_is_full() -> void:
+	var it := night.lying[0].at
+	var far := it + Vector2(5000, 0)
+	assert_float(music.hush_db(night, far)).is_equal(0.0)
+	assert_float(music.hush_db(night, it)).is_equal(NightMusic.HUSHED_DB.heading_out)
+	music.piece = "night_1"
+	assert_float(music.hush_db(night, it)).is_equal(NightMusic.HUSHED_OTHERWISE_DB)
+	night.hold = 0
+	assert_float(music.hush_db(night, it)).is_equal(0.0)
+
 func test_the_music_draws_nothing_from_the_nights_own_chances() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9

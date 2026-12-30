@@ -55,6 +55,7 @@ func _assert_none_left() -> void:
 	assert_array(Music._sounding.keys()).is_empty()
 	assert_array(Music.get_children().filter(func(it: Node) -> bool: return not it.is_queued_for_deletion())).is_empty()
 	assert_bool(Music.held).is_false()
+	assert_float(Music.hush_db).is_equal(0.0)
 
 func _go_to(at: Vector2) -> void:
 	out.barge.position = Vector3(at.x, 0, at.y)
@@ -139,6 +140,7 @@ func test_a_haul_has_the_held_note_and_nothing_else_until_its_up() -> void:
 	_to_the_console()
 	await _wait(2.0)
 	assert_array(_heard()).is_equal(["held"])
+	assert_float(Music.hush_db).is_equal(0.0)
 	out.drop.skip()
 	await _wait(0.1)
 	out.night.current.haul.hooked = true
@@ -277,6 +279,19 @@ func test_a_night_that_just_goes_takes_its_music_with_it() -> void:
 	out.queue_free()
 	await _wait(NightMusic.FALLS_OTHERWISE + 0.2)
 	_assert_none_left()
+
+func test_a_night_gone_beside_still_water_leaves_the_music_unhushed() -> void:
+	_go_to(out.night.lying[0].at)
+	await _wait(0.5)
+	assert_float(Music.hush_db).is_less(0.0)
+	out.free()
+	await _wait(NightMusic.FALLS_OTHERWISE + 0.2)
+	_assert_none_left()
+
+func test_the_music_drops_back_beside_still_water() -> void:
+	_go_to(out.night.lying[0].at)
+	await _wait(2.5)
+	assert_float((Music._sounding.heading_out as Music.Playing).players[0].volume_db).is_equal_approx(NightMusic.HUSHED_DB.heading_out, Music.STEP_DB)
 
 func test_the_music_setting_turns_all_of_it_off_and_back_on() -> void:
 	var bus := AudioServer.get_bus_index(Music.BUS)

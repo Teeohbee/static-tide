@@ -354,6 +354,7 @@ func _play_the_music(delta: float) -> void:
 		Music.play_on_the_beat(now, NightMusic.BEAT)
 	elif now != was:
 		Music.play(now, NightMusic.RISES.get(now, 0.0), NightMusic.falls_in(was), music.layers(night))
+	Music.hush_db = music.hush_db(night, barge.at())
 	Music.mix(music.layers(night), music.pitches(night))
 
 # Homeward's last bar rings on into the morning. Nothing else outlasts the night
@@ -363,6 +364,8 @@ func _exit_tree() -> void:
 	else:
 		Music.stop(0.0 if Music.held else NightMusic.FALLS_OTHERWISE)
 	Music.held = false
+	Music.hush_db = 0.0
+	Music.hush_db = 0.0
 
 func _move_the_city() -> void:
 	for i in _trams.size():

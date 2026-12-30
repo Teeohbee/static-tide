@@ -19,6 +19,8 @@ const HOOKED := 0.6
 const APART_BY := 5.0  # Cents between its voices at the bed...
 const TIGHTENS := 1.2  # ...and how much more at the top
 const COMES_IN := 0.08  # Of the way home, for each of Homeward's layers
+const HUSHED_DB := {"heading_out": -22.0}  # So still water's heard
+const HUSHED_OTHERWISE_DB := -12.0
 
 var piece := ""
 var rng := RandomNumberGenerator.new()
@@ -93,6 +95,10 @@ static func held_pitches(risen: float) -> Array[float]:
 # Guitar, then piano from a third of the way home, then bass and strings from two
 static func homeward_layers(daybreak: float) -> Array[float]:
 	return [1.0, smoothstep(0.0, COMES_IN, daybreak - 1.0 / 3.0), smoothstep(0.0, COMES_IN, daybreak - 2.0 / 3.0)]
+
+# How far the music drops back near something still to be found
+func hush_db(night: HaulNight, at: Vector2) -> float:
+	return HUSHED_DB.get(piece, HUSHED_OTHERWISE_DB) * StillSound.hush(night, at) if night.stage == HaulNight.Stage.SAILING else 0.0
 
 static func falls_in(was: String) -> float:
 	return FALLS.get(was, FALLS_OTHERWISE)
