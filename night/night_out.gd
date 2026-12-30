@@ -15,6 +15,7 @@ const FAR := 3000.0
 const NEAR := 0.1
 const CASTS_OFF := atan2(30.0, -27.5)  # Out past the buoy
 const RUNS_IN := 5.5  # Metres a second as the night opens
+const OPENS_AT := 0.7  # Of the throttle, till it's yours
 const COMES_ROUND := 3.4  # Seconds for the camera to swing from her bow to astern
 const FROM_THE_BOW := 2.5  # Radians round
 const LOOKS_DOWN := 0.3
@@ -185,6 +186,7 @@ func _process(delta: float) -> void:
 	var act := Input.is_action_pressed("act")
 	var input := WardInput.for_frame(act, _act_was_down)
 	_act_was_down = act
+	barge.is_held = menu.is_open() or leaving and _gone_for < 0.0
 	if menu.is_open():
 		run_the_menu(input)
 	elif leaving:
@@ -192,7 +194,7 @@ func _process(delta: float) -> void:
 	elif not fx.is_busy():
 		_play(input, delta)
 	elif not fx.is_shut():
-		barge.drive(0.0, 0.7, delta)
+		barge.drive(0.0, OPENS_AT, delta)
 	_look(input, delta)
 	_pass_the_night(delta)
 	_move_the_city()
@@ -259,6 +261,7 @@ func _look(input: WardInput, delta: float) -> void:
 # She's already under way as the night opens, and yours to steer
 func _run_in() -> void:
 	barge.velocity = barge.forward() * RUNS_IN
+	barge.power = OPENS_AT
 	_round = 0.0
 	rig.swing = FROM_THE_BOW
 	rig.tilt = LOOKS_DOWN

@@ -1,0 +1,16 @@
+# Making the sounds
+
+These scripts write the files in `audio/`, then measure each one as finished: loudness, peak, and the step where a loop comes
+round. They print `FAIL` and exit 1 if any is off. They aren't in the exported game.
+
+    python3 -m venv .venv && .venv/bin/pip install numpy scipy    # also needs ffmpeg and oggenc (vorbis-tools) on the path
+    .venv/bin/python tools/audio/tug.py                           # the three engines, and the water along the hull
+
+Running one again gives the same files. A new loop needs `loop=true` in its `.import`, and every new file a line in `audio/CREDITS.md`.
+
+## The soundfont
+
+Instruments come from MuseScore General (MIT, 39 MB), which is too big for git. Get `MuseScore_General.sf3` from
+<https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/> and keep it out of the repo. SHA-256:
+
+    5b85b6c2c61d10b2b91cddd41efcce7b25cd31c8271d511c73afafbef20b6fa3

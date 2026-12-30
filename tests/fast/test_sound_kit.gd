@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-# SoundKit makes every sound effect in code: chimes, footsteps and the engine, water and winch loops. These check
+# SoundKit makes every sound effect in code: chimes, footsteps and the winch loop. These check
 # the shape of what it renders (length, loop points, no click at the loop seam), not how it sounds.
 
 var _held: AudioStreamWAV
@@ -63,12 +63,6 @@ func test_a_dry_footstep_is_the_same_step_without_the_splash() -> void:
 func test_a_footstep_fades_out_to_silence() -> void:
 	var step := SoundKit.footstep(3)
 	assert_int(absi(_sample(step, _frame_count(step) - 1))).is_less(50)
-
-func test_the_engine_loop_never_clicks() -> void:
-	_assert_loops_without_a_click(SoundKit.engine_loop())
-
-func test_the_water_lap_loop_never_clicks() -> void:
-	_assert_loops_without_a_click(SoundKit.water_lap_loop())
 
 func test_the_winch_loop_never_clicks() -> void:
 	_assert_loops_without_a_click(SoundKit.winch_loop())

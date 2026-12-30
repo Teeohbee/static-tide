@@ -55,6 +55,7 @@ func _place() -> void:
 	zone.barge.position = passage.at()
 	zone.barge.heading = passage.heading()
 	zone.barge.velocity = passage.velocity()
+	zone.barge.power = 1.0
 	var t := smoothstep(0.0, 1.0, passage.time / passage.seconds)
 	var rests := (zone.camera_rig as HomeCamera).rests_at(RooftopPlan.TUG, RooftopPlan.TUG_HEADING)
 	var eye := LEAVING_EYES[0].lerp(LEAVING_EYES[1], t) if _is_leaving else ARRIVING_EYE.lerp(rests.origin, t)

@@ -18,7 +18,10 @@ var max_speed := MAX_SPEED
 var accel := ACCEL
 var velocity := Vector3.ZERO
 var hull_shape: BargeHull = OpenWater.new()  # What it runs into, and how it comes off it
-var can_move := true
+var can_move := true  # False when she's tied up, with the engine off
+var is_held := false  # While a menu's open, or the night's given up
+var power := 0.0  # The throttle, -1 astern to 1 ahead
+var engine_level := 0
 var heading := 0.0  # Radians about Y; 0 faces -z (north)
 var bob_time := 0.0
 var bob_scale := 1.0  # The weather's swell: more in a storm
@@ -33,7 +36,6 @@ var wake: BargeWake
 var _yaw_rate := 0.0
 var _surge := 0.0
 var _rudder := 0.0
-var _throttle := 0.0
 var _pose := {"bank": 0.0, "pitch": 0.0, "squat": 0.0}
 
 func _ready() -> void:
@@ -61,6 +63,7 @@ func _ready() -> void:
 func dress(levels: Dictionary) -> void:
 	max_speed = Upgrades.stat(levels, "engine", "speed", MAX_SPEED)
 	accel = Upgrades.stat(levels, "engine", "accel", ACCEL)
+	engine_level = Upgrades.level(levels, "engine")
 	rhoda.dress(levels)
 
 # rudder is -1 left to 1 right, throttle -1 astern to 1 ahead
@@ -69,7 +72,7 @@ func drive(rudder: float, throttle: float, delta: float) -> void:
 		rudder = 0.0
 		throttle = 0.0
 	_rudder = rudder
-	_throttle = throttle
+	power = throttle
 	var motion := BargeMotion.boat(velocity, heading, rudder, throttle, max_speed, accel, delta)
 	var speed_was := velocity.dot(forward())
 	var heading_was := heading

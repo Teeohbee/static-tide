@@ -19,3 +19,8 @@ addons/*
 
 # Made for a moment by tools/render.sh
 /override.cfg
+
+# Python for the sound scripts (tools/audio)
+.venv/
+__pycache__/
+*.sf3
