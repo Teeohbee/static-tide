@@ -11,7 +11,7 @@ set -o pipefail
 cd "$(dirname "$0")/.." || exit 1
 
 # Suites worth a job of their own, longest first; the rest share SHARED_JOBS between them.
-HEAVY=(test_ward test_ward_routes test_ward_audit test_night_out test_campaign test_home test_home_routes test_barge_hull test_ward_modes)
+HEAVY=(test_night_out test_home test_home_routes test_barge_hull)
 SHARED_JOBS=6
 
 godot_tests() {  # $1 job number, the rest suites or folders

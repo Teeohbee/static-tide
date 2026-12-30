@@ -111,7 +111,7 @@ func _home(look: String) -> void:
 	GameState.haul = SalvageThing.records().slice(0, 6 if extra else 4).map(func(r: Dictionary) -> Dictionary:
 		return {"name": r.name, "worth": int(r.worth), "fetched": int(r.worth), "condition": 1.0})
 	GameState.changed.emit()
-	home.barge.dress(GameState.upgrades, [])
+	home.barge.dress(GameState.upgrades)
 	home.hud.toast("", 0.0)
 	GameState.hour = 9.0
 	home._apply_time_of_day(true)

@@ -1,12 +1,11 @@
 extends Node3D
 # A line-up of the ward's people under neon, for checking the cast and FigureKit without playing.
 #   xvfb-run godot --path . res://tools/figure_lineup.tscn -- --out=/tmp/lineup.png [--day] [--close] [--face] [--silhouette]
-#     [--walk=PHASE] [--jog=PHASE] [--fidget=SECONDS] [--fish=BEAT] [--wardrobe]
+#     [--walk=PHASE] [--jog=PHASE] [--fidget=SECONDS] [--wardrobe]
 # Left to right: the fisher, Auntie Rui, Hex, then passers-by, one of each build in turn. --silhouette draws them
 # unlit black on white: each should still read as a different person. --walk puts the fisher side-on, mid-walk at
-# PHASE steps, and --jog the same mid-jog; --fidget holds Rui and Hex that far into their fidgets. --fish shows the fisher on the barge's bow,
-# side-on, at a beat of a cast: wait, wind, whip, hook, fight, run or land. --wardrobe dresses each passer-by in
-# one piece of the ward's kit. --face frames the fisher's head close, for the planed head.
+# PHASE steps, and --jog the same mid-jog; --fidget holds Rui and Hex that far into their fidgets.
+# --wardrobe dresses each passer-by in one piece of the ward's kit. --face frames the fisher's head close, for the planed head.
 
 var out_path := "/tmp/lineup.png"
 var day := false
@@ -15,7 +14,6 @@ var silhouette := false
 var walk_phase := -1.0
 var walk_speed := Walker.SPEED
 var fidget_at := -1.0
-var fish_beat := ""
 var wardrobe := false
 var face := false
 const WARDROBE := [{"collar": true}, {"scarf": Color(0.5, 0.08, 0.1)}, {"hat": "", "hair_style": "long"},
@@ -36,8 +34,6 @@ func _ready() -> void:
 		elif arg.begins_with("--jog="):
 			walk_phase = float(arg.trim_prefix("--jog="))
 			walk_speed = Walker.JOG_SPEED
-		elif arg.begins_with("--fish="):
-			fish_beat = arg.trim_prefix("--fish=")
 		elif arg == "--wardrobe":
 			wardrobe = true
 		elif arg == "--face":
@@ -68,9 +64,6 @@ func _ready() -> void:
 		sun.light_energy = 1.4
 		add_child(sun)
 
-	if fish_beat != "":
-		_fishing(fish_beat)
-		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var x := -4.2
@@ -132,40 +125,8 @@ func _named(id: String, x: float) -> Node3D:
 	figure.position.x = x
 	figure.rotation.y = PI
 	add_child(figure)
-	FigureIdle.attach(figure, WardWorld.FIDGETS[id])
+	FigureIdle.attach(figure, Home.FIDGETS[id])
 	return figure
-
-# The barge's fisher held at a beat of a cast, seen side-on from the starboard
-func _fishing(beat: String) -> void:
-	var barge := Barge.new()
-	barge.position = Vector3(0, 0, 6)  # Clear of the wall
-	add_child(barge)
-	var frames := {"wait": 60, "wind": 60, "whip": 5, "hook": 4, "fight": 60, "run": 60, "land": 25}
-	match beat:
-		"whip":
-			barge.whip()
-		"hook":
-			barge.set_hook()
-		"land":
-			barge.lift_catch(FishDb.get_fish("chrome_carp"), 20.0)
-	for frame in int(frames.get(beat, 60)):
-		match beat:
-			"wind":
-				barge.wind(1.0)
-			"fight":
-				barge.strain(0.5, 0.0, 1.0 / 60.0, 1.0)
-			"run":
-				barge.strain(0.9, 1.0, 1.0 / 60.0, 0.0)
-		barge.set_process(false)
-		barge._process(1.0 / 60.0)
-	barge._stop_rod_tween()  # Held at this frame, not settled back by the whip's tween
-	var eye := barge.fisher.global_transform * Vector3(2.6, 1.3, -0.4)
-	var cam := Camera3D.new()
-	add_child(cam)
-	cam.look_at_from_position(eye, barge.fisher.global_transform * Vector3(0, 1.05, -0.4), Vector3.UP)
-	cam.fov = 45
-	cam.current = true
-	_capture.call_deferred()
 
 func _black_on_white(env: WorldEnvironment, ground: Node3D, wall: Node3D) -> void:
 	ground.visible = false

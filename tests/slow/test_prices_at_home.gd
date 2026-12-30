@@ -27,14 +27,6 @@ func before() -> void:
 		_clean.append(total.z)
 		print("Winch %d: %.0f%% intact, %.1f s, %.0f%% unmarked" % [tier, total.x * 100.0, total.y, total.z * 100.0])
 
-func before_test() -> void:
-	super()
-	Parked.is_on = true
-
-func after_test() -> void:
-	Parked.is_on = false
-	super()
-
 func test_a_better_winch_is_quicker_and_kinder_and_still_a_challenge() -> void:
 	assert_float(_seconds[2]).is_less(_seconds[0] - 1.0)
 	assert_float(_keeps[2]).is_greater(_keeps[0])

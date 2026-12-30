@@ -11,13 +11,9 @@ var remap_capture: RemapCapture
 
 # --- What each place says for itself ---
 
-# Fishing, the ship log and the terminal, which only the ward still has
-func has_old_game() -> bool:
-	return false
-
 # Settings that would change nothing here
 func settings_left_out() -> Array:
-	return [] if has_old_game() else SettingsMenu.OLD_GAME_ROWS
+	return []
 
 func pause_menu() -> ZoneMenu:
 	return null

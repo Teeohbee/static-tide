@@ -62,7 +62,7 @@ func set_load(value: float) -> void:
 func end(kind: String) -> void:
 	hauling = false
 	_stow_left = STOW_SECONDS
-	if kind == HaulSim.SNAP:
+	if kind == "snap":
 		shake = 0.6
 
 func stow() -> void:

@@ -55,19 +55,6 @@ func test_instant_text_shows_the_whole_line_at_once() -> void:
 	box._process(0.016)
 	assert_bool(box.is_typing()).is_false()
 
-func test_toggle_reeling_starts_on_a_press_and_stops_on_the_next() -> void:
-	var latched := false
-	var held: bool
-	for frame: Array in [[true, true], [false, false], [false, false]]:
-		var step := FishMode.reel_input(true, latched, frame[0], frame[1])
-		held = step[0]
-		latched = step[1]
-	assert_bool(held).is_true()
-	var step := FishMode.reel_input(true, latched, true, true)
-	assert_bool(step[0]).is_false()
-	assert_bool(FishMode.reel_input(false, false, true, false)[0]).is_true()
-	assert_bool(FishMode.reel_input(false, true, false, false)[0]).is_false()
-
 func test_no_setting_names_a_button_by_its_letter() -> void:
 	for group in SettingsMenu.Group.size():
 		for row: Dictionary in SettingsMenu.group_rows(group as SettingsMenu.Group, GameSettings.new(), true):

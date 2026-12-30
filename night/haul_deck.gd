@@ -28,7 +28,7 @@ func _init(tug: HaulTug, night: NightLook) -> void:
 
 func _ready() -> void:
 	barge.refit(look.surface)
-	barge.dress(GameState.upgrades, [])
+	barge.dress(GameState.upgrades)
 	add_child(screens)
 	machine.hull = barge.hull
 	machine.rhoda = barge.rhoda

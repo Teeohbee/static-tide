@@ -29,7 +29,6 @@ func _ready() -> void:
 			missing += int(not FileAccess.file_exists(folder.path_join(file.get_basename() + ".json")))
 		elif file.ends_with(".json") and file != "results.json":
 			games.append(JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(file))))
-	Parked.is_on = true
 	var findings := Findings.new()
 	findings.add("Works", "Runs that crashed or ran out of time", missing, "0", missing == 0, Findings.Limit.FIRM)
 	if not newcomers.is_empty():

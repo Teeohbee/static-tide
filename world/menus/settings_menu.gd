@@ -13,8 +13,6 @@ const VOLUME_ROWS := {
 enum Group { SOUND, DISPLAY, CONTROLS, ACCESSIBILITY }
 const GROUP_NAMES := ["SOUND", "DISPLAY", "CONTROLS", "ACCESSIBILITY"]
 
-const OLD_GAME_ROWS := ["crt", "reel_toggle", "easy_reel", "spot_outlines"]
-
 var group := Group.SOUND
 
 func open(keep_row := 0) -> void:
@@ -44,15 +42,11 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 				"desc": "A lower cap saves the Deck's battery. Auto leaves it to the screen's refresh."})
 			rows.append({"id": "ink_on_people", "text": "Outlines on people", "value": _on(settings.ink_on_people),
 				"desc": "Draws people with the ward's ink lines, or leaves them clean."})
-			rows.append({"id": "crt", "text": "Terminal CRT", "value": GameSettings.CRT_NAMES[settings.crt],
-				"desc": "Scanlines on the barge's terminal."})
 		Group.CONTROLS:
 			rows.append({"id": "rumble", "text": "Rumble", "value": GameSettings.RUMBLE_NAMES[settings.rumble],
 				"desc": "How hard the pad shakes."})
 			rows.append({"id": "winch_toggle", "text": "Winch", "value": "TOGGLE" if settings.winch_toggle else "HOLD",
 				"desc": "Toggle: press once to start the winch and again to stop it, so you needn't hold it down."})
-			rows.append({"id": "reel_toggle", "text": "Reel", "value": "TOGGLE" if settings.reel_toggle else "HOLD",
-				"desc": "Toggle: press once to start reeling and again to stop it, so you needn't hold it down."})
 			rows.append({"id": "invert_y", "text": "Invert Y", "value": _on(settings.invert_y),
 				"desc": "Push the right stick up to look down, and down to look up."})
 			rows.append({"id": "remap", "text": "Buttons and keys", "desc": "Move any action to another button or key."})
@@ -62,12 +56,8 @@ static func group_rows(which: Group, settings: GameSettings, deck_screen: bool) 
 			rows.append({"id": "screen_effects", "text": "Screen effects", "value": GameSettings.EFFECT_NAMES[settings.screen_effects],
 				"desc": "Reduced drops the glitches, colour fringe and grain. Off also makes cuts a plain fade."})
 			rows.append({"id": "text_speed", "text": "Text speed", "value": GameSettings.TEXT_SPEED_NAMES[settings.text_speed]})
-			rows.append({"id": "easy_reel", "text": "Easy reel", "value": _on(settings.easy_reel),
-				"desc": "The line never snaps, and you get longer to see a fish's run coming."})
 			rows.append({"id": "brisk_walk", "text": "Brisk walk", "value": _on(settings.brisk_walk),
 				"desc": "Walk at a quicker pace."})
-			rows.append({"id": "spot_outlines", "text": "Spot outlines", "value": _on(settings.spot_outlines),
-				"desc": "Draws a ring of light on the water round each fishing spot."})
 	rows.append({"id": "back", "text": "Back"})
 	return rows
 
@@ -80,14 +70,10 @@ func choose(id: String) -> void:
 			settings.quality = GameSettings.next_quality(settings.quality)
 		"ink_on_people":
 			settings.ink_on_people = not settings.ink_on_people
-		"crt":
-			settings.crt = GameSettings.next_crt(settings.crt)
 		"rumble":
 			settings.rumble = GameSettings.next_rumble(settings.rumble)
 		"winch_toggle":
 			settings.winch_toggle = not settings.winch_toggle
-		"reel_toggle":
-			settings.reel_toggle = not settings.reel_toggle
 		"invert_y":
 			settings.invert_y = not settings.invert_y
 		"text_size":
@@ -98,12 +84,8 @@ func choose(id: String) -> void:
 			settings.text_speed = GameSettings.next_step(settings.text_speed, GameSettings.TEXT_SPEEDS.size())
 		"frame_cap":
 			settings.frame_cap = GameSettings.next_step(settings.frame_cap, GameSettings.FRAME_CAPS.size(), GameSettings.FRAME_CAP_AUTO)
-		"easy_reel":
-			settings.easy_reel = not settings.easy_reel
 		"brisk_walk":
 			settings.brisk_walk = not settings.brisk_walk
-		"spot_outlines":
-			settings.spot_outlines = not settings.spot_outlines
 		"remap":
 			host.open_menu(RemapMenu.new(host))
 			return

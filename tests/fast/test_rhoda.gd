@@ -49,17 +49,14 @@ func _with(levels: Dictionary) -> Rhoda:
 	rhoda.dress(levels)
 	return rhoda
 
-func _for_sale() -> Array:
-	return Upgrades.all().filter(func(entry: Dictionary) -> bool: return entry.id not in Parked.GEAR)
-
 func _everything() -> Dictionary:
 	var levels := {}
-	for entry: Dictionary in _for_sale():
+	for entry: Dictionary in Upgrades.all():
 		levels[entry.id] = Upgrades.max_level(entry.id)
 	return levels
 
 func test_everything_you_can_buy_changes_how_she_looks() -> void:
-	for entry: Dictionary in _for_sale():
+	for entry: Dictionary in Upgrades.all():
 		var previous := _drawn(_with({}))
 		for tier in range(1, Upgrades.max_level(entry.id) + 1):
 			var now := _drawn(_with({entry.id: tier}))

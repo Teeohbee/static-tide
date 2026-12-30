@@ -66,10 +66,6 @@ func test_the_hands_stay_on_the_rod_through_every_beat() -> void:
 				barge.set_hook()
 		var slip := _worst_slip(1.0, beats[beat])
 		assert_float(slip).override_failure_message("%s slipped %.3f m" % [beat, slip]).is_less(0.01)
-	barge.hide_line()
-	barge.lift_catch({"id": "x"}, 1.0)
-	var landing := _worst_slip(1.6)
-	assert_float(landing).override_failure_message("landing slipped %.3f m" % landing).is_less(0.01)
 
 func test_winding_leans_back_and_turns_toward_the_rod_more_the_harder_the_cast() -> void:
 	var half := FishingPoses.new()
@@ -134,15 +130,6 @@ func test_reeling_turns_the_crank_and_the_right_hand_goes_round_with_it() -> voi
 	_torso(idle, 1.0)
 	assert_float(idle.crank).is_equal(0.0)
 
-func test_the_landing_raises_the_rod_and_then_comes_back_to_waiting() -> void:
-	barge.lift_catch({"id": "x"}, 1.0)
-	var highest := Barge.ROD_REST
-	for frame in roundi(1.6 / DT):
-		barge._process(DT)
-		highest = maxf(highest, barge.rod.rotation.x)
-	assert_float(highest).is_greater(Barge.ROD_REST + 0.5)
-	assert_int(barge.poses.beat).is_equal(FishingPoses.Beat.WAIT)
-
 func test_waiting_on_the_float_the_fisher_glances_down_at_it_and_back() -> void:
 	var poses := FishingPoses.new()
 	poses.line_out = true
@@ -155,9 +142,3 @@ func test_waiting_on_the_float_the_fisher_glances_down_at_it_and_back() -> void:
 	for frame in roundi(12.0 / DT):
 		steady = minf(steady, no_line.step(DT).head.x)
 	assert_float(steady).is_equal_approx(FishingPoses.WAIT_POSE.head.x, 0.001)
-
-func test_a_hitch_at_the_end_of_the_landing_still_puts_the_rod_back_at_rest() -> void:
-	barge.lift_catch({"id": "x"}, 1.0)
-	_frames(1.0)
-	barge._process(1.0)
-	assert_float(barge.rod.rotation.x).is_equal_approx(Barge.ROD_REST, 0.001)

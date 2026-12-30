@@ -1,0 +1,100 @@
+{
+	"bait": {
+		"glow_shrimp": 3
+	},
+	"caught": {
+		"chrome_carp": {
+			"best": 2.0,
+			"count": 1
+		},
+		"static_eel": {
+			"best": 1.2,
+			"count": 1
+		}
+	},
+	"cooler": [],
+	"credits": 412,
+	"current_bait": "worm",
+	"day": 3,
+	"dive_found": {
+		"canal": {}
+	},
+	"dives_done": 0,
+	"flags": {
+		"cold_open_seen": true,
+		"has_hauled": true,
+		"told_of_salvage": true
+	},
+	"friendship": {
+		"hex": 80,
+		"rui": 60
+	},
+	"gifted_day": {
+		"hex": 2
+	},
+	"haul": [
+		{
+			"condition": 0.85,
+			"fetched": 17,
+			"name": "Tin trunk",
+			"treasure": "",
+			"worth": 20
+		}
+	],
+	"hearts_rewarded": {
+		"hex": 0,
+		"rui": 0
+	},
+	"hints_seen": [
+		"first_night"
+	],
+	"hour": 7.0,
+	"jobs": {
+		"job_1": {
+			"picks": [],
+			"state": "open"
+		}
+	},
+	"kinds": [
+		"Tin trunk"
+	],
+	"last_dive_snapped": false,
+	"relay_played": [
+		"marta_hello"
+	],
+	"relay_played_days": {
+		"marta_hello": 2
+	},
+	"talked_to": {
+		"rui": true
+	},
+	"tank": [
+		{
+			"id": "chrome_carp",
+			"weight": 2.0
+		}
+	],
+	"treasures": {
+		"star_globe": "home"
+	},
+	"upgrades": {
+		"engine": 2,
+		"haul_winch": 1,
+		"hold": 1,
+		"koi_sign": 1,
+		"lamp": 1,
+		"lanterns": 1,
+		"reel": 1,
+		"sonar": 1,
+		"tank": 1,
+		"winch": 1
+	},
+	"version": 4,
+	"word_bank": [
+		{
+			"kind": "thing",
+			"source": "drain_crew_chat",
+			"word": "NIGHT VALVE"
+		}
+	]
+}

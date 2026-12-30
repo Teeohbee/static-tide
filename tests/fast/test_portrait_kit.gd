@@ -96,14 +96,6 @@ func test_the_dialogue_box_shows_a_face_for_a_regular_and_a_mark_for_the_machine
 	box.advance()
 	assert_str(box.portrait_id).is_equal("marta")
 
-func test_a_relay_caller_shows_its_speakers_face() -> void:
-	var deadcast_marta := RelayScripts.contact_display("marta")  # Real data, while the Deadcast placeholders load
-	if not deadcast_marta.is_empty():
-		assert_str(RelayView.portrait_for(deadcast_marta)).is_equal("marta")
-	assert_str(RelayView.portrait_for({"caller_id": "M. VOSS", "speaker": "marta"})).is_equal("marta")
-	assert_str(RelayView.portrait_for({"caller_id": "AXIOM CREDIT", "speaker": "axiom"})).is_equal("")
-	assert_str(RelayView.portrait_for({"caller_id": "NOBODY"})).is_equal("")
-
 func test_every_person_who_speaks_has_a_face_and_only_the_machine_keeps_a_mark() -> void:
 	for who: String in UiKit.SPEAKERS:
 		var face := UiKit.portrait_for(who)
@@ -111,8 +103,8 @@ func test_every_person_who_speaks_has_a_face_and_only_the_machine_keeps_a_mark()
 			assert_str(face).is_equal("")
 		else:
 			assert_bool(PortraitKit.has_portrait(face)).override_failure_message(who).is_true()
-	for id: String in Story.PASSERBY_NAMES:
-		var speaker_name: String = Story.PASSERBY_NAMES[id]
+	for id: String in RooftopPlan.PEOPLE:
+		var speaker_name := HomeTalk.name_of(id)
 		assert_bool(PortraitKit.has_portrait(UiKit.portrait_for(speaker_name))).override_failure_message(speaker_name).is_true()
 
 func test_they_are_painted_in_what_their_models_wear() -> void:

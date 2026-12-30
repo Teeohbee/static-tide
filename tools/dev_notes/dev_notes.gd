@@ -93,14 +93,11 @@ func _close() -> void:
 	Input.mouse_mode = _mouse_mode
 
 func _describe_the_moment() -> Dictionary:
-	var ashore := zone.is_ashore()
-	var player: Node3D = zone.walker if ashore else zone.barge
 	return {
 		"scene": zone.scene_file_path,
 		"mode": Zone.Mode.keys()[zone.mode],
-		"player": "in Rui's shop" if zone.is_indoors() else ("ashore" if ashore else "on the barge"),
-		"player_position": _numbers(player.global_position),
-		"player_heading_degrees": snappedf(rad_to_deg(zone.walker.heading if ashore else zone.barge.heading), 0.1),
+		"player_position": _numbers(zone.walker.global_position),
+		"player_heading_degrees": snappedf(rad_to_deg(zone.walker.heading), 0.1),
 		"camera_position": _numbers(zone.camera.global_position),
 		"camera_rotation_degrees": _numbers(zone.camera.global_rotation_degrees),
 		"camera_fov": zone.camera.fov,

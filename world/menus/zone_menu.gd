@@ -25,7 +25,7 @@ func choose(_id: String) -> void:
 func tab(_step: int) -> void:
 	pass
 
-# What back (B) does: by default the menu closes and you're back on the water or the quay
+# What back (B) does: by default the menu closes and you're back on the roof or the water
 func back() -> void:
 	host.close_menu_and_resume()
 
@@ -47,25 +47,3 @@ static func shop_value(shop: String) -> String:
 		if row.id.begins_with("buy:"):
 			left += 1
 	return "%d LEFT" % left if left > 0 else "ALL BOUGHT"
-
-static func gift_row(local: String) -> Dictionary:
-	var can_give := GameState.can_gift(local) and not GameState.cooler.is_empty()
-	var description := "Give a fish from your cooler. One gift a day."
-	if not GameState.can_gift(local):
-		description = "You've already given %s something today." % Locals.NAMES[local]
-	elif GameState.cooler.is_empty():
-		description = "Your cooler is empty. Catch something first."
-	return {"id": "gift", "text": "Give a gift", "meter": Locals.heart_meter(GameState.friendship.get(local, 0)),
-		"enabled": can_give, "desc": description}
-
-# Chatting: once a local likes you, now and then they say something only a friend hears
-static func friend_chat(local: String, usual: Array) -> Array:
-	var hearts := GameState.hearts(local)
-	var lines: Dictionary = Locals.FRIEND_CHATS[local]
-	var best := 0
-	for level: int in lines:
-		if hearts >= level and level > best:
-			best = level
-	if best > 0 and (GameState.day + GameState.species_caught()) % 2 == 0:
-		return [{"who": Locals.NAMES[local], "text": lines[best]}]
-	return usual

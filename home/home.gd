@@ -28,12 +28,6 @@ var talk := HomeTalk.new()
 var passing: HomePassageMode
 var orders_due: Array[String] = []  # Paid for at the kiosk, and not on the tug yet
 
-func _enter_tree() -> void:
-	Parked.is_on = true
-
-func _exit_tree() -> void:
-	Parked.is_on = false
-
 func _build_place() -> void:
 	back_to = "Back to Home"
 	look = WardLook.new()
@@ -91,7 +85,7 @@ func _moor_the_tug() -> void:
 	add_child(barge)
 	barge.refit(WardLook.SURFACE)
 	barge.rhoda.redrawn.connect(look.lamps_moved)
-	barge.dress(GameState.upgrades, [])
+	barge.dress(GameState.upgrades)
 	var screens := DeckScreens.new(barge)
 	add_child(screens)
 	screens.power(false)
@@ -157,10 +151,6 @@ func _add_sounds() -> void:
 func _make_camera_rig() -> CameraRig:
 	return HomeCamera.new(camera, barge, walker, walk_map)
 
-func _build_ui() -> void:
-	super()
-	hud.at_home = true
-
 func _build_mode_controllers() -> void:
 	super()
 	walking = HomeWalkMode.new(self)
@@ -200,10 +190,6 @@ func _animate_world(delta: float) -> void:
 	WardSet.move_the_city(city, look.time)
 	life.move(look.time)
 
-# The day waits for you
-func pass_time(_seconds: float) -> void:
-	pass
-
 func go_hauling() -> void:
 	GameState.cast_off()
 	super()
@@ -225,9 +211,6 @@ func _come_alongside() -> void:
 		_resume_free(), CONNECT_ONE_SHOT)
 
 # --- Talk ---
-
-func has_old_game() -> bool:
-	return false
 
 func progress() -> Array[String]:
 	var lines: Array[String] = []
@@ -252,9 +235,6 @@ func passerby(id: String) -> Array:
 
 func talk_to(local: String) -> void:
 	play_dialogue(passerby(local), open_menu.bind(local_menu(local)) if local == "hex" else _resume_free)
-
-func show_hint(_moment: String) -> bool:
-	return false
 
 func _welcome_line() -> String:
 	return WELCOME
