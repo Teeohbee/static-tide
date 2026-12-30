@@ -37,7 +37,7 @@ func drive(rudder: float, throttle: float, delta: float) -> void:
 	var side := Vector2(-ahead.y, ahead.x)
 	var uphill := (sea.height(at() + ahead * BOW_AT) - sea.height(at() - ahead * BOW_AT)) / (BOW_AT * 2.0)
 	if throttle > 0.0:
-		throttle *= 1.0 - (HARD_UP * maxf(uphill, 0.0) + RUNS_DOWN * minf(uphill, 0.0)) + HEADWIND * ahead.dot(NightSea.WIND) * sea.swell * NightSea.shelter(at())
+		throttle *= 1.0 - (HARD_UP * maxf(uphill, 0.0) + RUNS_DOWN * minf(uphill, 0.0)) + HEADWIND * ahead.dot(NightSea.WIND) * sea.swell * NightSea.shelter(at(), sea.swell)
 	if can_move:
 		var tilt := (sea.height(at() + side * SIDE_AT) - sea.height(at() - side * SIDE_AT)) / (SIDE_AT * 2.0)
 		velocity -= Vector3(side.x, 0, side.y) * SLIDES * tilt * delta

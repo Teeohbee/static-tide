@@ -16,9 +16,14 @@ func test_the_swell_moves() -> void:
 	sea.time = 2.0
 	assert_float(absf(sea.height(out) - was)).is_greater(0.01)
 
-func test_home_is_sheltered() -> void:
-	assert_float(NightSea.shelter(Vector2.ZERO)).is_less(0.15)
-	assert_float(NightSea.shelter(Vector2(-250, 90))).is_greater(0.95)
+func test_home_is_sheltered_and_less_so_the_more_the_sea_gets_up() -> void:
+	const HUNDRED_METRES_OUT := Vector2(-92, 54)
+	for weather: String in NightSea.SWELLS:
+		var swell: float = NightSea.SWELLS[weather]
+		assert_float(NightSea.shelter(Vector2.ZERO, swell)).is_less(0.15)
+		assert_float(NightSea.shelter(Vector2(-250, 90), swell)).is_greater(0.95)
+	assert_float(NightSea.shelter(HUNDRED_METRES_OUT, NightSea.LIGHT)).is_less(0.5)
+	assert_float(NightSea.shelter(HUNDRED_METRES_OUT, 1.0)).is_greater(0.95)
 
 func test_the_shader_has_the_same_waves() -> void:
 	var shader := FileAccess.get_file_as_string("res://night/night_sea.glslinc")
@@ -32,7 +37,8 @@ func test_the_shader_has_the_same_waves() -> void:
 	assert_int(numbers.size()).is_equal(ours.size())
 	for i in ours.size():
 		assert_float(numbers[i]).is_equal_approx(ours[i], 0.0001)
-	for line: String in ["SHARP = %s" % NightSea.SHARP, "LEE = vec3(35.0, 210.0, 0.10)", "REEF = vec3(25.0, 120.0, 0.45)"]:
+	for line: String in ["SHARP = %s" % NightSea.SHARP, "const vec3 LEE = vec3(%.1f, %.1f, %.2f)" % [NightSea.LEE.x, NightSea.LEE.y, NightSea.LEE.z],
+			"STORM_LEE = vec2(%.1f, %.1f)" % [NightSea.STORM_LEE.x, NightSea.STORM_LEE.y], "LIGHT_SWELL = %.2f" % NightSea.LIGHT, "REEF = vec3(25.0, 120.0, 0.45)"]:
 		assert_str(shader).contains(line)
 
 func test_the_picture_and_the_surfaces_have_the_same_lamps() -> void:

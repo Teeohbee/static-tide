@@ -51,9 +51,9 @@ func _init() -> void:
 
 # How deep a sunken roof has to lie for her to pass over it in a storm
 static func clear_of_her(shape: PackedVector2Array) -> float:
-	var open_sea := NightSea.shelter(middle(shape))
+	var open_sea := NightSea.shelter(middle(shape), 1.0)
 	for p in shape:
-		open_sea = maxf(open_sea, NightSea.shelter(p))
+		open_sea = maxf(open_sea, NightSea.shelter(p, 1.0))
 	return KEEL.x + KEEL.y * open_sea
 
 # Whatever a sunken roof had on it that's tall enough to show

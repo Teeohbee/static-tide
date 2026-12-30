@@ -16,7 +16,7 @@ func before() -> void:
 
 # How deep a point of the sea has to be clear, for her to pass over it in a storm
 static func _clear(p: Vector3) -> float:
-	return NightMap.KEEL.x + NightMap.KEEL.y * NightSea.shelter(Vector2(p.x, p.z)) - SunkenCity.SPARE
+	return NightMap.KEEL.x + NightMap.KEEL.y * NightSea.shelter(Vector2(p.x, p.z), 1.0) - SunkenCity.SPARE
 
 func test_nothing_under_the_water_reaches_as_deep_as_she_goes() -> void:
 	assert_int(_parts.size()).is_greater(50)
