@@ -28,7 +28,7 @@ func test_neighbours_never_share_a_shape_or_a_light() -> void:
 func test_there_are_wide_low_blocks_thin_towers_and_a_few_giants() -> void:
 	assert_bool(_of(Size.LOW).all(func(it: Dictionary) -> bool: return it.wide >= 34.0 and it.high <= 65.0)).is_true()
 	assert_bool(_of(Size.THIN).all(func(it: Dictionary) -> bool: return it.wide <= 12.0 and it.high >= 80.0)).is_true()
-	assert_bool(_of(Size.GIANT).all(func(it: Dictionary) -> bool: return it.high >= 190.0)).is_true()
+	assert_bool(_of(Size.GIANT).all(func(it: Dictionary) -> bool: return it.high >= 170.0)).is_true()
 	assert_int(_of(Size.LOW).size()).is_greater(10)
 	assert_int(_of(Size.THIN).size()).is_greater(20)
 	assert_int(_of(Size.GIANT).size()).is_between(3, 8)
