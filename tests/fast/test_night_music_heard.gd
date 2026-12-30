@@ -172,3 +172,13 @@ func test_the_music_setting_turns_all_of_it_off_and_back_on() -> void:
 	out.settings.music = GameSettings.VOLUME_STEPS
 	out.apply_settings()
 	assert_float(AudioServer.get_bus_volume_db(bus)).is_equal(0.0)
+
+func test_the_music_takes_nothing_from_the_nights_own_chances() -> void:
+	out.rng.seed = 21
+	out.cast_off("clear")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	HaulNight.new(rng, out.places.deal(rng, HaulNight.THINGS, GameState.is_first_night()), NightDeal.deal(rng, HaulNight.THINGS, GameState.treasures, GameState.is_first_night(), GameState.kinds))
+	assert_int(out.rng.state).is_equal(rng.state)
+	await _wait(1.0)
+	assert_int(out.rng.state).is_equal(rng.state)

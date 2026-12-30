@@ -9,7 +9,7 @@ var music: NightMusic
 
 func before_test() -> void:
 	night = _a_night()
-	music = NightMusic.new()
+	music = NightMusic.new(1)
 
 func _a_night() -> HaulNight:
 	var rng := RandomNumberGenerator.new()
@@ -35,12 +35,64 @@ func test_heading_out_plays_once_a_night_and_isnt_picked_up_after_a_haul() -> vo
 	assert_str(music.piece).is_equal("heading_out")
 	assert_array(_play(65.0)).is_empty()
 	assert_array(_play(5.0).map(func(it: Array) -> String: return it[0])).is_equal([""])
-	music = NightMusic.new()
+	music = NightMusic.new(1)
 	_play(5.0)
 	_haul()
 	night.leave()
 	_play(10.0)
 	assert_str(music.piece).is_empty()
+
+func test_no_fragments_until_its_dark() -> void:
+	night.sail_to(Vector2(HaulNight.DARK_BY * (NightMusic.DARK - 0.05), 0))
+	_play(70.0)
+	assert_array(_play(300.0)).is_empty()
+	night.sail_to(Vector2(HaulNight.DARK_BY * (NightMusic.DARK + 0.05), 0))
+	assert_array(_play(300.0)).is_not_empty()
+
+func test_fragments_come_20_to_60_seconds_apart_never_the_same_twice_running_and_all_of_them_in_time() -> void:
+	night.sail_to(Vector2(HaulNight.DARK_BY, 0))
+	_play(70.0)
+	var asked := _play(7200.0)
+	var heard := {}
+	for i in range(0, asked.size() - 2, 2):
+		assert_str(asked[i + 1][0]).is_empty()
+		assert_float(asked[i + 1][1] - asked[i][1]).is_equal_approx(NightMusic.FRAGMENT_LASTS, 2.0 * STEP)
+		assert_float(asked[i + 2][1] - asked[i + 1][1]).is_between(NightMusic.APART.x - 2.0 * STEP, NightMusic.APART.y + 2.0 * STEP)
+		assert_str(asked[i + 2][0]).is_not_equal(asked[i][0])
+		heard[asked[i][0]] = true
+	assert_int(heard.size()).is_equal(NightMusic.FRAGMENTS)
+
+func test_a_seed_gives_the_same_music_every_time_and_another_seed_other_music() -> void:
+	var asked := []
+	for its_seed: int in [3, 3, 4]:
+		night = _a_night()
+		night.sail_to(Vector2(HaulNight.DARK_BY, 0))
+		music = NightMusic.new(its_seed)
+		asked.append(_play(600.0))
+	assert_array(asked[1]).is_equal(asked[0])
+	assert_array(asked[2]).is_not_equal(asked[0])
+
+func test_a_haul_is_left_quiet_and_so_is_the_find() -> void:
+	night.sail_to(Vector2(HaulNight.DARK_BY, 0))
+	_play(70.0)
+	night.begin(night.lying[0].at)
+	assert_str(music.step(night, STEP)).is_empty()
+	assert_array(_play(300.0)).is_empty()
+	night.land()
+	assert_str(music.step(night, STEP)).is_empty()
+	assert_array(_play(300.0)).is_empty()
+
+func test_music_comes_back_3_seconds_after_stowing() -> void:
+	night.sail_to(Vector2(HaulNight.DARK_BY, 0))
+	_play(200.0)
+	night.begin(night.lying[0].at)
+	_play(100.0)
+	night.land()
+	_play(2.0)
+	night.stow(Vector2(200, 0))
+	var asked := _play(10.0)
+	assert_str(asked[0][0]).starts_with("night_")
+	assert_float(asked[0][1]).is_equal_approx(NightMusic.BACK_AFTER, 2.0 * STEP)
 
 func test_a_night_that_never_turned_for_home_ends_in_quiet() -> void:
 	night.sail_to(Vector2(60, 0))
@@ -49,5 +101,15 @@ func test_a_night_that_never_turned_for_home_ends_in_quiet() -> void:
 	night.tie_up()
 	assert_str(music.step(night, STEP)).is_empty()
 
-func test_heading_out_lasts_as_long_as_its_file() -> void:
+func test_the_music_draws_nothing_from_the_nights_own_chances() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var state := rng.state
+	music = NightMusic.new(rng.seed)
+	_play(300.0)
+	assert_int(rng.state).is_equal(state)
+
+func test_heading_out_and_the_fragments_last_as_long_as_their_files() -> void:
 	assert_float((Music._streams.heading_out[0] as AudioStream).get_length()).is_equal_approx(NightMusic.HEADING_OUT_LASTS, 0.01)
+	for i in range(1, NightMusic.FRAGMENTS + 1):
+		assert_float((Music._streams["night_%d" % i][0] as AudioStream).get_length()).is_equal_approx(NightMusic.FRAGMENT_LASTS, 0.01)

@@ -341,7 +341,7 @@ func _show_the_night() -> void:
 func _start_the_music() -> void:
 	Music.stop()
 	Music.held = false
-	music = NightMusic.new()
+	music = NightMusic.new(rng.seed)
 	Music.play(music.piece)
 
 func _play_the_music(delta: float) -> void:
