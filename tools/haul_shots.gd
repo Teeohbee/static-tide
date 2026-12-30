@@ -7,6 +7,7 @@ extends Node
 # Any of them: [--weather=clear]; [--seed=11] says what lies out there
 #   The played night: [--takes=<count>]
 #   --spots[=buoy,washline] [--looks=north,west] [--hours=dusk,night,dawn], or [--spots=<x>:<y>] for anywhere else
+#   --spots=under looks over ordinary sunken roofs and roads (UNDER). A look can also be <heading> or <heading>:<lamp>, in radians
 #   --film: [--from=<metres along ROUTE>] [--metres=<how far>]
 # Headless it only prints how it went, so --headless on a played night is a quick check that she gets home.
 
@@ -27,7 +28,13 @@ const SPOTS := {
 	"machine": Vector2(-117, 72),
 	"bus": Vector2(-190, 262),
 	"roofs": Vector2(-378, 93),
+	"near_home": Vector2(57, 45),
+	"main_road": Vector2(-60, 112),
+	"back_streets": Vector2(-470, 232),
+	"shallows": Vector2(-500, 142),
+	"in_the_street": Vector2(-172, 65),
 }
+const UNDER := {"near_home": "1.2", "main_road": "1.35", "back_streets": "0.9,0.9:0.7", "shallows": "1.3", "in_the_street": "west"}
 const USUAL := {"buoy": "north,west", "300m": "north,west", "washline": "north,west", "100m": "buoy,buoy_dark", "500m": "buoy,buoy_dark"}
 const ALSO_SEES_THE_BUOY := "300m"
 const LOOKS := {"north": 0.0, "west": PI / 2.0, "south": PI, "east": -PI / 2.0}
@@ -165,14 +172,14 @@ func _moment() -> String:
 
 func _run_the_spots(spots: String, looks: String, hours: String) -> void:
 	await _open_up()
-	for spot: String in USUAL if spots == "usual" else spots.split(","):
+	for spot: String in USUAL if spots == "usual" else UNDER if spots == "under" else spots.split(","):
 		for look: String in (looks if looks != "" else _usual_looks(spot)).split(","):
 			for hour in hours.split(","):
 				await _stand(spot, look, hour)
 	_finish()
 
 static func _usual_looks(spot: String) -> String:
-	return USUAL.get(spot, "north,west" if ":" in spot else "north,west,light") + (",buoy,buoy_dark" if spot == ALSO_SEES_THE_BUOY else "")
+	return UNDER.get(spot, USUAL.get(spot, "north,west" if ":" in spot else "north,west,light")) + (",buoy,buoy_dark" if spot == ALSO_SEES_THE_BUOY else "")
 
 func _stand(spot: String, look: String, hour: String) -> void:
 	var at: Vector2 = Vector2(float(spot.get_slice(":", 0)), float(spot.get_slice(":", 1))) if ":" in spot else SPOTS[spot]
@@ -180,6 +187,7 @@ func _stand(spot: String, look: String, hour: String) -> void:
 	_out.hud.hint("")
 	_hour = HOURS[hour]
 	_put(at, _heading_for(at, spot, look))
+	_out.lamp = float(look.get_slice(":", 1)) if ":" in look else 0.0
 	_out.look.clock_running = false
 	_out.look.time = NightOut.FLASH.x * 4.0 + (DARK if look == "buoy_dark" else LIT)
 	_out.sea.time = 0.0
@@ -188,11 +196,13 @@ func _stand(spot: String, look: String, hour: String) -> void:
 	for frame in STANDS_FOR:
 		await get_tree().process_frame
 	if not _headless:
-		Shots.take(get_viewport(), folder.path_join("%s-%s-%s-%s.png" % [weather, spot.replace(":", "_"), look, hour]))
+		Shots.take(get_viewport(), folder.path_join("%s-%s-%s-%s.png" % [weather, spot.replace(":", "_"), look.replace(":", "_"), hour]))
 
 static func _heading_for(at: Vector2, spot: String, look: String) -> float:
 	if LOOKS.has(look):
 		return LOOKS[look]
+	if look.get_slice(":", 0).is_valid_float():
+		return float(look.get_slice(":", 0))
 	var to: Vector2 = NightMap.BUOY if look.begins_with("buoy") else LIGHTS.get(spot, DrownedStreet.MIDDLE)
 	return atan2(at.x - to.x, at.y - to.y)
 
