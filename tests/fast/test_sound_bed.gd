@@ -121,11 +121,14 @@ func test_silent_rain_layers_stay_silent() -> void:
 	_run(4.0)
 	assert_float(Ambience.rain_players.roof.volume_db).is_equal(RainMix.SILENT_DB)
 
-func test_the_winch_is_not_the_bed() -> void:
+func test_the_strain_on_the_line_is_not_the_bed() -> void:
 	for frame in 180:
-		Audio.hold_cue("winch_growl_old", 1.0)
+		Audio.reel_winch(1.0, 1.0)
+		Audio.strain_cable(1.0)
 		_run(DT, 0.95)
-	assert_float((Audio._held["winch_growl_old"] as Audio.HeldLoop).player.volume_db).is_equal_approx(0.0, Ambience.VOLUME_STEP_DB)
+	assert_float(Audio.winch_player.volume_db).is_equal_approx(Audio.WINCH_FULL_DB, Ambience.VOLUME_STEP_DB)
+	assert_float(Audio.grind_player.volume_db).is_equal_approx(Audio.GRIND_FULL_DB, Ambience.VOLUME_STEP_DB)
+	assert_float(Audio.creak_player.volume_db).is_equal_approx(Audio.CREAK_FULL_DB, Ambience.VOLUME_STEP_DB)
 
 func test_thunder_keeps_its_level_over_the_quiet_bed() -> void:
 	var ambient := AudioServer.get_bus_index(Audio.AMBIENT_BUS)
