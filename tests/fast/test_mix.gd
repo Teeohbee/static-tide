@@ -3,6 +3,7 @@ extends GameSuite
 
 const TONE := 0.1  # The tone the ducking is measured on
 const WINDOW := 0.02
+const SOUND_LIMIT := 3600000  # Milliseconds of game time, which races ahead of the sound
 
 var home: Home
 
@@ -28,7 +29,7 @@ func test_music_ambience_and_weather_duck_under_voices_and_stings() -> void:
 	for bus_name: String in [Ambience.MUSIC_BUS, Music.BUS, Audio.AMBIENT_BUS, Ambience.WEATHER_BUS]:
 		assert_array(_duckers(bus_name).keys()).override_failure_message(bus_name).contains_exactly_in_any_order([Audio.VOICE_BUS, Audio.STINGS_BUS])
 
-func test_a_voice_and_everything_found_duck_the_music_about_as_far_as_the_old_chimes_did() -> void:
+func test_a_voice_and_everything_found_duck_the_music_about_as_far_as_the_old_chimes_did(_timeout := SOUND_LIMIT) -> void:
 	var finds := Audio.CUES.keys().filter(func(cue_name: String) -> bool: return cue_name.begins_with("found_"))
 	assert_int(finds.size()).is_equal(13)
 	for bus_name: String in [Ambience.MUSIC_BUS, Music.BUS]:
@@ -154,6 +155,7 @@ func _listen(capture: AudioEffectCapture, seconds: float) -> void:
 		if Time.get_ticks_msec() > give_up:
 			fail("The mixer stopped")
 			return
+		OS.delay_msec(5)
 		await get_tree().process_frame
 
 func _deepest(levels: PackedFloat32Array) -> float:
