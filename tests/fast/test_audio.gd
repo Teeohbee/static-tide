@@ -2,11 +2,6 @@ extends GdUnitTestSuite
 # The Audio autoload: named cues, the player pool, pitch jitter, the repeat guard and the click every button
 # makes. Ported from Deadcast's test_audio. These check the wiring, not what anything sounds like.
 
-# Every sound the old Ambience chimes made, which callers still ask for by name
-const FORMER_AMBIENCE_CHIMES: Array[String] = [
-	"ui_move", "ui_select", "ui_deny", "blip", "bite", "catch_fish", "data_catch", "lose", "voice",
-]
-
 func before_test() -> void:
 	Audio.clear_cue_history()
 
@@ -19,12 +14,12 @@ func after() -> void:
 	await AudioSettle.silence_and_settle(get_tree())
 
 func test_silence_stops_every_cue_and_loop() -> void:
-	Audio.play_cue("bite")
-	Audio.reel_winch(1.0, 0.0)
+	Audio.play_cue("door")
+	Audio.hold_cue("cable_strain", 1.0)
 	Audio.silence()
 	for player in Audio.cue_players:
 		assert_bool(player.playing).is_false()
-	assert_bool(Audio.winch_player.playing).is_false()
+	assert_array(Audio.held_cues()).is_empty()
 
 func test_indoors_the_barge_and_water_drop_away() -> void:
 	var barge: Barge = auto_free(Barge.new())
@@ -44,26 +39,14 @@ func test_every_cue_has_a_rendered_sound() -> void:
 		for stream: AudioStream in variations:
 			assert_object(stream).is_not_null()
 
-func test_the_night_haul_has_its_own_sounds() -> void:
-	for cue_name: String in ["data_catch", "data_messy", "line_hit", "line_snap"]:
-		assert_bool(Audio.CUES.has(cue_name)).override_failure_message(cue_name).is_true()
-
-func test_fishing_has_water_sounds() -> void:
-	for cue_name: String in ["cast_plop", "bite_splash", "land_splash", "fish_flop"]:
-		assert_bool(Audio.CUES.has(cue_name)).override_failure_message(cue_name).is_true()
-
 func test_every_cue_routes_to_an_existing_bus() -> void:
 	for cue_name: String in Audio.CUES:
 		var bus_name: String = Audio.CUES[cue_name].bus
 		assert_int(AudioServer.get_bus_index(bus_name)).override_failure_message("%s: no bus %s" % [cue_name, bus_name]).is_not_equal(-1)
 
-func test_the_old_ambience_chimes_are_all_cues() -> void:
-	for chime_name in FORMER_AMBIENCE_CHIMES:
-		assert_bool(Audio.CUES.has(chime_name)).override_failure_message("no cue %s" % chime_name).is_true()
-
 func test_play_cue_records_the_cue() -> void:
-	Audio.play_cue("bite")
-	assert_array(Audio.cue_history).is_equal(["bite"])
+	Audio.play_cue("door")
+	assert_array(Audio.cue_history).is_equal(["door"])
 
 func test_unknown_cue_is_ignored_without_crashing() -> void:
 	Audio.play_cue("no_such_cue")
@@ -88,7 +71,7 @@ func test_a_repeat_after_the_guard_window_plays_again() -> void:
 func test_the_pool_has_eight_players_and_takes_them_in_turn() -> void:
 	assert_int(Audio.cue_players.size()).is_equal(8)
 	var players_used: Array[AudioStreamPlayer] = []
-	for cue_name: String in FORMER_AMBIENCE_CHIMES.slice(0, 8):
+	for cue_name: String in ["ui_move", "ui_select", "ui_deny", "voice", "sell", "buy", "gift", "door"]:
 		Audio.play_cue(cue_name)
 		players_used.append(Audio.last_cue_player)
 	# Eight cues in a row land on eight different players, so none cuts another off
@@ -225,10 +208,9 @@ func test_a_loop_plays_while_its_held_and_stops_by_itself_soon_after() -> void:
 	for frame in 30:
 		Audio.hold_cue("cable_strain", 0.5, 1.1)
 		Audio._process(1.0 / 60.0)
-	var held: Audio.HeldLoop = Audio._held["cable_strain"]
-	assert_float(held.player.volume_db).is_equal_approx(linear_to_db(0.5), Ambience.VOLUME_STEP_DB)
-	assert_float(held.player.pitch_scale).is_equal_approx(1.1, Audio.LOOP_PITCH_STEP)
-	assert_float((held.player.stream as AudioStreamSynchronized).get_sync_stream_volume(0)).is_equal(0.0)
+	assert_float(_held_player().volume_db).is_equal_approx(linear_to_db(0.5), Ambience.VOLUME_STEP_DB)
+	assert_float(_held_player().pitch_scale).is_equal_approx(1.1, Audio.LOOP_PITCH_STEP)
+	assert_float((_held_player().stream as AudioStreamSynchronized).get_sync_stream_volume(0)).is_equal(0.0)
 	_hear(0.5)
 	assert_array(Audio.held_cues()).is_empty()
 
@@ -240,20 +222,6 @@ func test_a_loop_held_at_nothing_never_starts_and_one_turned_down_to_it_stops() 
 			Audio.hold_cue("cable_strain", amount)
 			Audio._process(1.0 / 60.0)
 		assert_bool(Audio.is_holding("cable_strain")).is_equal(amount > 0.0)
-
-func test_a_held_loop_is_written_by_the_step_not_the_frame() -> void:
-	var written := 0
-	for frame in 6000:
-		Audio.hold_cue("cable_strain", 0.5 + 0.5 * frame / 6000.0)
-		var was := (Audio._held["cable_strain"] as Audio.HeldLoop).player.volume_db
-		Audio._process(1.0 / 6000.0)
-		written += int((Audio._held["cable_strain"] as Audio.HeldLoop).player.volume_db != was)
-	assert_int(written).is_less(roundi((linear_to_db(1.0) - Audio.SILENT_DB) / Ambience.VOLUME_STEP_DB) + 2)
-
-func test_silence_stops_held_loops_too() -> void:
-	Audio.hold_cue("cable_strain", 1.0)
-	Audio.silence()
-	assert_array(Audio.held_cues()).is_empty()
 
 # --- The barge's engine and the water ---
 
@@ -323,69 +291,37 @@ func test_the_tug_plays_on_the_ambience_bus() -> void:
 	for player: AudioStreamPlayer in [Audio.engine_player, Audio.water_player]:
 		assert_str(player.bus).is_equal(Audio.AMBIENT_BUS)
 
-# --- The winch ---
-
-func test_reeling_runs_the_winch_and_it_stops_soon_after_reeling_stops() -> void:
-	Audio.reel_winch(1.0, 0.5)
-	assert_bool(Audio.winch_player.playing).is_true()
-	for frame in 10:
-		Audio._process(0.2)
-	assert_bool(Audio.winch_player.playing).is_false()
-
-func test_the_gears_grind_only_as_the_line_nears_breaking() -> void:
-	assert_float(Audio.grind_volume_db(0.3)).is_equal(Audio.SILENT_DB)
-	assert_float(Audio.grind_volume_db(0.95)).is_greater(Audio.grind_volume_db(0.7))
-	Audio.reel_winch(1.0, 0.95)
-	assert_bool(Audio.grind_player.playing).is_true()
-	for frame in 10:
-		Audio._process(0.2)
-	assert_bool(Audio.grind_player.playing).is_false()
-
-func test_the_cable_groans_under_load_and_falls_quiet_after() -> void:
-	assert_float(Audio.creak_volume_db(0.1)).is_equal(Audio.SILENT_DB)
-	assert_float(Audio.creak_volume_db(0.9)).is_greater(Audio.creak_volume_db(0.5))
-	Audio.strain_cable(0.9)
-	assert_bool(Audio.creak_player.playing).is_true()
-	for frame in 10:
-		Audio._process(0.2)
-	assert_bool(Audio.creak_player.playing).is_false()
-
-func test_the_winch_turns_faster_the_harder_you_reel() -> void:
-	assert_float(Audio.winch_pitch(1.0, 0.0)).is_greater(Audio.winch_pitch(0.2, 0.0))
-	assert_float(Audio.winch_pitch(1.0, 1.0)).is_greater(Audio.winch_pitch(1.0, 0.0))
-
 # --- Writes to the mixer ---
 
 const FRAME_RATES := [60, 240, 600]
 
-# Reels flat out for some seconds; returns how many frames changed the winch's volume or pitch
-func _reel(frame_rate: int, seconds: float) -> int:
+# Holds a loop flat out for some seconds; returns how many frames changed its volume or pitch
+func _hold(frame_rate: int, seconds: float) -> int:
 	var changed := 0
 	for frame in int(seconds * frame_rate):
-		var was := [Audio.winch_player.volume_db, Audio.winch_player.pitch_scale]
-		Audio.reel_winch(1.0, 0.0)
+		Audio.hold_cue("cable_strain", 1.0, 1.2)
+		var player := _held_player()
+		var was := [player.volume_db, player.pitch_scale]
 		Audio._process(1.0 / frame_rate)
-		changed += int(was != [Audio.winch_player.volume_db, Audio.winch_player.pitch_scale])
+		changed += int(was != [player.volume_db, player.pitch_scale])
 	return changed
 
+func _held_player() -> AudioStreamPlayer:
+	return (Audio._held["cable_strain"] as Audio.HeldLoop).player
+
 func test_a_gliding_loop_takes_as_long_and_ends_as_loud_at_any_frame_rate() -> void:
-	var fade_seconds := (Audio.WINCH_FULL_DB - Audio.SILENT_DB) / Audio.LOOP_FADE_DB_PER_SECOND
+	var fade_seconds := -Audio.SILENT_DB / Audio.HELD_FADE_DB_PER_SECOND
 	for frame_rate: int in FRAME_RATES:
 		Audio.silence()
-		_reel(frame_rate, fade_seconds / 2.0)
-		assert_float(Audio.winch_player.volume_db).override_failure_message("halfway at %d fps" % frame_rate) \
-			.is_equal_approx((Audio.WINCH_FULL_DB + Audio.SILENT_DB) / 2.0, 1.0)
-		_reel(frame_rate, fade_seconds)
-		assert_float(Audio.winch_player.volume_db).override_failure_message("%d fps" % frame_rate) \
-			.is_equal_approx(Audio.WINCH_FULL_DB, Ambience.VOLUME_STEP_DB)
-		assert_float(Audio.winch_player.pitch_scale).override_failure_message("%d fps" % frame_rate) \
-			.is_equal_approx(Audio.winch_pitch(1.0, 0.0), Audio.LOOP_PITCH_STEP)
+		_hold(frame_rate, fade_seconds / 2.0)
+		assert_float(_held_player().volume_db).override_failure_message("halfway at %d fps" % frame_rate).is_equal_approx(Audio.SILENT_DB / 2.0, 4.0)
+		_hold(frame_rate, fade_seconds)
+		assert_float(_held_player().volume_db).override_failure_message("%d fps" % frame_rate).is_equal_approx(0.0, Ambience.VOLUME_STEP_DB)
+		assert_float(_held_player().pitch_scale).override_failure_message("%d fps" % frame_rate).is_equal_approx(1.2, Audio.LOOP_PITCH_STEP)
 
 func test_a_gliding_loop_is_written_by_the_step_not_the_frame() -> void:
 	Audio.silence()
-	var steps := (Audio.WINCH_FULL_DB - Audio.SILENT_DB) / Ambience.VOLUME_STEP_DB
-	steps += Audio.winch_pitch(1.0, 0.0) / Audio.LOOP_PITCH_STEP
-	assert_int(_reel(6000, 1.5)).is_less(int(steps))
+	assert_int(_hold(6000, 1.5)).is_less(int(-Audio.SILENT_DB / Ambience.VOLUME_STEP_DB) + 2)
 
 func _tug_mix() -> Array:
 	if not Audio.engine_player.playing:
@@ -417,15 +353,10 @@ func test_a_loop_whose_target_barely_wavers_is_left_alone() -> void:
 			changed += 1
 	assert_int(changed).is_equal(0)
 
-func test_the_winch_grind_and_cable_fade_to_silence_and_stop_at_any_frame_rate() -> void:
+func test_a_held_loop_fades_to_silence_and_stops_at_any_frame_rate() -> void:
 	for frame_rate: int in FRAME_RATES:
+		_hold(frame_rate, 1.0)
 		for frame in frame_rate:
-			Audio.reel_winch(1.0, 1.0)
-			Audio.strain_cable(1.0)
 			Audio._process(1.0 / frame_rate)
-		for frame in 2 * frame_rate:
-			Audio._process(1.0 / frame_rate)
-		for player: AudioStreamPlayer in [Audio.winch_player, Audio.grind_player, Audio.creak_player]:
-			assert_bool(player.playing).override_failure_message("%d fps" % frame_rate).is_false()
-		assert_float(Audio.winch_player.volume_db).is_equal(Audio.SILENT_DB)
-		assert_float(Audio.creak_player.volume_db).is_equal(Audio.SILENT_DB)
+		assert_bool(_held_player().playing).override_failure_message("%d fps" % frame_rate).is_false()
+		assert_float(_held_player().volume_db).is_equal(Audio.SILENT_DB)

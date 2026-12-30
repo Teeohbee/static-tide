@@ -144,7 +144,7 @@ func _mean(levels: PackedFloat32Array) -> float:
 
 func test_voices_route_to_the_voice_bus_and_stings_to_stings() -> void:
 	assert_str(Audio.CUES.voice.bus).is_equal(Audio.VOICE_BUS)
-	for cue_name: String in ["record_sting", "catch_fish", "data_catch", "data_messy", "stamp"]:
+	for cue_name: String in ["found_salvage", "found_rui", "found_moon", "drone_drops", "sign_lights"]:
 		assert_str(Audio.CUES[cue_name].bus).override_failure_message(cue_name).is_equal(Audio.STINGS_BUS)
 
 func test_the_voice_volume_is_a_setting() -> void:

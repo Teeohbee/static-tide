@@ -3,7 +3,7 @@ extends RefCounted
 # What a player with the sound and rumble off sees for each cue the slice plays. No nodes.
 
 # Interface clicks and footsteps tell you nothing the picture doesn't, so only news is listed
-const NOT_NEWS: Array[String] = ["ui_move", "ui_select", "menu_open", "menu_close", "voice", "footstep", "footstep_dry", "swell", "sonar_ping", "fish_flop", "door", "line_zing"]
+const NOT_NEWS: Array[String] = ["ui_move", "ui_select", "menu_open", "menu_close", "voice", "footstep", "footstep_dry", "swell", "sonar_ping", "door"]
 # Where it's played, then what shows it. "" for nothing.
 const SHOWN := {
 	"core/ambience.gd": {"thunder": "a flash"},
