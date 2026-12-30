@@ -135,6 +135,7 @@ func apply_settings() -> void:
 	look.light_touch = uses_deck_preset()
 	look.ink_on_people = settings.ink_on_people
 	rig.steadiness = STEADINESS[settings.screen_effects]
+	look.surface.set_shader_parameter("flicker", 1.0 if settings.screen_effects == GameSettings.EFFECTS_FULL else 0.0)
 	hud.apply_text_size()
 	if hud.card.visible:
 		hud.show_card(night.current.haul.thing, night.what_it_fetched())

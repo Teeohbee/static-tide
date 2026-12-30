@@ -17,6 +17,7 @@ global uniform vec4 ward_tug_lamp;   // Where the tug's lamps are, and how stron
 #ifdef OUT_AT_SEA
 #include "res://night/night_lights.gdshaderinc"
 #endif
+uniform float flicker = 1.0;  // 0 holds failing tubes steady
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D shadow_map : filter_nearest, repeat_disable;
 uniform sampler2D advert_sheet : filter_linear_mipmap, repeat_disable;
@@ -331,7 +332,7 @@ bool is_lamp(vec3 c, int r, vec2 uv, vec3 to_eye, out vec3 e) {
 			d = lamp_on((m - 0.80) / 0.12);
 			float f = nz(vec2(ward_time * 0.13, m * 3.7)).b;
 			float g = nz(vec2(ward_time * 0.021 + m, m)).r;
-			d *= mix(1.0, 0.12, step(0.60, g) * step(0.38, f));
+			d *= mix(1.0, 0.12, flicker * step(0.60, g) * step(0.38, f));
 		}
 		vec3 off = mix(c, vec3(1.0), 0.35) * (ward_light_up.rgb + ward_sunlight.rgb * 0.5) * mix(0.86, 0.55, step(0.95, m));
 		float core = pow(abs(dot(normalize(v_normal), to_eye)), 3.0);
