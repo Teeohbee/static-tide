@@ -30,6 +30,7 @@ var rng: WardRng
 var on_the_boat := false  # Nothing on the boat counts as thin
 var next_id := 1
 var _drawn_id := 1  # The shape being drawn: next_id, or the one before when joined to it
+var shared_random := -1.0  # From 0: every shape takes this in place of its own
 var log_vertices := false  # Keeps every vertex in the order it was made, for checking against the reference
 var logged := PackedFloat32Array()
 
@@ -80,6 +81,9 @@ func push(x := 0.0, y := 0.0, z := 0.0, turn_y := 0.0, turn_x := 0.0, turn_z := 
 func pop() -> void:
 	_frames.pop_back()
 
+func last_random() -> float:
+	return _random
+
 # Leaves out shapes the reference has and the game doesn't, keeping the sequence in step
 func skip(shapes: int, randoms: int) -> void:
 	for i in shapes:
@@ -121,7 +125,7 @@ func start(paint: String, role: int, options := {}) -> void:
 	var random := rng.next()
 	if not options.get("joined", false):
 		_drawn_id = next_id
-		_random = options.get("random", random)
+		_random = options.get("random", random if shared_random < 0.0 else shared_random)
 	_sway = options.get("sway", 0.0)
 	_thin = not on_the_boat and role == Role.CABLE
 

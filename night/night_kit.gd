@@ -276,8 +276,9 @@ func _front(prefix: String, from: float, to: float, has_trams: bool) -> void:
 	const TOP := WardCity.WALL_TOP
 	var r := WardRng.new(prefix.hash() % 1000)
 	var x := from
-	var towers := NightSkyline.towers(r, from, to)
+	var towers := NightSkyline.towers(r, from, to, not has_trams)
 	var adverts := NightSkyline.adverts(r, towers)
+	var signs := NightSkyline.signs(r, towers, adverts)
 	while x < to:
 		var end := minf(x + CHUNK, to)
 		begin_part("%s_%d" % [prefix, int(x)])
@@ -295,5 +296,8 @@ func _front(prefix: String, from: float, to: float, has_trams: bool) -> void:
 		for it in adverts:
 			if it.at.x >= x and it.at.x < end:
 				NightSkyline.draw_advert(self, it)
+		for it in signs:
+			if it.at.x >= x and it.at.x < end:
+				NightSkyline.draw_sign(self, it)
 		end_part()
 		x = end

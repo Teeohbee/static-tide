@@ -47,6 +47,9 @@ void fragment() {
 		o = vec3(0.0);
 	} else if (is_city(r)) {
 		o = city_colour(c, n, r, UV, -VERTEX.z);
+#ifdef OUT_AT_SEA
+		o = !in_mirror ? o : r == AD ? advert_on_the_water(o) : on_the_water(o);
+#endif
 	} else if (!is_lamp(c, r, UV, to_eye, o)) {
 		if (r == LIT || r == GLASS) {
 			c = vec3(0.19, 0.18, 0.16);
@@ -58,5 +61,10 @@ void fragment() {
 		}
 		o = ward_colour(r == LEAF ? c : r == SALVAGE ? drowned(c, n, UV, v_extra.z) : worn(c, n), n, r, in_sun(n, FRAGCOORD.xy));
 	}
+#ifdef OUT_AT_SEA
+	if (in_mirror && is_sign(r)) {
+		o = mix(vec3(dot(o, vec3(0.33))), o, 0.5) * 0.3;
+	}
+#endif
 	ALBEDO = packed_colour(o, id);
 }
