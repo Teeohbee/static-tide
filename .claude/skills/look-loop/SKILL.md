@@ -18,7 +18,7 @@ Settle these, asking only for what can't be worked out:
 - **Fixed:** collision, camera, animated part names, triangle count.
 - **Shots:** the same views, light and weather every round, always including the camera the player sees it from.
 
-Each shot tool's usage is at the top of its `.gd` in `tools/`:
+Run each shot tool through `tools/render.sh <tool> --out=<folder>`; its usage is at the top of its `.gd` in `tools/`:
 
 | Subject | Tool |
 |---|---|
@@ -44,4 +44,4 @@ Keep stills in the scratchpad, a folder per round. Keep the log with your planni
 
 Stop when every check passes, the rounds run out, or two rounds running bring no gain. In the last case, suggest a different approach instead of polishing.
 
-Then run `tests/run.sh`, and `tools/perf_probe.tscn` before and after if the change costs anything per frame. Show before and after stills, the checks still failing, and what stills can't judge: feel, motion and taste are Toby's.
+Then run `tests/run.sh`, and `tools/render.sh perf_probe --out=<folder>` before and after if the change costs anything per frame. Show before and after stills, the checks still failing, and what stills can't judge: feel, motion and taste are Toby's.

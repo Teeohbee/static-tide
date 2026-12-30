@@ -22,9 +22,10 @@ how it is drawn; its colours, props and people follow docs/style-guide.md and AD
   Home (`home/home.gd`, a `world/zone.gd`), the night (`night/night_out.gd`) and UI only draw and route input.
 - **Finds, gear and talk are data** in `data/`. After changing salvage, upgrades or the lifting maths (`night/steer_haul.gd`),
   keep `tests/run.sh slow` green: `SteerPlayer` plays the lifts and the prices there.
-- **Green means** `tests/run.sh` passes.
-- **Look checks:** the shot tools in `tools/` save stills: `home_shots`, `haul_shots`, `find_shots`, `tug_shots` and
-  `figure_lineup`. Usage is at the top of each `.gd`. In a cloud container use
+- **Green means** `tests/run.sh` passes. A new worktree needs `tools/setup.sh` first.
+- **Look checks:** the shot tools in `tools/` save stills: `home_shots`, `haul_shots` (films too), `find_shots`, `tug_shots` and
+  `figure_lineup`. Usage is at the top of each `.gd`. Always run them, and `perf_probe`, through `tools/render.sh <tool> --out=<folder>`;
+  a new tool saves with `Shots.take()` and ends with `Shots.finish()`. In a cloud container use
   `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run ...`; it's slow. `/look-loop` improves a look in rounds.
 - **Deck budget:** the Deck preset holds 40 fps average and 33 fps 1% low at 800p (`tools/perf_probe.tscn`). A PR
   that adds per-frame cost runs the probe on main and on the branch and puts both numbers in its body.
