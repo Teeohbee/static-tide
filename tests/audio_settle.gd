@@ -10,6 +10,7 @@ const NAP_MSEC := 30
 
 static func silence_and_settle(tree: SceneTree) -> void:
 	Audio.silence()
+	Music.stop()
 	for nap in NAPS:
 		OS.delay_msec(NAP_MSEC)
 		await tree.process_frame

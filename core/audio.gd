@@ -4,7 +4,7 @@ extends Node
 # jitter, so repeats don't sound mechanical, on the next of a small pool of players. Every Button in the game
 # clicks without knowing about Audio, and every Walker's footfall steps. While a Barge is running, the
 # engine she's fitted with plays and the water runs along her hull (TugSound). hold_cue keeps a loop going, such as
-# the winch's. The rain and the music stay in Ambience. Ported from Deadcast's Audio cue manager.
+# the winch's. The rain stays in Ambience, and music has Music. Ported from Deadcast's Audio cue manager.
 
 const SFX_BUS := "Sfx"
 const AMBIENT_BUS := "Ambient"  # The engine and the water, under everything
@@ -369,12 +369,15 @@ func _create_placed_bus(cue_name: String, cue: Dictionary) -> void:
 
 # A muted key bus still feeds its compressors, so it stops ducking until it's heard again
 func let_duck(key_bus: String, on: bool) -> void:
-	for ducked: String in [AMBIENT_BUS, Ambience.MUSIC_BUS, Ambience.WEATHER_BUS]:
-		var bus := AudioServer.get_bus_index(ducked)
+	for bus in AudioServer.bus_count:
 		for i in AudioServer.get_bus_effect_count(bus):
 			var effect := AudioServer.get_bus_effect(bus, i)
 			if effect is AudioEffectCompressor and str(effect.sidechain) == key_bus:
 				AudioServer.set_bus_effect_enabled(bus, i, on)
+
+# Has a bus make way for voices and finds, like the rest of the mix
+func make_way_on(bus_name: String) -> void:
+	_duck_under(bus_name, DUCK_THRESHOLD_DB.keys())
 
 func _duck_under(bus_name: String, keys: Array) -> void:
 	var bus := AudioServer.get_bus_index(bus_name)

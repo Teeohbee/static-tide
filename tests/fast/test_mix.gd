@@ -25,7 +25,7 @@ func test_voice_and_stings_have_their_own_buses() -> void:
 		assert_int(AudioServer.get_bus_index(bus_name)).override_failure_message(bus_name).is_not_equal(-1)
 
 func test_music_ambience_and_weather_duck_under_voices_and_stings() -> void:
-	for bus_name: String in [Ambience.MUSIC_BUS, Audio.AMBIENT_BUS, Ambience.WEATHER_BUS]:
+	for bus_name: String in [Ambience.MUSIC_BUS, Music.BUS, Audio.AMBIENT_BUS, Ambience.WEATHER_BUS]:
 		assert_array(_duckers(bus_name).keys()).override_failure_message(bus_name).contains_exactly_in_any_order([Audio.VOICE_BUS, Audio.STINGS_BUS])
 
 func test_a_voice_and_everything_found_duck_the_music_about_as_far_as_the_old_chimes_did() -> void:
@@ -49,10 +49,12 @@ func test_a_muted_bus_ducks_nothing() -> void:
 	home.settings.effects = 0
 	home.apply_settings()
 	assert_dict(_duckers(Ambience.MUSIC_BUS)).is_empty()
+	assert_dict(_duckers(Music.BUS)).is_empty()
 	home.settings.voice = GameSettings.VOLUME_STEPS
 	home.settings.effects = GameSettings.VOLUME_STEPS
 	home.apply_settings()
 	assert_int(_duckers(Ambience.MUSIC_BUS).size()).is_equal(2)
+	assert_int(_duckers(Music.BUS).size()).is_equal(2)
 
 # How far the music's compressors really pull a steady tone down, in dB every WINDOW seconds, for each sound a cue has.
 # Each gets buses of its own, so they can all play at once
