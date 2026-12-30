@@ -157,6 +157,7 @@ func _build() -> void:
 	for piece: MeshInstance3D in kit.to_pieces(look.surface):
 		if piece.name.begins_with("city"):
 			piece.layers = WardLook.CITY_LAYER
+		SunkenCity.settle(piece)
 		add_child(piece)
 	for i in 3:
 		_trams.append(_baked("tram"))

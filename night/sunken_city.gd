@@ -7,6 +7,8 @@ const EXACT := {"exact": true}
 const CELL := 50.0
 const SEABED := DrownedStreet.ROAD - 0.3
 const CLEAR_OF_HER := -1.48  # Nothing here reaches higher: her keel comes this near in the trough of a light swell
+const LAYER := 1 << 2  # Out of the mirror's sight
+const SEEN_WITHIN := 120.0  # Metres from the camera to a cell's middle: past that the murk hides all of it
 const REGION := Rect2(-1000, -250, 1250, 750)
 const TRIES := 9
 const LAMPS := "res://data/street_lamps.json"
@@ -24,6 +26,14 @@ static func draw(kit: NightKit) -> void:
 				_in_cell(kit, NightMap.middle(shape), roof.bind(kit, shape, building.top))
 		for lamp: Array in JSON.parse_string(FileAccess.get_file_as_string(LAMPS)):
 			_in_cell(kit, NightMap.point(lamp), street_lamp.bind(kit, NightMap.point(lamp), -float(lamp[2]))))
+
+# Keeps what is down here from being drawn where it can't be seen
+static func settle(piece: MeshInstance3D) -> void:
+	if piece.name.begins_with("under"):
+		piece.visibility_range_end = SEEN_WITHIN
+	elif piece.name != "seabed":
+		return
+	piece.layers = LAYER
 
 static func _in_cell(kit: NightKit, at: Vector2, draw_it: Callable) -> void:
 	kit.begin_part("under_%d_%d" % [floori(at.x / CELL), floori(at.y / CELL)])

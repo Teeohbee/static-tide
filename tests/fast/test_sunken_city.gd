@@ -69,3 +69,13 @@ func test_the_street_lamps_stand_clear_of_the_buildings() -> void:
 
 func _as_shapes() -> Array:
 	return _map.data.buildings.map(func(building: Dictionary) -> PackedVector2Array: return NightMap.shape_of(building.shape))
+
+func test_only_what_is_near_her_is_drawn_and_none_of_it_in_the_mirror() -> void:
+	for piece in _kit.to_pieces(null):
+		auto_free(piece)
+		SunkenCity.settle(piece)
+		if piece.name.begins_with("under"):
+			assert_float(piece.visibility_range_end).is_greater(0.0)
+			assert_int(piece.layers).is_equal(SunkenCity.LAYER)
+		elif piece.name != "seabed":
+			assert_int(piece.layers).is_equal(1)
