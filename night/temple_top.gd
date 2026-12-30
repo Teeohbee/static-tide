@@ -9,21 +9,22 @@ const TURN := 0.22  # The yard runs this way from the tower, towards Washline
 const SOLID := Vector2(13.2, 13.2)  # The third roof, whose corners break the surface
 const LEAN := Vector2(-0.03, 0.075)
 const TILES := "3f5a52"
-const EAVES := [10.4, 5.1, -0.45, -6.0]
-const REACH := [4.5, 5.4, 6.5, 7.4]
-const BODY := [2.3, 2.9, 3.6, 4.4]
-const RISE := [2.9, 1.2, 1.2, 1.2]
-const TERRACE := -7.6
-const YARD := -8.8
+const EAVES := [10.4, 5.1, -0.45]
+const REACH := [4.5, 5.4, 6.5]
+const BODY := [2.3, 2.9, 3.6]
+const RISE := [2.9, 1.2, 1.2]
+const TERRACE := -5.0
+const YARD := -6.2
 const GROUND := -14.9
 const TERRACE_ENDS := 10.0
 const YARD_ENDS := 29.0
 const YARD_HALF := 10.5
 const YARD_MIDDLE := 13.0
+const MURK := Vector2(23.0, 33.0)  # As the street's, from the yard's middle
 const GATE := 26.0  # From the tower to the gate
 const GATE_SIZE := Vector2(11.6, 5.0)
-const GATE_EAVES := 0.75
-const TREAD := 0.6
+const GATE_EAVES := 2.7
+const TREAD := 0.5
 const LANTERNS := [[12.6, true, true], [17.0, true, true], [21.4, true, false]]  # How far along the path, and which of the pair still burns
 
 # So far out from the tower at `at`, along the yard
@@ -31,7 +32,8 @@ static func along(at: Vector2, out: float) -> Vector2:
 	return at + Vector2.DOWN.rotated(-TURN) * out
 
 static func yard(at: Vector2) -> PackedVector2Array:
-	return Transform2D(-TURN, at) * PackedVector2Array([Vector2(-YARD_HALF, -TERRACE_ENDS), Vector2(YARD_HALF, -TERRACE_ENDS), Vector2(YARD_HALF, 36.0), Vector2(-YARD_HALF, 36.0)])
+	return Transform2D(-TURN, at) * PackedVector2Array([Vector2(-YARD_HALF, -TERRACE_ENDS), Vector2(YARD_HALF, -TERRACE_ENDS), Vector2(YARD_HALF, YARD_ENDS),
+		Vector2(4.0, YARD_ENDS), Vector2(4.0, 38.5), Vector2(-4.0, 38.5), Vector2(-4.0, YARD_ENDS), Vector2(-YARD_HALF, YARD_ENDS)])
 
 static func draw(kit: WardKit, at: Vector2) -> void:
 	kit.push(at.x, 0, at.y, TURN)
@@ -64,6 +66,8 @@ static func _yard(kit: WardKit) -> void:
 		for it: Array in LANTERNS:
 			_stone_lantern(kit, Vector3(side * 2.9, YARD, it[0]), it[1] if side < 0.0 else it[2])
 		_pavilion(kit, Vector3(side * 7.0, YARD, 17.5))
+		for i in 8:
+			_path_light(kit, Vector3(side * 1.95, YARD + 0.3, lerpf(TERRACE_ENDS + 2.0, YARD_ENDS - 0.8, i / 7.0)))
 
 static func _steps(kit: WardKit, from: float, to: float, z: float, wide: float) -> void:
 	var count := ceili((from - to) / 0.5)
@@ -72,6 +76,11 @@ static func _steps(kit: WardKit, from: float, to: float, z: float, wide: float) 
 		kit.box(Vector3(0, (top + to) / 2.0 - 0.2, z + (i + 0.5) * TREAD), Vector3(wide, top - to + 0.4, TREAD), "cloth1" if i % 2 else "slab", Role.WALL, EXACT)
 	for side: float in [-1.0, 1.0]:
 		kit.box(Vector3(side * (wide / 2.0 + 0.3), (from + to) / 2.0 - 0.1, z + count * TREAD / 2.0), Vector3(0.6, from - to, count * TREAD), "slab", Role.WALL, EXACT)
+		for i in range(0, count, 4):
+			_path_light(kit, Vector3(side * (wide / 2.0 + 0.3), (from + to) / 2.0 - 0.1 + (from - to) / 2.0 + 0.2, z + (i + 0.5) * TREAD))
+
+static func _path_light(kit: WardKit, at: Vector3) -> void:
+	kit.box(at, Vector3(0.42, 0.36, 0.42), "ff9c4a", Role.NEON, {"exact": true, "random": LIT})
 
 static func _wall(kit: WardKit, at: Vector3, long: float, turn: float, high := 1.8) -> void:
 	kit.push(at.x, at.y, at.z, turn)
@@ -91,10 +100,10 @@ static func _pavilion(kit: WardKit, at: Vector3) -> void:
 	kit.box(Vector3(0, 0.25, 0), Vector3(4.4, 0.5, 4.4), "slab", Role.WALL, EXACT)
 	for x: float in [-1.6, 1.6]:
 		for z: float in [-1.6, 1.6]:
-			kit.pillar(Vector3(x, 0.5, z), 0.18, 0.16, 3.3, "hull", Role.WOOD, {"sides": 6, "exact": true})
-	_roof(kit, 3.7, 3.0, 0.3, 1.5)
+			kit.pillar(Vector3(x, 0.5, z), 0.18, 0.16, 2.2, "hull", Role.WOOD, {"sides": 6, "exact": true})
+	_roof(kit, 2.6, 2.8, 0.3, 1.2)
 	if at.x < 0.0:
-		kit.pillar(Vector3(0, 1.5, 0), 0.85, 0.55, 1.6, "sheet3", Role.METAL, {"sides": 10, "exact": true})
+		kit.pillar(Vector3(0, 1.0, 0), 0.8, 0.5, 1.4, "sheet3", Role.METAL, {"sides": 10, "exact": true})
 	kit.pop()
 
 static func _gate(kit: WardKit) -> void:
@@ -102,17 +111,17 @@ static func _gate(kit: WardKit) -> void:
 	for x: float in [-4.2, 4.2]:
 		kit.pillar(Vector3(x, YARD, 0), 0.5, 0.42, GATE_EAVES - YARD, "nred", Role.TANK, {"sides": 8, "exact": true})
 		kit.pillar(Vector3(x, YARD, 0), 0.75, 0.7, 0.7, "slab", Role.WALL, {"sides": 8, "exact": true})
-	for y: float in [-3.4, -1.5]:
+	for y: float in [0.55, 1.85]:
 		kit.box(Vector3(0, y, 0), Vector3(10.6, 0.6, 0.55), "nred", Role.TANK, EXACT)
-	kit.box(Vector3(0, -2.45, 0.1), Vector3(2.6, 1.4, 0.4), "nboard", Role.TANK, EXACT)
-	kit.box(Vector3(0, 0.35, 0), Vector3(10.2, 0.7, 1.0), "hull", Role.WOOD, EXACT)
+	kit.box(Vector3(0, 1.2, 0.1), Vector3(2.2, 0.9, 0.7), "nboard", Role.TANK, EXACT)
+	kit.box(Vector3(0, GATE_EAVES - 0.3, 0), Vector3(10.2, 0.5, 1.0), "hull", Role.WOOD, EXACT)
 	for i in 7:
-		kit.box(Vector3((i - 3) * 1.6, 0.62, 0), Vector3(0.26, 0.3, GATE_SIZE.y * 0.8), "hull", Role.WOOD, EXACT)
+		kit.box(Vector3((i - 3) * 1.6, GATE_EAVES - 0.08, 0), Vector3(0.26, 0.3, GATE_SIZE.y * 0.8), "hull", Role.WOOD, EXACT)
 	_gable(kit)
-	for lantern: Array in [[-2.6, true], [2.6, true]]:
-		var at := Vector3(lantern[0], -4.9, 0)
+	for hung: Vector2 in [Vector2(-2.7, 1.3), Vector2(2.7, 1.3), Vector2(-2.7, -1.3), Vector2(2.7, -1.3)]:
+		var at := Vector3(hung.x, 1.35, hung.y)
 		kit.tube(at, at + Vector3(0, 1.4, 0), 0.04, 0.04, "nboard")
-		kit.ball(at, Vector3(0.62, 0.78, 0.62), "nred", Role.NEON, {"sides": 10, "random": LIT})
+		kit.ball(at, Vector3(0.46, 0.58, 0.46), "nred", Role.NEON, {"sides": 10, "random": LIT})
 	kit.pop()
 
 # The gate's roof: two tiled slopes to a ridge that lifts at its ends

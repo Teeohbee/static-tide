@@ -55,7 +55,7 @@ func test_it_turns_right_round_from_a_standstill_in_its_own_length() -> void:
 
 func test_driven_at_a_square_post_on_a_slant_it_slides_round() -> void:
 	const START_OFF := 7.5
-	for post: Vector2 in [NightMap.BUOY, NightMap.LANTERN]:
+	for post: Vector2 in [NightMap.BUOY, NightMap.LANTERN, DrownedStreet.on_the_map(DrownedStreet.SIGN.x, DrownedStreet.SIGN.y)]:
 		var tried := 0
 		for turn in 8:
 			var way := Vector2.from_angle(TAU * (turn + 0.5) / 8.0)

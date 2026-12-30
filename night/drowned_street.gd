@@ -7,6 +7,7 @@ const EXACT := {"exact": true}
 const ROAD := -14.6
 const MIDDLE := Vector2(-232.0, 104.3)
 const TURN := -0.22  # As the main road runs
+const MURK := Vector2(46.0, 58.0)  # Metres from the middle, where its own light and murk start to go, and are gone
 const LONG := 54.0  # Of a side's shops
 const REACH := Vector2(-52.0, 46.0)  # How far the road is its own, west and east of the middle
 const NORTH_AT := 17.0  # The middle of each side's shops, along the road
@@ -18,7 +19,10 @@ const HALF := 12.0  # From the middle of the road to the shops
 const WIDE := 12.6
 const DEEP := 9.0
 const LIT := 0.05
-const LETTER := 0.8
+const LETTER := 1.12
+const SIGN := Vector2(-37.0, -15.5)  # On the cinema's roof, by the road, with its name clear of the water
+const SIGN_SIZE := Vector2(0.8, 2.2)
+const SIGN_TOP := 8.4
 
 # Name, paint, wall, height over the road, and what still works: "on", "failing" or "dead". West to east, as each side is walked
 const NORTH := [["TAILOR", "ncream", "wallB", 10.3, "dead"], ["CHEMIST", "njade", "wallA", 12.1, "on"], ["NOODLES", "nred", "sheet2", 11.4, "on"], ["TOOLS", "ncream", "wallC", 10.7, "dead"]]
@@ -58,7 +62,33 @@ static func draw(kit: WardKit) -> void:
 			kit.push(_along(side, i), 0, side * HALF, 0.0 if side < 0.0 else PI)
 			_shop(kit, shops[i], i)
 			kit.pop()
+	_forecourt(kit)
 	_cinema(kit)
+	_cinema_sign(kit)
+	kit.pop()
+
+# Between the cinema's front and the road
+static func _forecourt(kit: WardKit) -> void:
+	var half := Vector2(CINEMA_SIZE.x / 2.0, 0).rotated(-CINEMA_TURN)
+	var corners: Array[int] = []
+	kit.start("slab", Role.WALL)
+	for corner: Vector2 in [CINEMA - half, CINEMA + half, Vector2((CINEMA + half).x, -HALF)]:
+		corners.append(kit.vertex(Vector3(corner.x, 0.15, corner.y), Vector3.UP, corner.x, corner.y))
+	kit.triangle(corners[0], corners[1], corners[2])
+
+static func _cinema_sign(kit: WardKit) -> void:
+	const HIGH := 1.05
+	var top := SIGN_TOP - ROAD
+	kit.push(SIGN.x, 0, SIGN.y)
+	for z: float in [-0.75, 0.75]:
+		kit.pillar(Vector3(0, 10.0, z), 0.16, 0.14, top - 10.2, "steel", Role.METAL, {"sides": 6, "exact": true})
+	kit.box(Vector3(0, top - 3.9, 0), Vector3(0.42, 7.8, 1.9), "nboard", Role.TANK, EXACT)
+	for y: float in [top, top - 7.8]:
+		kit.box(Vector3(0, y, 0), Vector3(0.6, 0.2, 2.1), "steel", Role.METAL, EXACT)
+	for side: float in [-1.0, 1.0]:
+		kit.push(side * 0.27, top - 0.25 - HIGH, 0, side * PI / 2.0)
+		kit.neon_text("CINEMA", Vector3(-HIGH * 0.33, 0, 0), HIGH, "namber", {"stack": true, "comes_on": LIT, "slick": true, "radius": 0.085, "failing": [3]})
+		kit.pop()
 	kit.pop()
 
 static func _road(kit: WardKit) -> void:
@@ -98,12 +128,9 @@ static func _shop(kit: WardKit, shop: Array, number: int) -> void:
 			_pane(kit, at + Vector3(0, 0, 0.06), Vector3(1.6, 1.4, 0.1), "b98240", works and (bay + storey * 2 + number) % 5 == 0)
 			kit.box(at + Vector3(0, 0, 0.13), Vector3(0.08, 1.4, 0.06), "frame", Role.WALL, EXACT)
 	_front(kit, shop, works)
-	_blade(kit, shop[0], paint, shop[4], Vector3(-WIDE / 2.0 + 1.0, high - 0.5, 1.35))
+	_blade(kit, shop[0], paint, shop[4], Vector3(-WIDE / 2.0 + 1.0, high - 0.4, 1.5))
 	if shop[0] == "BARBER":
 		_barbers_pole(kit, Vector3(1.6, 1.2, 0.6))
-	elif shop[0] == "CHEMIST":
-		for turned: float in [0.0, PI / 2.0]:
-			kit.box(Vector3(4.2, high - 1.6, 1.0), Vector3(0.24, 0.62, 1.9).rotated(Vector3.RIGHT, turned).abs(), "njade", Role.NEON, {"exact": true, "random": LIT})
 
 static func _front(kit: WardKit, shop: Array, works: bool) -> void:
 	kit.box(Vector3(0, 3.45, 0.2), Vector3(WIDE - 0.6, 0.9, 0.3), "nboard", Role.TANK, EXACT)
@@ -124,7 +151,6 @@ static func _front(kit: WardKit, shop: Array, works: bool) -> void:
 
 static func _cinema(kit: WardKit) -> void:
 	kit.push(CINEMA.x, 0, CINEMA.y, CINEMA_TURN)
-	kit.box(Vector3(0, 0.0, 6.0), Vector3(CINEMA_SIZE.x, 0.3, 12.0), "slab", Role.WALL, EXACT)
 	kit.box(Vector3(0, 5.2, -CINEMA_SIZE.y / 2.0), Vector3(CINEMA_SIZE.x, 10.4, CINEMA_SIZE.y), "wallC", Role.WALL, EXACT)
 	for i in 3:
 		kit.box(Vector3(0, 10.4 + i * 0.35, -1.5), Vector3(18.0 - i * 4.0, 0.36, 3.4), "wallB", Role.WALL, EXACT)
@@ -153,13 +179,13 @@ static func _pane(kit: WardKit, at: Vector3, size: Vector3, paint: String, lit: 
 # A sign down the wall, sticking out to be read from along the street
 static func _blade(kit: WardKit, word: String, paint: String, state: String, at: Vector3) -> void:
 	var tall := word.length() * LETTER * 1.18 + 0.3
-	kit.box(at - Vector3(0, tall / 2.0, 0), Vector3(0.22, tall, 1.4), "nboard", Role.TANK, EXACT)
+	kit.box(at - Vector3(0, tall / 2.0, 0), Vector3(0.22, tall, 1.8), "nboard", Role.TANK, EXACT)
 	for y: float in [0.5, tall - 0.5]:
 		kit.box(at - Vector3(0, y, 0.95), Vector3(0.1, 0.1, 0.9), "steel", Role.METAL, EXACT)
 	var letters := range(word.length())
 	for side: float in [-1.0, 1.0]:
 		kit.push(at.x + side * 0.17, at.y - 0.2 - LETTER, at.z, side * PI / 2.0)
-		kit.neon_text(word, Vector3(-LETTER * 0.33, 0, 0), LETTER, paint, {"stack": true, "comes_on": LIT, "slick": true, "radius": 0.075,
+		kit.neon_text(word, Vector3(-LETTER * 0.33, 0, 0), LETTER, paint, {"stack": true, "comes_on": LIT, "slick": true, "radius": 0.1,
 			"dead": letters if state == "dead" else [], "failing": [1, word.length() - 1] if state == "failing" else []})
 		kit.pop()
 

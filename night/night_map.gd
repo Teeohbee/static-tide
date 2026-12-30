@@ -6,7 +6,7 @@ const MAP := "res://data/night_map.json"
 const DRAUGHT := 1.5  # Everything sunk lies at least this deep, and she sails over it
 const FREEBOARD := 0.7  # Everything else stands at least this high, clear of the swell
 const FOOTPRINTS := {"hut": Vector2(3.0, 2.6), "tank": Vector2(2.0, 2.0), "mast": Vector2(0.4, 0.4), "pole": Vector2(0.4, 0.4), "machine": WaitingRoof.SIZE, "flood_mast": Vector2.ONE * FloodMast.WIDE,
-	"temple": TempleTop.SOLID, "gate": TempleTop.GATE_SIZE}
+	"temple": TempleTop.SOLID, "gate": TempleTop.GATE_SIZE, "sign": DrownedStreet.SIGN_SIZE}
 const CELL := 32.0
 const FAR := 30.0
 const LANTERN := Vector2(-538.5, 183.0)
@@ -39,6 +39,7 @@ func _init() -> void:
 			_add(shape_of(ring), false)
 	_add(footprint("temple", NightLandmarks.TEMPLE, TempleTop.TURN), true)
 	_add(footprint("gate", TempleTop.along(NightLandmarks.TEMPLE, TempleTop.GATE), TempleTop.TURN), true)
+	_add(footprint("sign", DrownedStreet.on_the_map(DrownedStreet.SIGN.x, DrownedStreet.SIGN.y), DrownedStreet.TURN), true)
 	_add(_box(Rect2(BUOY, Vector2.ZERO).grow(BUOY_HALF)), false)
 	_add(footprint("flood_mast", LANTERN, 0.0), false)
 	_add(footprint("machine", NightLandmarks.MACHINE, NightLandmarks.MACHINE_TURN), false)

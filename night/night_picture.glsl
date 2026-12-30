@@ -46,7 +46,7 @@ const vec4 LAMPS[LAMP_COUNT] = vec4[](
 	vec4(-214.4, -6.0, 108.2, 20.0),
 	vec4(-249.3, -6.0, 90.1, 20.0),
 	vec4(-460.1, 4.0, -55.7, 10.0),
-	vec4(-458.3, -5.0, -47.4, 26.0),
+	vec4(-458.3, -2.2, -47.4, 70.0),
 	vec4(-201.0, 4.0, 282.0, 9.0),
 	vec4(-392.0, 5.5, 93.0, 5.0));
 const vec3 LAMP_COLOURS[LAMP_COUNT] = vec3[](
@@ -196,7 +196,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	float over_ruins = max(falling(STREET_ENDS.y, STREET_ENDS.x, distance(at.xz, STREET)), falling(YARD_ENDS.y, YARD_ENDS.x, distance(at.xz, TEMPLE_YARD)));
 	float from_her = distance(at.xz, sea.tug.xy);
 	float nearby = falling(42.0, 12.0, from_her);
-	float calmer = 1.0 - max(0.62 * over_ruins, 0.75 * max(beam, nearby) * (1.0 - over_ruins));
+	float calmer = 1.0 - max(0.85 * over_ruins, 0.75 * max(beam, nearby) * (1.0 - over_ruins));
 	vec2 r = bent(u, n * vec3(calmer, 1.0, calmer), to_water, 1.1);
 	float below = depth_below(r);
 	ivec2 sunk = pixel(r);
@@ -210,7 +210,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	}
 	if (over_ruins > 0.0) {
 		float murk = exp(-0.17 * max(below, 0.0));
-		c = mix(c, mix(deep, under, murk * (neon ? 0.55 : 0.5)), over_ruins);
+		c = mix(c, mix(deep, under, murk * (neon ? 0.85 : 0.5)), over_ruins);
 		c += sunken_glow(r, to_water) * over_ruins * uNight;
 	}
 	float seen = max(beam * falling(64.0, 16.0, from_her), nearby * 0.75) * (1.0 - over_ruins) * (1.0 - sign.still) * step(below, 90.0) * (neon ? 0.0 : 1.0);
