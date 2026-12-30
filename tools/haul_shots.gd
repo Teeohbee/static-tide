@@ -24,7 +24,7 @@ const SPOTS := {
 	"500m": Vector2(-484, 144),
 	"washline": Vector2(-520, 168),
 	"street": Vector2(-267, 96.5),
-	"temple": Vector2(-290, 12),
+	"temple": Vector2(-440, -28),
 	"machine": Vector2(-117, 72),
 	"bus": Vector2(-190, 262),
 	"roofs": Vector2(-378, 93),

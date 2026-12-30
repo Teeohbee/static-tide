@@ -11,7 +11,8 @@ KERB = 2.4  # From the wall
 APART = 20
 AREA = (-770, 150, -200, 300)
 SHOPS = tuple(map(float, re.search(r"MIDDLE := Vector2\((.*?), (.*?)\)", open("night/drowned_street.gd").read()).groups()))
-KEPT_CLEAR = [(SHOPS, 54)]  # DrownedStreet has lamps of its own
+TEMPLE = tuple(map(float, re.search(r"TEMPLE := Vector2\((.*?), (.*?)\)", open("night/night_landmarks.gd").read()).groups()))
+KEPT_CLEAR = [(SHOPS, 54), (TEMPLE, 44)]  # DrownedStreet has lamps of its own, and the temple's yard has lanterns
 
 buildings = [b["shape"] for b in json.load(open("data/night_map.json"))["buildings"]]
 near_walls, near_shapes = {}, {}
