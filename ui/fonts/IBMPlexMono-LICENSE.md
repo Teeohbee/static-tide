@@ -1,4 +1,4 @@
-IBM Plex Mono, the terminal's typeface, under the SIL Open Font License 1.1.
+IBM Plex Mono, the sonar's typeface, under the SIL Open Font License 1.1.
 
 Copyright (c) 2017 IBM Corp. with Reserved Font Name "Plex".
 

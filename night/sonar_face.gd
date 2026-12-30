@@ -4,7 +4,7 @@ extends Control
 
 signal pinged
 
-const FONT := preload("res://terminal/fonts/IBMPlexMono-Regular.otf")
+const FONT := preload("res://ui/fonts/IBMPlexMono-Regular.otf")
 const SIZE := SonarView.PIXELS
 const DARK := Color("170b04")
 const AMBER := Color("ff8412")

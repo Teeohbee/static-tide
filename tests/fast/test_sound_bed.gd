@@ -81,7 +81,7 @@ func test_a_fish_running_back_out_lets_the_bed_return() -> void:
 func test_the_quiet_holds_past_the_landing_then_the_bed_comes_back_gently() -> void:
 	var on_deck := _bed()
 	_run(4.0, 0.95)
-	_run(TraceApp.SURFACING_SECONDS + 0.5)
+	_run(1.7)
 	_assert_bed_moved(on_deck, Ambience.BED_LANDING_DB)
 	var was := _bed()
 	for half_second in 20:

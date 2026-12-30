@@ -157,10 +157,6 @@ func _add_sounds() -> void:
 func _make_camera_rig() -> CameraRig:
 	return HomeCamera.new(camera, barge, walker, walk_map)
 
-func _build_ui() -> void:
-	super()
-	hud.at_home = true
-
 func _build_mode_controllers() -> void:
 	super()
 	walking = HomeWalkMode.new(self)

@@ -14,9 +14,6 @@ func choose(id: String) -> void:
 			back()
 
 func _rest_text() -> String:
-	match GameState.phase():
-		Clock.Phase.DAY:
-			return "Rest until dusk"
-		Clock.Phase.DUSK:
-			return "Skip tonight"
-	return "Sleep until morning"
+	if GameState.phase() == Clock.Phase.DAY:
+		return "Rest until dusk"
+	return "Skip tonight"

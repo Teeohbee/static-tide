@@ -3,12 +3,12 @@
 importer="font_data_dynamic"
 type="FontFile"
 uid="uid://cov1n4flkdwvl"
-path="res://.godot/imported/IBMPlexMono-Regular.otf-8d4d67f30352602f80ff5fb430045a5b.fontdata"
+path="res://.godot/imported/IBMPlexMono-Regular.otf-299b49bee9e9a0d43dbfa6f2dc4e2537.fontdata"
 
 [deps]
 
-source_file="res://terminal/fonts/IBMPlexMono-Regular.otf"
-dest_files=["res://.godot/imported/IBMPlexMono-Regular.otf-8d4d67f30352602f80ff5fb430045a5b.fontdata"]
+source_file="res://ui/fonts/IBMPlexMono-Regular.otf"
+dest_files=["res://.godot/imported/IBMPlexMono-Regular.otf-299b49bee9e9a0d43dbfa6f2dc4e2537.fontdata"]
 
 [params]
 

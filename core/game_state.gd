@@ -7,8 +7,6 @@ signal changed
 const DAY_START_HOUR := 18.0  # A new game opens at dusk, as the signs come on
 const SAVE_VERSION := 4  # A bump adds its step to SaveMigration, or older saves start fresh
 const HAS_HAULED := "has_hauled"
-const HAULS_A_NIGHT := 3  # The spec says two or three
-const SECONDS_PER_HOUR := 30.0  # Real seconds per game hour: the day, seven till dusk, is five and a half minutes
 
 var save_file_path := "user://save.json"
 
@@ -26,18 +24,7 @@ var tank: Array = []  # [{id, weight}] fish living in the aquarium tank
 var released_last := false  # The last catch went back in the water because the cooler was full
 var hour := DAY_START_HOUR
 var day := 1
-var night_site := ""  # The site the barge is moored at for tonight, or "" (not saved: a night restarts at dusk)
-var night_dive: DiveSession = null  # Tonight's dive at night_site, or null (not saved, like the night)
-var dives_done := 0  # Nights whose dive was hauled to the end
-var last_dive_snapped := false  # A line snapped on the last night dived to the end
-var word_bank: Array = []  # [{word, kind, source}] words landed for the deduce boards (plan row X1)
-var _word_kinds: Dictionary = {}  # word -> kind, read from data/word_kinds.json on the first landing
-var jobs: Dictionary = {}  # job id -> its progress (plan row X4)
 var old_save_found := false  # The save on disk is from before SAVE_VERSION, so it wasn't loaded
-var relay_played: Array = []  # Relay script ids heard to the end, so they aren't offered again
-var relay_played_days: Dictionary = {}  # Relay script id -> the day it was heard (optional v3 key)
-var hints_seen: Array = []  # Onboarding hints already shown (optional v3 key)
-var dive_found: Dictionary = {}  # site -> record id -> words still redacted, saved so a landed record stays landed
 var cooler: Array = []  # [{id, weight}] fish caught but not yet sold
 var haul: Array = []  # [{name, worth, fetched, condition}] salvage brought home but not yet sold (optional v3 key)
 var treasures: Dictionary = {}  # Treasure id -> Treasures.ABOARD or HOME (optional v4 key)
@@ -61,16 +48,6 @@ func reset() -> void:
 	released_last = false
 	hour = DAY_START_HOUR
 	day = 1
-	night_site = ""
-	night_dive = null
-	dive_found = {}
-	dives_done = 0
-	last_dive_snapped = false
-	relay_played = []
-	relay_played_days = {}
-	hints_seen = []
-	word_bank = []
-	jobs = {}
 	cooler = []
 	haul = []
 	treasures = {}
@@ -127,8 +104,6 @@ func to_dict() -> Dictionary:
 		"caught": caught, "flags": flags,
 		"talked_to": talked_to, "bait": bait, "current_bait": current_bait, "friendship": friendship,
 		"gifted_day": gifted_day, "hearts_rewarded": hearts_rewarded,
-		"dive_found": dive_found, "dives_done": dives_done, "last_dive_snapped": last_dive_snapped, "relay_played": relay_played, "relay_played_days": relay_played_days, "hints_seen": hints_seen,
-		"word_bank": word_bank, "jobs": jobs,
 	}
 
 # Writes a whole new file beside the save, then swaps it in, so losing power mid-write (a Deck's battery running
@@ -179,22 +154,9 @@ func load_from_disk() -> void:
 		upgrades[id] = int(saved_upgrades[id])
 	tank = data.get("tank", [])
 	hour = float(data.get("hour", DAY_START_HOUR))
-	if Clock.phase(hour, "") != Clock.Phase.DAY:
-		hour = Clock.DUSK_START  # Saved during the night, which isn't saved: wake at dusk and choose the site again
+	if phase() != Clock.Phase.DAY:
+		hour = Clock.DUSK_START
 	day = int(data.get("day", 1))
-	dive_found = data.get("dive_found", {})
-	word_bank = data.get("word_bank", [])
-	jobs = data.get("jobs", {})
-	dives_done = int(data.get("dives_done", 0))
-	last_dive_snapped = bool(data.get("last_dive_snapped", false))
-	relay_played = data.get("relay_played", [])
-	relay_played_days = {}
-	# A save from before onboarding that's under way has already met every first time
-	var under_way: bool = int(data.get("day", 1)) > 1 or not data.get("jobs", {}).is_empty()
-	hints_seen = data.get("hints_seen", Onboarding.HINTS.keys() if under_way else [])
-	var saved_days: Dictionary = data.get("relay_played_days", {})
-	for script_id: String in saved_days:
-		relay_played_days[script_id] = int(saved_days[script_id])
 	cooler = data.get("cooler", [])
 	haul = data.get("haul", [])
 	treasures = data.get("treasures", {})
@@ -222,79 +184,8 @@ func load_from_disk() -> void:
 
 # --- Clock ---
 
-func advance_time(seconds: float) -> void:
-	hour = Clock.advance(hour, seconds, phase())
-
 func phase() -> Clock.Phase:
-	return Clock.phase(hour, night_site)
-
-# Tonight's dive, if the barge is at tonight's site; the rest of the ward is free to roam but has nothing to haul
-func dive_at(spot: String) -> DiveSession:
-	return night_dive if spot != "" and spot == night_site else null
-
-# Moors for the night at a site: the night begins. The dive hauls only records in play (not held back for a job
-# still to be offered) and within the winch's reach.
-func start_night(site: String) -> void:
-	night_site = site
-	var seed_value := randi_range(1, 2147483646)  # Park-Miller wants a seed in 1 .. 2^31 - 2
-	var pool := Upgrades.records_in_reach(JobBook.pool_in_play(
-		DiveSession.with_first_haul_records(DiveSession.site_pool(site), dive_found), jobs), upgrades)
-	night_dive = DiveSession.new(site, pool, dive_found.get(site, {}), HAULS_A_NIGHT, "normal",
-		HaulSim.ParkMiller.new(seed_value))
-	hour = Clock.NIGHT_START
-	changed.emit()
-
-# A job offered to the player (over the relay) opens in the job book. Unknown ids are refused, so a typo in the
-# relay data can't put a nameless job in the save.
-func offer_job(job_id: String) -> bool:
-	if not JobBook.job_ids().has(job_id):
-		push_error("GameState: no job called '%s' to offer" % job_id)
-		return false
-	JobBook.open_job(jobs, job_id)
-	changed.emit()
-	save()
-	return true
-
-# The board writes its words straight into the job book, so this says so and saves
-func keep_board_progress() -> void:
-	changed.emit()
-	save()
-
-# What a haul tonight brought up: salvage pays (Hex buys it over the wire), the site remembers what's been found,
-# the record's underlined words go in the word bank, and a job record opens its job
-func record_landing(landing: Dictionary) -> void:
-	credits += int(landing.get("credits", 0))
-	if _word_kinds.is_empty():
-		_word_kinds = WordBank.load_kinds()
-	WordBank.add_landing(word_bank, landing, _word_kinds)
-	var answers_job := JobBook.job_for_record(landing.get("record_id", "")) if not landing.get("lost", false) else ""
-	if answers_job != "":
-		JobBook.open_job(jobs, answers_job)  # Records lead to jobs: no quest-giver needed
-	if night_dive != null:
-		dive_found[night_dive.site] = night_dive.found.duplicate(true)
-		if night_dive.is_over():
-			dives_done += 1
-			last_dive_snapped = night_dive.landings.any(func(tonight: Dictionary) -> bool: return tonight.lost)
-	changed.emit()
-	save()  # Like a catch: what a haul brought up is kept at once
-
-# What the relay's "only_if" steps may ask about the game
-func relay_flags() -> Dictionary:
-	return {RelayScripts.FLAG_LAST_DIVE_SNAPPED: last_dive_snapped}
-
-# An onboarding hint the first time its moment comes, and "" after that (or for a moment with none)
-func take_hint(moment: String) -> String:
-	if moment in hints_seen or not Onboarding.HINTS.has(moment):
-		return ""
-	hints_seen.append(moment)
-	save()  # Seen is seen, even if the game is quit before the next save
-	return Onboarding.HINTS[moment]
-
-func mark_relay_played(script_id: String) -> void:
-	if not script_id in relay_played:
-		relay_played.append(script_id)
-		relay_played_days[script_id] = day
-	save()
+	return Clock.phase(hour)
 
 func is_night() -> bool:
 	return FishDb.is_night(hour)
@@ -308,7 +199,7 @@ func weather() -> String:
 func conditions() -> Dictionary:
 	return Calendar.conditions(day)
 
-# Rest on the barge: by day until dusk; at dusk (skipping the night) or after the night until the next morning
+# Rest on the barge: by day until dusk; at dusk (skipping the night) until the next morning
 func rest_target() -> Dictionary:
 	return Clock.rest_target(day, phase())
 
@@ -317,8 +208,6 @@ func rest() -> String:
 	var to := rest_target()
 	hour = float(to.hour)
 	day = int(to.day)
-	night_site = ""
-	night_dive = null
 	changed.emit()
 	return "morning" if to.hour == int(Clock.DAY_START) else "dusk"
 
@@ -558,28 +447,7 @@ func release_from_tank(index: int) -> bool:
 	changed.emit()
 	return true
 
-# --- Story ---
-
-# Performs what a story beat changes (see StoryEffect), in order
-func apply_story_effects(effects: Array) -> void:
-	for effect: Dictionary in effects:
-		match effect.effect:
-			StoryEffect.MEET:
-				talked_to[effect.local] = true
-				changed.emit()
-			StoryEffect.SET_FLAG:
-				set_flag(effect.flag)
-			StoryEffect.PAY:
-				credits += int(effect.credits)
-				changed.emit()
-			StoryEffect.CLOSE_JOB:
-				JobBook.close_job(jobs, effect.job)
-				changed.emit()
-			StoryEffect.OPEN_JOB:
-				JobBook.open_job(jobs, effect.job)
-				changed.emit()
-			_:
-				push_error("Unknown story effect: %s" % effect)
+# --- Flags ---
 
 func set_flag(id: String, value := true) -> void:
 	flags[id] = value

@@ -45,11 +45,11 @@ func test_the_game_loads_an_older_save_through_its_steps() -> void:
 	assert_bool(GameState.can_continue()).is_true()
 	assert_int(GameState.credits).is_equal(42)
 
-func _fixture() -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/save_v3.json"))
+func _fixture(file: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/" + file))
 
 func test_a_save_from_the_fishing_game_starts_fresh_and_is_kept() -> void:
-	var fixture := _fixture()
+	var fixture := _fixture("save_v3.json")
 	write_save(fixture)
 	GameState.load_from_disk()
 	assert_bool(GameState.can_continue()).is_false()
@@ -59,15 +59,13 @@ func test_a_save_from_the_fishing_game_starts_fresh_and_is_kept() -> void:
 	assert_dict(JSON.parse_string(FileAccess.get_file_as_string(kept))).is_equal(fixture)
 	DirAccess.remove_absolute(kept)
 
-func test_a_save_loads_with_every_field_intact() -> void:
-	var fixture := _fixture()
-	fixture.version = GameState.SAVE_VERSION
+func test_a_save_from_v0_9_0_loads_with_everything_home_uses_intact() -> void:
+	var fixture := _fixture("save_v0_9_0.json")
 	write_save(fixture)
 	GameState.load_from_disk()
 	assert_bool(GameState.can_continue()).is_true()
-	var loaded := GameState.to_dict()
-	for field: String in fixture:
-		if field == "version":
-			continue
-		var as_saved: Variant = JSON.parse_string(JSON.stringify([loaded[field]]))[0]
-		assert_that(as_saved).override_failure_message("%s: %s" % [field, as_saved]).is_equal(fixture[field])
+	assert_int(GameState.credits).is_equal(412)
+	assert_int(GameState.haul_value()).is_equal(17)
+	var loaded: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_dict()))
+	for field: String in loaded:
+		assert_that(loaded[field]).override_failure_message("%s: %s" % [field, loaded[field]]).is_equal(fixture[field])

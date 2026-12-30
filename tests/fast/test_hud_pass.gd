@@ -34,57 +34,6 @@ func test_a_zone_dims_the_hud_for_menus_and_dialogue_only() -> void:
 		var dim: bool = mode in [Zone.Mode.MENU, Zone.Mode.DIALOGUE]
 		assert_bool(Zone.hud_dimmed_in(mode)).override_failure_message(Zone.Mode.keys()[mode]).is_equal(dim)
 
-func test_a_place_card_waits_for_the_comms_toast() -> void:
-	var hud := _hud()
-	hud.toast("Rui: the eels are running.")
-	_run(hud, 0.5)
-	hud.show_place("market", "Market Jetty")
-	assert_bool(hud.place_showing()).is_false()
-	_run(hud, 3.5)
-	assert_bool(hud.toast_showing()).is_false()
-	_run(hud, 0.3)
-	assert_bool(hud.place_showing()).is_true()
-
-func test_a_place_card_waits_for_dialogue_to_close() -> void:
-	var hud := _hud()
-	hud.show_place("market", "Market Jetty")
-	_run(hud, 0.2)
-	hud.dimmed = true
-	assert_bool(hud.place_showing()).is_false()
-	_run(hud, 6.0)
-	assert_bool(hud.place_showing()).is_false()
-	hud.dimmed = false
-	_run(hud, 0.2)
-	assert_bool(hud.place_showing()).is_true()
-
-func test_a_toast_clears_a_place_card_rather_than_stacking_on_it() -> void:
-	var hud := _hud()
-	hud.show_place("market", "Market Jetty")
-	_run(hud, 0.5)
-	hud.toast("Hex: call me.")
-	_run(hud, 0.6)
-	assert_bool(hud.toast_showing() and hud.place_showing()).is_false()
-
-func test_a_toast_straight_after_a_place_card_holds_the_card_back_rather_than_cutting_it() -> void:
-	var hud := _hud()
-	hud.show_place("canal", "Neon Canal")
-	hud.toast("SONAR: carp below.")
-	_run(hud, 0.2)
-	assert_bool(hud.place_showing()).is_false()
-	_run(hud, 3.8)
-	assert_bool(hud.place_showing()).is_true()
-
-func test_a_waiting_place_card_waits_for_a_second_toast_too() -> void:
-	var hud := _hud()
-	hud.toast("First.")
-	_run(hud, 0.2)
-	hud.show_place("market", "Market Jetty")
-	_run(hud, 1.0)
-	hud.toast("A second, longer message that keeps the comms strip up a while.", 5.0)
-	for i in 400:
-		hud._process(DT)
-		assert_bool(hud.toast_showing() and hud.place_showing()).is_false()
-
 func test_a_toast_wraps_to_the_text_size_even_when_it_changes_mid_toast() -> void:
 	var hud := _hud()
 	hud.toast(" ".join(Home.NEWS.values()), 60.0)
@@ -105,3 +54,7 @@ func test_the_prompts_grow_with_the_text_size_until_the_row_is_full() -> void:
 	hud.set_prompts([["A", "Dive from the terminal"], ["LB", "Next in reach"], ["X", "Cabin"], ["Y", "Ship log"], ["RT", "Throttle"], ["LT", "Astern"]])
 	assert_int(hud.prompt_bar.font_size).is_between(Hud.PROMPT_FONT_SIZE, UiKit.px(Hud.PROMPT_FONT_SIZE) - 1)
 	assert_float(hud.prompt_bar.total_width()).is_less_equal(1280.0)
+
+func test_the_readout_gives_the_date_and_names_lantern_night() -> void:
+	assert_str(Hud.date_line(2)).is_equal("BLOOM RAIN 2  //  DAY 02")
+	assert_str(Hud.date_line(7)).is_equal("LANTERN NIGHT  //  DAY 07")

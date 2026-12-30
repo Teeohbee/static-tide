@@ -3,8 +3,7 @@ extends GdUnitTestSuite
 # Gothic One has Japanese; the others fall back to it. A font missing a character leans on the system's fonts,
 # which a SteamOS build can't count on.
 
-const SOURCE_FOLDERS := ["res://core", "res://deduce", "res://dive", "res://fishing", "res://relay", "res://story",
-	"res://terminal", "res://ui", "res://world"]
+const SOURCE_FOLDERS := ["res://core", "res://home", "res://night", "res://ui", "res://world"]
 const DATA_FOLDER := "res://data"
 
 func _covers(font: Font, character: int) -> bool:

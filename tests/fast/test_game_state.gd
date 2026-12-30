@@ -52,33 +52,6 @@ func test_a_save_with_no_version_counts_as_old() -> void:
 	GameState.load_from_disk()
 	assert_bool(GameState.old_save_found).is_true()
 
-func test_a_landed_record_puts_its_words_in_the_bank() -> void:
-	GameState.record_landing({"record_id": "drain_crew_chat", "kind": "lore", "outcome": HaulSim.MESSY,
-		"words": ["NIGHT VALVE"], "redacted": ["OVERTIME"], "credits": 0, "lost": false})
-	assert_array(GameState.word_bank).is_equal([{"word": "NIGHT VALVE", "kind": "thing", "source": "drain_crew_chat"}])
-
-func test_a_save_keeps_the_night_jobs_and_words() -> void:
-	GameState.credits = 70
-	GameState.dive_found = {"drain": {"drain_crew_chat": ["OVERTIME"]}}
-	GameState.dives_done = 2
-	GameState.last_dive_snapped = true
-	GameState.relay_played = ["harbour_hello"]
-	GameState.word_bank = [{"word": "MIRA", "kind": "name", "source": "letter"}]
-	GameState.jobs = {"job_1": {"state": "live"}}
-	GameState.save()
-	assert_int(int(JSON.parse_string(FileAccess.get_file_as_string(GameState.save_file_path)).version)).is_equal(GameState.SAVE_VERSION)
-	GameState.reset()
-	GameState.load_from_disk()
-	assert_bool(GameState.old_save_found).is_false()
-	assert_bool(GameState.can_continue()).is_true()
-	assert_int(GameState.credits).is_equal(70)
-	assert_dict(GameState.dive_found).is_equal({"drain": {"drain_crew_chat": ["OVERTIME"]}})
-	assert_int(GameState.dives_done).is_equal(2)
-	assert_bool(GameState.last_dive_snapped).is_true()
-	assert_array(GameState.relay_played).is_equal(["harbour_hello"])
-	assert_array(GameState.word_bank).is_equal([{"word": "MIRA", "kind": "name", "source": "letter"}])
-	assert_dict(GameState.jobs).is_equal({"job_1": {"state": "live"}})
-
 func test_starting_again_over_an_old_save_keeps_a_copy_of_it() -> void:
 	write_save({"version": 2, "credits": 5})
 	GameState.load_from_disk()
@@ -112,44 +85,15 @@ func test_the_tank_holds_fish_from_the_cooler_and_lets_them_go() -> void:
 	assert_bool(GameState.buy("tank")).is_true()
 	assert_bool(GameState.stock_tank(0)).is_true()
 	assert_array(GameState.cooler).is_empty()
-	GameState.advance_time(GameState.SECONDS_PER_HOUR * 6)
 	assert_int(GameState.credits).is_equal(300 - Upgrades.cost({}, "tank"))  # A tank earns nothing: income is fish and jobs
 	assert_bool(GameState.release_from_tank(0)).is_true()
 	assert_array(GameState.tank).is_empty()
-
-func test_the_day_clock_runs_until_dusk_and_waits() -> void:
-	GameState.hour = 17.0
-	GameState.advance_time(GameState.SECONDS_PER_HOUR * 3)
-	assert_float(GameState.hour).is_equal(Clock.DUSK_START)
-	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
-
-func test_starting_the_night_moors_at_the_site_and_sets_the_clock() -> void:
-	GameState.hour = 18.0
-	GameState.start_night("drain")
-	assert_str(GameState.night_site).is_equal("drain")
-	assert_int(GameState.phase()).is_equal(Clock.Phase.NIGHT)
-	assert_float(GameState.hour).is_equal(Clock.NIGHT_START)
-
-func test_the_night_runs_past_midnight_on_the_same_day() -> void:
-	GameState.start_night("canal")
-	GameState.hour = 23.5
-	GameState.advance_time(GameState.SECONDS_PER_HOUR)
-	assert_float(GameState.hour).is_equal_approx(0.5, 0.001)
-	assert_int(GameState.day).is_equal(1)
 
 func test_resting_by_day_reaches_dusk() -> void:
 	GameState.hour = 12.0
 	assert_str(GameState.rest()).is_equal("dusk")
 	assert_float(GameState.hour).is_equal(18.0)
 	assert_int(GameState.day).is_equal(1)
-
-func test_resting_after_the_night_ends_it_and_reaches_the_next_morning() -> void:
-	GameState.start_night("canal")
-	GameState.hour = 2.0
-	assert_str(GameState.rest()).is_equal("morning")
-	assert_float(GameState.hour).is_equal(7.0)
-	assert_int(GameState.day).is_equal(2)
-	assert_str(GameState.night_site).is_empty()
 
 func test_resting_at_dusk_skips_the_night() -> void:
 	GameState.hour = 18.0  # The start of a new game
@@ -216,8 +160,7 @@ func test_a_haul_is_paid_for_once() -> void:
 	assert_int(GameState.sell_haul()).is_equal(0)
 	assert_int(GameState.credits).is_equal(107)
 
-func test_a_save_from_the_night_wakes_at_dusk_to_choose_again() -> void:
-	GameState.start_night("canal")
+func test_a_save_from_the_night_wakes_at_dusk() -> void:
 	GameState.hour = 1.5
 	GameState.save()
 	GameState.reset()
@@ -227,7 +170,6 @@ func test_a_save_from_the_night_wakes_at_dusk_to_choose_again() -> void:
 
 func test_a_save_comes_back_the_same() -> void:
 	GameState.record_catch("static_eel", 1.2)
-	GameState.apply_story_effects([StoryEffect.open_job("job_1")])
 	GameState.credits = 77
 	GameState.reel_tier = 2
 	GameState.credits = 1000
@@ -285,32 +227,6 @@ func test_starting_over_keeps_the_save_it_replaces() -> void:
 
 func test_with_no_save_there_is_nothing_to_keep() -> void:
 	assert_str(GameState.keep_previous_save()).is_empty()
-
-# --- Story effects ---
-
-func test_story_effects_meet_set_flags_and_open_jobs() -> void:
-	GameState.apply_story_effects([
-		StoryEffect.meet("rui"),
-		StoryEffect.set_flag("koi_released"),
-		StoryEffect.open_job("job_7"),
-	])
-	assert_bool(GameState.talked_to.get("rui", false)).is_true()
-	assert_bool(GameState.flag("koi_released")).is_true()
-	assert_str(JobBook.state(GameState.jobs, "job_7")).is_equal(JobBook.OPEN)
-
-func test_an_empty_list_of_story_effects_changes_nothing() -> void:
-	GameState.apply_story_effects([])
-	assert_dict(GameState.talked_to).is_empty()
-	assert_dict(GameState.flags).is_empty()
-	assert_dict(GameState.jobs).is_empty()
-
-
-func test_the_day_a_relay_call_was_heard_survives_a_save() -> void:
-	GameState.day = 6
-	GameState.mark_relay_played("marta_hello")
-	GameState.save()
-	GameState.load_from_disk()
-	assert_int(GameState.relay_played_days.get("marta_hello", 0)).is_equal(6)
 
 func test_a_save_on_a_clear_day_loads_into_the_same_clear_day() -> void:
 	var day := 2
