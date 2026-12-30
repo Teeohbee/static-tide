@@ -224,6 +224,7 @@ func _play(input: WardInput, delta: float) -> void:
 			if not drop.is_down() and input.act_pressed:
 				drop.skip()
 				_waits_for_release = true
+				_reach_the_bed()
 			else:
 				_haul(delta, drop.is_down() and _is_lifting(input))
 		HaulNight.Stage.UP:
@@ -370,12 +371,13 @@ func _go_to_the_console() -> void:
 	deck.face.watch(night.current.haul, night.results.size() + 1)
 	hud.quiet()
 	hud.hint("Where you hook it sets how it hangs, and it has to fit through the gaps." if GameState.is_first_night() and night.results.is_empty() else "")
-	Audio.play_cue("line_zing")
+	Audio.play_cue("lower_swing")
 	_show_signs()
 
 func _leave_the_console() -> void:
 	barge.at_work = false
 	barge.pulled = 0.0
+	_stop_paying_out()
 	deck.machine.drop()
 	deck.fill_the_screen(false)
 	deck.power(false)
@@ -405,28 +407,40 @@ func _haul(delta: float, hold: bool) -> void:
 	_answer(event, haul)
 
 func _lower(delta: float) -> void:
-	if drop.step(delta) == &"wet":
-		Audio.play_cue("cast_plop")
-		deck.machine.water.take_the_hook()
-	if drop.is_paying_out():
-		Audio.reel_winch(0.35, 0.0)
+	match drop.step(delta):
+		&"paying_out":
+			Audio.play_cue("lower_ratchet")
+			Audio.play_cue("lower_cable")
+		&"wet":
+			Audio.play_cue("lower_plip")
+			deck.machine.water.take_the_hook()
+		&"down":
+			_reach_the_bed()
 	deck.face.sunk = drop.sunk()
 	deck.machine.lower(drop, delta)
+
+func _reach_the_bed() -> void:
+	_stop_paying_out()
+	Audio.play_cue("lower_bed")
+
+func _stop_paying_out() -> void:
+	Audio.stop_cue("lower_swing")
+	Audio.stop_cue("lower_cable")
 
 func _answer(event: StringName, haul: SteerHaul) -> void:
 	match event:
 		&"hooked":
-			Audio.play_cue("hook_thunk")
+			Audio.play_cue("hook_bite")
 			Haptics.play("hook", 0.6)
 			hud.quiet()
 			hud.hint("")
 		&"free":
-			Audio.play_cue("hull_bump")
+			Audio.play_cue("silt_free")
 			Haptics.play("load_free")
 			barge.knock(0.4 + haul.thing.buried)
 		&"down":
 			_winch_is_on = false
-			Audio.play_cue("hull_bump", 0.7, -5.0)
+			Audio.play_cue("set_down")
 			hud.say("Set down. Move the hook and lift again, or leave it.")
 		&"bumped":
 			deck.face.dent(1.0)

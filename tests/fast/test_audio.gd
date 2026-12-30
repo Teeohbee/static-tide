@@ -169,6 +169,40 @@ func test_a_walker_moved_between_parents_is_hooked_once() -> void:
 	second_parent.add_child(walker)
 	assert_int(walker.stepped.get_connections().size()).is_equal(1)
 
+# --- Cues with variations, cut short or held ---
+
+func test_the_same_variation_never_plays_twice_running() -> void:
+	var last: AudioStream
+	for step in 30:
+		Audio.clear_cue_history()
+		Audio.play_cue("footstep")
+		assert_object(Audio.last_cue_player.stream).is_not_same(last)
+		last = Audio.last_cue_player.stream
+
+func test_a_cue_cut_short_fades_out_and_leaves_the_rest_alone() -> void:
+	Audio.play_cue("thunder")
+	var thunder := Audio.last_cue_player
+	Audio.play_cue("door")
+	var door := Audio.last_cue_player
+	var loud := thunder.volume_db
+	Audio.stop_cue("thunder")
+	assert_bool(Audio.is_cue_playing("thunder")).is_false()
+	Audio._process(0.05)
+	assert_float(thunder.volume_db).is_between(loud - 20.0, loud - 1.0)
+	_hear(0.4)
+	assert_bool(thunder.playing).is_false()
+	assert_float(door.volume_db).is_equal(Audio.CUES.door.volume_db)
+
+func test_a_cue_played_again_after_being_cut_short_is_at_full_volume() -> void:
+	Audio.play_cue("thunder")
+	Audio.stop_cue("thunder")
+	for player in Audio.cue_players.size():
+		Audio.clear_cue_history()
+		Audio.play_cue("thunder")
+	_hear(0.4)
+	for player in Audio.cue_players:
+		assert_float(player.volume_db).is_equal(Audio.CUES.thunder.volume_db)
+
 # --- The barge's engine and the water ---
 
 func _under_way(share := 1.0) -> Barge:

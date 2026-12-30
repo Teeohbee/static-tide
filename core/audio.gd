@@ -20,6 +20,7 @@ const DUCK_RELEASE_MS := 400.0
 #   "sound"   made by SoundKit, with what that needs (a chime's notes, say) and how many "variations" to render
 #   "files"   in audio/, each of them a variation
 #   "layers"  loops in audio/ that play together, for a player of their own: these have only a bus
+# "waits": true is for a long one that belongs to the night: it stops while the game is held, and ends with the scene
 const CUES := {
 	# Interface
 	"ui_move": {"sound": "chime", "notes": [1800.0], "note_length": 0.025, "volume": 0.08,
@@ -95,6 +96,15 @@ const CUES := {
 		"bus": SFX_BUS, "volume_db": -14.0, "pitch": 1.0, "pitch_variation": 0.0},
 	"load_scrape": {"sound": "noise_burst", "filter_hz": 900.0, "attack": 0.03, "decay": 0.28,
 		"bus": SFX_BUS, "volume_db": -8.0, "pitch": 1.0, "pitch_variation": 0.12},
+	# Hauling: the line going down, a hold on something, pulling it out of the silt and putting it back
+	"lower_swing": {"files": ["lower-swing"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	"lower_ratchet": {"files": ["lower-ratchet"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	"lower_cable": {"files": ["lower-cable"], "waits": true, "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"lower_plip": {"files": ["lower-plip-1", "lower-plip-2", "lower-plip-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.05},
+	"lower_bed": {"files": ["lower-bed"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.05},
+	"hook_bite": {"files": ["hook-bite-1", "hook-bite-2"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	"silt_free": {"files": ["silt-free-1", "silt-free-2", "silt-free-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.04},
+	"set_down": {"files": ["set-down-1", "set-down-2"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.04},
 	# Ashore
 	"footstep": {"sound": "footstep", "variations": 4,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
@@ -114,6 +124,7 @@ const CUE_PLAYER_COUNT := 8
 # (a menu opening as a button is pressed) don't stack into one loud click
 const MINIMUM_SECONDS_BETWEEN_REPEATS := 0.06
 const CUE_HISTORY_LIMIT := 32
+const CUT_DB_PER_SECOND := 240.0  # How fast stop_cue fades one out
 
 const SILENT_DB := -60.0
 const INDOORS_DUCK_DB := 14.0  # Inside Rui's shop the barge and the canal are out of earshot, nearly
@@ -149,6 +160,9 @@ var indoors := false
 
 var _glides := {}  # Loop player -> where its volume (x) and pitch (y) have glided to
 var _streams_by_cue: Dictionary = {}  # Cue name -> Array of variations
+var _last_variation := {}  # Cue name -> the stream it played last
+var _cue_on := {}  # Cue player -> the cue it last played
+var _cut: Array[AudioStreamPlayer] = []  # Fading out before their end
 var _next_cue_player_index := 0
 var _last_played_seconds_by_cue: Dictionary = {}
 # Seconds of frames since Audio started: the repeat guard's clock. It counts frame time rather than the wall
@@ -174,6 +188,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock_seconds += delta
+	_update_cues(delta)
 	_update_tug(delta)
 	_update_winch(delta)
 	_update_cable(delta)
@@ -191,9 +206,11 @@ func play_cue(cue_name: String, pitch_multiplier: float = 1.0, volume_offset_db:
 	if _played_too_recently(cue_name):
 		return
 	var cue: Dictionary = CUES[cue_name]
-	var variations: Array = _streams_by_cue[cue_name]
 	var player := _take_next_cue_player()
-	player.stream = variations.pick_random()
+	_cut.erase(player)
+	_cue_on[player] = cue_name
+	player.stream_paused = false
+	player.stream = _pick_variation(cue_name)
 	player.bus = cue.bus
 	player.volume_db = cue.volume_db + volume_offset_db
 	var pitch_variation: float = cue.pitch_variation
@@ -202,6 +219,19 @@ func play_cue(cue_name: String, pitch_multiplier: float = 1.0, volume_offset_db:
 	player.play()
 	last_cue_player = player
 	_remember_cue(cue_name)
+
+# Fades a cue out before its end, wherever it's playing
+func stop_cue(cue_name: String) -> void:
+	for player in cue_players:
+		if _cue_on.get(player) != cue_name or player in _cut:
+			continue
+		if player.stream_paused:
+			_end(player)
+		elif player.playing:
+			_cut.append(player)
+
+func is_cue_playing(cue_name: String) -> bool:
+	return cue_players.any(func(player: AudioStreamPlayer) -> bool: return _cue_on.get(player) == cue_name and player.playing and player not in _cut)
 
 # One syllable of dialogue near the speaker's pitch, in Hz
 func play_voice(speaker_pitch_hz: float) -> void:
@@ -249,7 +279,7 @@ func reel_winch(reel_strength: float, line_strain: float) -> void:
 func silence() -> void:
 	tracked_barge = null
 	for player in cue_players:
-		player.stop()
+		_end(player)
 	engine_player.stop()
 	water_player.stop()
 	winch_player.stop()
@@ -432,6 +462,41 @@ func _on_barge_leaving(barge: Barge) -> void:
 	if barge != tracked_barge:
 		return
 	tracked_barge = null
+	for cue_name: String in _cue_on.values():
+		if _waits(cue_name):
+			stop_cue(cue_name)
+
+# --- Cues playing ---
+
+func _pick_variation(cue_name: String) -> AudioStream:
+	var variations: Array = _streams_by_cue[cue_name]
+	if variations.size() > 1:
+		variations = variations.filter(func(stream: AudioStream) -> bool: return stream != _last_variation.get(cue_name))
+	var picked: AudioStream = variations.pick_random()
+	_last_variation[cue_name] = picked
+	return picked
+
+static func _waits(cue_name: String) -> bool:
+	return CUES[cue_name].get("waits", false)
+
+func _is_game_held() -> bool:
+	return get_tree().paused or tracked_barge != null and tracked_barge.is_held
+
+func _update_cues(delta: float) -> void:
+	var is_held := _is_game_held()
+	for player: AudioStreamPlayer in _cue_on:
+		if _waits(_cue_on[player]) and player.stream_paused != is_held and (player.playing or not is_held):
+			player.stream_paused = is_held
+	for player: AudioStreamPlayer in _cut.duplicate():
+		player.volume_db -= CUT_DB_PER_SECOND * delta
+		if player.volume_db <= SILENT_DB or not player.playing:
+			_end(player)
+
+func _end(player: AudioStreamPlayer) -> void:
+	_cut.erase(player)
+	_cue_on.erase(player)
+	player.stream_paused = false
+	player.stop()
 
 # --- Loops ---
 
@@ -531,7 +596,7 @@ func _take_next_cue_player() -> AudioStreamPlayer:
 	var chosen_index := _next_cue_player_index
 	for offset in cue_players.size():
 		var candidate_index := (_next_cue_player_index + offset) % cue_players.size()
-		if not cue_players[candidate_index].playing:
+		if not cue_players[candidate_index].playing and not cue_players[candidate_index].stream_paused:
 			chosen_index = candidate_index
 			break
 	_next_cue_player_index = (chosen_index + 1) % cue_players.size()
