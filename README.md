@@ -42,8 +42,7 @@ The game saves after every sale, purchase, conversation and night out, to `user:
 Where the game is heading: [docs/spec.md](docs/spec.md). Its words: [docs/GLOSSARY.md](docs/GLOSSARY.md).
 Decisions and why: [docs/adr/](docs/adr/).
 
-    godot --headless -s plug.gd install     # installs gdUnit4 (gd-plug exits 255 even when it works)
-    godot --headless --import              # builds the script class and asset caches
+    tools/setup.sh                          # a new clone or worktree: installs gdUnit4, then builds the class and asset caches
     tests/lint.sh                           # compile all tracked project scripts with GDScript lint rules
     tests/run.sh                            # all tests, headless
 
