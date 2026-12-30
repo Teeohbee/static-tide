@@ -138,6 +138,7 @@ func apply_settings() -> void:
 	rig.steadiness = STEADINESS[settings.screen_effects]
 	look.surface.set_shader_parameter("flicker", 1.0 if settings.screen_effects == GameSettings.EFFECTS_FULL else 0.0)
 	hud.apply_text_size()
+	deck.face.is_calm = settings.screen_effects != GameSettings.EFFECTS_FULL
 	if hud.card.visible:
 		hud.show_card(night.current.haul.thing, night.what_it_fetched())
 
@@ -470,6 +471,9 @@ func _answer(event: StringName, haul: SteerHaul) -> void:
 			hud.say("Scraped it.")
 		&"landed":
 			_surface(haul)
+	if sound.groans(haul, deck.face.ahead):
+		Audio.play_cue("gap_groan")
+		hud.say("Too wide for that gap. Let it down and hook it nearer one end.")
 
 func _on_pinged() -> void:
 	if night.can_leave():

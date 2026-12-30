@@ -13,6 +13,9 @@ const ROW := 0.082  # Metres between strokes
 const PING := 2.4  # Seconds
 const FADES_TO := 0.45
 const FAINT := 0.15
+const FLASH := 0.8  # Seconds from one flash of a gap that's too narrow to the next
+const LIT_FOR := 0.5  # Of each
+const POST := 14.0  # Pixels
 const HEADER := SonarView.HEADER
 const LINE := 5.0
 const ARROW := Vector2(20, 26)  # Along and half across, in pixels
@@ -25,6 +28,7 @@ var jolt := 0.0  # 1 as something hits, then settling
 var ahead: SteerHaul.Ahead  # The floor it's coming up to, if one's close
 var sunk := 1.0  # The hook, 0 at the surface to 1 at the bed
 var view := SonarView.new()
+var is_calm := false  # Nothing flashes: what would is lit all along
 var _strokes: Array[Vector4] = []  # From x, to x, height off the bed, and how dense, 0 to 1
 var _floors: Array[PackedVector4Array] = []  # For each storey: from x, to x, height and how bright
 var _bed: Array[PackedVector3Array] = []  # For each layer: x, how far below the bed's height, and length
@@ -153,6 +157,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, SIZE.x, HEADER), DARK)
 	draw_rect(Rect2(0, HEADER - 4, SIZE.x, 5), _paint(0.4))
 	_mark_the_next_gap()
+	_flash_the_gap()
 	draw_string(FONT, Vector2(70, 70), "CONTACT %d" % contact, HORIZONTAL_ALIGNMENT_LEFT, -1, 58, _paint(0.62))
 	draw_string(FONT, Vector2(0, 70), "%d M" % roundi((SteerHaul.DEEP - haul.lift) * sunk), HORIZONTAL_ALIGNMENT_RIGHT, SIZE.x - 70, 58, HOT)
 
@@ -210,6 +215,23 @@ func _draw_bed() -> void:
 			var y := bed + stroke.y
 			if y < SIZE.y + 6.0:
 				draw_line(Vector2(stroke.x, y), Vector2(stroke.x + stroke.z, y), _paint(strength * _lit(y)), 11.0 if layer == 0 else 8.0)
+
+# The edges of a gap it'll never fit through as it hangs, while they're lit: a crossed-out post at each
+func narrow_edges() -> Array[Vector2]:
+	var them: Array[Vector2] = []
+	if ahead == null or not ahead.is_too_wide:
+		return them
+	if is_calm or fposmod(time, FLASH) < FLASH * LIT_FOR:
+		for x: float in [ahead.storey.left, ahead.storey.right]:
+			them.append(Vector2(_across(x), maxf(_down(ahead.storey.top), HEADER)))
+	return them
+
+func _flash_the_gap() -> void:
+	for edge in narrow_edges():
+		var tall := SteerHaul.THICK * _scale()
+		draw_rect(Rect2(edge.x - POST * 0.5, edge.y, POST, tall), HOT)
+		for way: float in [-1.0, 1.0]:
+			draw_line(edge + Vector2(-34, tall * 0.5 - way * 34), edge + Vector2(34, tall * 0.5 + way * 34), HOT, POST)
 
 func _draw_storey(i: int) -> void:
 	if _down(haul.storeys[i].top + SteerHaul.APART) > SIZE.y or _down(haul.storeys[i].bottom - 3.0) < HEADER:

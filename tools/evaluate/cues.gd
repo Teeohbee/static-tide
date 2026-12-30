@@ -16,6 +16,7 @@ const SHOWN := {
 	"night/night_out.gd": {
 		"lower_swing": "the arm", "lower_ratchet": "the drum and the line", "lower_cable": "the drum and the line", "lower_plip": "the hook goes in", "lower_bed": "the sonar",
 		"hook": "the sonar", "strain": "the LOAD dial", "load_free": "the tug rocks, and the sonar",
+		"gap_groan": "what's said, and crosses on the sonar",
 		"load_bump": "what's said", "load_scrape": "what's said",
 		"haul_land": "the catch", "surface_drips": "the catch"},
 	"night/haul_sound.gd": {

@@ -37,6 +37,7 @@ var is_surfacing := false
 var _climbed := 0.0  # Metres since the last click
 var _ticks_in := 0.0
 var _brake := SteerHaul.Brake.OFF
+var _groaned: Array[SteerHaul.Storey] = []  # Floors it's groaned under since it was hooked
 
 func _init(bought: int) -> void:
 	winch = clampi(bought, 0, GROWLS.size() - 1)
@@ -60,6 +61,15 @@ func step(haul: SteerHaul, delta: float) -> Array[String]:
 			_climbed -= CLICK_EVERY
 			due.append(CLICKS[winch])
 	return due
+
+# Whether the cable groans now, as it comes up to a floor it'll never fit through hung like this
+func groans(haul: SteerHaul, ahead: SteerHaul.Ahead) -> bool:
+	if not haul.hooked:
+		_groaned.clear()
+	if ahead == null or not ahead.is_too_wide or haul.speed <= 0.0 or ahead.storey in _groaned:
+		return false
+	_groaned.append(ahead.storey)
+	return true
 
 func _work_the_brake(now: SteerHaul.Brake, delta: float, due: Array[String]) -> void:
 	if now == SteerHaul.Brake.HOLDING:
