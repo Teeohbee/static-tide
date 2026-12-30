@@ -15,7 +15,7 @@ const LAMPS := "res://data/street_lamps.json"
 const LAMP_HIGH := 9.5
 const SNAPPED := 0.18  # Share of the street lamps
 const LEANING := 0.45
-const POST := "7d7862"
+const POST := "a8a288"
 const DEAD_HEAD := "908a70"  # Its level top catches the most light, and mustn't look switched on
 const PLANT := ["3d4a45", "44473a", "50352a", "42504f", "57533f", "54402f"]
 
