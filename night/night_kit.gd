@@ -22,6 +22,7 @@ func build() -> void:
 			_building(building)
 	for thing: Dictionary in map.stands:
 		_in_chunk("ward", thing.at, _still_stands.bind(thing))
+	SunkenCity.draw(self)
 	_washing_lines()
 	_expressway()
 	_walls()
@@ -59,7 +60,7 @@ func _building(building: Dictionary) -> void:
 	var centre := NightMap.middle(shape)
 	var top: float = building.top
 	_in_chunk("ward", centre, func() -> void:
-		block(shape, minf(top, 0.0) - 6.0, top, rng.pick(WALLS))
+		block(shape, minf(top - 6.0, SunkenCity.SEABED), top, rng.pick(WALLS))
 		if top > 0.0 and Geometry2D.is_point_in_polygon(centre, shape):
 			if building.kind == "wash":
 				LeftToRot.roof(self, centre, top, WardRng.new(int(absf(centre.x * 7.0 + centre.y))))
