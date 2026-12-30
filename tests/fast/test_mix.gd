@@ -159,6 +159,16 @@ func test_voices_route_to_the_voice_bus_and_stings_to_stings() -> void:
 	for cue_name: String in ["found_salvage", "found_rui", "found_moon", "drone_drops", "sign_lights"]:
 		assert_str(Audio.CUES[cue_name].bus).override_failure_message(cue_name).is_equal(Audio.STINGS_BUS)
 
+func test_what_guides_you_neither_ducks_nor_gets_ducked() -> void:
+	var guides := Audio.CUES.keys().filter(func(cue_name: String) -> bool: return cue_name.begins_with("gap_") or cue_name.begins_with("still_") or cue_name == "buoy_bell")
+	assert_int(guides.size()).is_equal(7)
+	for cue_name: String in guides:
+		var bus: String = cue_name if Audio.CUES[cue_name].has("from") else Audio.CUES[cue_name].bus
+		while bus != "Master":
+			assert_dict(_duckers(bus)).override_failure_message(cue_name).is_empty()
+			assert_bool(Audio.DUCK_THRESHOLD_DB.has(bus)).override_failure_message(cue_name).is_false()
+			bus = AudioServer.get_bus_send(AudioServer.get_bus_index(bus))
+
 func test_the_voice_volume_is_a_setting() -> void:
 	home._start_game(true)
 	home.settings.voice = 0

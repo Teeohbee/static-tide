@@ -117,6 +117,41 @@ func test_a_new_cue_leaves_a_paused_one_its_player() -> void:
 	assert_object(Audio.last_cue_player).is_same(free)
 	Audio.silence()
 
+func _placed() -> Array:
+	return Audio.CUES.keys().filter(func(cue_name: String) -> bool: return Audio.CUES[cue_name].has("from"))
+
+func test_a_placed_cue_has_a_bus_to_itself_that_its_setting_still_turns_down() -> void:
+	assert_array(_placed()).is_not_empty()
+	for cue_name: String in _placed():
+		Audio.play_cue(cue_name)
+		assert_str(Audio.last_cue_player.bus).is_equal(cue_name)
+		assert_str(AudioServer.get_bus_send(AudioServer.get_bus_index(cue_name))).is_equal(Audio.CUES[cue_name].bus)
+
+func test_moving_one_placed_cue_leaves_the_others_where_they_were() -> void:
+	Audio.place_cue("buoy_bell", 0.5, 900.0)
+	assert_float(Audio.side_of("buoy_bell")).is_equal_approx(0.5, 0.001)
+	assert_float(Audio.side_of("gap_tick_left")).is_equal_approx(-0.8, 0.001)
+	assert_float(Audio.side_of("gap_tick_right")).is_equal_approx(0.8, 0.001)
+
+func test_a_placed_cue_moves_in_steps() -> void:
+	Audio.place_cue("buoy_bell", 0.5)
+	Audio.place_cue("buoy_bell", 0.51)
+	assert_float(Audio.side_of("buoy_bell")).is_equal_approx(0.5, 0.001)
+	Audio.place_cue("buoy_bell", 0.54)
+	assert_float(Audio.side_of("buoy_bell")).is_equal_approx(0.55, 0.001)
+
+func test_a_placed_cue_is_as_loud_from_a_side_as_from_ahead() -> void:
+	for side: float in [-1.0, -0.8, 0.0, 0.8]:
+		Audio.place_cue("buoy_bell", side)
+		Audio.play_cue("buoy_bell")
+		var share := db_to_linear(Audio.last_cue_player.volume_db)
+		assert_float(pow(share * (1.0 - side), 2.0) + pow(share * (1.0 + side), 2.0)).override_failure_message(str(side)).is_equal_approx(2.0, 0.001)
+		Audio._process(1.0)
+
+func test_a_cue_that_isnt_placed_plays_from_the_middle() -> void:
+	Audio.place_cue("door", 0.5)
+	assert_float(Audio.side_of("door")).is_equal(0.0)
+
 func test_a_voice_plays_at_the_speakers_pitch() -> void:
 	var cue: Dictionary = Audio.CUES["voice"]
 	Audio.play_voice(Audio.VOICE_BASE_HZ * 0.5)
