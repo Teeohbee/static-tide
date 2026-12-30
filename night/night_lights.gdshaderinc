@@ -61,6 +61,7 @@ vec3 far_lamps(vec3 p, float on) {
 const vec2 WEDGE = vec2(0.21, 0.17);  // Radians off the lamp's middle where its light ends, and where it's full
 const float ON_ROOFS = 0.7;  // The lamp only grazes a level roof, which would leave it dark
 const float SMALL_THINGS = 0.5;  // Lamps and clutter under water, which would look switched on beside the roofs
+const float DEEP_SMALL_THINGS = 2.0;  // How much more of her own glow they take far down by night, or the lamps would vanish
 
 // The tug's lamp on whatever stands above the water, in line with its light on the sea, and on the city under it
 vec3 beam_light(vec3 p, vec3 n, bool is_small) {
@@ -71,9 +72,10 @@ vec3 beam_light(vec3 p, vec3 n, bool is_small) {
 	float inside = (1.0 - smoothstep(WEDGE.y, WEDGE.x, across)) * (1.0 - smoothstep(reach * 0.75, reach, away)) * smoothstep(4.0, 8.0, away);
 	float height = smoothstep(-0.3, 0.2, p.y) * (1.0 - smoothstep(10.0, 22.0, p.y));
 	float facing = max(smoothstep(0.0, 0.5, dot(n, normalize(to_lamp))), ON_ROOFS * step(0.6, n.y));
-	float sunk = smoothstep(0.0, -0.6, p.y) * (1.0 - over_ruins(p.xz));
+	float sunk = smoothstep(0.0, 0.6, -p.y) * (1.0 - over_ruins(p.xz));
 	height = max(height, sunk * exp(0.05 * p.y));
 	vec3 round_her = vec3(0.62, 0.95, 0.80) * sunk * exp(0.02 * p.y - away / 24.0) * max(n.y, 0.35);
+	round_her *= is_small ? mix(1.0, DEEP_SMALL_THINGS, smoothstep(3.0, 5.0, -p.y) * smoothstep(0.6, 1.0, ward_light_up.a)) : 1.0;
 	return vec3(1.0, 0.82, 0.52) * ward_beam.z * inside * height * facing * mix(1.0, is_small ? SMALL_THINGS : 2.0, sunk) + round_her;
 }
 
