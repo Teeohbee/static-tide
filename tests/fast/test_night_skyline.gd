@@ -1,7 +1,11 @@
 extends GdUnitTestSuite
 # The adverts over the flooded ward: all shapes and sizes, and never all changing at once
 
+const Light := NightSkyline.Light
 const BAKED := "res://world_v2/parts/baked/%s.res"
+
+func _towers() -> Array[Dictionary]:
+	return NightSkyline.towers(WardRng.new(7), -1000.0, 1400.0)
 
 func _adverts() -> Array[Dictionary]:
 	var r := WardRng.new(7)
@@ -56,3 +60,28 @@ func _is_as_baked(build: Callable, seed_value: int, first_id: int, whole := "") 
 		if not kit.parts[part].points.is_empty():
 			var baked: ArrayMesh = load(BAKED % (whole if part == "loose" else part))
 			assert_bool(kit.mesh_of(part).surface_get_arrays(0) == baked.surface_get_arrays(0)).override_failure_message(part + whole).is_true()
+
+func test_neighbours_never_share_a_light() -> void:
+	var all := _towers()
+	for i in range(1, all.size()):
+		if all[i].row == all[i - 1].row:
+			assert_int(all[i].light).is_not_equal(all[i - 1].light)
+
+func test_every_light_is_used_and_few_are_dark() -> void:
+	var count := {}
+	for it in _towers():
+		count[it.light] = count.get(it.light, 0) + 1
+	assert_int(count.size()).is_equal(Light.size())
+	assert_int(count[Light.DARK]).is_less(_towers().size() * 0.2)
+
+func test_every_part_of_a_tower_carries_its_light() -> void:
+	for shape: int in WardCity.Tower.values():
+		for light: int in Light.values():
+			var kit := WardKit.new()
+			NightSkyline.draw_tower(kit, WardRng.new(3), {"x": 0.0, "z": 0.0, "wide": 20.0, "high": 80.0, "kind": shape, "light": light, "own": 0.99})
+			var extra: PackedFloat32Array = kit.parts.loose.extra
+			assert_int(extra.size()).is_greater(0)
+			for i in range(0, extra.size(), 4):
+				if int((extra[i + 2] - 1.0) * Light.size()) != light:
+					fail("shape %d, light %d carries %f" % [shape, light, extra[i + 2]])
+					return

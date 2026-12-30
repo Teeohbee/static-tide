@@ -169,6 +169,21 @@ vec3 drowned(vec3 c, vec3 n, vec2 at, float foot) {
 	return c;
 }
 
+#ifdef OUT_AT_SEA
+// Out at sea each tower has a light of its own, carried in its random number: NightSkyline.random_for
+const vec3 TOWER_LIGHTS[5] = vec3[](vec3(1.0, 0.56, 0.20), vec3(1.0, 0.86, 0.62), vec3(0.30, 0.62, 1.0), vec3(0.95, 0.32, 0.66), vec3(0.42, 0.50, 0.62));
+const int DARK = 4;
+const float ODD_WINDOWS = 0.07;
+
+bool is_tower() {
+	return v_extra.z >= 1.0;
+}
+
+int tower_light() {
+	return int((v_extra.z - 1.0) * 5.0);
+}
+#endif
+
 vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
 	float city = ward_horizon.a;
 	float day_amount = ward_light_down.a;
@@ -186,7 +201,13 @@ vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
 		return faces_us ? mix(by_day, mix(vec3(dot(a, vec3(0.33))), a, 0.90) * vec3(1.08, 0.94, 0.90), ward_sun.a) * mix(1.0, 0.90, ward_sunlight.a) : day;
 	}
 	if (r == STRIP) {
-		return mix(day * 1.04, show(v_world.y) * 0.9 + vec3(0.22, 0.13, 0.06), city) * (1.0 + 0.12 * sin(ward_time * 2.1) * city);
+		vec3 glow = show(v_world.y) * 0.9 + vec3(0.22, 0.13, 0.06);
+#ifdef OUT_AT_SEA
+		if (is_tower()) {
+			glow = mix(glow, TOWER_LIGHTS[tower_light()] * (tower_light() == DARK ? 0.25 : 0.62), 0.85);
+		}
+#endif
+		return mix(day * 1.04, glow, city) * (1.0 + 0.12 * sin(ward_time * 2.1) * city);
 	}
 	if (r == CROWD) {
 		return day + c * vec3(0.50, 0.36, 0.22) * city;
@@ -206,6 +227,11 @@ vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
 	day = mix(day, glass, rib * mullion * 0.42 * (1.0 - city * 0.4));
 	float hh = fract(h * 7.0);
 	vec3 tint = hh < 0.36 ? vec3(1.0, 0.60, 0.25) : hh < 0.62 ? vec3(0.95, 0.80, 0.55) : hh < 0.86 ? vec3(0.22, 0.80, 0.84) : vec3(0.95, 0.32, 0.66);
+#ifdef OUT_AT_SEA
+	bool is_dark = tower_light() == DARK;
+	vec3 own = TOWER_LIGHTS[tower_light()];
+	tint = fract(h * 31.0) < ODD_WINDOWS ? TOWER_LIGHTS[int(hh * 4.0)] : own;
+#endif
 	vec3 e = tint * rib * mullion * step(0.52, h) * (0.35 + 0.85 * fract(h * 13.0) * fract(h * 13.0) + 0.30 * step(0.93, h));
 	float gleam = pow(max(1.0 - abs(fract(uv.x / v_size.x + v_extra.z) - 0.5) * 2.6, 0.0), 3.0) * day_amount;
 	day += gleam * ward_sunlight.rgb * 0.55 + 0.05 * day_amount;
@@ -215,11 +241,11 @@ vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
 		+ wave * led * (0.30 + 0.45 * pow(0.5 + 0.5 * sin(v_world.y * 0.09 - ward_time * 0.9), 4.0)));
 #ifdef OUT_AT_SEA
 	// Near black by night, coloured only at the foot, with a few sharp windows that melt into a glow too far off to tell apart
-	float share = mix(0.10, 0.34, step(0.72, hash(vec2(i.y, v_extra.y))));
+	float share = mix(0.10, 0.34, step(0.72, hash(vec2(i.y, v_extra.y)))) * (is_dark ? 0.3 : 1.0);
 	float melts = smoothstep(0.35, 0.9, max(fwidth(q.x), fwidth(q.y)));
-	vec3 windows = mix(tint * rib * mullion * step(1.0 - share, h) * (0.75 + 0.6 * fract(h * 13.0)), vec3(0.72, 0.60, 0.50) * share * 0.5, melts);
+	vec3 windows = mix(tint * rib * mullion * step(1.0 - share, h) * (0.75 + 0.6 * fract(h * 13.0)), own * share * 0.62, melts);
 	vec3 dark = day * 0.22 + city * (windows * 1.25 + wave * 0.62 * exp(-max(v_world.y - 9.0, 0.0) / 16.0)
-		+ wave * led * step(0.7, fract(v_extra.z * 9.7)) * 0.9);
+		+ (is_dark ? vec3(0.0) : own) * led * step(0.7, fract(v_extra.z * 9.7)) * 0.5);
 	return mix(lit, dark, ward_light_up.a);
 #else
 	return lit;
