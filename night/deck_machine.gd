@@ -18,7 +18,7 @@ const PAYS_OUT := 3.0  # Metres a second at the drum
 var hull: Node3D
 var rhoda: Rhoda
 var load_dial: GaugeFace
-var worth_dial: GaugeFace
+var intact_dial: GaugeFace
 var levers: Array[float] = [0.0, 0.0]  # How far each is over: the hook's from -1 to 1, the lift's 0 to 1
 var water := DeckWater.new()
 var _time := 0.0
@@ -36,7 +36,7 @@ func lower(going: WinchDrop, delta: float) -> void:
 	_swing(1.0, SWINGS_OUT, delta)
 	_ease_levers(0.0, -0.6 if going.is_paying_out() else 0.0, delta)
 	load_dial.share = 0.04
-	worth_dial.share = 1.0
+	intact_dial.share = 1.0
 	if going.is_paying_out():
 		rhoda.part("drum").rotate_x(PAYS_OUT / DRUM_RADIUS * delta)
 	rhoda.hang_the_line(going.height(), Basis(Vector3.RIGHT, 0.03 * sin(_time * 1.9)))
@@ -50,7 +50,7 @@ func follow(haul: SteerHaul, hold: bool, move: float, delta: float) -> void:
 	_swing(1.0, SWINGS_OUT * 0.4, delta)
 	_ease_levers(clampf(move, -1.0, 1.0), 1.0 if hold else 0.0, delta)
 	load_dial.share = clampf(haul.tension * 0.8 + haul.hurt * 0.35, 0.0, 1.0) if haul.hooked else 0.04
-	worth_dial.share = haul.condition
+	intact_dial.share = haul.condition
 	rhoda.part("drum").rotate_x(-haul.speed / DRUM_RADIUS * delta)
 	water.stir(haul.lift / SteerHaul.DEEP, haul.across)
 	var leans := 0.0
