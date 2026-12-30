@@ -8,6 +8,7 @@ extends Node
 #   The played night: [--takes=<count>] [--skill=average], or any other of SteerPlayer.Skill
 #   --spots[=buoy,washline] [--looks=north,west] [--hours=dusk,night,dawn], or [--spots=<x>:<y>] for anywhere else
 #   --spots=under looks over ordinary sunken roofs and roads (UNDER). A look can also be <heading> or <heading>:<lamp>, in radians
+#   A look ending in _struck, as west_struck, has lightning in it
 #   --film: [--from=<metres along ROUTE>] [--metres=<how far>]
 # Headless it only prints how it went, so --headless on a played night is a quick check that she gets home.
 
@@ -43,6 +44,7 @@ const HOURS := {"dusk": NightOut.DUSK, "night": NightOut.NIGHT, "dawn": NightOut
 const STANDS_FOR := 45  # Frames before a still
 const LIT := 0.4  # Seconds into the buoy's flash
 const DARK := 2.0
+const STRUCK_AT := 0.2  # Radians right of the middle of the picture
 
 var folder := "user://haul_shots"
 var weather := "drizzle"
@@ -120,6 +122,7 @@ func _ready() -> void:
 func _cast_off() -> void:
 	_out.rng.seed = _seed
 	_out.cast_off(weather)
+	Ambience.thunder = ThunderClock.new(_seed)
 
 func _process(_delta: float) -> void:
 	if _hour >= 0.0:
@@ -200,10 +203,15 @@ func _stand(spot: String, look: String, hour: String) -> void:
 		await get_tree().process_frame
 		if frame == 2 and not _headless:
 			Shots.draw()  # What was just built comes out the wrong colour the first time it's drawn
+	if look.ends_with("_struck"):
+		_out.look.strike(1.0)
+		_out.look.struck_at = STRUCK_AT - _out.rig.camera.global_rotation.y
+		await get_tree().process_frame
 	if not _headless:
 		Shots.take(get_viewport(), folder.path_join("%s-%s-%s-%s.png" % [weather, spot.replace(":", "_"), look.replace(":", "_"), hour]))
 
 static func _heading_for(at: Vector2, spot: String, look: String) -> float:
+	look = look.trim_suffix("_struck")
 	if LOOKS.has(look):
 		return LOOKS[look]
 	if look.get_slice(":", 0).is_valid_float():
