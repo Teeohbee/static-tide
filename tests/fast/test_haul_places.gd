@@ -98,3 +98,7 @@ func test_no_place_turns_up_on_most_later_nights() -> void:
 			times[at] = int(times.get(at, 0)) + 1
 	for at in _places.all:
 		assert_float(float(times.get(at, 0)) / NIGHTS).override_failure_message("%s" % at).is_between(0.03, 0.45)
+
+func test_the_first_nights_nearest_place_is_by_a_light() -> void:
+	for night in _dealt(true):
+		assert_bool(night[0] in _places.by_lights).is_true()

@@ -10,7 +10,8 @@ const NEAREST := 70.0  # From home
 const OFF_ROUTE := Vector2(10.0, 85.0)  # Metres either side of the way to the lantern
 const BY_A_LIGHT := Vector2(16.0, 44.0)  # From a landmark, for the finds that lie near one
 const BY_LIGHTS := 2  # Of a night's finds
-const FAR_OUT := 0.62  # After the first night. 1 is an even spread, and less puts more of them far from home
+const FIRST_OUT := 1.05  # 1 is an even spread, and less puts more of them far from home
+const FAR_OUT := 0.62  # After the first night
 const SHALLOW := -4.9  # A roof higher than this would show under the still water
 const OFF_THE_LIGHTS := 9.0  # Metres of plain dark water between still water and what's lit below
 const REGION := Rect2(-620, -70, 680, 340)
@@ -57,15 +58,18 @@ static func _is_by_a_light(at: Vector2) -> bool:
 	return NightLandmarks.ALL.any(func(light: Vector2) -> bool:
 		return light.distance_to(at) > BY_A_LIGHT.x and light.distance_to(at) < BY_A_LIGHT.y)
 
-# A night's worth, spread from near home to far out, in a new order each time, with some by the lights: any of those as likely as the next
+# A night's worth, near to far, in a new order, some by the lights: the first night's nearest is, so there's something to give back
 func deal(rng: RandomNumberGenerator, count: int, is_first: bool) -> Array[Vector2]:
 	var outward := all.duplicate()
 	outward.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length() < b.length())
-	var starts := func(i: int) -> int: return roundi(pow(float(i) / count, 1.0 if is_first else FAR_OUT) * outward.size())
+	var starts := func(i: int) -> int: return roundi(pow(float(i) / count, FIRST_OUT if is_first else FAR_OUT) * outward.size())
 	var stretches: Array[Array] = []
 	for i in count:
 		stretches.append(outward.slice(starts.call(i), starts.call(i + 1)))
 	var by_a_light := {}  # Stretch -> the place chosen in it
+	var nearest_lit := stretches[0].filter(func(at: Vector2) -> bool: return at in by_lights)
+	if is_first and not nearest_lit.is_empty():
+		by_a_light[0] = nearest_lit[0]
 	while by_a_light.size() < BY_LIGHTS:
 		var at := by_lights[rng.randi_range(0, by_lights.size() - 1)]
 		by_a_light[stretches.find_custom(func(stretch: Array) -> bool: return at in stretch)] = at
