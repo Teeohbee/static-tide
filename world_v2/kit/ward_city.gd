@@ -5,6 +5,8 @@ extends RefCounted
 const Role := WardPalette.Role
 const WALL_TOP := 9.0
 const WALL_Z := -125.0
+const TRAM_TRACK := 300.0
+const WHEEL := Vector3(21, 29, -138)
 const EXACT := {"exact": true}
 const PAINT := "cwhite"
 const CROWD_PAINTS := ["#ffb7c8", "#ffffff", "#ffe08a", "#9fe0ff", "#c9b6ff", "#ff8f7a", "#b6f0d0", "#33405e"]
@@ -12,6 +14,7 @@ const CROWD_PAINTS := ["#ffb7c8", "#ffffff", "#ffe08a", "#9fe0ff", "#c9b6ff", "#
 enum Tower { STEPPED, ROUND, TWIN, SAUCER, TWISTED }
 
 static func build(b: WardKit) -> void:
+	b.begin_part("city_wall")
 	var r := WardRng.new(41)
 	b.box(Vector3(0, 2.5, WALL_Z - 273), Vector3(3200, 13, 546), PAINT, Role.WHITE, EXACT)
 	b.box(Vector3(0, WALL_TOP + 0.18, WALL_Z + 0.1), Vector3(3200, 0.36, 0.4), "cstrip", Role.STRIP, EXACT)
@@ -29,6 +32,7 @@ static func build(b: WardKit) -> void:
 	for side: float in [-1.0, 1.0]:
 		b.tube(Vector3(21 + side * 8, WALL_TOP, -136), Vector3(21, 29, -137), 0.45, 0.35, PAINT, Role.WHITE, EXACT)
 		b.tube(Vector3(21 + side * 8, WALL_TOP, -140), Vector3(21, 29, -139), 0.45, 0.35, PAINT, Role.WHITE, EXACT)
+	b.end_part()
 	b.end_part()
 
 static func _screen(b: WardKit, at: Vector3, w: float, h: float, cell: int) -> void:
@@ -173,3 +177,12 @@ static func airship(b: WardKit) -> void:
 	b.box(Vector3(0, -5.8, 0), Vector3(5.4, 0.25, 2), "cstrip", Role.STRIP, EXACT)
 	for side: float in [-1.0, 1.0]:
 		b.box(Vector3(-12.6, side * 2.6, 0), Vector3(3.4, 3.2, 0.3), PAINT, Role.WHITE, EXACT)
+
+static func move(city: Node3D, t: float) -> void:
+	(city.get_node("Wheel") as Node3D).rotation.z = t * 0.055
+	var ship: Node3D = city.get_node("Airship")
+	ship.position = Vector3(2.0 + 17.0 * sin(t * 0.021 + 0.2), 84.0 + 2.0 * sin(t * 0.13), -152)
+	ship.rotation.y = 0.1 * sin(t * 0.05)
+	for i in 3:
+		var x := fposmod(t * (-12.0 if i == 1 else 14.0) + i * 96 + 40, TRAM_TRACK) - TRAM_TRACK / 2.0
+		(city.get_node("Tram%d" % (i + 1)) as Node3D).position = Vector3(x, 33.8, -141.9 if i == 1 else -140.1)

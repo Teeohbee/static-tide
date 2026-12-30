@@ -64,7 +64,7 @@ func _add_the_city() -> void:
 		var tram: Node3D = (load("res://world_v2/parts/baked/tram.tscn") as PackedScene).instantiate()
 		tram.name = "Tram%d" % (i + 1)
 		city.add_child(tram)
-	(city.get_node("Wheel") as Node3D).position = WardSet.WHEEL
+	(city.get_node("Wheel") as Node3D).position = WardCity.WHEEL
 
 func _add_person(id: String) -> void:
 	var figure := HarbourCast.play(id)
@@ -187,7 +187,7 @@ func _run_place(delta: float) -> void:
 
 func _animate_world(delta: float) -> void:
 	super(delta)
-	WardSet.move_the_city(city, look.time)
+	WardCity.move(city, look.time)
 	life.move(look.time)
 
 func go_hauling() -> void:

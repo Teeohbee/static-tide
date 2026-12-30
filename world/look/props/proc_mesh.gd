@@ -5,7 +5,6 @@ class_name ProcMesh
 
 static var _cache := {}
 
-
 ## Box with rounded edges and corners. `r` is the bevel radius, `steps` its segments.
 static func rounded_box(size: Vector3, r := 0.05, steps := 2) -> ArrayMesh:
 	var key := "rb%s_%s_%d" % [size, r, steps]
@@ -63,7 +62,6 @@ static func rounded_box(size: Vector3, r := 0.05, steps := 2) -> ArrayMesh:
 	_cache[key] = m
 	return m
 
-
 ## A tube along a polyline (pipes, cables, rails).
 static func tube(points: PackedVector3Array, radius: float, sides := 6) -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -110,18 +108,6 @@ static func tube(points: PackedVector3Array, radius: float, sides := 6) -> Array
 			st.add_vertex(rings[-1][following][0])
 	return st.commit()
 
-
-## Points along a hanging cable between a and b.
-static func catenary(a: Vector3, b: Vector3, sag: float, segments := 12) -> PackedVector3Array:
-	var pts := PackedVector3Array()
-	for i in segments + 1:
-		var t := float(i) / segments
-		var p := a.lerp(b, t)
-		p.y -= sag * 4.0 * t * (1.0 - t)
-		pts.append(p)
-	return pts
-
-
 ## A boat hull lofted along -Z (bow at -Z). Rounded bilge, raked bow, flat transom.
 static func hull(length: float, beam: float, depth: float, sections := 14, around := 9) -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -161,7 +147,6 @@ static func hull(length: float, beam: float, depth: float, sections := 14, aroun
 		st.add_vertex(bow[k + 1])
 	st.generate_normals()
 	return st.commit()
-
 
 ## Bakes many (mesh, transform, colour) parts into one mesh per material.
 class Merger:

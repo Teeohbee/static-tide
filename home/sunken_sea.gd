@@ -6,7 +6,7 @@ const Role := WardPalette.Role
 const EXACT := {"exact": true}
 const BED := RooftopPlan.SEABED_Y
 const STOREY := WardKit.STOREY
-const CORNERS := WardCrane.CORNERS
+const CORNERS := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
 
 static func build(b: WardKit) -> void:
 	# The one your eye goes to: flats with a wood growing out of them, and the crane that never finished the job
