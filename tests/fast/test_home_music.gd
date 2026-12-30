@@ -68,3 +68,19 @@ func test_dusk_takes_four_bars_to_change_the_music_and_waking_to_it_none() -> vo
 	music.is_evening = true
 	_play(STEP)
 	assert_float(music.layers()[1]).is_equal(1.0)
+
+func test_a_new_part_waits_until_the_groove_next_comes_round() -> void:
+	music.returned = ["soup_pot"]
+	_play(10.0)
+	music.returned = ["soup_pot", "accordion"]
+	_play(HomeMusic.ROUND - 10.0 - 2.0 * STEP)
+	assert_array(music.layers()).is_equal(HomeMix.layers(["soup_pot"], [], 0.0))
+	_play(4.0 * STEP)
+	assert_array(music.layers()).is_equal(HomeMix.layers(["soup_pot", "accordion"], [], 0.0))
+
+func test_what_came_back_during_the_rest_is_in_from_the_start() -> void:
+	_play(3.0 * HomeMusic.ROUND)
+	music.returned = ["star_globe"]
+	while music.piece == "":
+		_play(STEP)
+	assert_array(music.layers()).is_equal(HomeMix.layers(["star_globe"], [], 0.0))
