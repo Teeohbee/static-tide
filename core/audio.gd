@@ -1,11 +1,10 @@
 extends Node
 # The Audio autoload: every sound effect goes through here. Cues are named sounds, rendered once in code by
-# SoundKit (some with a few variations); play_cue picks a variation with a little pitch jitter, so repeats don't
-# sound mechanical, on the next of a small pool of players. Every Button in the game clicks without knowing about
-# Audio, and every Walker's footfall steps. While a Barge is in the tree its engine ticks over (faster and louder
-# with speed) and the canal laps at its hull; the reel's winch turns while the fisher reels. The rain and the
-# music stay in Ambience. Ported from Deadcast's Audio cue manager, with its samples swapped for sounds made in
-# code.
+# SoundKit or loaded from audio/ (some with a few variations); play_cue picks a variation with a little pitch
+# jitter, so repeats don't sound mechanical, on the next of a small pool of players. Every Button in the game
+# clicks without knowing about Audio, and every Walker's footfall steps. While a Barge is in the tree its
+# engine ticks over (faster and louder with speed) and the canal laps at its hull; the reel's winch turns while
+# the fisher reels. The rain and the music stay in Ambience. Ported from Deadcast's Audio cue manager.
 
 const SFX_BUS := "Sfx"
 const AMBIENT_BUS := "Ambient"  # The engine and the water, under everything
@@ -17,9 +16,10 @@ const DUCK_THRESHOLD_DB := {VOICE_BUS: -45.0, STINGS_BUS: -30.0}
 const DUCK_RATIO := 2.0
 const DUCK_RELEASE_MS := 400.0
 
-# Each cue: the sound SoundKit makes ("chime" with its notes, note length in seconds and loudness, or
-# "footstep"), how many variations to render, the bus, the player's volume, and its pitch with how far either
-# way a play may wander from it.
+# Each cue has a bus, a volume, and a pitch with how far either way a play may wander from it. Its sound is one of:
+#   "sound"   made by SoundKit, with what that needs (a chime's notes, say) and how many "variations" to render
+#   "files"   in audio/, each of them a variation
+#   "layers"  loops in audio/ that play together, for a player of their own: these have only a bus
 const CUES := {
 	# Interface
 	"ui_move": {"sound": "chime", "notes": [1800.0], "note_length": 0.025, "volume": 0.08,
@@ -100,7 +100,13 @@ const CUES := {
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
 	"footstep_dry": {"sound": "footstep_dry", "variations": 4,  # Indoors: the same step without the splash
 		"bus": SFX_BUS, "volume_db": -11.0, "pitch": 1.0, "pitch_variation": 0.08},
+	# Loops in layers, which play together and are turned up and down one by one
+	"engine_rusty": {"layers": ["engine-rusty-1", "engine-rusty-2", "engine-rusty-3", "engine-rusty-4"], "bus": AMBIENT_BUS},
+	"engine_diesel": {"layers": ["engine-diesel-1", "engine-diesel-2", "engine-diesel-3", "engine-diesel-4"], "bus": AMBIENT_BUS},
+	"engine_electric": {"layers": ["engine-electric-1", "engine-electric-2", "engine-electric-3", "engine-electric-4"], "bus": AMBIENT_BUS},
+	"hull_water": {"layers": ["hull-wash", "hull-laps"], "bus": AMBIENT_BUS},
 }
+const FILES := "res://audio/%s.ogg"
 
 const VOICE_BASE_HZ := 600.0  # The voice cue's note; play_voice pitches it to the speaker
 const CUE_PLAYER_COUNT := 8
@@ -147,7 +153,7 @@ var creak_player: AudioStreamPlayer  # The night rig's cable groaning under load
 var indoors := false
 
 var _glides := {}  # Loop player -> where its volume (x) and pitch (y) have glided to
-var _streams_by_cue: Dictionary = {}  # Cue name -> Array of AudioStreamWAV variations
+var _streams_by_cue: Dictionary = {}  # Cue name -> Array of variations
 var _next_cue_player_index := 0
 var _last_played_seconds_by_cue: Dictionary = {}
 # Seconds of frames since Audio started: the repeat guard's clock. It counts frame time rather than the wall
@@ -185,6 +191,9 @@ func _process(delta: float) -> void:
 func play_cue(cue_name: String, pitch_multiplier: float = 1.0, volume_offset_db: float = 0.0) -> void:
 	if not CUES.has(cue_name):
 		push_warning("Audio: unknown cue '%s'" % cue_name)
+		return
+	if CUES[cue_name].has("layers"):
+		push_warning("Audio: '%s' is a loop, not a cue to play" % cue_name)
 		return
 	if _played_too_recently(cue_name):
 		return
@@ -337,12 +346,28 @@ func _make_loop_player(bus_name: String) -> AudioStreamPlayer:
 
 func _render_cues() -> void:
 	for cue_name: String in CUES:
-		var cue: Dictionary = CUES[cue_name]
-		var variations: Array[AudioStreamWAV] = []
+		_streams_by_cue[cue_name] = streams_of(CUES[cue_name])
+
+func streams_of(cue: Dictionary) -> Array[AudioStream]:
+	var streams: Array[AudioStream] = []
+	if cue.has("layers"):
+		streams.append(_layered(cue.layers))
+	elif cue.has("files"):
+		for file: String in cue.files:
+			streams.append(load(FILES % file))
+	else:
 		var variation_count: int = cue.get("variations", 1)
 		for variation_number in variation_count:
-			variations.append(_render_cue_variation(cue, variation_number))
-		_streams_by_cue[cue_name] = variations
+			streams.append(_render_cue_variation(cue, variation_number))
+	return streams
+
+func _layered(files: Array) -> AudioStreamSynchronized:
+	var together := AudioStreamSynchronized.new()
+	together.stream_count = files.size()
+	for layer in files.size():
+		together.set_sync_stream(layer, load(FILES % files[layer]))
+		together.set_sync_stream_volume(layer, SILENT_DB)
+	return together
 
 func _render_cue_variation(cue: Dictionary, variation_number: int) -> AudioStreamWAV:
 	match cue.sound:
