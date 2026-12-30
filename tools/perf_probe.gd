@@ -7,6 +7,7 @@ extends Node
 # At Home, with four finds on the tug and everything returned, lit and bought: walk the deck, look at the tug, look out from the garden, talk at Rui's bar, then out hauling: under way,
 # at the console and with the sonar filling the screen. Each records every frame's time, draw calls, VRAM, triangles
 # and the CPU's and GPU's time drawing it to frames.csv and a still from halfway to <leg>.png, then writes summary.csv (one row per leg and one for the whole tour) and prints it.
+# --weather is one of Calendar.WEATHERS, at Home and at sea alike.
 # --settle drops each leg's first frames, where the camera cuts and the leg's materials first draw.
 
 const RESOLUTION := Vector2i(1280, 800)
@@ -41,6 +42,10 @@ func _ready() -> void:
 			weather_name = arg.trim_prefix("--weather=")
 		elif arg.begins_with("--settle="):
 			settle_frames = int(arg.trim_prefix("--settle="))
+	if not weather_name in Calendar.WEATHERS:
+		push_error("There's no weather called " + weather_name)
+		Shots.finish(get_tree(), 1)
+		return
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)  # Measure the frame's cost, not the screen's refresh
 	RenderingServer.render_loop_enabled = false
@@ -105,7 +110,7 @@ func _run() -> void:
 		GameState.hand_over(id)
 	for entry: Dictionary in Upgrades.all():
 		GameState.upgrades[entry.id] = Upgrades.max_level(entry.id)
-	GameState.day = _first_day_of(weather_name)
+	GameState.day = Shots.first_day_of(weather_name)
 	GameState.hour = 21.0
 	home._apply_time_of_day(true)
 	home.hud.toast("", 0.0)
@@ -126,12 +131,6 @@ func _size_window() -> void:
 	get_window().size = RESOLUTION
 	for frame in 10:
 		await get_tree().process_frame
-
-func _first_day_of(weather: String) -> int:
-	for day in range(2, 200):
-		if Calendar.weather(day) == weather:
-			return day
-	return 2
 
 func _record(leg: String, steer := Callable()) -> void:
 	_legs[leg] = PerfStats.new()
@@ -183,6 +182,7 @@ func _night_out() -> void:
 	await get_tree().process_frame
 	var out: NightOut = (load(NightOut.SCENE) as PackedScene).instantiate()
 	add_child(out)
+	out.cast_off(weather_name)
 	out.focus_pause.allowed = func() -> bool: return false
 	while out.fx.is_busy():
 		await get_tree().process_frame
