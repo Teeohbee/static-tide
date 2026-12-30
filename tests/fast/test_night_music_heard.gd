@@ -64,6 +64,16 @@ func _to_the_console() -> void:
 	_go_to(out.night.lying[0].at)
 	out._go_to_the_console()
 
+func _bring_up() -> void:
+	_to_the_console()
+	await _wait(1.0)
+	out.drop.skip()
+	await _wait(0.1)
+	var haul := out.night.current.haul
+	haul.hooked = true
+	out._surface(haul)
+	await _wait(2.0)
+
 func test_the_night_opens_on_heading_out_with_the_old_score_at_rest() -> void:
 	assert_array(_heard()).is_equal(["heading_out"])
 	assert_str(Ambience.music_state).is_equal(Score.NONE)
@@ -118,6 +128,40 @@ func test_casting_off_again_starts_it_from_the_top_and_only_once() -> void:
 	out.cast_off("clear")
 	assert_array(_heard()).is_equal(["heading_out"])
 	assert_object((Music._sounding.heading_out as Music.Playing).players[0]).is_not_same(was)
+
+func test_a_haul_has_the_held_note_and_nothing_else_until_its_up() -> void:
+	_to_the_console()
+	await _wait(2.0)
+	assert_array(_heard()).is_equal(["held"])
+	out.drop.skip()
+	await _wait(0.1)
+	out.night.current.haul.hooked = true
+	out.night.current.haul.lift = 30.0
+	await _wait(0.1)
+	assert_float((Music._sounding.held as Music.Playing).players[0].pitch_scale).is_equal_approx(NightMusic.held_pitches(NightMusic.rise(out.night))[0], Music.PITCH_STEP)
+	out._surface(out.night.current.haul)
+	await _wait(0.7)
+	assert_array(_heard()).is_empty()
+
+func test_leaving_it_drops_the_note() -> void:
+	_to_the_console()
+	await _wait(2.0)
+	out.night.leave()
+	out._leave_the_console()
+	await _wait(0.7)
+	assert_array(_heard()).is_empty()
+
+func test_hauls_one_after_another_never_double_the_note() -> void:
+	for haul in 3:
+		await _bring_up()
+		out._stow()
+		await _wait(0.2)
+		_to_the_console()
+		await _wait(0.2)
+		assert_array(_heard()).is_equal(["held"])
+		assert_int(Music.get_children().filter(func(it: Node) -> bool: return not it.is_queued_for_deletion()).size()).is_equal(3)
+		out.night.leave()
+		out._leave_the_console()
 
 func test_an_empty_night_that_barely_left_ends_with_nothing_playing() -> void:
 	_go_to(Vector2(0, -60))

@@ -72,11 +72,11 @@ func test_a_seed_gives_the_same_music_every_time_and_another_seed_other_music() 
 	assert_array(asked[1]).is_equal(asked[0])
 	assert_array(asked[2]).is_not_equal(asked[0])
 
-func test_a_haul_is_left_quiet_and_so_is_the_find() -> void:
+func test_a_haul_has_only_the_held_note_and_the_find_is_left_to_its_own_tune() -> void:
 	night.sail_to(Vector2(HaulNight.DARK_BY, 0))
 	_play(70.0)
 	night.begin(night.lying[0].at)
-	assert_str(music.step(night, STEP)).is_empty()
+	assert_str(music.step(night, STEP)).is_equal("held")
 	assert_array(_play(300.0)).is_empty()
 	night.land()
 	assert_str(music.step(night, STEP)).is_empty()
@@ -100,6 +100,27 @@ func test_a_night_that_never_turned_for_home_ends_in_quiet() -> void:
 	_play(5.0)
 	night.tie_up()
 	assert_str(music.step(night, STEP)).is_empty()
+
+func test_the_held_note_tightens_with_height_and_eases_if_it_sinks() -> void:
+	_haul(0.2)
+	var haul := night.current.haul
+	assert_array(music.layers(night)).is_equal([0.5, 0.0, 0.5, 0.0, 0.0, 0.5, 0.0])
+	haul.hooked = true
+	var spread := []
+	var bright := []
+	for lift: float in [0.0, 20.0, 40.0, 20.0]:
+		haul.lift = lift
+		_play(1.0)
+		var pitches := music.pitches(night)
+		spread.append(1200.0 * log(pitches[2] / pitches[0]) / log(2.0))
+		bright.append(music.layers(night)[1])
+	assert_float(spread[0]).is_equal_approx(10.0, 0.01)
+	assert_float(spread[1]).is_equal_approx(16.0, 0.01)
+	assert_float(spread[2]).is_equal_approx(22.0, 0.01)
+	assert_float(spread[3]).is_equal(spread[1])
+	assert_float(bright[2]).is_greater(bright[1])
+	assert_float(bright[1]).is_greater(bright[0])
+	assert_float(bright[3]).is_equal(bright[1])
 
 func test_the_music_draws_nothing_from_the_nights_own_chances() -> void:
 	var rng := RandomNumberGenerator.new()

@@ -351,7 +351,8 @@ func _play_the_music(delta: float) -> void:
 	var was := music.piece
 	var now := music.step(night, delta)
 	if now != was:
-		Music.play(now, 0.0, NightMusic.FALLS_OTHERWISE)
+		Music.play(now, NightMusic.RISES.get(now, 0.0), NightMusic.falls_in(was), music.layers(night))
+	Music.mix(music.layers(night), music.pitches(night))
 
 func _exit_tree() -> void:
 	Music.stop(0.0 if Music.held else NightMusic.FALLS_OTHERWISE)
