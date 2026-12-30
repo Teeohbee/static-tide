@@ -137,7 +137,7 @@ func _washing_lines() -> void:
 func _crosses_open_water(a: Vector3, b: Vector3) -> bool:
 	for i in 12:
 		var at := a.lerp(b, (i + 0.5) / 12.0)
-		if map.clearance(Vector2(at.x, at.z)) > WardPlaces.HULL_RADIUS:
+		if map.clearance(Vector2(at.x, at.z)) > BargeHull.RADIUS:
 			return true
 	return false
 

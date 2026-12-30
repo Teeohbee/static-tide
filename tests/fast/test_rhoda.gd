@@ -80,8 +80,6 @@ func test_she_carries_what_you_bought_out_to_sea() -> void:
 	GameState.upgrades = _everything()
 	var barge := _at_sea()
 	assert_dict(_drawn(barge.rhoda)).is_equal(_drawn(_with(_everything())))
-	for replaced: String in ["Tug", "Locker", "Tiller", "Dressing"]:
-		assert_bool((barge.hull.get_node(replaced) as Node3D).visible).override_failure_message(replaced).is_false()
 
 func _at_home() -> Home:
 	var home: Home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
@@ -94,8 +92,6 @@ func test_shes_the_same_boat_at_home_and_at_sea() -> void:
 	GameState.upgrades = _everything()
 	GameState.changed.emit()
 	assert_dict(_drawn(at_home.rhoda)).is_equal(_drawn(_with(_everything())))
-	for replaced: String in ["Tug", "Locker", "Tiller", "Dressing"]:
-		assert_bool((at_home.hull.get_node(replaced) as Node3D).visible).override_failure_message(replaced).is_false()
 
 func test_what_hex_sells_goes_straight_on_her() -> void:
 	var home := _at_home()

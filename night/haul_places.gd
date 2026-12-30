@@ -88,7 +88,7 @@ func _sail_everywhere() -> void:
 		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var to := from + step
 			var at := Vector2(to) * CELL
-			if not _sailed.has(to) and REGION.has_point(at) and _map.clearance(at) > WardPlaces.HULL_RADIUS:
+			if not _sailed.has(to) and REGION.has_point(at) and _map.clearance(at) > BargeHull.RADIUS:
 				_sailed[to] = true
 				todo.append(to)
 

@@ -1,7 +1,11 @@
 class_name NightCamera
 extends CameraRig
-# The game's sailing shot, kept out of NightMap's buildings instead of the ward's. In a swell it follows the tug late.
+# The sailing shot, kept out of NightMap's buildings. In a swell it follows the tug late.
 
+const SAIL_OFFSET := Vector3(0, 6.0, 13.0)  # Behind and above the barge, turned with it
+const SAIL_FOCUS := Vector3(0, 4.6, -12.0)  # Far up the canal and at head height, so a third of the frame is facades and sky
+const SAIL_PIVOT := Vector3(0, 3.0, 0)
+const LOOK_AHEAD := 3.0  # Metres the sail shot looks ahead of the barge at top speed
 const ROOM := 1.6
 const HEAVES := 0.55  # Share of the tug's rise and fall
 const DIPS := 0.30
@@ -15,7 +19,7 @@ var _pitch := 0.0
 var _roll := 0.0
 
 func _init(rig_camera: Camera3D, rig_barge: Barge, night_map: NightMap) -> void:
-	super(rig_camera, rig_barge, null, null)
+	super(rig_camera, rig_barge, null)
 	map = night_map
 
 func update(delta: float, shot: Shot) -> void:
@@ -26,7 +30,7 @@ func update(delta: float, shot: Shot) -> void:
 	_roll = lerpf(_roll, tug.roll * ROLLS * steadiness, late)
 	super(delta, shot)
 
-func _sail_target() -> Transform3D:
+func _target(_shot: Shot) -> Transform3D:
 	var turn := Basis(Vector3.UP, yaw + swing) * Basis(Vector3.RIGHT, -tilt)
 	var pivot := barge.position + SAIL_PIVOT + Vector3(0, _heave, 0)
 	var astern := turn * (SAIL_OFFSET - SAIL_PIVOT)

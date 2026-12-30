@@ -82,8 +82,8 @@ func _moor_the_tug() -> void:
 	barge.position = RooftopPlan.TUG
 	barge.heading = RooftopPlan.TUG_HEADING
 	barge.can_move = false
+	barge.surface = WardLook.SURFACE
 	add_child(barge)
-	barge.refit(WardLook.SURFACE)
 	barge.rhoda.redrawn.connect(look.lamps_moved)
 	barge.dress(GameState.upgrades)
 	var screens := DeckScreens.new(barge)
@@ -149,7 +149,7 @@ func _add_sounds() -> void:
 		add_child(SoundEmitters.make(sound[0], sound[1]))
 
 func _make_camera_rig() -> CameraRig:
-	return HomeCamera.new(camera, barge, walker, walk_map)
+	return HomeCamera.new(camera, barge, walker)
 
 func _build_mode_controllers() -> void:
 	super()

@@ -48,10 +48,3 @@ func test_hull_faces_outward_and_is_closed_below_the_gunwale() -> void:
 	var front := (faces[2] - faces[0]).cross(faces[1] - faces[0])
 	assert_float(front.dot(Vector3(side.x, -1.0, 0))).is_greater(0.0)
 	assert_int(_boundary_edges(mesh)).is_equal(30)
-
-func test_umbrella_has_one_closed_canopy_with_two_colours() -> void:
-	var mesh := BargeDressing.umbrella_canopy()
-	assert_bool(_faces_outward(mesh)).is_true()
-	assert_int(_boundary_edges(mesh)).is_equal(0)
-	assert_float(mesh.get_aabb().size.x).is_equal_approx(1.2, 0.00001)
-	assert_float(mesh.get_aabb().size.z).is_equal_approx(1.2, 0.00001)

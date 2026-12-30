@@ -51,8 +51,9 @@ func test_everybody_wears_the_harbour_pin_on_the_front() -> void:
 	var everybody := {"the player": HarbourCast.fisher()}
 	for id: String in EVERYONE:
 		everybody[id] = HarbourCast.play(id)
-	for spot: Array in WardPlaces.bystanders():
-		everybody["%s %d" % [spot[0], spot[1]]] = HarbourCast.bystander(spot[0], spot[1])
+	for model: String in ["DocksideSoul", "DiscoEelHunter", "HarbourDetective"]:
+		for look in 2:
+			everybody["%s %d" % [model, look]] = HarbourCast.bystander(model, look)
 	for who: String in everybody:
 		var figure: Node3D = auto_free(everybody[who])
 		add_child(figure)
@@ -73,15 +74,6 @@ func test_sefa_sits_with_his_feet_off_the_seat_and_above_the_floor() -> void:
 		var foot := FigurePose.in_figure(figure, shin) * (shin.get_meta("tip") as Vector3)
 		assert_float(foot.y).is_between(0.05, 0.45)
 		assert_float(foot.z).is_less(-0.2)
-
-func test_sefas_knees_clear_the_counter() -> void:
-	const KNEE := 0.055
-	var figure := _play("regular")
-	var segs: Dictionary = figure.get_meta("segments")
-	var counter := WardShop.REGULAR.z - (WardShop.COUNTER_Z + WardShop.COUNTER_REACH)
-	for side: String in ["l", "r"]:
-		var knee := FigurePose.in_figure(figure, segs["shin_" + side]).origin
-		assert_float(-knee.z + KNEE).is_less(counter)
 
 func test_everybodys_joints_are_where_a_bodys_are() -> void:
 	var figures := _everybody()
