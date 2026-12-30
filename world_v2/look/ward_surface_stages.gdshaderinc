@@ -61,5 +61,10 @@ void fragment() {
 		}
 		o = ward_colour(r == LEAF ? c : r == SALVAGE ? drowned(c, n, UV, v_extra.z) : worn(c, n), n, r, in_sun(n, FRAGCOORD.xy));
 	}
+#ifdef OUT_AT_SEA
+	if (in_mirror && is_sign(r)) {
+		o = mix(vec3(dot(o, vec3(0.33))), o, 0.5) * 0.3;
+	}
+#endif
 	ALBEDO = packed_colour(o, id);
 }

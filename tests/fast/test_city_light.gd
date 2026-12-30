@@ -48,3 +48,8 @@ func test_the_shader_reads_finishes_and_crowns_as_they_are_carried() -> void:
 	assert_float(float(carried[-1])).is_equal(float(NightSkyline.Finish.size()))
 	assert_float(float(_in_the_shader("float high = own \\* ([\\d.]+);")[1])).is_equal(NightSkyline.HIGHEST)
 	assert_float(float(_in_the_shader("return up < ([\\d.]+) \\?")[1])).is_equal_approx(1.0 - NightSkyline.CROWN, 0.001)
+
+func test_the_shader_knows_which_signs_are_the_citys() -> void:
+	var edges := _in_the_shader("v_world\\.z < (-[\\d.]+) \\|\\| v_world\\.x < (-[\\d.]+)")
+	assert_float(float(edges[1])).is_equal(NightKit.CITY_NORTH)
+	assert_float(float(edges[-1])).is_equal(NightKit.CITY_WEST)
