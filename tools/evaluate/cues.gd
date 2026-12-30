@@ -12,6 +12,7 @@ const SHOWN := {
 	"home/home_delivery_mode.gd": {"drone_drops": "what you ordered, in place of the parcel"},
 	"home/home_signs_mode.gd": {"sign_lights": "the sign"},
 	"home/home_stall_menu.gd": {"sell": "the credits"},
+	"night/gap_sound.gd": {"gap_tick_left": "arrows under the gap on the sonar", "gap_tick_right": "arrows under the gap on the sonar", "gap_lined_up": "arrows up through the gap on the sonar"},
 	"night/night_out.gd": {
 		"lower_swing": "the arm", "lower_ratchet": "the drum and the line", "lower_cable": "the drum and the line", "lower_plip": "the hook goes in", "lower_bed": "the sonar",
 		"hook": "the sonar", "strain": "the LOAD dial", "load_free": "the tug rocks, and the sonar",
@@ -43,8 +44,9 @@ static func all_silent() -> Array[String]:
 				silent.append_array(silent_in("%s/%s" % [folder, file]))
 	for file: String in ["core/ambience.gd", "core/audio.gd", "world/zone.gd", "world/menu_host.gd"]:
 		silent.append_array(silent_in(file))
-	var haul := "night/haul_sound.gd"
-	return silent + silent_among(named_in(FileAccess.get_file_as_string("res://" + haul)), haul)
+	for file: String in ["night/haul_sound.gd", "night/gap_sound.gd"]:
+		silent.append_array(silent_among(named_in(FileAccess.get_file_as_string("res://" + file)), file))
+	return silent
 
 static func silent_in(file: String) -> Array[String]:
 	return silent_among(played_in(FileAccess.get_file_as_string("res://" + file)), file)

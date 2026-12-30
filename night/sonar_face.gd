@@ -15,6 +15,8 @@ const FADES_TO := 0.45
 const FAINT := 0.15
 const HEADER := SonarView.HEADER
 const LINE := 5.0
+const ARROW := Vector2(20, 26)  # Along and half across, in pixels
+const ARROWS_FROM: Array[float] = [0.4, 1.0]  # Metres that would catch, for a second arrow and a third
 
 var haul: SteerHaul
 var contact: int
@@ -145,6 +147,7 @@ func _draw() -> void:
 	_draw_ruler()
 	_draw_thing()
 	_draw_line()
+	_point_the_way()
 	var y := fposmod(time / PING, 1.0) * SIZE.y
 	draw_rect(Rect2(0, y - 5, SIZE.x, 5), Color(AMBER, 0.55))
 	draw_rect(Rect2(0, 0, SIZE.x, HEADER), DARK)
@@ -163,6 +166,30 @@ func _mark_the_next_gap() -> void:
 	draw_rect(Rect2(from, HEADER - 8, to - from, 12), HOT)
 	for x: float in [from, to - 10]:
 		draw_rect(Rect2(x, HEADER - 8, 10, 34), HOT)
+
+# Which arrows sit under the next floor's gap, as where each is and which way it points
+func arrows() -> Array[Dictionary]:
+	var them: Array[Dictionary] = []
+	if ahead == null or ahead.is_too_wide or haul.speed < GapSound.SINKS_FROM:
+		return them
+	var y := maxf(_down(ahead.storey.bottom), HEADER) + ARROW.y + 14.0
+	var ends := Vector2(_across(ahead.storey.left), _across(ahead.storey.right))
+	if ahead.is_steady:
+		return [{"at": Vector2(ends.x + ARROW.y, y), "way": Vector2.UP}, {"at": Vector2(ends.y - ARROW.y, y), "way": Vector2.UP}]
+	if ahead.is_lined_up:
+		return them
+	var from := ends.x if ahead.side < 0.0 else ends.y
+	for i in 1 + ARROWS_FROM.filter(func(least: float) -> bool: return ahead.off >= least).size():
+		them.append({"at": Vector2(from - ahead.side * i * ARROW.x * 1.5, y), "way": Vector2(-ahead.side, 0)})
+	return them
+
+func _point_the_way() -> void:
+	for arrow in arrows():
+		var tip: Vector2 = arrow.at + arrow.way * ARROW.x
+		var across: Vector2 = arrow.way.orthogonal() * ARROW.y
+		var bent := PackedVector2Array([arrow.at + across, tip, arrow.at - across])
+		draw_polyline(bent, DARK, 20.0)
+		draw_polyline(bent, HOT, 9.0)
 
 func _lay_the_bed() -> void:
 	const STEP := 24

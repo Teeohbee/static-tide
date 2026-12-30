@@ -50,6 +50,7 @@ var hour := DUSK
 var lamp := 0.0  # Which way the lamp points off the bow, to port
 var wants_full := false
 var drop := WinchDrop.new()
+var gaps := GapSound.new()
 var sound: HaulSound
 var since := 0.0  # Seconds in this stage
 var leaving := false
@@ -409,6 +410,9 @@ func _haul(delta: float, hold: bool) -> void:
 		Haptics.hold("strain", haul.motor * 0.16 + haul.hurt * 0.5)
 	_answer(event, haul)
 	_sound(haul, delta)
+	var gap_cue := gaps.step(haul, deck.face.ahead, delta)
+	if gap_cue != "":
+		Audio.play_cue(gap_cue)
 
 func _sound(haul: SteerHaul, delta: float) -> void:
 	for cue in sound.step(haul, minf(delta, 0.05)):
