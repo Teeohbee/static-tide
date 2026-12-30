@@ -182,6 +182,12 @@ bool is_tower() {
 int tower_light() {
 	return int((v_extra.z - 1.0) * 5.0);
 }
+
+// Pink on the water means a special find, so the city's own turns to a dim mauve there
+vec3 on_the_water(vec3 c) {
+	float pink = max(min(c.r, c.b) - c.g, 0.0);
+	return max(c - pink * vec3(1.6, 0.0, 0.5), 0.0);
+}
 #endif
 
 vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {

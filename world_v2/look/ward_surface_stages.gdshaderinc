@@ -47,6 +47,9 @@ void fragment() {
 		o = vec3(0.0);
 	} else if (is_city(r)) {
 		o = city_colour(c, n, r, UV, -VERTEX.z);
+#ifdef OUT_AT_SEA
+		o = in_mirror ? on_the_water(o) : o;
+#endif
 	} else if (!is_lamp(c, r, UV, to_eye, o)) {
 		if (r == LIT || r == GLASS) {
 			c = vec3(0.19, 0.18, 0.16);
