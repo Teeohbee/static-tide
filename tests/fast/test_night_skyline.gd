@@ -33,6 +33,9 @@ func test_there_are_wide_low_blocks_thin_towers_and_a_few_giants() -> void:
 	assert_int(_of(Size.THIN).size()).is_greater(20)
 	assert_int(_of(Size.GIANT).size()).is_between(3, 8)
 
+func test_no_giant_is_dark() -> void:
+	assert_bool(_of(Size.GIANT).any(func(it: Dictionary) -> bool: return it.light == Light.DARK)).is_false()
+
 func test_giants_stand_apart_and_differ() -> void:
 	var giants := _of(Size.GIANT)
 	for i in range(1, giants.size()):
@@ -88,7 +91,7 @@ func test_an_arch_has_a_way_through_it() -> void:
 func test_every_tower_reaches_its_height_within_its_width() -> void:
 	for shape: int in Shape.values():
 		var kit := WardKit.new()
-		NightSkyline.draw_tower(kit, WardRng.new(3), {"x": 0.0, "z": 0.0, "wide": 24.0, "high": 80.0, "shape": shape, "light": 0, "own": 0.3})
+		NightSkyline.draw_tower(kit, WardRng.new(3), {"x": 0.0, "z": 0.0, "wide": 24.0, "high": 80.0, "shape": shape, "light": 0, "own": 0.3, "finish": 0})
 		var bounds := AABB(Vector3.ZERO, Vector3.ZERO)
 		for point: Vector3 in kit.parts.loose.points:
 			bounds = bounds.expand(point)
@@ -103,11 +106,29 @@ func test_every_light_is_used_and_few_are_dark() -> void:
 	assert_int(count.size()).is_equal(Light.size())
 	assert_int(count[Light.DARK]).is_less(_towers().size() * 0.2)
 
+func test_about_one_in_six_lights_up_in_its_own_way() -> void:
+	var all := _towers()
+	var finished := all.filter(func(it: Dictionary) -> bool: return it.finish != NightSkyline.Finish.WINDOWS)
+	assert_float(finished.size() / float(all.size())).is_between(0.1, 0.22)
+	for finish: int in NightSkyline.Finish.values():
+		assert_bool(all.any(func(it: Dictionary) -> bool: return it.finish == finish)).is_true()
+
+func test_a_crown_carries_its_towers_height() -> void:
+	for high: float in [42.0, 140.0, 255.0]:
+		var carried := NightSkyline.random_for({"high": high, "light": Light.PINK, "own": 0.5, "finish": NightSkyline.Finish.CROWN})
+		var share := (fposmod((carried - 1.0) * Light.size(), 1.0) * 3.0 - 2.05) / 0.9
+		assert_float(share * NightSkyline.HIGHEST).is_equal_approx(high, 0.01)
+
+func test_no_advert_hides_a_crown() -> void:
+	for it in _adverts():
+		if it.tower.finish == NightSkyline.Finish.CROWN:
+			assert_float(it.at.y + it.size.y / 2.0 - WardCity.WALL_TOP).is_less(it.tower.high * (1.0 - NightSkyline.CROWN))
+
 func test_every_part_of_a_tower_carries_its_light() -> void:
 	for shape: int in Shape.values():
 		for light: int in Light.values():
 			var kit := WardKit.new()
-			NightSkyline.draw_tower(kit, WardRng.new(3), {"x": 0.0, "z": 0.0, "wide": 20.0, "high": 80.0, "shape": shape, "light": light, "own": 0.99})
+			NightSkyline.draw_tower(kit, WardRng.new(3), {"x": 0.0, "z": 0.0, "wide": 20.0, "high": 80.0, "shape": shape, "light": light, "own": 0.99, "finish": 0})
 			var extra: PackedFloat32Array = kit.parts.loose.extra
 			assert_int(extra.size()).is_greater(0)
 			for i in range(0, extra.size(), 4):

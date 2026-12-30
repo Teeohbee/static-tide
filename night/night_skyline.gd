@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Shape { STEPPED, ROUND, TWIN, SAUCER, TWISTED, BLOCK, SLOPED, DOME, PYRAMID, BRIDGED, ARCH }  # The first five are WardCity.Tower's
 enum Light { AMBER, CREAM, COLD, PINK, DARK }  # In the order of TOWER_LIGHTS, in ward_surface.gdshaderinc
+enum Finish { WINDOWS, BANDS, CROWN }  # How it lights up, in the order ward_surface.gdshaderinc has them
 enum Size { LOW, MIDDLE, THIN, GIANT }
 
 const SIZES := {
@@ -17,7 +18,10 @@ const TALLER := {Shape.DOME: 1.4, Shape.PYRAMID: 1.6}  # Or they'd be lost among
 const ARCH_HIGH := Vector2(48, 62)
 const ARCH_EVERY := 3  # Gaps, so that there's only sky to see through it
 const SLOPES_FROM := 0.68  # The share of its height where a sloped one's low side ends
-const LIGHTS := {Light.AMBER: 0.28, Light.CREAM: 0.20, Light.COLD: 0.24, Light.PINK: 0.15, Light.DARK: 0.13}
+const LIGHTS := {Light.AMBER: 0.28, Light.CREAM: 0.20, Light.COLD: 0.24, Light.PINK: 0.15, Light.DARK: 0.11}
+const FINISHED := 0.2  # The share with bands or a crown, of those that may have one
+const CROWN := 0.16  # The share of its height that a crown takes
+const HIGHEST := 260.0  # A crowned one carries its height as a share of this
 const FRONT := {"z": -44.0, "taller": 0.0, "share": 0.95, "sizes": {Size.LOW: 0.34, Size.MIDDLE: 0.42, Size.THIN: 0.24}}
 const BACK := {"z": -112.0, "taller": 30.0, "share": 0.8, "sizes": {Size.MIDDLE: 0.55, Size.THIN: 0.33, Size.GIANT: 0.25}}
 const BETWEEN := Vector2(2.0, 14.0)
@@ -61,6 +65,7 @@ static func towers(r: WardRng, from: float, to: float) -> Array[Dictionary]:
 			if x + it.wide / 2.0 > to:
 				break
 			it.x = x
+			it.finish = _finish(r, it, last)
 			all.append(it)
 			last = it
 			if it.size == Size.GIANT:
@@ -90,14 +95,14 @@ static func _tower(r: WardRng, row: Dictionary, last: Dictionary, giant: Diction
 	var size: Size = _one_of(r, sizes)
 	var befores := [last, giant] if size == Size.GIANT else [last]
 	var kind: Dictionary = SIZES[size]
-	var light := _light(r, befores.map(func(it: Dictionary) -> int: return it.light))
+	var light := _light(r, befores.map(func(it: Dictionary) -> int: return it.light) + ([Light.DARK] if size == Size.GIANT else []))
 	var shape: Shape = r.pick(kind.shapes.filter(func(one: Shape) -> bool: return befores.all(func(it: Dictionary) -> bool: return it.shape != one)))
 	var wide: Vector2 = BRIDGED_WIDE if shape == Shape.BRIDGED else kind.wide
 	return {"row": row, "size": size, "light": light, "own": r.next(), "z": row.z - r.next() * 22.0, "shape": shape,
 		"wide": lerpf(wide.x, wide.y, r.next()), "high": lerpf(kind.high.x, kind.high.y, r.next()) * TALLER.get(shape, 1.0) + row.taller}
 
 static func _arch(r: WardRng, gap: Vector2, last: Dictionary) -> Dictionary:
-	return {"row": FRONT, "size": Size.MIDDLE, "light": _light(r, [last.light, Light.DARK]), "own": r.next(), "z": FRONT.z - 11.0, "shape": Shape.ARCH,
+	return {"row": FRONT, "size": Size.MIDDLE, "light": _light(r, [last.light, Light.DARK]), "own": r.next(), "z": FRONT.z - 11.0, "shape": Shape.ARCH, "finish": Finish.WINDOWS,
 		"x": (gap.x + gap.y) / 2.0, "wide": minf(gap.y - gap.x - 4.0, 44.0), "high": lerpf(ARCH_HIGH.x, ARCH_HIGH.y, r.next())}
 
 static func _light(r: WardRng, but_not: Array) -> Light:
@@ -105,6 +110,13 @@ static func _light(r: WardRng, but_not: Array) -> Light:
 	for light: Light in but_not:
 		lights.erase(light)
 	return _one_of(r, lights) as Light
+
+# The dark ones stay dark, and no two in a row stand out
+static func _finish(r: WardRng, it: Dictionary, last: Dictionary) -> Finish:
+	var chance := r.next()
+	if chance > FINISHED or it.light == Light.DARK or it.shape == Shape.SAUCER or last.get("finish", Finish.WINDOWS) != Finish.WINDOWS:
+		return Finish.WINDOWS
+	return Finish.BANDS if chance < FINISHED / 2.0 else Finish.CROWN
 
 # One of the keys, each as likely as its share
 static func _one_of(r: WardRng, shares: Dictionary) -> int:
@@ -117,7 +129,8 @@ static func _one_of(r: WardRng, shares: Dictionary) -> int:
 
 # What every part of a tower carries: from 1 so that nothing else in the city is taken for one
 static func random_for(it: Dictionary) -> float:
-	return 1.0 + (it.light + 0.05 + 0.9 * it.own) / Light.size()
+	var own: float = it.high / HIGHEST if it.finish == Finish.CROWN else it.own
+	return 1.0 + (it.light + (it.finish + 0.05 + 0.9 * own) / Finish.size()) / Light.size()
 
 # How wide its wall is this far up, and how far in front of its middle
 static func wall(it: Dictionary, up: float) -> Vector2:
@@ -271,7 +284,7 @@ static func adverts(r: WardRng, on: Array[Dictionary]) -> Array[Dictionary]:
 		since_huge = 0 if is_huge else since_huge + 1
 		var size: Vector2 = r.pick(huge if is_huge else usual) * scale
 		var y := low + size.y / 2.0
-		var room := maxf(minf(tower.high - HEAD, HUNG_UP_TO) - low - size.y, 0.0)
+		var room := maxf(minf(tower.high - _head(tower), HUNG_UP_TO) - low - size.y, 0.0)
 		var up := r.next()
 		while not _fits(tower, low + room * up, size):
 			up *= 0.5
@@ -283,8 +296,12 @@ static func adverts(r: WardRng, on: Array[Dictionary]) -> Array[Dictionary]:
 			_hang(all, r, tower, lerpf(FOOT + small.y / 2.0, under, r.next()), small)
 	return all
 
+# Adverts keep off a crown
+static func _head(tower: Dictionary) -> float:
+	return tower.high * CROWN + 1.0 if tower.finish == Finish.CROWN else HEAD
+
 static func _fits(tower: Dictionary, bottom: float, size: Vector2) -> bool:
-	return bottom + size.y < tower.high - HEAD + 0.01 and size.x + FRAME * 2.0 < wall(tower, bottom + size.y).x
+	return bottom + size.y < tower.high - _head(tower) + 0.01 and size.x + FRAME * 2.0 < wall(tower, bottom + size.y).x
 
 static func _hang(all: Array[Dictionary], r: WardRng, tower: Dictionary, y: float, size: Vector2) -> void:
 	var before: int = all[-1].picture if all.size() > 0 else 0

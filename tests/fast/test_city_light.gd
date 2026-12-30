@@ -39,3 +39,12 @@ func test_the_shader_has_the_towers_lights_in_the_same_order() -> void:
 	assert_float(colours[NightSkyline.Light.COLD].v).is_greater(0.9)
 	assert_float(colours[NightSkyline.Light.PINK].h).is_between(0.85, 0.95)
 	assert_int(int(_in_the_shader("const int DARK = (\\d+);")[1])).is_equal(NightSkyline.Light.DARK)
+
+func test_the_shader_reads_finishes_and_crowns_as_they_are_carried() -> void:
+	assert_int(int(_in_the_shader("const int BANDS = (\\d+);")[1])).is_equal(NightSkyline.Finish.BANDS)
+	assert_int(int(_in_the_shader("const int CROWN = (\\d+);")[1])).is_equal(NightSkyline.Finish.CROWN)
+	var carried := _in_the_shader("fract\\(\\(v_extra\\.z - 1\\.0\\) \\* ([\\d.]+)\\) \\* ([\\d.]+);")
+	assert_float(float(carried[1])).is_equal(float(NightSkyline.Light.size()))
+	assert_float(float(carried[-1])).is_equal(float(NightSkyline.Finish.size()))
+	assert_float(float(_in_the_shader("float high = own \\* ([\\d.]+);")[1])).is_equal(NightSkyline.HIGHEST)
+	assert_float(float(_in_the_shader("return up < ([\\d.]+) \\?")[1])).is_equal_approx(1.0 - NightSkyline.CROWN, 0.001)

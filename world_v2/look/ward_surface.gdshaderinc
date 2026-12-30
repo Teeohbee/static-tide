@@ -174,6 +174,8 @@ vec3 drowned(vec3 c, vec3 n, vec2 at, float foot) {
 const vec3 TOWER_LIGHTS[5] = vec3[](vec3(1.0, 0.56, 0.20), vec3(1.0, 0.86, 0.62), vec3(0.30, 0.62, 1.0), vec3(0.95, 0.32, 0.66), vec3(0.42, 0.50, 0.62));
 const int DARK = 4;
 const float ODD_WINDOWS = 0.07;
+const int BANDS = 1;
+const int CROWN = 2;
 
 bool is_tower() {
 	return v_extra.z >= 1.0;
@@ -181,6 +183,38 @@ bool is_tower() {
 
 int tower_light() {
 	return int((v_extra.z - 1.0) * 5.0);
+}
+
+// How it lights up, then a number of its own: how high it is, if it has a crown
+int tower_finish(out float own) {
+	float f = fract((v_extra.z - 1.0) * 5.0) * 3.0;
+	own = (fract(f) - 0.05) / 0.9;
+	return int(f);
+}
+
+// How brightly a wall shines all over: in bands right round it, or at the top
+float tower_shine(vec3 n) {
+	float own;
+	int finish = tower_finish(own);
+	if (abs(n.y) > 0.9 || tower_light() == DARK) {
+		return 0.0;
+	}
+	if (finish == BANDS) {
+		float y = v_world.y / 8.0;
+		float soft = max(fwidth(y), 0.02);
+		return 0.62 * mix(smoothstep(0.80 - soft, 0.80 + soft, fract(y)) * (1.0 - smoothstep(1.0 - soft, 1.0, fract(y))), 0.2, smoothstep(0.3, 0.8, soft));
+	}
+	if (finish == CROWN) {
+		float high = own * 260.0;
+		float up = (v_world.y - 9.0) / high;
+		return up < 0.84 ? 0.0 : mix(0.30, 0.72, smoothstep(0.84, 1.0, up));
+	}
+	return 0.0;
+}
+
+bool has_windows() {
+	float own;
+	return tower_finish(own) != BANDS;
 }
 
 // Pink on the water means a special find, so the city's own turns to a dim mauve there
@@ -238,7 +272,12 @@ vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
 	vec3 own = TOWER_LIGHTS[tower_light()];
 	tint = fract(h * 31.0) < ODD_WINDOWS ? TOWER_LIGHTS[int(hh * 4.0)] : own;
 #endif
-	vec3 e = tint * rib * mullion * step(0.52, h) * (0.35 + 0.85 * fract(h * 13.0) * fract(h * 13.0) + 0.30 * step(0.93, h));
+	float windowed = 1.0;
+#ifdef OUT_AT_SEA
+	float shine = tower_shine(n);
+	windowed = has_windows() && shine == 0.0 ? 1.0 : 0.0;
+#endif
+	vec3 e = tint * windowed * rib * mullion * step(0.52, h) * (0.35 + 0.85 * fract(h * 13.0) * fract(h * 13.0) + 0.30 * step(0.93, h));
 	float gleam = pow(max(1.0 - abs(fract(uv.x / v_size.x + v_extra.z) - 0.5) * 2.6, 0.0), 3.0) * day_amount;
 	day += gleam * ward_sunlight.rgb * 0.55 + 0.05 * day_amount;
 	vec3 wave = show(v_world.y + v_extra.z * 14.0);
@@ -250,9 +289,9 @@ vec3 city_colour(vec3 c, vec3 n, int r, vec2 uv, float distance_away) {
 	float share = mix(0.10, 0.34, step(0.72, hash(vec2(i.y, v_extra.y)))) * (is_dark ? 0.3 : 1.0);
 	float melts = smoothstep(0.35, 0.9, max(fwidth(q.x), fwidth(q.y)));
 	vec3 windows = mix(tint * rib * mullion * step(1.0 - share, h) * (0.75 + 0.6 * fract(h * 13.0)), own * share * 0.62, melts);
-	vec3 dark = day * 0.22 + city * (windows * 1.25 + wave * 0.62 * exp(-max(v_world.y - 9.0, 0.0) / 16.0)
-		+ (is_dark ? vec3(0.0) : own) * led * step(0.7, fract(v_extra.z * 9.7)) * 0.5);
-	return mix(lit, dark, ward_light_up.a);
+	vec3 dark = day * 0.22 + city * (windows * windowed * 1.25 + wave * 0.62 * exp(-max(v_world.y - 9.0, 0.0) / 16.0)
+		+ (is_dark ? vec3(0.0) : own * windowed) * led * step(0.7, fract(v_extra.z * 9.7)) * 0.5);
+	return mix(lit + city * own * shine * 0.6, dark + city * own * shine, ward_light_up.a);
 #else
 	return lit;
 #endif
