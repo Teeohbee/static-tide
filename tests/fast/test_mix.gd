@@ -78,10 +78,13 @@ func _measure_ducks(cue_names: Array) -> Dictionary:
 			longest = maxf(longest, streams[i].get_length())
 	var last: AudioEffectCapture = captures.values()[-1][0]
 	await _listen(last, 0.3)
+	# Held, the mixer starts them all in one block, on the first frame that's kept
+	AudioServer.lock()
 	for key: String in captures:
 		(captures[key][0] as AudioEffectCapture).clear_buffer()
 	for player in cues:
 		player.play()
+	AudioServer.unlock()
 	await _listen(last, longest + 0.2)
 	var measured := {}
 	for key: String in captures:
@@ -124,16 +127,25 @@ func _tone() -> AudioStreamWAV:
 	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	wav.loop_end = int(wav.mix_rate * 0.1)
 	var bytes := PackedByteArray()
-	bytes.resize(wav.loop_end * 2)
-	for i in wav.loop_end:
+	# The mixer reads a little past the loop's end, so there has to be more tone there
+	var samples := wav.loop_end + 64
+	bytes.resize(samples * 2)
+	for i in samples:
 		bytes.encode_s16(i * 2, int(sin(TAU * 1000.0 * i / wav.mix_rate) * TONE * 32767.0))
 	wav.data = bytes
 	return wav
 
-# Sound keeps real time however fast the frames go, so it waits for the sound
+# Sound keeps its own time however fast the frames go, so it waits for the sound, and gives up only if that stops
 func _listen(capture: AudioEffectCapture, seconds: float) -> void:
-	var give_up := Time.get_ticks_msec() + 30000
-	while capture.get_frames_available() < seconds * AudioServer.get_mix_rate() and Time.get_ticks_msec() < give_up:
+	var had := -1
+	var give_up := 0
+	while capture.get_frames_available() < seconds * AudioServer.get_mix_rate():
+		if capture.get_frames_available() != had:
+			had = capture.get_frames_available()
+			give_up = Time.get_ticks_msec() + 10000
+		if Time.get_ticks_msec() > give_up:
+			fail("The mixer stopped")
+			return
 		await get_tree().process_frame
 
 func _deepest(levels: PackedFloat32Array) -> float:
