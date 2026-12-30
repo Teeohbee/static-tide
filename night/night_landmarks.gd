@@ -15,51 +15,18 @@ const ROOFS := Vector2(LeftToRot.BAR.x, LeftToRot.BAR.z)
 const ALL: Array[Vector2] = [MACHINE, STREET, TEMPLE, BUS, ROOFS]
 
 static func draw(kit: NightKit) -> void:
-	for sight: Array in [["machine", _machine], ["street", DrownedStreet.draw], ["temple", TempleTop.draw.bind(TEMPLE)], ["bus", _bus], ["roofs", LeftToRot.bar]]:
+	for sight: Array in [["machine", WaitingRoof.draw.bind(MACHINE, MACHINE_TURN)], ["street", DrownedStreet.draw], ["temple", TempleTop.draw.bind(TEMPLE)], ["bus", _bus], ["roofs", LeftToRot.bar]]:
 		kit.begin_part("sight_" + sight[0])
 		(sight[1] as Callable).call(kit)
 		kit.end_part()
 
 # A paper lantern on its cord, hung from `from`
-static func _paper_lantern(kit: NightKit, from: Vector3, drop: float, size: float) -> void:
+static func paper_lantern(kit: NightKit, from: Vector3, drop: float, size: float) -> void:
 	var middle := from - Vector3(0, drop, 0)
 	kit.pillar(middle, 0.03, 0.03, drop, "nboard", Role.WOOD, EXACT)
 	kit.ball(middle, Vector3(size, size * 1.2, size), "nred", Role.NEON, {"sides": 10, "random": FROM_DUSK})
 	for end: float in [-1.15, 1.0]:
 		kit.pillar(middle + Vector3(0, end * size, 0), size * 0.5, size * 0.5, size * 0.2, "nboard", Role.TANK, {"sides": 8, "exact": true})
-
-# A drinks machine still plugged into something, on the last dry bit of its roof
-static func _machine(kit: NightKit) -> void:
-	kit.push(MACHINE.x, -0.6, MACHINE.y, MACHINE_TURN)
-	kit.box(Vector3(0.3, 0.4, 0), Vector3(5.4, 1.8, 3.4), "wallC", Role.WALL)
-	kit.push(0, 1.3, 0, 0, 0, 0.05)
-	kit.box(Vector3(0, 1.5, 0), Vector3(1.6, 3.0, 1.1), "cloth2", Role.TANK, EXACT)
-	kit.box(Vector3(0, 2.72, 0.56), Vector3(1.5, 0.5, 0.05), "nboard", Role.TANK, EXACT)
-	kit.neon_text("COLD", Vector3(-0.51, 2.54, 0.63), 0.36, "nred", {"comes_on": FROM_DUSK, "slick": true, "radius": 0.035, "failing": [2]})
-	kit.box(Vector3(-0.12, 1.75, 0.55), Vector3(1.2, 1.3, 0.04), "ffe2ae", Role.NEON, {"exact": true, "random": FROM_DUSK})
-	for row in 3:
-		kit.box(Vector3(-0.12, 1.16 + row * 0.42, 0.62), Vector3(1.2, 0.05, 0.14), "steel", Role.TANK, EXACT)
-		for i in 5:
-			if (row * 5 + i) % 7 != 3:
-				kit.pillar(Vector3(-0.62 + i * 0.25, 1.18 + row * 0.42, 0.64), 0.075, 0.05, 0.3, ["nred", "sheet1", "cloth4", "cloth3"][(i + row) % 4], Role.TANK, {"sides": 7, "exact": true})
-	kit.box(Vector3(0.65, 1.7, 0.57), Vector3(0.18, 0.9, 0.06), "steel", Role.TANK, EXACT)
-	kit.box(Vector3(-0.1, 0.55, 0.57), Vector3(1.0, 0.36, 0.06), "nboard", Role.TANK, EXACT)
-	kit.pop()
-	for side: float in [-1.0, 1.0]:
-		for i in 6:
-			kit.box(Vector3(-2.3 + i * 1.04, 1.75, side * 1.6), Vector3(0.08, 0.9, 0.08), "steel", Role.METAL, EXACT)
-	kit.box(Vector3(0.3, 2.2, -1.6), Vector3(5.3, 0.08, 0.08), "steel", Role.METAL, EXACT)
-	kit.box(Vector3(-1.2, 2.2, 1.6), Vector3(2.3, 0.08, 0.08), "steel", Role.METAL, EXACT)
-	for i in 2:
-		kit.box(Vector3(1.6, 1.6 + i * 0.5, -0.3), Vector3(0.9, 0.46, 0.7), ["sheet3", "cloth3"][i], Role.TANK, {"turn_y": i * 0.3 + 0.1})
-	kit.box(Vector3(-1.5, 1.95, 0.7), Vector3(0.6, 0.08, 0.6), "cloth2", Role.TANK, EXACT)
-	for leg: Vector2 in [Vector2(-0.24, -0.24), Vector2(0.24, -0.24), Vector2(0.24, 0.24), Vector2(-0.24, 0.24)]:
-		kit.pillar(Vector3(-1.5 + leg.x, 1.3, 0.7 + leg.y), 0.04, 0.03, 0.64, "cloth2", Role.TANK, EXACT)
-	kit.tube(Vector3(2.6, 1.0, -0.9), Vector3(2.2, 7.0, -0.9), 0.12, 0.08, "wood2", Role.WOOD)
-	kit.box(Vector3(1.7, 6.5, -0.7), Vector3(1.6, 0.09, 0.09), "wood2", Role.WOOD)
-	kit.cable(Vector3(2.2, 6.6, -0.9), Vector3(0, 4.3, 0), 0.5)
-	_paper_lantern(kit, Vector3(1.1, 6.5, -0.7), 0.7, 0.44)
-	kit.pop()
 
 # Caught in the queue out on the night the water came. Everyone got off and walked
 static func _bus(kit: NightKit) -> void:

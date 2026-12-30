@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-# The flood mast: what stops the tug is what you see, and only the all clear is lit
+# The flood mast and the roof where people waited: what stops the tug is what you see, and only the all clear is lit
 
 const HULL_REACHES := 2.0  # Metres up her side
 const GIVE := 0.12
@@ -32,7 +32,8 @@ func _beside_her(part_name: String) -> PackedVector3Array:
 	return found
 
 func _solids() -> Dictionary:
-	return {"lantern": NightMap.footprint("flood_mast", NightMap.LANTERN, 0.0)}
+	return {"lantern": NightMap.footprint("flood_mast", NightMap.LANTERN, 0.0),
+		"sight_machine": NightMap.footprint("machine", NightLandmarks.MACHINE, NightLandmarks.MACHINE_TURN)}
 
 func test_what_she_can_touch_is_as_solid_as_it_looks() -> void:
 	var solids := _solids()
@@ -66,7 +67,7 @@ func _lit(part_name: String) -> int:
 	return count
 
 func test_run_into_them_from_any_side_she_can_back_off() -> void:
-	for sight: Vector2 in [NightMap.LANTERN]:
+	for sight: Vector2 in [NightMap.LANTERN, NightLandmarks.MACHINE]:
 		var tried := 0
 		for turn in 12:
 			var way := Vector2.from_angle(TAU * turn / 12.0)
