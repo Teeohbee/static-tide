@@ -5,7 +5,7 @@ extends Node
 #   tools/render.sh haul_shots --out=<folder> --film              a slow sail from the buoy to Washline: film.mp4 and sheet.jpg
 #   tools/render.sh haul_shots --out=<folder> --film=night        the played night, filmed: out, hauling and home
 # Any of them: [--weather=clear]; [--seed=11] says what lies out there
-#   The played night: [--takes=<count>] [--skill=average], or any other of SteerPlayer.Skill
+#   The played night: [--takes=<count>] [--skill=average], or any other of SteerPlayer.Skill; [--late=0.4] looks up from the helm only that often, in seconds
 #   --spots[=buoy,washline] [--looks=north,west] [--hours=dusk,night,dawn], or [--spots=<x>:<y>] for anywhere else
 #   --spots=under looks over ordinary sunken roofs and roads (UNDER). A look can also be <heading> or <heading>:<lamp>, in radians
 #   A look ending in _struck, as west_struck, has lightning in it
@@ -64,6 +64,7 @@ func _ready() -> void:
 	GameState.reset()
 	var takes := HaulNight.HOLD
 	var skill := SteerPlayer.Skill.AVERAGE
+	var late := 0.0
 	var spots := ""
 	var looks := ""
 	var hours := "dusk,night,dawn"
@@ -78,6 +79,8 @@ func _ready() -> void:
 				weather = value
 			"--takes":
 				takes = int(value)
+			"--late":
+				late = float(value)
 			"--skill":
 				skill = SteerPlayer.Skill[value.to_upper()]
 			"--seed":
@@ -107,6 +110,7 @@ func _ready() -> void:
 	_out.focus_pause.allowed = func() -> bool: return false  # The window opens without the focus
 	_cast_off()
 	pad = HaulPad.new(skill, _out.rng)
+	pad.late = late
 	pad.takes = takes
 	if _film != "":
 		DirAccess.make_dir_recursive_absolute(folder.path_join("frames"))
@@ -121,6 +125,7 @@ func _ready() -> void:
 # What the weather does at sea is NightOut.cast_off()'s to say
 func _cast_off() -> void:
 	_out.rng.seed = _seed
+	_out.sea.gusts.rng.seed = _seed
 	_out.cast_off(weather)
 	Ambience.thunder = ThunderClock.new(_seed)
 
