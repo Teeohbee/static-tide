@@ -14,7 +14,7 @@ func _ready() -> void:
 	_mount(face, SonarFace.SIZE, DeckKit.SCREEN_AT, DeckKit.SCREEN)
 	for i in 2:
 		var gauge := GaugeFace.new()
-		gauge.title = ["LOAD", "WORTH"][i]
+		gauge.title = ["LOAD", "INTACT"][i]
 		gauge.red = [Vector2(0.75, 1.0), Vector2(0.0, 0.3)][i]
 		gauges.append(gauge)
 		var glass := _mount(gauge, GaugeFace.SIZE, DeckKit.DIALS[i], Vector2.ONE * DeckKit.DIAL)

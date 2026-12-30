@@ -33,7 +33,7 @@ func _ready() -> void:
 	machine.hull = barge.hull
 	machine.rhoda = barge.rhoda
 	machine.load_dial = screens.gauges[0]
-	machine.worth_dial = screens.gauges[1]
+	machine.intact_dial = screens.gauges[1]
 	add_child(machine)
 	add_child(full)
 	full.show_these(face, screens.gauges)
