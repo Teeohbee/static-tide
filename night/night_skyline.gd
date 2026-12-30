@@ -11,7 +11,7 @@ const SIZES := {
 	Size.LOW: {"wide": Vector2(35, 55), "high": Vector2(20, 40), "shapes": [Shape.BLOCK, Shape.SLOPED, Shape.DOME, Shape.PYRAMID]},
 	Size.MIDDLE: {"wide": Vector2(19, 27), "high": Vector2(55, 85), "shapes": [Shape.STEPPED, Shape.ROUND, Shape.TWIN, Shape.SAUCER, Shape.TWISTED, Shape.BLOCK, Shape.SLOPED, Shape.BRIDGED]},
 	Size.THIN: {"wide": Vector2(8, 12), "high": Vector2(85, 125), "shapes": [Shape.ROUND, Shape.BLOCK, Shape.STEPPED, Shape.SLOPED]},
-	Size.GIANT: {"wide": Vector2(32, 40), "high": Vector2(146, 156), "shapes": [Shape.STEPPED, Shape.ROUND, Shape.TWISTED, Shape.SLOPED]},
+	Size.GIANT: {"wide": Vector2(32, 40), "high": Vector2(156, 166), "shapes": [Shape.STEPPED, Shape.ROUND, Shape.TWISTED, Shape.SLOPED]},
 }
 const BRIDGED_WIDE := Vector2(34, 44)
 const TALLER := {Shape.DOME: 1.4, Shape.PYRAMID: 1.6}  # Or they'd be lost among the blocks
