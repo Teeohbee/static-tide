@@ -72,10 +72,10 @@ func _press_in_the_walk(action: String) -> void:
 func test_pressing_the_right_stick_ashore_looks_out_of_the_fishers_eyes_and_back() -> void:
 	home.snap_camera()
 	_press_in_the_walk("first_person")
-	assert_vector(home.camera.global_position).is_equal_approx(home.walker.global_position + CameraRig.EYES, Vector3.ONE * 0.001)
+	assert_vector(home.camera.global_position).is_equal_approx(home.walker.global_position + HomeCamera.EYES, Vector3.ONE * 0.001)
 	assert_bool(home.walker.body.visible).is_false()
 	_press_in_the_walk("first_person")
-	assert_float(home.camera.global_position.distance_to(home.walker.global_position + CameraRig.EYES)).is_greater(1.0)
+	assert_float(home.camera.global_position.distance_to(home.walker.global_position + HomeCamera.EYES)).is_greater(1.0)
 	assert_bool(home.walker.body.visible).is_true()
 
 func test_in_first_person_the_fisher_stands_still_and_faces_where_they_looked_after() -> void:

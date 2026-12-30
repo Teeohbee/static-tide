@@ -80,9 +80,6 @@ func push(x := 0.0, y := 0.0, z := 0.0, turn_y := 0.0, turn_x := 0.0, turn_z := 
 func pop() -> void:
 	_frames.pop_back()
 
-func last_random() -> float:
-	return _random
-
 # Leaves out shapes the reference has and the game doesn't, keeping the sequence in step
 func skip(shapes: int, randoms: int) -> void:
 	for i in shapes:

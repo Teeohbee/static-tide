@@ -115,15 +115,6 @@ func test_going_round_a_post_never_leaves_the_quay() -> void:
 	_gets_past(Vector2.RIGHT, 0.25, map.circles)
 	assert_bool(map.can_stand(Vector2(walker.position.x, walker.position.z), Walker.RADIUS)).is_true()
 
-func test_a_walk_nearly_straight_at_someone_on_a_deck_goes_round_them() -> void:
-	var decks := WardDecks.new()
-	decks.strips = [WardDecks.Strip.new(Vector3(-5, 0, 0), Vector3(5, 0, 0), 5.0)]
-	decks.add_person(Vector3.ZERO)
-	map = decks
-	for turn in 8:
-		var way := Vector2.from_angle(TAU * turn / 8.0 + 0.1)
-		assert_bool(_gets_past(way, 0.02, decks.circles_near(0.0))).override_failure_message("stuck going %s" % way).is_true()
-
 func test_steps_are_as_long_as_the_legs_reach_at_full_pace() -> void:
 	var steps := [0]
 	walker.stepped.connect(func() -> void: steps[0] += 1)

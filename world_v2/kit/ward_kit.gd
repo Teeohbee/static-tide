@@ -502,13 +502,3 @@ func _walkway_rail(kind: float, z: float, bay: float, panels: float, r: WardRng)
 		tube(Vector3(-bay / 2.0, 0.95, z), Vector3(bay / 2.0, 0.15, z), 0.02, 0.02, "steel")
 	else:
 		box(Vector3(0, 0.55, z), Vector3(bay, 0.05, 0.04), "steel", Role.METAL)
-
-func ladder(a: Vector3, b: Vector3, width := 0.6) -> void:
-	var rungs := roundi(a.distance_to(b) / 0.38)
-	var along := b - a
-	var side := Vector3(0, 0, width / 2.0) if absf(along.x) > absf(along.z) else Vector3(width / 2.0, 0, 0)
-	for s: float in [-1.0, 1.0]:
-		tube(a + side * s, b + side * s, 0.04, 0.04, "steel")
-	for i in range(1, rungs):
-		var p := a.lerp(b, float(i) / rungs)
-		tube(p - side, p + side, 0.03, 0.03, "steel")

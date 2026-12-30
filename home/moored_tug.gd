@@ -6,14 +6,9 @@ const HARD_OVER := 0.5  # Radians a second she turns with the tiller right over
 
 var _was_heading := 0.0
 
-func _init() -> void:
-	hull_shape = OpenWater.new()
-
 func _ready() -> void:
 	super()
-	rod_mount.visible = false
 	fisher.visible = false
-	HarbourFigure.rig_of(fisher_figure).stance = FEET_APART
 
 func _pose_the_fisher(delta: float) -> void:
 	var turning := angle_difference(_was_heading, heading) / maxf(delta, 0.001)

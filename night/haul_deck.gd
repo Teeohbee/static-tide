@@ -21,13 +21,13 @@ var _turn := 0.0
 
 func _init(tug: HaulTug, night: NightLook) -> void:
 	barge = tug
+	barge.surface = night.surface
 	look = night
 	barge.machine = machine
 	screens = DeckScreens.new(tug)
 	face = screens.face
 
 func _ready() -> void:
-	barge.refit(look.surface)
 	barge.dress(GameState.upgrades)
 	add_child(screens)
 	machine.hull = barge.hull

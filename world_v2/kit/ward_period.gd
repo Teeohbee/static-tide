@@ -105,19 +105,6 @@ static func telly(b: WardKit, at: Vector3, size: float, paint := "sheet2", scree
 	for side: float in [-1.0, 1.0]:
 		b.tube(middle + Vector3(0, size * 0.41, 0), middle + Vector3(side * size * 0.34, size * 0.95, 0), 0.007, 0.005, "steel", Role.METAL)
 
-# A wall payphone under a half-round hood, its back on z = 0
-static func payphone(b: WardKit, at: Vector3) -> void:
-	b.box(at + Vector3(0, 0, 0.03), Vector3(0.62, 0.95, 0.06), "sheet2", Role.TANK, EXACT)
-	b.tube(at + Vector3(-0.31, 0.47, 0.03), at + Vector3(0.31, 0.47, 0.03), 0.17, 0.17, "sheet2", Role.TANK, {"sides": 14, "exact": true})
-	b.box(at + Vector3(0, 0.02, 0.12), Vector3(0.34, 0.5, 0.14), "frame", Role.TANK, EXACT)
-	b.box(at + Vector3(0, 0.17, 0.195), Vector3(0.22, 0.1, 0.02), "njade", Role.LAMP, {"exact": true, "random": 0.1})
-	for i in 9:
-		b.box(at + Vector3((i % 3 - 1) * 0.07, 0.05 - floorf(i / 3.0) * 0.07, 0.195), Vector3(0.045, 0.045, 0.02), "wood2", Role.TANK, EXACT)
-	b.tube(at + Vector3(-0.24, 0.2, 0.13), at + Vector3(-0.24, -0.08, 0.13), 0.028, 0.028, "nboard", Role.TANK, {"sides": 8, "exact": true})
-	for y: float in [0.2, -0.08]:
-		b.ball(at + Vector3(-0.24, y, 0.15), Vector3(0.045, 0.035, 0.05), "nboard", Role.TANK, {"sides": 8})
-	b.tube(at + Vector3(-0.24, -0.1, 0.12), at + Vector3(-0.08, -0.36, 0.1), 0.01, 0.01, "nboard", Role.TANK)
-
 # A jukebox, `wide` across: an arched top with a lit arch, a lit window of cards and a grille
 static func jukebox(b: WardKit, at: Vector3, wide := 0.86, deep := 0.42) -> void:
 	var r := wide / 2.0
@@ -166,11 +153,6 @@ static func ribbon(b: WardKit, line: PackedVector2Array, width: float, paint: St
 		if last >= 0:
 			b.quad(last, last + 1, pair + 1, pair)
 		last = pair
-
-# Three bands side by side along a line
-static func supergraphic(b: WardKit, line: PackedVector2Array, band: float, paints: Array) -> void:
-	for i in paints.size():
-		ribbon(b, line, band * 0.94, paints[i], 0.018, (i - (paints.size() - 1) / 2.0) * band)
 
 # The mark everybody wears as a pin: a low sun over a wave
 static func harbour_mark(b: WardKit, at: Vector3, size: float, is_lit: bool) -> void:
@@ -229,18 +211,3 @@ static func crt_wall(b: WardKit, at: Vector3, columns: int, foot: float, size: f
 		for i in columns:
 			var kind: Array = rows[row][i]
 			crt(b, at + Vector3((i - (columns - 1) / 2.0) * step, foot + row * shelf, 0), size, kind[0], kind[1], kind[2] if kind.size() > 2 else "njade")
-
-# A fuel pump with a lit globe on its head
-static func pump(b: WardKit, at: Vector3, paint: String) -> void:
-	b.box(at + Vector3(0, 0.06, 0), Vector3(0.62, 0.12, 0.46), "frame", Role.TANK, EXACT)
-	b.box(at + Vector3(0, 0.72, 0), Vector3(0.54, 1.2, 0.38), paint, Role.TANK, EXACT)
-	b.tube(at + Vector3(0, 1.32, -0.19), at + Vector3(0, 1.32, 0.19), 0.27, 0.27, paint, Role.TANK, {"sides": 16, "exact": true})
-	b.box(at + Vector3(0, 1.14, 0.2), Vector3(0.4, 0.26, 0.04), "nboard", Role.TANK, EXACT)
-	for i in 3:
-		b.box(at + Vector3(-0.11 + i * 0.11, 1.14, 0.225), Vector3(0.07, 0.14, 0.02), "namber", Role.LAMP, {"exact": true, "random": 0.03})
-	stripes(b, at + Vector3(0, 0.84, 0.2), 0.54, 0.1, ["cloth1", "cloth4", "sheet2"])
-	b.tube(at + Vector3(0.29, 0.95, 0.05), at + Vector3(0.36, 0.35, 0.1), 0.03, 0.03, "rubber", Role.TANK)
-	b.tube(at + Vector3(0.36, 0.35, 0.1), at + Vector3(0.3, 0.75, 0.16), 0.03, 0.03, "rubber", Role.TANK)
-	b.pillar(at + Vector3(0, 1.56, 0), 0.09, 0.09, 0.1, "steel")
-	b.ball(at + Vector3(0, 1.8, 0), Vector3(0.21, 0.21, 0.14), "ncream", Role.LAMP, {"sides": 12, "random": 0.04})
-	b.glow(at + Vector3(0, 1.8, 0.35), "ncream", 0.9, 0.04)

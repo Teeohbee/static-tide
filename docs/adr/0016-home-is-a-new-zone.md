@@ -1,6 +1,6 @@
 # Home is a new zone that replaces the ward
 
-Status: accepted (2026-12-26). Ends the ward's part in [0004](0004-fishing-in-the-world-hauling-on-the-terminal.md) and changes the choice at dusk in [0015](0015-sail-out-to-haul-salvage.md).
+Status: superseded by [0019](0019-a-small-finished-game.md) where it parks the ward, which is deleted. Home stands as described. Accepted 2026-12-26; ended the ward's part in [0004](0004-fishing-in-the-world-hauling-on-the-terminal.md) and changed the choice at dusk in [0015](0015-sail-out-to-haul-salvage.md).
 
 The ward was built to be sailed: six fishing sites, moorings, canals wide enough for the tug. Hauling moved the game's work out to sea and fishing is on its way out, so most of the ward is now room for things that are leaving. What the game needs between nights is a home.
 

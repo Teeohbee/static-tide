@@ -5,7 +5,13 @@ extends GdUnitTestSuite
 const TOP := 7.0
 const ACCEL := 5.0
 const STEP := 1.0 / 60.0
-const OPEN_WATER := Vector3(30, 0, 0)
+const OPEN_WATER := Vector3(130, 0, 40)  # The edge of the map is 20 m east
+
+var map := NightMap.new()
+
+func _room(at: Vector3, heading: float) -> float:
+	var ahead := Vector2(-sin(heading), -cos(heading))
+	return BargeHull.ALONG.map(func(along: float) -> float: return map.clearance(Vector2(at.x, at.z) + ahead * along)).min() - BargeHull.RADIUS
 
 func _pose(speed: float, yaw_rate: float, surge: float) -> Dictionary:
 	return BargeMotion.pose(speed, yaw_rate, surge, TOP, ACCEL)
@@ -53,7 +59,7 @@ func test_the_hull_banks_as_the_barge_turns() -> void:
 		barge._process(STEP)
 	assert_float(barge.hull.rotation.z).is_greater(deg_to_rad(0.5))
 
-func test_fishing_settles_the_hull_level() -> void:
+func test_stopped_the_hull_settles_level() -> void:
 	var barge: Barge = auto_free(Barge.new())
 	add_child(barge)
 	barge.position = OPEN_WATER
@@ -82,13 +88,12 @@ func test_scraping_a_quay_under_throttle_never_pins_the_bow_down() -> void:
 	add_child(barge)
 	barge.position = OPEN_WATER
 	barge.bob_scale = 0.0
-	var wall_ahead := OPEN_WATER
-	while WardPlaces.hull_clearance(wall_ahead + Vector3(0, 0, -1), 0.0) > 0.0:
-		wall_ahead.z -= 0.5
-	barge.position = wall_ahead + Vector3(0, 0, 1.5)
-	barge.heading = deg_to_rad(20.0)
+	barge.hull_shape = NightHull.new(map)
+	while _room(barge.position, -PI / 2.0) > 0.5:
+		barge.position.x += 0.5
+	barge.heading = -PI / 2.0 + deg_to_rad(20.0)
 	for frame in 90:
-		Helmsman.sail(barge, Vector2(-0.34, -0.94), STEP)
+		Helmsman.sail(barge, Vector2(0.94, -0.34), STEP)
 		barge._process(STEP)
 		assert_float(barge._pose.pitch).is_greater(-deg_to_rad(0.5))
 

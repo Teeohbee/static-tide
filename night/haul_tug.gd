@@ -22,15 +22,6 @@ var _dipped := 0.0
 var _jolt := 0.0
 var _across := 0.0  # 0 at the tiller to 1 at the console
 
-func _ready() -> void:
-	super()
-	rod_mount.visible = false
-	HarbourFigure.rig_of(fisher_figure).stance = FEET_APART
-
-# She's steered standing up, from her own tiller
-func go_to_helm() -> void:
-	pass
-
 func _process(delta: float) -> void:
 	super(delta)
 	if not at_work:

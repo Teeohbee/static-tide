@@ -1,6 +1,6 @@
 # The ship log is a view over the save, not a quest system
 
-Status: accepted (2026-12-22)
+Status: superseded by [0019](0019-a-small-finished-game.md): there is no log. Accepted 2026-12-22.
 
 Players lose track of open jobs between nights, and a landed record can't be read again once its card closes. The ship log on Y gathers jobs, records and fish in one place, and the HUD shows one lead.
 

@@ -98,7 +98,7 @@ func _build_place() -> void:
 	pass
 
 func _make_camera_rig() -> CameraRig:
-	return CameraRig.new(camera, barge, walker, walk_map)
+	return HomeCamera.new(camera, barge, walker)
 
 func camera_shot() -> CameraRig.Shot:
 	return CameraRig.Shot.TITLE if mode == Mode.TITLE else CameraRig.Shot.WALK

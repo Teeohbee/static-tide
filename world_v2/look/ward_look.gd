@@ -15,7 +15,6 @@ const SUN_NEAR_CLIP := 1.0
 const SUN_FAR_CLIP := 140.0
 const MIRROR_SCALE := 0.5
 const LIGHT_MIRROR_SCALE := 0.35
-const ROOM_LAMP := 1.5
 const TUG_LAMP := 1.1
 const MOVED := 0.06  # Metres a mover goes before its shadow is drawn again
 const SHADOW_FRAMES := 3
@@ -28,7 +27,6 @@ var clock_running := true
 var ink_on_people := false
 var lines_on_the_lens := false  # Water lines and rain drawn on the picture, as the reference has them, not in the world
 var state: WardHour
-var indoors := false
 var mist := 0.0  # Fog on top of the hour's own
 var clear_air := 1.0  # Times the hour's own fog
 var sky := WeatherLook.OVERCAST
@@ -122,12 +120,11 @@ func _process(delta: float) -> void:
 	_place_mirror()
 
 func _apply() -> void:
-	state = WardHour.indoors() if indoors else WardHour.at(hour, rain, sky)
-	if not indoors:
-		state.fog_density = state.fog_density * clear_air + mist
+	state = WardHour.at(hour, rain, sky)
+	state.fog_density = state.fog_density * clear_air + mist
 	if lamps_held >= 0.0:
 		state.lamps = lamps_held
-	if flash > 0.0 and not indoors:
+	if flash > 0.0:
 		state.flash(flash)
 	_set_global(&"ward_time", time)
 	_set_global(&"ward_sunlight", _with(state.sunlight, state.rain))
@@ -157,9 +154,6 @@ func _apply() -> void:
 		_draw_shadows()
 
 func _tug_lamp() -> Vector4:
-	if indoors:
-		var lantern := WardShop.at(WardShop.LANTERN)
-		return Vector4(lantern.x, lantern.y, lantern.z, ROOM_LAMP)
 	if tug == null or not tug.is_inside_tree() or not tug.is_visible_in_tree():
 		return Vector4.ZERO
 	var at := tug.global_position + Vector3(0, 3.2, 0)

@@ -51,7 +51,7 @@ func test_nothing_lies_at_home() -> void:
 		assert_float(at.length()).is_greater(HaulNight.HAS_LEFT)
 
 func test_home_is_seen_and_never_reached() -> void:
-	assert_float(_map.clearance(Vector2(NightMap.EAST - 10.0, 0))).is_greater(WardPlaces.HULL_RADIUS)
+	assert_float(_map.clearance(Vector2(NightMap.EAST - 10.0, 0))).is_greater(BargeHull.RADIUS)
 	assert_float(_map.clearance(Vector2(NightMap.EAST + 10.0, 0))).is_less(0.0)
 	assert_float(NightMap.HOME.x - NightMap.EAST).is_greater(300.0)
 
@@ -70,7 +70,7 @@ func test_heading_for_a_light_pays_off_every_night() -> void:
 		assert_int(night.filter(func(at: Vector2) -> bool: return at in _places.by_lights).size()).is_greater_equal(HaulPlaces.BY_LIGHTS)
 
 func test_nothing_lit_under_the_water_can_be_hit() -> void:
-	assert_float(_map.clearance(NightLandmarks.STREET)).is_greater(WardPlaces.HULL_RADIUS)
+	assert_float(_map.clearance(NightLandmarks.STREET)).is_greater(BargeHull.RADIUS)
 	for shop: Array in DrownedStreet.NORTH + DrownedStreet.SOUTH:
 		assert_float(DrownedStreet.ROAD + float(shop[3])).is_less(-NightMap.DRAUGHT)
 

@@ -46,30 +46,3 @@ func test_a_planted_foot_is_flat_on_the_ground() -> void:
 			fisher.animate(1.0, phase, Walker.SPEED)
 			await get_tree().process_frame
 		assert_float(ankle.global_position.y - toe.global_position.y).is_equal_approx(0.052, 0.02)
-
-func test_the_palms_stay_on_the_rod_through_every_beat() -> void:
-	var barge: Barge = auto_free(Barge.new())
-	add_child(barge)
-	barge.set_process(false)
-	var hands := {"l": _probe(barge.fisher_figure, "LeftHand"), "r": _probe(barge.fisher_figure, "RightHand")}
-	var beats := {
-		"wait": func() -> void: pass,
-		"wind": func() -> void: barge.wind(1.0),
-		"whip": func() -> void: pass,
-		"fight right": func() -> void: barge.strain(1.0, 1.0, DT, 1.0),
-		"fight left": func() -> void: barge.strain(0.8, -1.0, DT, 0.6),
-	}
-	for beat: String in beats:
-		if beat == "whip":
-			barge.whip()
-		var worst := {"l": 0.0, "r": 0.0}
-		for frame: int in 60:
-			(beats[beat] as Callable).call()
-			barge._process(DT)
-			var on_rod := {"l": barge.fisher.global_transform * barge.grip_point("l"), "r": barge.fisher.global_transform * barge.grip_point("r")}
-			await get_tree().process_frame
-			for side: String in hands:
-				var palm: Vector3 = (hands[side] as BoneAttachment3D).global_transform * HarbourFigure.palm(side)
-				worst[side] = maxf(worst[side], palm.distance_to(on_rod[side]))
-		for side: String in worst:
-			assert_float(worst[side]).override_failure_message("%s: %s palm off by %.3f m" % [beat, side, worst[side]]).is_less(0.03)

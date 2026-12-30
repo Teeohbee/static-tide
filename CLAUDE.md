@@ -2,9 +2,10 @@
 
 A small, cosy cyberpunk salvage game for SteamOS in Godot 4.8 (GDScript, Forward+). Read `README.md` first.
 
-World and art direction: the world lives in world_v2/ (see WORLD_V2.md). The game opens at Home (`home/`, ADR 0016);
-the ward in `world/` and the old fishing, jobs and story are out of the game (ADR 0019), and deleted only when Toby says so. reference/ward/ is the
-source of truth for how it is built and drawn; its colours, props and people follow docs/style-guide.md and ADRs 0012 and 0013. Don't use the old environment, assets or docs/archive/ as a guide.
+The game is Home (`home/`), Washline and hauling (`night/`), and the trip between them (ADR 0019).
+
+World and art direction: `world_v2/` builds and draws the world (see WORLD_V2.md). reference/ward/ is the source of truth for
+how it is drawn; its colours, props and people follow docs/style-guide.md and ADRs 0012 and 0013.
 
 ## Working rules
 
@@ -12,20 +13,18 @@ source of truth for how it is built and drawn; its colours, props and people fol
 - **Sound is made in code**: rain and music in `core/ambience.gd`, sound effects in `core/sound_kit.gd`. CC0 assets
   are fine (Toby, 2026-12-13); keep each pack's licence beside it. The three fonts in `ui/fonts/` are OFL.
 - **Sound effects are named cues**: play them with `Audio.play_cue("name")` (`core/audio.gd`), never a player of
-  your own. Add a cue to `Audio.CUES`; footsteps, the engine and the water hook in by themselves, and the fishing
-  mode feeds the winch.
+  your own. Add a cue to `Audio.CUES`; footsteps, the engine and the water hook in by themselves.
 - **Rumble is named cues too**: `Haptics.play("name")` or `Haptics.hold("name", amount)` each frame for a
   continuous one (`core/haptics.gd`), never `Input.start_joy_vibration`. Add a cue to `Haptics.CUES`.
 - **Controller first.** Every action has a gamepad binding (Steam Deck / Steam Machine), and UI is driven by
   `move_*`, `act` and `back`, never the mouse. Keyboard bindings mirror them.
-- **Rules live in nodeless classes** (`FishingSession`, `FishDb`, `Story`, `GameState`) so tests can play them.
-  The zones (`world/zone.gd`: Home and the ward) and UI only draw and route input.
-- **Fish and shards are data**: fish in `data/fish.json`, shards in `data/dive_sites.json`. After changing strength, heavy, a `fight` block or the reel
-  maths, run `tools/reel_balance.gd` and keep `tests/fast/test_fishing_session.gd` and `tests/run.sh slow` (the
-  D3 landing targets, played by `ReelPlayer`) green.
+- **Rules live in nodeless classes** (`HaulNight`, `SteerHaul`, `Upgrades`, `GameState`) so tests can play them.
+  Home (a `world/zone.gd`), `NightOut` and UI only draw and route input.
+- **Finds and prices are data**: `data/salvage.json`, `data/treasures.json`, `data/upgrades.json`. After changing one, keep
+  `tests/run.sh slow` green: it plays whole games.
 - **Green means** `tests/run.sh` passes.
-- **Look checks:** `tools/screenshot.tscn` saves stills under a virtual display. In a cloud container use
-  `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run ...`; it's slow (about three minutes).
+- **Look checks:** `tools/home_shots.tscn`, `tools/haul_shots.tscn` and `tools/find_shots.tscn` save stills. They need a real
+  display, or a virtual one.
 - **Deck budget:** the Deck preset holds 40 fps average and 33 fps 1% low at 800p (`tools/perf_probe.tscn`). A PR
   that adds per-frame cost runs the probe on main and on the branch and puts both numbers in its body.
 - **Dev notes** (F1, `tools/dev_notes/`) never ship: the export excludes the folder, so game code loads it by path under

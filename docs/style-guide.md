@@ -11,7 +11,7 @@ The city was built in 1974; the tech was bolted on later. Half and half: what's 
 | Powered things | Cyan `njade`, magenta `npink`, and `nred` for warnings |
 | The city | Cyan and magenta over sodium, adverts in full colour, a violet night |
 
-Each place has one main colour and one focal point; the table is in [harbour-cast.md](harbour-cast.md).
+Each place has one main colour and one focal point.
 
 ## Shape
 
@@ -34,16 +34,15 @@ Each place has one main colour and one focal point; the table is in [harbour-cas
 |---|---|
 | Colours, and the light by the hour | `world_v2/kit/ward_palette.gd`, `world_v2/look/ward_hour.gd` |
 | Period pieces and the harbour mark | `world_v2/kit/ward_period.gd` |
-| Fishing spots | `world_v2/kit/ward_marks.gd` |
+| What stands out at sea to steer for | `night/night_landmarks.gd` |
 | Home's small things, and what moves there | `home/home_props.gd`, `home/home_life.gd` |
 | What shows above the water round Home | `home/sunken_sea.gd` |
 | People, and what they hold | `HarbourCast`, `HarbourLocals`, `HarbourProps` |
 
 ## Rules that bite
 
-- New shapes in `WardPlan` and `WardKit` go inside `add_on`, and a replaced piece still runs under `mute`, or everything built after it shifts.
-- Bake after any change to the kit, then run `test_ward_audit`: nothing floats, no two faces share a plane, no deck is blocked.
-- Lamplight only reaches between the towers. Further out, a thing seen at night must be lit itself.
+- New shapes in `WardCity` go inside `add_on`, or everything built after them shifts. Bake after changing it.
+- Lamplight only reaches round Home. Further out, a thing seen at night must be lit itself.
 - `Role.WALL` turns to dark slime near the waterline, up to about 1.7 m. Home's floor is at 1.3 m, so paint floors and furniture there with another role.
 - The water round Home is about 16 m deep: only the tops of tall things show.
 - No pixelation, dithering or vertex jitter.

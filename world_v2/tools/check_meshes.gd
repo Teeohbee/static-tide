@@ -12,11 +12,6 @@ func _init() -> void:
 	for arg in OS.get_cmdline_user_args():
 		folder = arg.trim_prefix("--ref=")
 	var began := Time.get_ticks_msec()
-	_check(folder, "static", WardPlan.build, 77, 1)
-	_check(folder, "tug", WardTug.build, 5, 700)
-	_check(folder, "car", WardPlan.carriage, 77, 1100)
-	_check(folder, "fan", WardPlan.fan, 77, 1150)
-	_check(folder, "mill", WardPlan.turbine, 77, 1180)
 	_check(folder, "wheel", WardCity.wheel, 77, 1210)
 	_check(folder, "tram", WardCity.tram, 77, 1300)
 	_check(folder, "ship", WardCity.airship, 77, 1400)
@@ -27,7 +22,6 @@ func _check(folder: String, model: String, build: Callable, seed_value: int, fir
 	var kit := WardKit.new(seed_value)
 	kit.log_vertices = true
 	kit.next_id = first_id
-	kit.on_the_boat = model == "tug"
 	build.call(kit)
 	var theirs := FileAccess.get_file_as_bytes("%s/%s.bin" % [folder, model]).to_float32_array()
 	var kept := PackedFloat32Array()

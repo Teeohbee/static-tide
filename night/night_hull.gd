@@ -1,6 +1,6 @@
 class_name NightHull
 extends BargeHull
-# The tug's hull against NightMap instead of the ward
+# The tug's hull against NightMap
 
 var map: NightMap
 
@@ -10,17 +10,17 @@ func _init(night_map: NightMap) -> void:
 func settle(next: Vector3, heading: float, velocity: Vector3, delta: float) -> Dictionary:
 	var wall := Vector3.ZERO
 	var part := _tightest(next, heading)
-	is_touching = map.clearance(part) < WardPlaces.HULL_RADIUS
+	is_touching = map.clearance(part) < BargeHull.RADIUS
 	if is_touching:
 		var out := map.way_out(part)
 		wall = Vector3(out.x, 0, out.y)
 		var most := velocity.length() * delta + SHOVE * delta
 		for attempt in PASSES:
-			for along: float in WardPlaces.HULL:
+			for along: float in BargeHull.ALONG:
 				var eased := _ease_off(next, heading, along, most)
 				next = eased.position
 				heading = eased.heading
-			if map.clearance(_tightest(next, heading)) >= WardPlaces.HULL_RADIUS:
+			if map.clearance(_tightest(next, heading)) >= BargeHull.RADIUS:
 				break
 		velocity = BargeMotion.bounce(velocity, wall)
 		heading = _swing_alongside(heading, wall, velocity, delta)
@@ -30,7 +30,7 @@ func _tightest(p: Vector3, heading: float) -> Vector2:
 	var ahead := Vector2(-sin(heading), -cos(heading))
 	var tightest := Vector2(p.x, p.z)
 	var best := INF
-	for along: float in WardPlaces.HULL:
+	for along: float in BargeHull.ALONG:
 		var at := Vector2(p.x, p.z) + ahead * along
 		var room := map.clearance(at)
 		if room < best:
@@ -41,7 +41,7 @@ func _tightest(p: Vector3, heading: float) -> Vector2:
 func _ease_off(at: Vector3, heading: float, along: float, most: float) -> Dictionary:
 	var ahead := Vector2(-sin(heading), -cos(heading))
 	var part := Vector2(at.x, at.z) + ahead * along
-	var depth := WardPlaces.HULL_RADIUS - map.clearance(part)
+	var depth := BargeHull.RADIUS - map.clearance(part)
 	if depth <= 0.0:
 		return {"position": at, "heading": heading}
 	var out := map.way_out(part)
