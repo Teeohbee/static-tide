@@ -237,7 +237,7 @@ func passerby(id: String) -> Array:
 	var had := Treasures.how_many_home(GameState.treasures, Treasures.ITEM)
 	var lines := talk.next(id)
 	if Treasures.how_many_home(GameState.treasures, Treasures.ITEM) > had:
-		Audio.play_cue("gift")
+		Audio.play_cue(HaulSound.TUNES[id])
 		Haptics.play("returned")
 	GameState.save()
 	return lines

@@ -183,3 +183,15 @@ func test_the_first_morning_with_finds_has_its_two_bars_skipped_or_not_and_no_ot
 		home.free()
 		Music.stop()
 		GameState.hour = Clock.DUSK_START
+
+func test_giving_a_lost_thing_back_plays_its_owners_tune() -> void:
+	var home := _home()
+	for id in Treasures.ids(Treasures.ITEM):
+		var whose: String = Treasures.record(id).owner
+		GameState.treasures[id] = Treasures.ABOARD
+		Audio.clear_cue_history()
+		home.passerby(whose)
+		assert_array(Audio.cue_history).override_failure_message(id).is_equal(["found_" + HomeMix.PARTS[id]])
+		Audio.clear_cue_history()
+		home.passerby(whose)
+		assert_array(Audio.cue_history).is_empty()
