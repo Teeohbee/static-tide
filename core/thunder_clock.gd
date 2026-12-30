@@ -36,3 +36,7 @@ func advance(delta: float, storming: bool) -> Array:
 		var rumble: Array = _rumbles.pop_front()
 		events.append({"kind": "thunder", "distance": rumble[1], "closeness": rumble[2]})
 	return events
+
+func clear() -> void:
+	_rumbles.clear()
+	_until_strike = -1.0

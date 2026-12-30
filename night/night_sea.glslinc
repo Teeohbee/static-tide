@@ -1,7 +1,7 @@
 // The swell, as NightSea.gd works it out, and where a ray meets it
 
 layout(set = 0, binding = 7, std140) uniform Sea {
-	vec4 swell;      // How high, 0 to 1, then its clock
+	vec4 swell;      // How high, 0 to 1, then its clock; how bright a bolt of lightning is and which way
 	vec4 tug;        // Where she is (x, z), then the sine and cosine of her heading
 	vec4 work_lamp;  // Over the tug's line, and how bright
 } sea;

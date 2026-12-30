@@ -28,6 +28,13 @@ func test_the_thunder_follows_its_flash_by_the_strikes_distance() -> void:
 	assert_float(thunder.at - flash.at).is_equal_approx(expected_delay, STEP * 1.5)
 	assert_float(thunder.closeness).is_equal(flash.closeness)
 
+func test_what_was_still_to_be_heard_goes_with_the_storm() -> void:
+	var clock := ThunderClock.new(2)
+	while clock.advance(0.1, true).is_empty():
+		pass
+	clock.clear()
+	assert_array(_play(clock, 60.0, false)).is_empty()
+
 func test_strikes_leave_room_between_them() -> void:
 	var flashes := _play(ThunderClock.new(3), 600.0, true).filter(func(e: Dictionary) -> bool: return e.kind == "flash")
 	assert_int(flashes.size()).is_greater(5)

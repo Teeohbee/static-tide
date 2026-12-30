@@ -312,6 +312,22 @@ vec3 bloom(vec3 lamp, vec3 rd, float far, float power) {
 	return vec3(1.0, 0.60, 0.26) * glow * power;
 }
 
+// One bolt behind the city, for as long as the flash lasts
+vec3 bolt(vec3 c, vec3 rd) {
+	float lit = sea.swell.z;
+	if (lit < 0.30 || rd.y < 0.0) {
+		return c;
+	}
+	float aside = mod(atan(rd.x, -rd.z) - sea.swell.w + 3.14159265, 6.2831853) - 3.14159265;
+	float seed = sea.swell.w * 7.0;
+	float bends = (nz(vec2(rd.y * 0.55 + seed, 0.2)).r - 0.5) * 0.20 + (nz(vec2(rd.y * 2.6 + seed, 0.7)).g - 0.5) * 0.09;
+	float fork = (nz(vec2(rd.y * 0.9 + seed, 0.9)).r - 0.5) * 0.55 + (rd.y - 0.30) * -0.5;
+	float line = falling(0.0046, 0.0020, abs(aside - bends)) * step(rd.y, 0.62);
+	line = max(line, falling(0.0026, 0.0010, abs(aside - bends - fork * max(0.30 - rd.y, 0.0) * 2.0)) * step(0.09, rd.y) * step(rd.y, 0.30));
+	float halo = falling(0.10, 0.0, abs(aside - bends)) * step(rd.y, 0.62) * 0.35;
+	return mix(c, vec3(1.0), max(line, halo) * smoothstep(0.30, 0.55, lit));
+}
+
 void main() {
 	vec3 rd = ray(uv);
 	vec3 at;
@@ -319,6 +335,9 @@ void main() {
 	float to_thing;
 	bool wet = meets_water(rd, depth_of(uv), at, to_water, to_thing);
 	vec3 c = wet ? water(uv, at, to_water, rd) : thing(uv, rd, to_thing);
+	if (!wet && to_thing >= NOTHING) {
+		c = bolt(c, rd);
+	}
 	float far = wet ? to_water : to_thing > 0.0 ? to_thing : 1000.0;
 	c += bloom(sea.work_lamp.xyz, rd, far, 0.12 * sea.work_lamp.w);
 	float glint = buoy_glint(rd, far);

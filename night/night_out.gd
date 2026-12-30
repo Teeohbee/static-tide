@@ -11,6 +11,7 @@ const DAWN_BY := 0.92  # Share of the way home
 const NIGHT_PASSES := 0.5  # Hours a second, at most
 const LIGHT_CHANGES := 0.12
 const LAMPS_OUT := Vector2(28.8, 30.3)
+const WET := 0.4  # How hard it has to rain ashore to rain out here too
 const FAR := 3000.0
 const NEAR := 0.1
 const CASTS_OFF := atan2(30.0, -27.5)  # Out past the buoy
@@ -85,14 +86,11 @@ func _ready() -> void:
 	settings = GameSettings.load_from(Zone.settings_path)
 	on_a_deck_screen = GameSettings.on_a_deck_screen()
 	look.sea = sea
-	look.sky = WeatherLook.sky("sunset")
-	look.clear_air = WeatherLook.LOOKS.sunset.fog
 	add_child(look)
 	_build()
 	barge.name = "Barge"
 	barge.hull_shape = NightHull.new(map)
 	barge.sea = sea
-	barge.bob_scale = WeatherLook.LOOKS.sunset.bob
 	add_child(barge)
 	barge.max_speed = Upgrades.stat(GameState.upgrades, "engine", "speed", Barge.MAX_SPEED)
 	barge.accel = Upgrades.stat(GameState.upgrades, "engine", "accel", Barge.ACCEL)
@@ -108,7 +106,6 @@ func _ready() -> void:
 	_add_the_screen()
 	apply_settings()
 	Ambience.set_indoors(false)
-	Ambience.set_weather("sunset")
 	Ambience.on_water = true
 	cast_off(GameState.weather())
 	_run_in()
@@ -141,7 +138,7 @@ func apply_settings() -> void:
 	look.light_touch = uses_deck_preset()
 	look.ink_on_people = settings.ink_on_people
 	rig.steadiness = STEADINESS[settings.screen_effects]
-	look.surface.set_shader_parameter("flicker", 1.0 if settings.screen_effects == GameSettings.EFFECTS_FULL else 0.0)
+	look.screen_effects = settings.screen_effects
 	buoy_mark.apply_text_size()
 	buoy_mark.is_calm = settings.screen_effects != GameSettings.EFFECTS_FULL
 	hud.apply_text_size()
@@ -175,8 +172,15 @@ func _baked(part: String) -> Node3D:
 static func swell_in(weather: String) -> float:
 	return NightSea.SWELLS[weather]
 
+# Fog stays home, where nobody has to find the buoy through it
+static func sky_in(weather: String) -> String:
+	return weather if Calendar.RAIN[weather] >= WET else "sunset"
+
 func cast_off(weather: String) -> void:
 	sea.swell = swell_in(weather)
+	look.wear(sky_in(weather))
+	barge.bob_scale = WeatherLook.LOOKS[sky_in(weather)].bob
+	Ambience.set_weather(sky_in(weather))
 	settle_astern()
 	barge.heading = CASTS_OFF
 	rig.snap(CameraRig.Shot.SAIL)
@@ -629,6 +633,7 @@ func _go_home(slept: bool) -> void:
 			await get_tree().process_frame
 	await fx.go_dark()
 	Zone.back_from_sea = Zone.Back.IN_THE_MORNING if slept else Zone.Back.AT_DUSK
+	Ambience.thunder.clear()
 	SceneSwap.to(self, Home.SCENE)
 
 func pause_menu() -> ZoneMenu:

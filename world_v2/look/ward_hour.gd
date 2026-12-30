@@ -27,6 +27,8 @@ const SUN := [[0.0, 1.0], [3.7, 1.0], [4.7, 0.0], [5.6, 0.75], [7.5, 1.0], [17.5
 const SUNRISE := 4.7
 const SUNSET := 20.4
 const DUSK := 19.25
+const STRUCK := {&"zenith": Color(0.50, 0.58, 0.72), &"horizon": Color(0.80, 0.88, 0.96), &"light_up": Color(0.80, 0.88, 1.0),
+	&"fog": Color(0.13, 0.16, 0.23), &"shallow": Color(0.42, 0.52, 0.58), &"deep": Color(0.10, 0.15, 0.20)}  # By lightning
 const MOON := Vector3(0.38, 0.6, 0.52)
 
 var zenith: Color
@@ -60,10 +62,15 @@ static func at(hour: float, rain_amount: float, sky := WeatherLook.OVERCAST) -> 
 	state.towards_sun = sun_direction(h)
 	return state
 
-# A lightning strike, amount 0 to 1
+# A lightning strike, amount 0 to 1: by night the city goes black against a lit sky
 func flash(amount: float) -> void:
-	for colour: StringName in [&"light_up", &"light_down", &"zenith", &"horizon", &"shallow"]:
-		set(colour, (get(colour) as Color).lerp(Color(0.92, 0.96, 1.0), 0.75 * amount))
+	for colour: StringName in STRUCK:
+		var was: Color = get(colour)
+		var lit: Color = STRUCK[colour]
+		set(colour, was.lerp(Color(maxf(was.r, lit.r), maxf(was.g, lit.g), maxf(was.b, lit.b)), amount))
+	light_down *= 1.0 - 0.8 * amount * night
+	city *= 1.0 - amount * night
+	adverts *= 1.0 - 0.7 * amount * night
 
 static func curve(points: Array, x: float) -> float:
 	if x <= points[0][0]:

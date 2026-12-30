@@ -18,6 +18,7 @@ global uniform vec4 ward_tug_lamp;   // Where the tug's lamps are, and how stron
 #include "res://night/night_lights.gdshaderinc"
 #endif
 uniform float flicker = 1.0;  // 0 holds failing tubes steady
+const float STUTTERS = 5.0;  // Changes a second at most, on or off: over three flashes a second can bring on a fit
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D shadow_map : filter_nearest, repeat_disable;
 uniform sampler2D advert_sheet : filter_linear_mipmap, repeat_disable;
@@ -334,15 +335,16 @@ bool is_lamp(vec3 c, int r, vec2 uv, vec3 to_eye, out vec3 e) {
 	}
 	if (r == NEON) {
 		float d = 0.0;
+		float held = floor(ward_time * STUTTERS) / STUTTERS;
 		if (m < 0.79) {
 			d = lamp_on(m / 0.78);
-			float f = nz(vec2(ward_time * 0.09, m * 5.3)).b;
-			float g = nz(vec2(ward_time * 0.03 + m * 2.0, m)).r;
+			float f = nz(vec2(held * 0.09, m * 5.3)).b;
+			float g = nz(vec2(held * 0.03 + m * 2.0, m)).r;
 			d *= mix(1.0, 0.15, ward_broken_signs * step(0.52, g) * step(0.45, f));
 		} else if (m < 0.93) {
 			d = lamp_on((m - 0.80) / 0.12);
-			float f = nz(vec2(ward_time * 0.13, m * 3.7)).b;
-			float g = nz(vec2(ward_time * 0.021 + m, m)).r;
+			float f = nz(vec2(held * 0.13, m * 3.7)).b;
+			float g = nz(vec2(held * 0.021 + m, m)).r;
 			d *= mix(1.0, 0.12, flicker * step(0.60, g) * step(0.38, f));
 		}
 		vec3 off = mix(c, vec3(1.0), 0.35) * (ward_light_up.rgb + ward_sunlight.rgb * 0.5) * mix(0.86, 0.55, step(0.95, m));

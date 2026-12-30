@@ -44,12 +44,9 @@ const BUFFERED_ACTIONS: Array[String] = ["back", "pause", "next_target"]
 var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
 var _last_daylight := -1.0
 var _last_hour := -1.0
-const FLASH_FRAMES := 2
 const DUSK_LOOKS_LIKE := 19.25  # The clock waits at 18:00 for a site, in this hour's light
 const DAWN_LOOKS_LIKE := 6.25  # And you wake at 7:00 in this one's
 const NIGHT_LOOKS_LIKE := 21.6
-const MIST := 0.012  # Fog's own thickness, times how much more than usual the weather brings
-var _flash_frames := 0
 var _emitters_by_day: Variant = null
 var _storm := false
 var _dusk_time := -1.0  # Seconds into the dusk wave, or below zero when none is running
@@ -66,7 +63,6 @@ func _ready() -> void:
 	on_a_deck_screen = GameSettings.on_a_deck_screen()
 	_build_place()
 	barge.bumped.connect(_on_barge_bumped)
-	Ambience.lightning.connect(flash)
 	camera = Camera3D.new()
 	camera.fov = FOV
 	camera.near = 0.2
@@ -163,6 +159,7 @@ func apply_settings() -> void:
 	super()
 	look.light_touch = uses_deck_preset()
 	look.ink_on_people = settings.ink_on_people
+	look.screen_effects = settings.screen_effects
 	walker.brisk = settings.brisk_walk
 	hud.apply_text_size()
 	title.effects = settings.screen_effects
@@ -261,30 +258,11 @@ func _apply_weather() -> void:
 
 # How a weather looks and sounds: sky, rain, wind, fog, signs, the tug's bob
 func apply_weather_look(w: String) -> void:
-	var weather: Dictionary = WeatherLook.LOOKS[w]
-	look.rain = Calendar.RAIN[w]
-	look.mist = maxf(float(weather.fog) - 1.0, 0.0) * MIST
-	look.clear_air = minf(weather.fog, 1.0)
-	look.sky = WeatherLook.sky(w)
-	look.slant = WeatherLook.slant(weather.wind)
-	look.streak_length = weather.streak_length
-	look.broken_signs = weather.broken_signs
+	look.wear(w)
 	Ambience.set_weather(w)
-	barge.bob_scale = weather.bob
+	barge.bob_scale = WeatherLook.LOOKS[w].bob
 	_storm = w == "storm"
 	SoundEmitters.mix(get_tree(), Ambience.indoors, _storm)
-
-# A lightning strike: the sky and the water jump for two frames, brighter the nearer it struck
-func flash(closeness: float) -> void:
-	_flash_frames = FLASH_FRAMES
-	look.flash = lerpf(0.4, 1.0, closeness)
-
-func _fade_flash() -> void:
-	if _flash_frames <= 0:
-		return
-	_flash_frames -= 1
-	if _flash_frames == 0:
-		look.flash = 0.0
 
 # --- Camera ---
 
@@ -315,7 +293,6 @@ func _process(delta: float) -> void:
 	_apply_time_of_day()
 	_run_place(delta)
 	_run_dusk_wave(delta)
-	_fade_flash()
 	Ambience.on_water = false
 	camera_rig.menu_beside = mode == Mode.MENU and menu.docked_right
 	hud.dimmed = hud_dimmed_in(mode)

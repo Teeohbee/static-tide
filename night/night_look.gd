@@ -7,6 +7,7 @@ const ALONE_FROM := 70.0  # Metres from home where the night starts to close in.
 const ALONE_BY := 260.0  # ...and where it's as dark as it gets
 const ALONE := Color(0.15, 0.22, 0.30)
 const CITY_ALONE := 0.3
+const STRIKES_WITHIN := 0.4  # Radians either side of where you're looking
 const SIGNS := 8  # still_water.glslinc has room for this many
 const SHOWS := 0.85  # How much of a sign shows without the lamp
 
@@ -20,6 +21,7 @@ var work_lamp := Vector4.ZERO  # Where the lamp over the line is, and how bright
 var sonar_light := Vector4.ZERO  # The same for the light off the sonar's screen
 var console_lamp := Vector4.ZERO  # The same for the lamp over the console
 var skyline := Vector2.ZERO  # How bright the city's own lights are, then its adverts
+var struck_at := 0.0  # Which way the lightning is, in radians round from north
 var at_work := 0.0  # 0 sailing to 1 at the console
 var _sea_buffer: RID
 var _still_buffer: RID
@@ -48,7 +50,7 @@ func _apply() -> void:
 	_set_global(&"ward_beam_from", Vector4(lamp.x, lamp.y, lamp.z, 0.0))
 	var away := Vector2(tug.global_position.x, tug.global_position.z).length()
 	var alone := smoothstep(ALONE_FROM, ALONE_BY, away) * smoothstep(0.5, 1.0, state.night)
-	var cast := Color.WHITE.lerp(ALONE, alone)
+	var cast := Color.WHITE.lerp(ALONE, alone * (1.0 - lightning.light))
 	for colour: StringName in [&"zenith", &"horizon", &"light_up", &"light_down", &"shallow", &"deep", &"fog"]:
 		state.set(colour, (state.get(colour) as Color) * cast)
 	skyline = Vector2(state.city, state.adverts)
@@ -58,6 +60,21 @@ func _apply() -> void:
 	_set_global(&"ward_zenith", _with(state.zenith, state.lamps))
 	_set_global(&"ward_horizon", _with(state.horizon, skyline.x))
 	_set_global(&"ward_sun", Vector4(state.towards_sun.x, state.towards_sun.y, state.towards_sun.z, skyline.y))
+
+# Somewhere in view, or its bolt would mostly go unseen
+func strike(closeness: float) -> void:
+	super(closeness)
+	if _followed != null:
+		struck_at = randf_range(-STRIKES_WITHIN, STRIKES_WITHIN) - _followed.global_rotation.y
+
+func _hold_the_signs(material: ShaderMaterial) -> void:
+	super(material)
+	if material != surface:
+		super(surface)
+
+# The bolt itself: only with every effect on
+func bolt() -> float:
+	return lightning.light if screen_effects == GameSettings.EFFECTS_FULL else 0.0
 
 # Which way the lamp points, how bright and how far. It's out while you're at the console
 func beam_now() -> Vector4:
@@ -99,7 +116,7 @@ func _exit_tree() -> void:
 # What night_sea.glslinc reads
 func sea_uniforms() -> RID:
 	var turn := tug.global_basis.get_euler().y
-	_sea_buffer = _fill(_sea_buffer, PackedFloat32Array([sea.swell, sea.time, 0.0, 0.0,
+	_sea_buffer = _fill(_sea_buffer, PackedFloat32Array([sea.swell, sea.time, bolt(), struck_at,
 		tug.global_position.x, tug.global_position.z, sin(turn), cos(turn),
 		work_lamp.x, work_lamp.y, work_lamp.z, work_lamp.w]))
 	return _sea_buffer
