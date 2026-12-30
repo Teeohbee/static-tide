@@ -32,6 +32,10 @@ func _init() -> void:
 		surface.set_shader_parameter(texture, SURFACE.get_shader_parameter(texture))
 	dress(surface)
 
+func _ready() -> void:
+	super()
+	_mirror_camera.cull_mask &= ~SunkenCity.LAYER
+
 # Out far the night is darker and colder, and the city's glow doesn't reach. The city itself stays bright
 func _apply() -> void:
 	super()

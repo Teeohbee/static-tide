@@ -158,6 +158,7 @@ func _build() -> void:
 		if piece.name.begins_with("city"):
 			piece.layers = WardLook.CITY_LAYER
 		add_child(piece)
+	add_child(SunkenCells.new(map, look.surface, barge))
 	for i in 3:
 		_trams.append(_baked("tram"))
 	_airship = _baked("airship")

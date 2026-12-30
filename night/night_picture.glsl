@@ -190,7 +190,10 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	float ring;
 	n.xz += rain_rings(at.xz, to_water, ring) * 0.5;
 	float over_ruins = max(falling(52.0, 40.0, distance(at.xz, STREET)), falling(18.0, 11.0, distance(at.xz, TEMPLE)));
-	vec2 r = bent(u, n * vec3(1.0 - 0.62 * over_ruins, 1.0, 1.0 - 0.62 * over_ruins), to_water, 1.1);
+	float from_her = distance(at.xz, sea.tug.xy);
+	float nearby = falling(42.0, 12.0, from_her);
+	float calmer = 1.0 - max(0.62 * over_ruins, 0.75 * max(beam, nearby) * (1.0 - over_ruins));
+	vec2 r = bent(u, n * vec3(calmer, 1.0, calmer), to_water, 1.1);
 	float below = depth_below(r);
 	ivec2 sunk = pixel(r);
 	vec3 under = texelFetch(colour_map, sunk, 0).rgb;
@@ -206,11 +209,17 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 		c = mix(c, mix(deep, under, murk * (neon ? 0.55 : 0.5)), over_ruins);
 		c += sunken_glow(r, to_water) * over_ruins * uNight;
 	}
+	float seen = max(beam * falling(64.0, 16.0, from_her), nearby * 0.75) * (1.0 - over_ruins) * (1.0 - sign.still) * step(below, 90.0) * (neon ? 0.0 : 1.0);
+	float clear = min(exp(-0.095 * max(below - 1.0, 0.0)), mix(1.0, 0.42, uNight));  // By night even the nearest roofs lie deep
+	c = mix(c, mix(deep, under, clear), seen);
 	float away = to_water + (uOnLens > 0.5 ? 0.0 : (nz(at.xz * vec2(0.006, 0.013)).r - 0.5) * 46.0);
-	c = mix(c, shallow, step(34.0, away) * 0.35 + step(70.0, away) * 0.30);
+	c = mix(c, shallow, (step(34.0, away) * 0.35 + step(70.0, away) * 0.30) * (1.0 - 0.8 * seen * clear));
 	c = mix(swell_shade(c, at, wave, to_water), c, max(sign.still, sign.lee));
 	Marks w = marks_at(at, to_water, rd, 0.16 + 0.42 * falling(10.0, 7.0, to_water));
 	w.band = mix(w.band, 1.0, sign.still);
+	float shown = seen * clear;
+	w.cut *= 1.0 - 0.8 * shown;
+	w.pen *= 1.0 - 0.75 * shown;
 	w.cut *= 1.0 - sign.still;
 	w.sway *= 1.0 - sign.still;
 	w.glitter *= 1.0 - sign.still;
@@ -242,7 +251,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	c = mix(c, calm, sign.still * 0.72 * smoothstep(10.0, 30.0, to_water));
 	vec3 froth = mix(vec3(1.0), shallow, 0.35) * (ward.light_up.rgb + ward.sunlight.rgb * 0.6) + g * 0.3 * uNight + vec3(0.05, 0.25, 0.25) * uNight;  // Stirred water glows a little in the dark
 	c = mix(c, froth, sign.foam);
-	c += vec3(1.0, 0.82, 0.52) * beam * (0.10 + 0.14 * w.band * (1.0 - sign.still) + 0.5 * w.pen) * (1.0 - 0.6 * uDay);
+	c += vec3(1.0, 0.82, 0.52) * beam * ((0.10 + 0.14 * w.band * (1.0 - sign.still)) * (1.0 - 0.7 * shown) + 0.5 * w.pen) * (1.0 - 0.6 * uDay);
 	c = mix(c, mix(vec3(1.0, 0.92, 0.68), vec3(1.0, 0.50, 0.85), sign.rare), sign.glint);
 	float lip = fwidth(to_water) * abs(eye().y - at.y) / (to_water * to_water * ward.lens.y * 2.0 / ward.size.y);
 	c = mix(c, foam_light() * 0.75, step(9.0, lip) * step(0.05, uSwell) * (1.0 - smoothstep(40.0, 150.0, to_water)) * 0.7);

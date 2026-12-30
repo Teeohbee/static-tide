@@ -1,5 +1,8 @@
 // How a ward surface moves and what it writes, for the ward and for the night at sea
 #include "ward_surface.gdshaderinc"
+#ifdef OUT_AT_SEA
+#include "res://night/night_silt.gdshaderinc"
+#endif
 
 void vertex() {
 	v_extra = CUSTOM0;
@@ -59,6 +62,11 @@ void fragment() {
 			c = mix(c, vec3(0.24, 0.28, 0.20), step(y, 1.35));
 			c = mix(c, c * 0.86, step(y, 2.35));
 		}
+#ifdef OUT_AT_SEA
+		if (r == WALL || r == TANK) {
+			c = silted(c, COLOR.rgb, n, v_world, r, UV, v_size);
+		}
+#endif
 		o = ward_colour(r == LEAF ? c : r == SALVAGE ? drowned(c, n, UV, v_extra.z) : worn(c, n), n, r, in_sun(n, FRAGCOORD.xy));
 	}
 #ifdef OUT_AT_SEA

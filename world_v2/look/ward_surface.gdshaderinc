@@ -36,6 +36,7 @@ const int LEAF = 6;
 const int PERSON = 7;
 const int LAMP = 8;
 const int TUG = 10;
+const int TANK = 11;
 const int CITY = 12;
 const int AD = 16;
 const int STRIP = 17;
@@ -365,7 +366,7 @@ vec3 ward_colour(vec3 c, vec3 n, int r, float sun) {
 	float a = smoothstep(0.05, 1.5, t) * 0.62;
 	o += c * h * vec3(1.1, 0.95, 0.8) * a * (1.0 - ward_light_down.a);
 #ifdef OUT_AT_SEA
-	o += c * beam_light(v_world, n) * (1.0 - 0.6 * ward_light_down.a);
+	o += c * beam_light(v_world, n, r == TANK || r == LEAF) * (1.0 - 0.6 * ward_light_down.a);
 #endif
 	if (r == TUG || r == PERSON) {
 		o += c * c * vec3(0.42, 0.30, 0.24) * night;

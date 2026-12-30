@@ -20,3 +20,7 @@ func test_every_spot_is_open_water() -> void:
 func test_the_far_spots_are_as_far_from_the_buoy_as_they_say() -> void:
 	for metres: int in [100, 300, 500]:
 		assert_float(NightMap.BUOY.distance_to(HaulShots.SPOTS["%dm" % metres])).is_equal_approx(metres, 5.0)
+
+func test_a_look_can_be_a_plain_heading() -> void:
+	assert_float(HaulShots._heading_for(Vector2(60, 45), "near_home", "1.2")).is_equal(1.2)
+	assert_float(HaulShots._heading_for(Vector2(60, 45), "near_home", "0.9:0.7")).is_equal(0.9)

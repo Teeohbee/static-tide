@@ -38,9 +38,8 @@ func _in_chunk(prefix: String, p: Vector2, draw: Callable) -> void:
 
 # --- Blocks ---
 
-func block(shape: PackedVector2Array, bottom: float, top: float, paint: String, role := Role.WALL) -> void:
+func block(shape: PackedVector2Array, bottom: float, top: float, paint: String, role := Role.WALL, hole := PackedVector2Array()) -> void:
 	start(paint, role)
-	var rim := []
 	for i in shape.size():
 		var a := shape[i]
 		var b := shape[(i + 1) % shape.size()]
@@ -48,18 +47,20 @@ func block(shape: PackedVector2Array, bottom: float, top: float, paint: String, 
 		var out := Vector3(b.y - a.y, 0, a.x - b.x).normalized()
 		quad(vertex(Vector3(a.x, bottom, a.y), out, 0, 0, along, top - bottom), vertex(Vector3(b.x, bottom, b.y), out, along, 0, along, top - bottom),
 			vertex(Vector3(b.x, top, b.y), out, along, top - bottom, along, top - bottom), vertex(Vector3(a.x, top, a.y), out, 0, top - bottom, along, top - bottom))
-	for p in shape:
-		rim.append(vertex(Vector3(p.x, top, p.y), Vector3.UP, p.x, p.y))
-	var corners := Geometry2D.triangulate_polygon(shape)
-	for i in range(0, corners.size(), 3):
-		triangle(rim[corners[i]], rim[corners[i + 1]], rim[corners[i + 2]])
+	for piece: PackedVector2Array in SunkenCity.with_hole(shape, hole):
+		var rim := []
+		for p in piece:
+			rim.append(vertex(Vector3(p.x, top, p.y), Vector3.UP, p.x, p.y))
+		var corners := Geometry2D.triangulate_polygon(piece)
+		for i in range(0, corners.size(), 3):
+			triangle(rim[corners[i]], rim[corners[i + 1]], rim[corners[i + 2]])
 
 func _building(building: Dictionary) -> void:
 	var shape := NightMap.shape_of(building.shape)
 	var centre := NightMap.middle(shape)
 	var top: float = building.top
 	_in_chunk("ward", centre, func() -> void:
-		block(shape, minf(top, 0.0) - 6.0, top, rng.pick(WALLS))
+		block(shape, minf(top - 6.0, SunkenCity.SEABED), top, rng.pick(WALLS), Role.WALL, SunkenCity.fallen_in(shape, top) if top < 0.0 else PackedVector2Array())
 		if top > 0.0 and Geometry2D.is_point_in_polygon(centre, shape):
 			if building.kind == "wash":
 				LeftToRot.roof(self, centre, top, WardRng.new(int(absf(centre.x * 7.0 + centre.y))))
