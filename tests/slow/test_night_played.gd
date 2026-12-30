@@ -2,6 +2,7 @@ extends GameSuite
 # One night on the pad from the tug to waking at Home, what somebody lost given back, the rest sold to Hex, and dusk
 
 const STEP := 1.0 / 60.0  # Seconds a frame, however fast the machine is
+const EVERY_HAUL: Array[String] = ["lower_swing", "lower_ratchet", "lower_cable", "lower_plip", "lower_bed", "hook_bite", "silt_free", "winch_click_old", "surface_rise"]
 const GIVE_UP := 1200.0  # Seconds of play
 
 func after_test() -> void:
@@ -26,7 +27,9 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 	var played := 0.0
 	var frames_sailed := 0
 	var frames_heard := 0
-	var winch_heard := false
+	var heard := {}  # Cue -> how many times
+	var held := {}
+	var at_sea := false
 	while played < GIVE_UP:
 		await get_tree().process_frame
 		var delta := get_process_delta_time()
@@ -38,7 +41,14 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 			pad.play(out, delta)
 			frames_sailed += 1
 			frames_heard += int(Audio.engine_player.playing and Audio.water_player.playing)
-			winch_heard = winch_heard or Audio.winch_player.playing
+			if not at_sea:
+				at_sea = true
+				Audio.cue_history.clear()
+			for cue: String in Audio.cue_history:
+				heard[cue] = heard.get(cue, 0) + 1
+			Audio.cue_history.clear()
+			for cue: String in Audio.held_cues():
+				held[cue] = true
 		elif here is Home and here != first:
 			break
 	pad.let_go()
@@ -55,7 +65,7 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 	assert_int(home.mode).is_not_equal(Zone.Mode.TITLE)
 	assert_int(frames_sailed).is_greater(0)
 	assert_int(frames_heard).is_equal(frames_sailed)
-	assert_bool(winch_heard).is_true()
+	_assert_every_haul_was_heard(heard, held)
 	await _assert_nothing_is_stuck_on(home)
 	for it: Dictionary in lost:
 		if it.kind == Treasures.SIGN:
@@ -77,6 +87,17 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
 	assert_int(home.mode).is_equal(Zone.Mode.WALK)
 
+func _assert_every_haul_was_heard(heard: Dictionary, held: Dictionary) -> void:
+	for cue in EVERY_HAUL:
+		assert_int(heard.get(cue, 0)).override_failure_message("%s in %s" % [cue, heard]).is_greater_equal(HaulNight.HOLD)
+	for start: String in ["surface_", "found_", "stow_"]:
+		var times := 0
+		for cue: String in heard:
+			if cue.begins_with(start) and cue != "surface_rise":
+				times += heard[cue]
+		assert_int(times).override_failure_message("%s in %s" % [start, heard]).is_equal(HaulNight.HOLD)
+	assert_array(held.keys()).contains(["winch_growl_old", "cable_strain", "silt_strain", "surface_drips"])
+
 func _assert_nothing_is_stuck_on(home: Home) -> void:
 	Engine.time_scale = 1.0
 	assert_bool(Audio.engine_player.playing).is_true()
@@ -84,5 +105,6 @@ func _assert_nothing_is_stuck_on(home: Home) -> void:
 		await get_tree().process_frame
 	for frame in 180:
 		await get_tree().process_frame
-	for loop: AudioStreamPlayer in [Audio.engine_player, Audio.water_player, Audio.winch_player, Audio.grind_player, Audio.creak_player]:
-		assert_bool(loop.playing).is_false()
+	assert_array(Audio.held_cues()).is_empty()
+	for player: AudioStreamPlayer in [Audio.engine_player, Audio.water_player] + Audio.cue_players:
+		assert_bool(player.playing or player.stream_paused).override_failure_message(str(Audio._cue_on.get(player))).is_false()

@@ -33,7 +33,7 @@ func test_the_hook_goes_over_the_side_then_into_the_water_then_down_to_the_bed()
 			assert_bool(drop.is_wet()).is_true()
 		height = drop.height()
 		sunk = drop.sunk()
-	assert_array(happened).is_equal([&"wet", &"down"])
+	assert_array(happened).is_equal([&"paying_out", &"wet", &"down"])
 	assert_float(sunk).is_equal(1.0)
 
 func test_it_never_keeps_you_waiting_long() -> void:

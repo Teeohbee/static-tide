@@ -9,13 +9,15 @@ const UNDER := -0.5  # Height of the line's foot once it's in
 
 var _time := 0.0
 
-# What happened, if anything: wet or down
+# What happened, if anything: paying_out, wet or down
 func step(delta: float) -> StringName:
 	var was := _time
 	_time = minf(_time + delta, TAKES)
 	if was < WET_AT and is_wet():
 		return &"wet"
-	return &"down" if was < TAKES and is_down() else &""
+	if was < TAKES and is_down():
+		return &"down"
+	return &"paying_out" if was <= LOWERS_AT and is_paying_out() else &""
 
 func skip() -> void:
 	_time = TAKES
