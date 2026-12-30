@@ -23,3 +23,48 @@ func test_the_opening_rings_on_under_the_talk_that_follows() -> void:
 func test_the_title_ends_as_the_game_goes_on() -> void:
 	music.step(Place.TITLE, STEP, false)
 	assert_str(music.step(Place.HOME, STEP, true)).is_empty()
+
+# What it asks for over some seconds: [piece, when it began]
+func _play(seconds: float) -> Array:
+	var asked := []
+	var was := music.piece
+	for i in roundi(seconds / STEP):
+		var now := music.step(Place.HOME, STEP, was != "")
+		if now != was:
+			asked.append([now, i * STEP])
+		was = now
+	return asked
+
+func test_it_goes_round_three_times_then_rests_45_to_90_seconds() -> void:
+	var asked := _play(1500.0)
+	assert_str(asked[0][0]).is_equal("home")
+	for i in range(0, asked.size() - 2, 2):
+		assert_str(asked[i + 1][0]).is_empty()
+		assert_float(asked[i + 1][1] - asked[i][1] + HomeMusic.FALLS.home).is_equal_approx(3.0 * HomeMusic.ROUND, 3.0 * STEP)
+		assert_float(asked[i + 2][1] - asked[i + 1][1]).is_between(45.0 - STEP, 90.0 + 2.0 * STEP)
+
+func test_it_waits_for_whatever_is_still_ringing_out() -> void:
+	for i in 100:
+		assert_str(music.step(Place.HOME, STEP, true)).is_empty()
+	assert_str(music.step(Place.HOME, STEP, false)).is_equal("home")
+
+func test_it_starts_again_if_something_stopped_it() -> void:
+	_play(10.0)
+	assert_str(music.step(Place.HOME, STEP, false)).is_equal("home")
+	assert_float(music._played).is_equal(0.0)
+
+func test_it_ends_as_she_sets_off() -> void:
+	_play(10.0)
+	assert_str(music.step(Place.AWAY, STEP, true)).is_empty()
+
+func test_dusk_takes_four_bars_to_change_the_music_and_waking_to_it_none() -> void:
+	_play(10.0)
+	music.is_evening = true
+	_play(HomeMusic.DUSK_TAKES / 2.0)
+	assert_float(music.layers()[1]).is_equal_approx(0.5, 0.02)
+	_play(HomeMusic.DUSK_TAKES / 2.0 + STEP)
+	assert_float(music.layers()[1]).is_equal(1.0)
+	music = HomeMusic.new()
+	music.is_evening = true
+	_play(STEP)
+	assert_float(music.layers()[1]).is_equal(1.0)

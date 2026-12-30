@@ -72,8 +72,8 @@ func test_watched_to_the_end_the_opening_plays_on_by_itself() -> void:
 func test_setting_off_the_music_is_gone_before_the_night_begins_skipped_or_not() -> void:
 	for skips: bool in [false, true]:
 		var home := _home()
-		await _wait(0.2)
-		Music.play("title")
+		await _wait(2.0)
+		assert_array(Music._sounding.keys()).is_equal(["home"])
 		home.go_hauling()
 		await _until(func() -> bool: return home.mode == Zone.Mode.PASSAGE)
 		if skips:
@@ -84,3 +84,65 @@ func test_setting_off_the_music_is_gone_before_the_night_begins_skipped_or_not()
 		await _until(func() -> bool: return place.get_child(-1) is NightOut)
 		assert_array(Music._sounding.keys()).is_equal(["heading_out"])
 		place.get_child(-1).free()
+
+func _layers() -> Array[float]:
+	return (Music._sounding.home as Music.Playing).layers
+
+func _layer(file: String) -> int:
+	return (Music.PIECES.home[0] + Music.PIECES.home[1]).find(file)
+
+func test_what_an_old_save_has_already_returned_is_in_the_music_from_its_first_note() -> void:
+	GameState.treasures = {"soup_pot": Treasures.HOME, "star_globe": Treasures.HOME, "accordion": Treasures.ABOARD, "neon_moon": Treasures.HOME}
+	GameState.save()
+	_home(false)
+	await _until(func() -> bool: return Music._sounding.has("home"))
+	var on := range(_layers().size()).filter(func(i: int) -> bool: return _layers()[i] > 0.0)
+	assert_array(on).is_equal(["home-evening", "part-rui", "part-ines", "hum-moon"].map(_layer))
+
+func test_a_mended_sign_hums_once_its_lit() -> void:
+	var home := _home()
+	await _until(func() -> bool: return Music._sounding.has("home"))
+	GameState.treasures = {"neon_cat": Treasures.ABOARD}
+	home.hand_hex_the_sign("neon_cat")
+	await _wait(1.0)
+	assert_float(_layers()[_layer("hum-cat")]).is_equal(0.0)
+	home.bring_on_dusk()
+	await _until(func() -> bool: return home.mode == Zone.Mode.SIGNS)
+	await _until(func() -> bool: return home.mode == Zone.Mode.WALK)
+	await _wait(1.5)
+	assert_float(_layers()[_layer("hum-cat")]).is_equal(1.0)
+
+func test_coming_home_its_quiet_until_shes_moored_and_the_last_bar_is_over_skipped_or_not() -> void:
+	for skips: bool in [false, true]:
+		GameState.reset()
+		GameState.come_home_with([])
+		Music.play("homeward_end")
+		Zone.back_from_sea = Zone.Back.IN_THE_MORNING
+		var home := (load(Home.SCENE) as PackedScene).instantiate() as Home
+		place.add_child(home)
+		await _until(func() -> bool: return not home.fx.is_busy())
+		if skips:
+			Input.action_press("back")
+		await _until(func() -> bool: return home.mode == Zone.Mode.WALK)
+		Input.action_release("back")
+		assert_bool(Music._sounding.has("home")).is_false()
+		assert_float((Music._sounding.homeward_end as Music.Playing).target).is_equal(1.0)
+		Music.stop()
+		await _wait(0.1)
+		assert_array(Music._sounding.keys()).is_equal(["home"])
+		home.free()
+		Music.stop()
+
+func test_a_night_given_up_finds_the_music_starting_again() -> void:
+	GameState.save()
+	Zone.back_from_sea = Zone.Back.AT_DUSK
+	place.add_child((load(Home.SCENE) as PackedScene).instantiate())
+	await _wait(0.2)
+	assert_array(Music._sounding.keys()).is_equal(["home"])
+
+func test_back_on_the_title_only_the_title_plays() -> void:
+	var home := _home()
+	await _until(func() -> bool: return Music._sounding.has("home"))
+	home.go_to_title()
+	await _wait(HomeMusic.FALLS_OTHERWISE + 0.1)
+	assert_array(Music._sounding.keys()).is_equal(["title"])

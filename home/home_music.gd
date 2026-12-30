@@ -1,30 +1,71 @@
 class_name HomeMusic
 extends RefCounted
-# Which piece of music Home has got to (Music plays it): the title, and the opening, which can be cut short
+# Which piece of music Home has got to (Music plays it): the title, the opening, which can be cut short, and then the groove,
+# three times round between rests. HomeMix says what is in it
 
 enum Place { TITLE, OPENING, CARD, HOME, AWAY }  # AWAY while she's setting off or coming in
 
+const BEAT := 60.0 / 78.0  # The groove's
+const ROUND := 64.0 * BEAT  # Once through it
+const ROUNDS := 3
+const RESTS := Vector2(45.0, 90.0)  # Seconds of quiet after them
+const DUSK_TAKES := 16.0 * BEAT  # For the day's music to give way to the evening's
 const RISES := {"opening_end": 0.03}  # Seconds
-const FALLS := {"title": 1.0, "opening": 0.3}
+const FALLS := {"title": 1.0, "opening": 0.3, "home": 4.0 * BEAT}
 const FALLS_OTHERWISE := 1.5
 
 var piece := ""
+var returned: Array[String] = []  # What's back with its owner
+var lit: Array[String] = []  # The signs that are on
+var is_evening := false
+var rng := RandomNumberGenerator.new()
+
+var _evening := 0.0
+var _played := 0.0  # Seconds since the groove began
+var _rests_for := 0.0
 
 # Call it every frame. is_sounding is whether any music still is, so nothing cuts in on something ringing out
-func step(place: Place, _delta: float, is_sounding: bool) -> String:
+func step(place: Place, delta: float, is_sounding: bool) -> String:
 	match place:
 		Place.TITLE:
 			piece = "title"
+			_rests_for = 0.0
 		Place.OPENING:
 			piece = "opening"
 		Place.CARD:
 			piece = "opening_end"
 		Place.HOME:
-			if piece == "title" or not is_sounding:
-				piece = ""
+			_at_home(delta, is_sounding)
 		Place.AWAY:
 			piece = ""
 	return piece
 
-static func falls_in(was: String) -> float:
+func _at_home(delta: float, is_sounding: bool) -> void:
+	if piece == "home" and is_sounding:
+		_played += delta
+		_evening = move_toward(_evening, float(is_evening), delta / DUSK_TAKES)
+		if _played >= ROUNDS * ROUND - FALLS.home:
+			piece = ""
+			_rests_for = rng.randf_range(RESTS.x, RESTS.y)
+		return
+	if piece == "title":
+		piece = ""
+	if is_sounding:
+		return
+	piece = ""
+	_rests_for -= delta
+	if _rests_for <= 0.0:
+		piece = "home"
+		_played = 0.0
+		_evening = float(is_evening)
+
+# How loud each of the piece's layers is, in Music.PIECES' order
+func layers() -> Array[float]:
+	if piece == "home":
+		return HomeMix.layers(returned, lit, _evening)
+	return []
+
+static func falls_in(was: String, now: String) -> float:
+	if was == "home" and now != "":
+		return FALLS_OTHERWISE
 	return FALLS.get(was, FALLS_OTHERWISE)

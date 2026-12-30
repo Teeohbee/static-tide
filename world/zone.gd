@@ -316,7 +316,7 @@ func _process(delta: float) -> void:
 	_run_dusk_wave(delta)
 	_fade_flash()
 	Ambience.on_water = false
-	Ambience.set_music_state(Score.NONE if mode == Mode.PASSAGE else Score.state_for(false, Ambience.indoors, Ambience.storming, _daylight))
+	Ambience.set_music_state(Score.NONE)
 	camera_rig.menu_beside = mode == Mode.MENU and menu.docked_right
 	hud.dimmed = hud_dimmed_in(mode)
 	camera_rig.update(delta, camera_shot())

@@ -106,11 +106,3 @@ func test_indoors_the_radio_crackles_and_outdoors_it_doesnt() -> void:
 	Ambience.set_music_state("night")
 	await get_tree().create_timer(Score.STATE_FADE + 0.5).timeout
 	assert_bool(Ambience.crackle_player.playing).is_false()
-
-func test_home_picks_the_state_from_the_clock() -> void:
-	var home: Home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
-	add_child(home)
-	home._start_game(true)
-	for i in 5:
-		await get_tree().process_frame
-	assert_str(Ambience.music_state).is_equal(Score.state_for(false, Ambience.indoors, Ambience.storming, home._daylight))

@@ -226,5 +226,5 @@ func test_every_piece_exists_and_only_what_goes_round_loops() -> void:
 			for layer: int in Music.PIECES[piece][voice].size():
 				var stream: AudioStreamOggVorbis = streams[voice] if streams[voice] is AudioStreamOggVorbis else (streams[voice] as AudioStreamSynchronized).get_sync_stream(layer)
 				lengths["%s %s" % [stream.get_length(), stream.loop_offset]] = true
-				assert_bool(stream.loop).override_failure_message(piece).is_equal(piece in ["title", "held", "homeward"])
+				assert_bool(stream.loop).override_failure_message(piece).is_equal(piece in ["title", "home", "held", "homeward"])
 			assert_int(lengths.size()).override_failure_message(piece).is_equal(1)

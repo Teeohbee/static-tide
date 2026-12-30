@@ -32,6 +32,7 @@ var music := HomeMusic.new()
 var orders_due: Array[String] = []  # Paid for at the kiosk, and not on the tug yet
 
 func _build_place() -> void:
+	music.rng.randomize()
 	back_to = "Back to Home"
 	look = WardLook.new()
 	look.name = "Look"
@@ -289,10 +290,14 @@ func _music_place() -> HomeMusic.Place:
 	return HomeMusic.Place.HOME
 
 func _play_the_music(delta: float) -> void:
+	music.returned = keepsakes.shown()
+	music.lit.assign(signs.shown().filter(signs.is_lit))
+	music.is_evening = GameState.phase() == Clock.Phase.DUSK
 	var was := music.piece
 	var now := music.step(_music_place(), delta, Music.is_sounding())
 	if now != was:
-		Music.play(now, HomeMusic.RISES.get(now, 0.0), HomeMusic.falls_in(was))
+		Music.play(now, HomeMusic.RISES.get(now, 0.0), HomeMusic.falls_in(was, now), music.layers())
+	Music.mix(music.layers())
 
 func _exit_tree() -> void:
 	Music.stop(MUSIC_ENDS_IN)
