@@ -22,7 +22,6 @@ func build() -> void:
 			_building(building)
 	for thing: Dictionary in map.stands:
 		_in_chunk("ward", thing.at, _still_stands.bind(thing))
-	SunkenCity.draw(self)
 	_washing_lines()
 	_expressway()
 	_walls()

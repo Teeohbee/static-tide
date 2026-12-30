@@ -195,6 +195,8 @@ func _stand(spot: String, look: String, hour: String) -> void:
 	_out._sail_view = _out.rig.camera.global_transform
 	for frame in STANDS_FOR:
 		await get_tree().process_frame
+		if frame == 2 and not _headless:
+			Shots.draw()  # What was just built comes out the wrong colour the first time it's drawn
 	if not _headless:
 		Shots.take(get_viewport(), folder.path_join("%s-%s-%s-%s.png" % [weather, spot.replace(":", "_"), look.replace(":", "_"), hour]))
 

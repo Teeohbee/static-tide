@@ -28,37 +28,53 @@ const KELP := ["5a6440", "5a5a3c", "4c5e44", "5e583a"]
 const WEED := ["3e4c34", "4a5238"]
 const PLANT := ["3d4a45", "44473a", "50352a", "42504f", "57533f", "54402f"]
 
-static func draw(kit: NightKit) -> void:
+# What there is to draw in each cell: calls that take a kit
+static func cells(map: NightMap) -> Dictionary:
+	var found := {}
+	for building: Dictionary in map.data.buildings:
+		if building.top < 0.0 and building.top > NightKit.SEEN_DOWN_TO:
+			var shape := NightMap.shape_of(building.shape)
+			var top: float = building.top
+			found.get_or_add(_cell_at(NightMap.middle(shape)), []).append(func(kit: WardKit) -> void: roof(kit, shape, top))
+	for lamp: Array in JSON.parse_string(FileAccess.get_file_as_string(LAMPS)):
+		var at := NightMap.point(lamp)
+		var turn := -float(lamp[2])
+		found.get_or_add(_cell_at(at), []).append(func(kit: WardKit) -> void: street_lamp(kit, at, turn))
+	return found
+
+static func _cell_at(at: Vector2) -> Vector2i:
+	return Vector2i((at / CELL).floor())
+
+static func middle_of(cell: Vector2i) -> Vector2:
+	return (Vector2(cell) + Vector2.ONE * 0.5) * CELL
+
+static func poured(draws: Array) -> WardKit:
+	var kit := WardKit.new()
 	kit.add_on(func() -> void:
-		_seabed(kit)
-		for building: Dictionary in kit.map.data.buildings:
-			if building.top < 0.0 and building.top > NightKit.SEEN_DOWN_TO:
-				var shape := NightMap.shape_of(building.shape)
-				_in_cell(kit, NightMap.middle(shape), roof.bind(kit, shape, building.top))
-		for lamp: Array in JSON.parse_string(FileAccess.get_file_as_string(LAMPS)):
-			_in_cell(kit, NightMap.point(lamp), street_lamp.bind(kit, NightMap.point(lamp), -float(lamp[2]))))
+		for draw: Callable in draws:
+			draw.call(kit))
+	return kit
 
-# Keeps what is down here from being drawn where it can't be seen
-static func settle(piece: MeshInstance3D) -> void:
-	if piece.name.begins_with("under"):
-		piece.visibility_range_end = SEEN_WITHIN
-	elif piece.name != "seabed":
-		return
+static func mesh_of(draws: Array) -> ArrayMesh:
+	return poured(draws).mesh_of("loose")
+
+# Drawn only where she can see them, and never in the mirror
+static func piece_of(mesh: ArrayMesh, surface: Material, seen_within := SEEN_WITHIN) -> WardPiece:
+	var piece := WardPiece.new()
+	piece.mesh = mesh
+	piece.material_override = surface
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	piece.extra_cull_margin = 1.0
+	piece.visibility_range_end = seen_within
 	piece.layers = LAYER
+	return piece
 
-static func _in_cell(kit: NightKit, at: Vector2, draw_it: Callable) -> void:
-	kit.begin_part("under_%d_%d" % [floori(at.x / CELL), floori(at.y / CELL)])
-	draw_it.call()
-	kit.end_part()
-
-static func _seabed(kit: NightKit) -> void:
-	kit.begin_part("seabed")
+static func seabed(kit: WardKit) -> void:
 	kit.start("hull2", Role.WALL)
 	var corners: Array[int] = []
 	for corner: Vector2 in [REGION.position, Vector2(REGION.end.x, REGION.position.y), REGION.end, Vector2(REGION.position.x, REGION.end.y)]:
 		corners.append(kit.vertex(Vector3(corner.x, SEABED, corner.y), Vector3.UP, corner.x, corner.y))
 	kit.quad(corners[0], corners[1], corners[2], corners[3])
-	kit.end_part()
 
 static func roof(kit: WardKit, shape: PackedVector2Array, top: float) -> void:
 	var at := NightMap.middle(shape)

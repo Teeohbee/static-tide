@@ -4,15 +4,14 @@ extends GdUnitTestSuite
 const EVERY := 5  # Sunken roofs checked one by one
 
 var _map: NightMap
-var _kit: NightKit
+var _cells: Dictionary
+var _parts := {}  # Cell -> what is poured in it
 
 func before() -> void:
 	_map = NightMap.new()
-	_kit = NightKit.new(_map)
-	_kit.build()
-
-func _under(kit: NightKit) -> Array:
-	return kit.parts.keys().filter(func(part: String) -> bool: return part.begins_with("under") or part == "seabed")
+	_cells = SunkenCity.cells(_map)
+	for cell: Vector2i in _cells:
+		_parts[cell] = SunkenCity.poured(_cells[cell]).parts.loose
 
 func _keel() -> float:
 	var tug: HaulTug = auto_free(HaulTug.new())
@@ -30,13 +29,14 @@ func test_nothing_added_reaches_her_hull_even_in_a_trough() -> void:
 		sea.time = i * 0.5
 		trough = minf(trough, sea.height(Vector2(-300.0 + i, 60.0)))
 	var keel := _keel() + trough
-	assert_int(_under(_kit).size()).is_greater(50)
-	for part: String in _under(_kit):
-		for i: int in _kit.parts[part].points.size():
-			var sway: float = _kit.parts[part].extra[i * 4 + 3]
-			var high: float = _kit.parts[part].points[i].y + sway * sway * 0.03
+	assert_int(_parts.size()).is_greater(50)
+	for cell: Vector2i in _parts:
+		var part: WardMesher.Part = _parts[cell]
+		for i in part.points.size():
+			var sway := part.extra[i * 4 + 3]
+			var high := part.points[i].y + sway * sway * 0.03
 			if high >= keel:
-				fail("%s reaches %.2f, and her keel comes down to %.2f" % [part, high, keel])
+				fail("%s reaches %.2f, and her keel comes down to %.2f" % [cell, high, keel])
 				return
 
 func test_what_is_on_a_roof_stays_on_it() -> void:
@@ -53,10 +53,9 @@ func test_what_is_on_a_roof_stays_on_it() -> void:
 				return
 
 func test_every_night_finds_it_as_it_was() -> void:
-	var again := NightKit.new(NightMap.new())
-	again.build()
-	for part: String in _kit.parts:
-		assert_bool(again.parts[part].points == _kit.parts[part].points).is_true()
+	var again := SunkenCity.cells(NightMap.new())
+	for cell: Vector2i in _parts:
+		assert_bool(SunkenCity.poured(again[cell]).parts.loose.points == _parts[cell].points).is_true()
 
 func test_some_roofs_have_fallen_in_and_most_have_not() -> void:
 	var sunk: Array = _map.data.buildings.filter(func(it: Dictionary) -> bool: return it.top < 0.0 and it.top > NightKit.SEEN_DOWN_TO)
@@ -130,12 +129,81 @@ func test_the_street_lamps_stand_clear_of_the_buildings() -> void:
 func _as_shapes() -> Array:
 	return _map.data.buildings.map(func(building: Dictionary) -> PackedVector2Array: return NightMap.shape_of(building.shape))
 
-func test_only_what_is_near_her_is_drawn_and_none_of_it_in_the_mirror() -> void:
-	for piece in _kit.to_pieces(null):
-		auto_free(piece)
-		SunkenCity.settle(piece)
-		if piece.name.begins_with("under"):
-			assert_float(piece.visibility_range_end).is_greater(0.0)
-			assert_int(piece.layers).is_equal(SunkenCity.LAYER)
-		elif piece.name != "seabed":
-			assert_int(piece.layers).is_equal(1)
+func test_at_sea_what_is_down_there_shows_near_her_and_never_in_the_mirror() -> void:
+	var out := _out_at_sea()
+	var pieces := _drawn(out)
+	assert_int(pieces.size()).is_greater(1)
+	assert_int(out.look._mirror_camera.cull_mask & SunkenCity.LAYER).is_equal(0)
+	assert_int(out.rig.camera.cull_mask & SunkenCity.LAYER).is_not_equal(0)
+	for piece: MeshInstance3D in pieces:
+		assert_int(piece.layers).is_equal(SunkenCity.LAYER)
+	assert_int(pieces.filter(func(it: MeshInstance3D) -> bool: return it.visibility_range_end == 0.0).size()).is_equal(1)
+	assert_float(pieces.map(func(it: MeshInstance3D) -> float: return it.visibility_range_end).max()).is_equal(SunkenCity.SEEN_WITHIN)
+
+func test_the_city_is_there_before_she_is_over_it() -> void:
+	var out := _out_at_sea()
+	_check_it_is_there(out)
+	out.barge.position = Vector3(-470, 0, 200)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check_it_is_there(out)
+
+func test_what_she_never_nears_is_never_built() -> void:
+	var out := _out_at_sea()
+	await get_tree().process_frame
+	while (out.get_node("SunkenCity") as SunkenCells)._task >= 0:
+		await get_tree().process_frame
+	assert_int(_drawn(out).size()).is_less(roundi(_cells.size() * 0.3))
+
+func test_a_night_that_ends_while_the_city_is_building_leaves_nothing_behind() -> void:
+	var loose := _orphans()
+	for ending: Callable in [
+		func(out: NightOut) -> void: out.free(),
+		func(out: NightOut) -> void: out.queue_free(),
+		func(out: NightOut) -> void:
+			remove_child(out)
+			out.free(),
+	]:
+		var out := await _out_with_a_batch_waiting()
+		assert_int(_orphans()).is_equal(loose)
+		ending.call(out)
+	await get_tree().process_frame
+	assert_int(_orphans()).is_equal(loose)
+
+func test_a_city_taken_out_of_the_tree_carries_on_when_it_is_put_back() -> void:
+	var out: NightOut = auto_free(await _out_with_a_batch_waiting())
+	var city: SunkenCells = out.get_node("SunkenCity")
+	var batch := city._batch.duplicate()
+	remove_child(out)
+	add_child(out)
+	while batch.any(func(cell: Vector2i) -> bool: return not city.has_node(SunkenCells.name_of(cell))):
+		await get_tree().process_frame
+	assert_int(batch.size()).is_greater(0)
+
+func _orphans() -> int:
+	return int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+# Built on the thread, and not yet in the tree
+func _out_with_a_batch_waiting() -> NightOut:
+	var out: NightOut = (load(NightOut.SCENE) as PackedScene).instantiate()
+	add_child(out)
+	var city: SunkenCells = out.get_node("SunkenCity")
+	while city._task < 0:
+		await get_tree().process_frame
+	while not WorkerThreadPool.is_task_completed(city._task):
+		OS.delay_msec(1)
+	return out
+
+func _out_at_sea() -> NightOut:
+	var out: NightOut = auto_free((load(NightOut.SCENE) as PackedScene).instantiate())
+	add_child(out)
+	return out
+
+func _drawn(out: NightOut) -> Array:
+	return out.get_node("SunkenCity").get_children()
+
+func _check_it_is_there(out: NightOut) -> void:
+	var at := Vector2(out.barge.position.x, out.barge.position.z)
+	for cell: Vector2i in _cells:
+		if SunkenCity.middle_of(cell).distance_to(at) < SunkenCells.NEAR:
+			assert_bool(out.has_node("SunkenCity/" + SunkenCells.name_of(cell))).is_true()
