@@ -24,7 +24,7 @@ func _play(haul: SteerHaul, sound: HaulSound, hold: bool, seconds: float) -> Arr
 	return due
 
 func test_every_cue_it_names_exists() -> void:
-	for cues: Array in [HaulSound.GROWLS, HaulSound.CLICKS]:
+	for cues: Array in [HaulSound.GROWLS, HaulSound.CLICKS] + HaulSound.CRACKS.values():
 		for cue: String in cues:
 			assert_bool(Audio.CUES.has(cue)).override_failure_message(cue).is_true()
 
@@ -73,6 +73,37 @@ func test_lifting_again_catches_the_brake_softly_if_it_was_holding_and_hard_if_i
 		assert_array(_play(haul, sound, true, 5.0)).not_contains(["brake_catch", "brake_catch_soft"])
 		_play(haul, sound, false, waits[0])
 		assert_array(_play(haul, sound, true, 0.2)).contains([waits[1]])
+
+func _knocked(thing_name: String, credits: float) -> Array[String]:
+	var haul := _hooked(thing_name)
+	haul.cost = credits / haul.thing.worth
+	return HaulSound.answer(&"bumped", haul)
+
+func test_a_bump_cracks_for_longer_the_more_credits_it_took() -> void:
+	for lost: Array in [[1.0, "crack_metal_1"], [5.0, "crack_metal_2"], [9.0, "crack_metal_3"]]:
+		assert_array(_knocked("Delivery moped", lost[0])).is_equal(["bump", lost[1]])
+
+func test_wood_and_glass_crack_like_wood_and_glass() -> void:
+	assert_array(_knocked("Double bass", 9.0)).contains(["crack_wood_3"])
+	assert_array(_knocked("Advert screen", 9.0)).contains(["crack_glass_3"])
+
+func test_everything_said_to_be_wood_or_glass_is_a_find() -> void:
+	var names := SalvageThing.records().map(func(record: Dictionary) -> String: return record.name)
+	for thing: String in HaulSound.MADE_OF:
+		assert_array(names).contains([thing])
+		assert_bool(HaulSound.CRACKS.has(HaulSound.MADE_OF[thing])).is_true()
+
+func test_a_bump_that_costs_nothing_rings_and_never_cracks() -> void:
+	var haul := _hooked("Arcade cabinet")
+	assert_array(HaulSound.answer(&"bumped", haul)).is_equal(["bump_soft", "bump_safe"])
+
+func test_a_bump_quietens_the_winch_for_a_moment_and_a_scrape_doesnt() -> void:
+	var haul := _hooked()
+	haul.motor = 1.0
+	haul.hurt = 0.5
+	assert_float(HaulSound.loops(haul, OLD)["winch_growl_old"].x).is_equal(1.0)
+	haul.hurt = 1.0
+	assert_float(HaulSound.loops(haul, OLD)["winch_growl_old"].x).is_equal(HaulSound.DUCKED)
 
 func test_the_growl_follows_the_motor() -> void:
 	var haul := _hooked()

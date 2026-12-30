@@ -51,6 +51,7 @@ var swing := 0.0
 var motor := 0.0
 var tension := 0.0
 var condition := 1.0
+var cost := 0.0  # How much of its value the last bump or scrape took
 var hurt := 0.0  # 1 just after a bump, then fading
 var stuck := 0.0
 var too_wide := false  # It bumped because it hangs wider than the gap
@@ -231,8 +232,10 @@ func _touch() -> StringName:
 
 func _hit(storey: Storey, points: PackedVector2Array, deep: float, side: float) -> StringName:
 	var scraped := deep < SCRAPES
+	var was := condition
 	if thing.treasure == "":
 		condition = maxf(WORST, condition - (SCRAPE_COSTS if scraped else BUMP_COSTS) * (1.5 - thing.density) * _knocks)
+	cost = was - condition
 	across_speed = side * (1.1 if scraped else 1.6)
 	_swing_speed += side * 0.6
 	hurt = 0.5 if scraped else 1.0

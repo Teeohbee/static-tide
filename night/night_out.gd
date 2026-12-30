@@ -436,30 +436,26 @@ func _stop_paying_out() -> void:
 	Audio.stop_cue("lower_cable")
 
 func _answer(event: StringName, haul: SteerHaul) -> void:
+	for cue in HaulSound.answer(event, haul):
+		Audio.play_cue(cue)
 	match event:
 		&"hooked":
-			Audio.play_cue("hook_bite")
 			Haptics.play("hook", 0.6)
 			hud.quiet()
 			hud.hint("")
 		&"free":
-			Audio.play_cue("silt_free")
 			Haptics.play("load_free")
 			barge.knock(0.4 + haul.thing.buried)
 		&"down":
 			_winch_is_on = false
-			Audio.play_cue("set_down")
 			hud.say("Set down. Move the hook and lift again, or leave it.")
 		&"bumped":
 			deck.face.dent(1.0)
-			Audio.play_cue("line_hit")
-			Audio.play_cue("hull_bump")
 			Haptics.play("load_bump")
 			barge.knock(1.0)
 			hud.say("Too wide for that gap. Let it down and hook it nearer one end." if haul.too_wide else "That's knocked some value off it." if haul.thing.treasure == "" else "It's tougher than it looks.")
 		&"scraped":
 			deck.face.dent(0.5)
-			Audio.play_cue("load_scrape")
 			Haptics.play("load_scrape")
 			barge.knock(0.3)
 			hud.say("Scraped it.")

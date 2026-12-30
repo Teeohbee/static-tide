@@ -8,6 +8,17 @@ const CLICK_EVERY := 0.8  # Metres lifted
 const CLICKS_FROM := 0.2  # Metres a second
 const TICK_EVERY := 0.115  # Seconds
 const SINKS_LOUDEST := 4.0  # Metres a second
+const DUCKED := 0.5  # How loud the winch is under a bump
+const CRACKS: Dictionary[String, Array] = {  # Short to long
+	"metal": ["crack_metal_1", "crack_metal_2", "crack_metal_3"],
+	"wood": ["crack_wood_1", "crack_wood_2", "crack_wood_3"],
+	"glass": ["crack_glass_1", "crack_glass_2", "crack_glass_3"],
+}
+const LONGER_FROM: Array[float] = [3.5, 6.5]  # Credits a bump took
+const MADE_OF := {  # Anything else is metal
+	"Rocking horse": "wood", "Double bass": "wood",
+	"Drinks machine": "glass", "Sleep pod": "glass", "Advert screen": "glass", "Hologram koi": "glass", "Fortune machine": "glass",
+}
 const CREAKS_FROM := 0.4  # Of the cable's load
 const NEARLY_FREE := 0.9  # Seconds of pull left when the silt starts to tighten
 
@@ -44,13 +55,36 @@ func _work_the_brake(now: SteerHaul.Brake, delta: float, due: Array[String]) -> 
 		due.append("brake_catch" if _brake == SteerHaul.Brake.SLIPPING else "brake_catch_soft")
 	_brake = now
 
+# What something happening to it sounds like. The event is one SteerHaul.step gives back
+static func answer(event: StringName, haul: SteerHaul) -> Array[String]:
+	match event:
+		&"hooked":
+			return ["hook_bite"]
+		&"free":
+			return ["silt_free"]
+		&"down":
+			return ["set_down"]
+		&"scraped":
+			return ["scrape"]
+		&"bumped":
+			if haul.cost <= 0.0:
+				return ["bump_soft", "bump_safe"]
+			return ["bump", _crack(haul)]
+	return []
+
+static func _crack(haul: SteerHaul) -> String:
+	var credits := haul.cost * haul.thing.worth
+	var size := LONGER_FROM.filter(func(from: float) -> bool: return credits >= from).size()
+	return CRACKS[MADE_OF.get(haul.thing.name, "metal")][size]
+
 # Each loop's loudness, 0 to 1, and its pitch
 static func loops(haul: SteerHaul, bought: int) -> Dictionary[String, Vector2]:
 	var heard: Dictionary[String, Vector2] = {}
 	if not haul.hooked:
 		return heard
-	heard[GROWLS[bought]] = Vector2(haul.motor, 0.72 + 0.3 * haul.motor)
-	heard["cable_strain"] = Vector2(clampf(inverse_lerp(CREAKS_FROM, 1.0, haul.tension), 0.0, 1.0) + haul.hurt * 0.3, 1.0 + 0.22 * haul.tension)
+	var ducked := DUCKED if haul.hurt > 0.5 else 1.0
+	heard[GROWLS[bought]] = Vector2(haul.motor * ducked, 0.72 + 0.3 * haul.motor)
+	heard["cable_strain"] = Vector2(clampf(inverse_lerp(CREAKS_FROM, 1.0, haul.tension), 0.0, 1.0) * ducked + haul.hurt * 0.3, 1.0 + 0.22 * haul.tension)
 	if haul.stuck > 0.0:
 		heard["silt_strain"] = Vector2(minf(haul.motor * 1.3, 1.0), 1.2 - 0.35 * minf(haul.stuck / NEARLY_FREE, 1.0))
 	if haul.brake() == SteerHaul.Brake.SLIPPING and haul.speed < 0.0:

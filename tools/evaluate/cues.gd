@@ -14,13 +14,16 @@ const SHOWN := {
 	"home/home_stall_menu.gd": {"sell": "the credits"},
 	"night/night_out.gd": {
 		"lower_swing": "the arm", "lower_ratchet": "the drum and the line", "lower_cable": "the drum and the line", "lower_plip": "the hook goes in", "lower_bed": "the sonar",
-		"hook_bite": "the sonar", "silt_free": "the tug rocks, and the sonar", "set_down": "what's said", "hook": "the sonar", "strain": "the LOAD dial", "load_free": "the tug rocks, and the sonar",
-		"hull_bump": "the tug rocks, or what's said", "line_hit": "what's said", "load_bump": "what's said", "load_scrape": "what's said",
+		"hook": "the sonar", "strain": "the LOAD dial", "load_free": "the tug rocks, and the sonar",
+		"load_bump": "what's said", "load_scrape": "what's said",
 		"land_splash": "the catch", "haul_land": "the catch", "sell": "the card", "gift": "the card"},
 	"night/haul_sound.gd": {
 		"winch_growl_old": "the lift lever", "winch_growl_rebuilt": "the lift lever", "winch_growl_tram": "the lift lever",
 		"winch_click_old": "the drum", "winch_click_rebuilt": "the drum", "winch_click_tram": "the drum",
 		"brake_tick": "the lift lever", "brake_whirr": "the drum, and the sonar", "brake_catch": "the lift lever", "brake_catch_soft": "the lift lever",
+		"hook_bite": "the sonar", "silt_free": "the tug rocks, and the sonar", "set_down": "what's said",
+		"bump": "what's said", "bump_soft": "what's said", "bump_safe": "the INTACT dial", "scrape": "what's said",
+		"crack_metal_1": "the INTACT dial", "crack_metal_2": "the INTACT dial", "crack_metal_3": "the INTACT dial", "crack_wood_1": "the INTACT dial", "crack_wood_2": "the INTACT dial", "crack_wood_3": "the INTACT dial", "crack_glass_1": "the INTACT dial", "crack_glass_2": "the INTACT dial", "crack_glass_3": "the INTACT dial",
 		"cable_strain": "the LOAD dial", "silt_strain": "the LOAD dial"},
 	"ui/choice_menu.gd": {"ui_deny": "the row's grey, and why is under the list"},
 	"world/menus/remap_menu.gd": {"ui_deny": "what's said"},

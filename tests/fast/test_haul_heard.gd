@@ -8,23 +8,28 @@ var heard: Array[String] = []  # Every cue since the console, in order
 
 func before_test() -> void:
 	super()
-	Zone.cold_open = false
-	out = (load(NightOut.SCENE) as PackedScene).instantiate()
-	add_child(out)
-	for frame in 3000:
-		if not out.fx.is_busy():
-			break
+	if not is_instance_valid(out):
+		out = (load(NightOut.SCENE) as PackedScene).instantiate()
+		add_child(out)
+	out.cast_off("clear")
+	Audio.tracked_barge = out.barge
+	while out.fx.is_busy():
 		await get_tree().process_frame
 
 func after_test() -> void:
 	get_tree().paused = false
 	Input.action_release("act")
 	Input.action_release("back")
-	Zone.back_from_sea = Zone.Back.TITLE
 	if is_instance_valid(out):
-		out.free()
+		out.menu.close()
+		out._leave_the_console()
 	Audio.silence()
 	super()
+
+func after() -> void:
+	if is_instance_valid(out):
+		out.free()
+	await super()
 
 func _to_the_console(thing: SalvageThing = null) -> void:
 	var it := out.night.lying[0]
@@ -148,6 +153,29 @@ func test_giving_up_or_going_home_in_the_middle_of_a_lift_leaves_nothing_running
 	out.queue_free()
 	await _wait(0.6)
 	assert_array(Audio.held_cues()).is_empty()
+
+# Lifts it into a floor that catches it this far in
+func _knock(thing: String, deep: float) -> void:
+	var haul := await _lift(0.6, thing)
+	for frame in 600:
+		if haul.hurt > 0.0:
+			break
+		for storey: SteerHaul.Storey in haul.storeys:
+			storey.left = SteerHaul.bounds(haul.outline()).position.x + deep
+		await _wait(STEP)
+	await _wait(0.1)
+
+func test_a_bump_is_a_thud_and_a_crack() -> void:
+	await _knock("Tin trunk", 5.0)
+	assert_array(heard).contains(["bump", "crack_metal_1"]).not_contains(["bump_safe", "scrape"])
+
+func test_a_treasure_rings_when_its_bumped() -> void:
+	await _knock("Arcade cabinet", 5.0)
+	assert_array(heard).contains(["bump_soft", "bump_safe"]).not_contains(["bump"])
+
+func test_a_scrape_is_only_a_scrape() -> void:
+	await _knock("Tin trunk", 0.2)
+	assert_array(heard).contains(["scrape"]).not_contains(["bump"])
 
 func test_a_pause_holds_the_line_where_it_is_and_it_carries_on_after() -> void:
 	_to_the_console()

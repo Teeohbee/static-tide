@@ -54,6 +54,16 @@ func test_a_bump_costs_value_and_knocks_it_back_but_never_loses_it() -> void:
 	assert_float(haul.condition).is_equal_approx(SteerHaul.WORST, 0.001)
 	assert_bool(haul.hooked).is_true()
 
+func test_it_says_what_each_bump_cost_and_that_the_rest_cost_nothing() -> void:
+	var haul := _haul("Street lamp")
+	_hook_at(haul, haul.thing.balance.x)
+	_until(haul, &"bumped", true)
+	assert_float(haul.cost).is_equal_approx(1.0 - haul.condition, 0.0001)
+	for i in 40:
+		_until(haul, &"bumped", true)
+	assert_float(haul.condition).is_equal(SteerHaul.WORST)
+	assert_float(haul.cost).is_equal(0.0)
+
 func test_letting_go_slows_it_then_sinks_it_back_to_the_bed() -> void:
 	var haul := _haul("Tin trunk")
 	_open_the_way(haul)
@@ -126,3 +136,4 @@ func test_knocks_never_mark_a_treasure() -> void:
 	_hook_at(haul, haul.thing.balance.x)
 	assert_bool(_until(haul, &"bumped", true)).is_true()
 	assert_float(haul.condition).is_equal(1.0)
+	assert_float(haul.cost).is_equal(0.0)
