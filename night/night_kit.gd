@@ -146,22 +146,14 @@ func _lantern() -> void:
 	var at := NightMap.LANTERN
 	begin_part("lantern")
 	push(at.x, 0, at.y)
-	pillar(Vector3(0, -0.4, 0), 1.0, 0.9, 1.0, "hull", Role.TANK, {"sides": 12})
-	pillar(Vector3(0, 0.6, 0), 0.2, 0.12, 12.9, "steel")
-	box(Vector3(0.6, 13.3, 0), Vector3(1.7, 0.12, 0.12), "steel", Role.METAL)
+	pillar(Vector3(0, 4.6, 0), 0.62, 0.5, 0.6, "hull", Role.TANK, {"sides": 12})
+	pillar(Vector3(0, 4.6, 0), 0.2, 0.12, 8.9, "steel")
+	box(Vector3(-1.0, 13.3, 0), Vector3(5.0, 0.14, 0.14), "steel", Role.METAL)
+	add_on(FloodMast.draw.bind(self))
 	pop()
 	end_part()
 	begin_part("lantern_lamp")
-	pillar(Vector3(0, -0.8, 0), 0.05, 0.05, 0.8, "steel")
-	pillar(Vector3(0, -0.85, 0), 0.6, 0.45, 0.15, "steel", Role.METAL, {"sides": 10})
-	ball(Vector3(0, -1.9, 0), Vector3(0.85, 1.05, 0.85), "njade", Role.NEON, {"sides": 12, "random": 0.05})
-	for rib in 6:
-		var out := Vector3(cos(rib * TAU / 6.0), 0, sin(rib * TAU / 6.0))
-		for i in 6:
-			var from := i * PI / 6.0
-			var to := (i + 1) * PI / 6.0
-			tube(Vector3(0, -1.9 + cos(from) * 1.12, 0) + out * sin(from) * 0.92, Vector3(0, -1.9 + cos(to) * 1.12, 0) + out * sin(to) * 0.92, 0.04, 0.04, "steel", Role.METAL, {"sides": 4, "exact": true})
-	pillar(Vector3(0, -3.12, 0), 0.3, 0.4, 0.16, "steel", Role.METAL, {"sides": 10})
+	FloodMast.signal_lamp(self, "njade", Role.NEON)
 	end_part()
 
 # --- Barriers ---

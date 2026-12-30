@@ -54,7 +54,7 @@ func test_it_turns_right_round_from_a_standstill_in_its_own_length() -> void:
 	assert_float(barge.position.distance_to(Vector3(100, 0, 40))).is_less(4.2)
 
 func test_driven_at_a_square_post_on_a_slant_it_slides_round() -> void:
-	const START_OFF := 6.0
+	const START_OFF := 7.5
 	for post: Vector2 in [NightMap.BUOY, NightMap.LANTERN]:
 		var tried := 0
 		for turn in 8:
