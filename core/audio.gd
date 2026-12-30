@@ -188,10 +188,9 @@ var _hush_fed := 0.0  # Seconds until the sea comes back unless it's hushed agai
 var _glides := {}  # Loop player -> where its volume (x) and pitch (y) have glided to
 var _streams_by_cue: Dictionary = {}  # Cue name -> Array of variations
 var _last_variation := {}  # Cue name -> the stream it played last
-var _cue_on := {}  # Cue player -> the cue it last played
+var _cue_on := {}  # Cue player -> the cue it last played, the longest ago first
 var _cut: Array[AudioStreamPlayer] = []  # Fading out before their end
 var _held := {}  # Cue name -> its HeldLoop, once it's been wanted
-var _next_cue_player_index := 0
 var _last_played_seconds_by_cue: Dictionary = {}
 # Seconds of frames since Audio started: the repeat guard's clock. It counts frame time rather than the wall
 # clock, so a headless test at a fixed frame rate sees the same timing as the game.
@@ -227,6 +226,7 @@ func play_cue(cue_name: String, pitch_multiplier: float = 1.0, volume_offset_db:
 	var cue: Dictionary = CUES[cue_name]
 	var player := _take_next_cue_player()
 	_cut.erase(player)
+	_cue_on.erase(player)
 	_cue_on[player] = cue_name
 	player.stream_paused = false
 	player.stream = _pick_variation(cue_name)
@@ -617,11 +617,7 @@ func _remember_cue(cue_name: String) -> void:
 # (and then it cuts off the one started longest ago). Cutting a sound off also leaves its playback for the audio
 # server to tidy up, which it can't do if the game quits first.
 func _take_next_cue_player() -> AudioStreamPlayer:
-	var chosen_index := _next_cue_player_index
-	for offset in cue_players.size():
-		var candidate_index := (_next_cue_player_index + offset) % cue_players.size()
-		if not cue_players[candidate_index].playing and not cue_players[candidate_index].stream_paused:
-			chosen_index = candidate_index
-			break
-	_next_cue_player_index = (chosen_index + 1) % cue_players.size()
-	return cue_players[chosen_index]
+	for player in cue_players:
+		if not player.playing and not player.stream_paused:
+			return player
+	return _cue_on.keys()[0]

@@ -101,6 +101,19 @@ func test_a_new_cue_takes_a_free_player_rather_than_cutting_one_off() -> void:
 	assert_object(Audio.last_cue_player).is_not_same(first_player)
 	assert_bool(first_player.playing).is_true()
 
+func test_with_every_player_busy_a_new_cue_takes_the_one_that_started_first() -> void:
+	Audio.silence()
+	for cue_name: String in ["found_moon", "ui_select", "ui_deny", "sell", "buy", "gift", "menu_open", "menu_close"]:
+		Audio.play_cue(cue_name)
+	var third: AudioStreamPlayer = Audio.cue_players.filter(func(player: AudioStreamPlayer) -> bool: return Audio._cue_on[player] == "ui_deny")[0]
+	third.stop()
+	Audio.play_cue("found_bath")
+	Audio.play_cue("door")
+	assert_bool(Audio.is_cue_playing("found_moon")).is_false()
+	for cue_name: String in ["ui_select", "sell", "found_bath", "door"]:
+		assert_bool(Audio.is_cue_playing(cue_name)).override_failure_message(cue_name).is_true()
+	Audio.silence()
+
 func test_a_new_cue_leaves_a_paused_one_its_player() -> void:
 	Audio.silence()
 	Audio.play_cue("found_moon")
