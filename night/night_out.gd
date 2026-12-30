@@ -28,6 +28,7 @@ const LAMP_SWING := 2.4
 const SIGN_WIDTHS := Vector2(3.2, 6.0)  # Of still water, over the smallest thing and the biggest
 const THING_WIDTHS := Vector2(0.8, 2.6)
 const CARD_AFTER := 1.1  # Seconds to see it come up
+const DRIPS := Vector2(1.0, 3.0)  # Seconds up when the dripping's first heard, and when it's all there is
 const GOES_OVER := 3.5  # How fast the camera moves between the sail and the console
 # Where things are stowed, in the hull's frame
 const STOWED_AT: Array[Vector3] = [Vector3(-0.5, 0.96, -1.6), Vector3(0.5, 0.98, -1.8), Vector3(0.0, 1.10, -2.7), Vector3(0.0, 1.45, -1.5), Vector3(0.0, 0.98, -3.15), Vector3(-0.1, 1.5, -2.15)]
@@ -49,6 +50,7 @@ var hour := DUSK
 var lamp := 0.0  # Which way the lamp points off the bow, to port
 var wants_full := false
 var drop := WinchDrop.new()
+var sound: HaulSound
 var since := 0.0  # Seconds in this stage
 var leaving := false
 var _waits_for_release := false
@@ -173,6 +175,7 @@ func cast_off(weather: String) -> void:
 	night.hold = int(Upgrades.stat(GameState.upgrades, "hold", "holds"))
 	night.lifts = Upgrades.stat(GameState.upgrades, "haul_winch", "lifts")
 	night.knocks = Upgrades.stat(GameState.upgrades, "haul_winch", "knocks")
+	sound = HaulSound.new(Upgrades.level(GameState.upgrades, "haul_winch"))
 	look.beam_reach = Upgrades.stat(GameState.upgrades, "lamp", "reach")
 	hud.hint("Look for still water. Something's under it. The flashing green buoy is your way home." if GameState.is_first_night() else "")
 	_show_signs()
@@ -224,6 +227,7 @@ func _play(input: WardInput, delta: float) -> void:
 			if not drop.is_down() and input.act_pressed:
 				drop.skip()
 				_waits_for_release = true
+				_reach_the_bed()
 			else:
 				_haul(delta, drop.is_down() and _is_lifting(input))
 		HaulNight.Stage.UP:
@@ -370,12 +374,13 @@ func _go_to_the_console() -> void:
 	deck.face.watch(night.current.haul, night.results.size() + 1)
 	hud.quiet()
 	hud.hint("Where you hook it sets how it hangs, and it has to fit through the gaps." if GameState.is_first_night() and night.results.is_empty() else "")
-	Audio.play_cue("line_zing")
+	Audio.play_cue("lower_swing")
 	_show_signs()
 
 func _leave_the_console() -> void:
 	barge.at_work = false
 	barge.pulled = 0.0
+	_stop_paying_out()
 	deck.machine.drop()
 	deck.fill_the_screen(false)
 	deck.power(false)
@@ -399,45 +404,61 @@ func _haul(delta: float, hold: bool) -> void:
 	var event := haul.step(minf(delta, 0.05), hold, move)
 	barge.pulled = haul.tension if haul.hooked else 0.0
 	if haul.hooked:
-		Audio.reel_winch(haul.motor * 0.8, haul.hurt * 0.6)
-		Audio.strain_cable(clampf(haul.tension * 0.7 + haul.hurt * 0.3, 0.0, 1.0))
 		Haptics.hold("strain", haul.motor * 0.16 + haul.hurt * 0.5)
 	_answer(event, haul)
+	_sound(haul, delta)
+
+func _sound(haul: SteerHaul, delta: float) -> void:
+	for cue in sound.step(haul, minf(delta, 0.05)):
+		Audio.play_cue(cue)
+	if not sound.is_surfacing:
+		Audio.stop_cue("surface_rise")
+	var loops := HaulSound.loops(haul, sound.winch)
+	for cue: String in loops:
+		Audio.hold_cue(cue, loops[cue].x, loops[cue].y)
 
 func _lower(delta: float) -> void:
-	if drop.step(delta) == &"wet":
-		Audio.play_cue("cast_plop")
-		deck.machine.water.take_the_hook()
-	if drop.is_paying_out():
-		Audio.reel_winch(0.35, 0.0)
+	match drop.step(delta):
+		&"paying_out":
+			Audio.play_cue("lower_ratchet")
+			Audio.play_cue("lower_cable")
+		&"wet":
+			Audio.play_cue("lower_plip")
+			deck.machine.water.take_the_hook()
+		&"down":
+			_reach_the_bed()
 	deck.face.sunk = drop.sunk()
 	deck.machine.lower(drop, delta)
 
+func _reach_the_bed() -> void:
+	_stop_paying_out()
+	Audio.play_cue("lower_bed")
+
+func _stop_paying_out() -> void:
+	Audio.stop_cue("lower_swing")
+	Audio.stop_cue("lower_cable")
+
 func _answer(event: StringName, haul: SteerHaul) -> void:
+	for cue in HaulSound.answer(event, haul):
+		Audio.play_cue(cue)
 	match event:
 		&"hooked":
-			Audio.play_cue("hook_thunk")
 			Haptics.play("hook", 0.6)
 			hud.quiet()
 			hud.hint("")
 		&"free":
-			Audio.play_cue("hull_bump")
 			Haptics.play("load_free")
 			barge.knock(0.4 + haul.thing.buried)
 		&"down":
 			_winch_is_on = false
-			Audio.play_cue("hull_bump", 0.7, -5.0)
 			hud.say("Set down. Move the hook and lift again, or leave it.")
 		&"bumped":
 			deck.face.dent(1.0)
-			Audio.play_cue("line_hit")
-			Audio.play_cue("hull_bump")
 			Haptics.play("load_bump")
 			barge.knock(1.0)
 			hud.say("Too wide for that gap. Let it down and hook it nearer one end." if haul.too_wide else "That's knocked some value off it." if haul.thing.treasure == "" else "It's tougher than it looks.")
 		&"scraped":
 			deck.face.dent(0.5)
-			Audio.play_cue("load_scrape")
 			Haptics.play("load_scrape")
 			barge.knock(0.3)
 			hud.say("Scraped it.")
@@ -453,7 +474,6 @@ func _surface(haul: SteerHaul) -> void:
 	since = 0.0
 	barge.pulled = 0.35
 	deck.fill_the_screen(false)
-	Audio.play_cue("land_splash")
 	Haptics.play("haul_land")
 	hud.quiet()
 	hud.hint("")
@@ -463,11 +483,12 @@ func _surface(haul: SteerHaul) -> void:
 # It hangs in the lamplight while you see what it is, then goes on the foredeck
 func _look_it_over(delta: float) -> void:
 	deck.machine.hold_up(night.current.haul, delta)
+	Audio.hold_cue("surface_drips", clampf(inverse_lerp(DRIPS.x, DRIPS.y, since), 0.0, 1.0))
 	if since < CARD_AFTER:
 		return
 	if not hud.card.visible:
 		hud.show_card(night.current.haul.thing, night.what_it_fetched())
-		Audio.play_cue("sell" if night.current.thing.treasure == "" else "gift")
+		Audio.play_cue(HaulSound.found(night.current.thing))
 	elif Input.is_action_just_pressed("act"):
 		_stow()
 
@@ -475,7 +496,9 @@ func _stow() -> void:
 	deck.machine.hand_over()
 	SalvageModel.lay(_catch, STOWED_AT[_stowed], _stowed)
 	_stowed += 1
-	Audio.play_cue("fish_flop")
+	for pour in HaulSound.SURFACES:
+		Audio.stop_cue(pour)
+	Audio.play_cue(HaulSound.stowed(night.current.thing))
 	night.stow(barge.at())
 	_leave_the_console()
 	hud.say("The hold's full. Make for the flashing green buoy." if night.is_full() else "Stowed. Room for %d more." % (night.hold - night.results.size()))

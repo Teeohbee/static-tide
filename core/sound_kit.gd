@@ -1,7 +1,7 @@
 class_name SoundKit
 extends RefCounted
 # The sound effects made in code (the music has its own maker, Score). Each function renders one sound into a
-# 16-bit AudioStreamWAV. One-shots (chimes, footsteps) end in silence; loops (the winch, the rain) are built
+# 16-bit AudioStreamWAV. One-shots (chimes, footsteps) end in silence; loops (the rain, a hum) are built
 # to loop forever without a click at the seam. The Audio autoload renders these once and plays them.
 
 const MIX_RATE := 22050.0
@@ -11,9 +11,6 @@ const CHIME_TAIL_SECONDS := 0.25  # The last note of a chime rings on this long
 const LOOP_CROSSFADE_SECONDS := 0.05
 
 const FOOTSTEP_SECONDS := 0.22
-
-const WINCH_LOOP_SECONDS := 0.5
-const WINCH_CLICKS_PER_LOOP := 15  # The ratchet's teeth going past
 
 # A short chime of notes, in Hz, each lasting note_length seconds: the game's first sound, from the old Ambience
 static func chime(notes: Array, note_length: float, volume: float) -> AudioStreamWAV:
@@ -61,231 +58,7 @@ static func footstep(variation_seed: int, wet := true) -> AudioStreamWAV:
 		samples.append((thud + scuff + splash_sample) * fade_to_end)
 	return _to_wav(samples, false)
 
-const CLANK_SECONDS := 0.45
-const CLANK_RING_HZ := 900.0  # Where the cable and the winch drum ring
-const SNAP_SECONDS := 0.5
-
-# A surge hitting the haul line: a burst of noise rung through a narrow band at 900 Hz, with a higher partial
-# for the metal, dying away fast
-static func clank() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 900
-	var frame_count := int(CLANK_SECONDS * MIX_RATE)
-	var samples := PackedFloat32Array()
-	var ring_low := _Resonator.new(CLANK_RING_HZ, 0.996)
-	var ring_high := _Resonator.new(CLANK_RING_HZ * 2.76, 0.993)
-	for frame in frame_count:
-		var seconds := frame / MIX_RATE
-		var strike := (rng.randf() * 2.0 - 1.0) * exp(-seconds * 160.0)
-		var rung := ring_low.step(strike) * 0.05 + ring_high.step(strike) * 0.025
-		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
-		samples.append(clampf((strike * 0.35 + rung) * exp(-seconds * 9.0) * fade_to_end, -1.0, 1.0))
-	return _to_wav(samples, false)
-
-# The line parting: a sharp click of white noise, then the loose end whipping away as a pluck that falls from
-# high to low
-static func snap() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 404
-	var frame_count := int(SNAP_SECONDS * MIX_RATE)
-	var samples := PackedFloat32Array()
-	var pluck_phase := 0.0
-	for frame in frame_count:
-		var seconds := frame / MIX_RATE
-		var click := (rng.randf() * 2.0 - 1.0) * exp(-seconds * 260.0) * 0.9
-		var pluck_hz := lerpf(1100.0, 160.0, minf(seconds / 0.3, 1.0))
-		pluck_phase += pluck_hz / MIX_RATE
-		var pluck_sample := (sin(pluck_phase * TAU) * 0.8 + sin(pluck_phase * TAU * 2.0) * 0.2) * exp(-seconds * 8.0) * 0.45
-		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
-		samples.append(clampf((click + pluck_sample) * fade_to_end, -1.0, 1.0))
-	return _to_wav(samples, false)
-
-const SWISH_SECONDS := 0.32
-
-# A rod whipped through the air: noise through a resonant band-pass that sweeps from 700 Hz up to 3 kHz, quick
-# to swell and quicker to die
-static func swish() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 330
-	var frame_count := int(SWISH_SECONDS * MIX_RATE)
-	var samples := PackedFloat32Array()
-	var low := 0.0
-	var band := 0.0
-	for frame in frame_count:
-		var seconds := frame / MIX_RATE
-		var t := seconds / SWISH_SECONDS
-		var centre := lerpf(700.0, 3000.0, t * t)
-		var f := 2.0 * sin(PI * centre / MIX_RATE)
-		var damping := 0.35  # A narrow band: a whistle more than a hiss
-		var noise := rng.randf() * 2.0 - 1.0
-		var high := noise - low - damping * band
-		band += f * high
-		low += f * band
-		var envelope := smoothstep(0.0, 0.35, t) * pow(1.0 - t, 2.0)
-		samples.append(clampf(band * envelope * 0.9, -1.0, 1.0))
-	return _to_wav(samples, false)
-
-const THUNK_SECONDS := 0.22
-const GRIND_LOOP_SECONDS := 0.4  # Twenty 20 Hz judders, so the loop seam falls between two
-const CREAK_LOOP_SECONDS := 1.6  # Two groans of the cable a loop
-const SPLASH_SECONDS_SMALL := 0.3
-const SPLASH_SECONDS_BIG := 0.6
-const PLOP_SECONDS := 0.25
-const FLOP_SECONDS := 0.32
-
-# Water thrown up and falling back: noise with a 3 ms attack, darker and longer the bigger it is (size 0 is a
-# bite at the float, 1 a fish coming out of the water), with a low gulp under the big ones
-static func splash(size: float) -> AudioStreamWAV:
-	size = clampf(size, 0.0, 1.0)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7 + int(size * 100.0)
-	var frame_count := int(lerpf(SPLASH_SECONDS_SMALL, SPLASH_SECONDS_BIG, size) * MIX_RATE)
-	var smoothing := lerpf(0.5, 0.18, size)  # How much of each new noise sample gets through: less is darker
-	var decay := lerpf(16.0, 8.0, size)
-	var samples := PackedFloat32Array()
-	var water := 0.0
-	var gulp_phase := 0.0
-	for frame in frame_count:
-		var seconds := frame / MIX_RATE
-		water += ((rng.randf() * 2.0 - 1.0) - water) * smoothing
-		var envelope := minf(seconds / 0.003, 1.0) * exp(-seconds * decay)
-		gulp_phase += lerpf(220.0, 90.0, minf(seconds / 0.12, 1.0)) / MIX_RATE
-		var gulp := sin(gulp_phase * TAU) * exp(-seconds * 22.0) * 0.35 * size
-		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
-		samples.append(clampf((water * 0.9 * envelope + gulp) * fade_to_end, -1.0, 1.0))
-	return _to_wav(samples, false)
-
-# The float landing: a tick of noise as it hits, and a drop of pitch from 600 to 180 Hz as it goes under
-static func plop() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 600
-	var frame_count := int(PLOP_SECONDS * MIX_RATE)
-	var samples := PackedFloat32Array()
-	var phase := 0.0
-	for frame in frame_count:
-		var seconds := frame / MIX_RATE
-		var tick := (rng.randf() * 2.0 - 1.0) * exp(-seconds * 600.0) * 0.4
-		phase += lerpf(600.0, 180.0, minf(seconds / 0.08, 1.0)) / MIX_RATE
-		var drop := sin(phase * TAU) * minf(seconds / 0.002, 1.0) * exp(-seconds * 24.0) * 0.6
-		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
-		samples.append(clampf((tick + drop) * fade_to_end, -1.0, 1.0))
-	return _to_wav(samples, false)
-
-# The hook setting: a hard knock with no attack (a tick of noise) and a low body that drops from 140 to 60 Hz,
-# like a fist on a boat's side
-static func thunk() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 909
-	var frame_count := int(THUNK_SECONDS * MIX_RATE)
-	var samples := PackedFloat32Array()
-	var phase := 0.0
-	for frame in frame_count:
-		var seconds := frame / MIX_RATE
-		var knock := (rng.randf() * 2.0 - 1.0) * exp(-seconds * 400.0) * 0.3
-		phase += lerpf(140.0, 60.0, minf(seconds / 0.06, 1.0)) / MIX_RATE
-		var body := sin(phase * TAU) * exp(-seconds * 18.0) * 0.6
-		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
-		samples.append(clampf((knock + body) * fade_to_end, -1.0, 1.0))
-	return _to_wav(samples, false)
-
-# Gears under too much load: dark noise judders at 20 Hz over a strained 90 Hz hum. Played under the winch as
-# the line nears breaking.
-static func grind_loop() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 21
-	var loop_frames := int(GRIND_LOOP_SECONDS * MIX_RATE)
-	var frame_count := loop_frames + int(LOOP_CROSSFADE_SECONDS * MIX_RATE)
-	var samples := PackedFloat32Array()
-	var dark := 0.0
-	for frame in frame_count:
-		var seconds := frame / MIX_RATE
-		dark += ((rng.randf() * 2.0 - 1.0) - dark) * 0.12
-		var judder := 0.45 + 0.55 * pow(0.5 + 0.5 * sin(TAU * 20.0 * seconds), 3.0)
-		var hum := sin(TAU * 90.0 * seconds) * 0.25 + sin(TAU * 135.0 * seconds) * 0.1
-		samples.append((dark * 0.9 + hum) * judder * 0.7)
-	return _to_wav(_fold_into_loop(samples, loop_frames), true)
-
-# A heavy cable under load: two slow groans a loop, a rough 60 Hz buzz with its harmonics, swelling and bending
-# up as the strain takes it, over the hiss of steel on the sheave
-static func creak_loop() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 64
-	var loop_frames := int(CREAK_LOOP_SECONDS * MIX_RATE)
-	var frame_count := loop_frames + int(LOOP_CROSSFADE_SECONDS * MIX_RATE)
-	var samples := PackedFloat32Array()
-	var phase := 0.0
-	var hiss := 0.0
-	for frame in frame_count:
-		var seconds := frame / MIX_RATE
-		var lap := fmod(seconds / CREAK_LOOP_SECONDS * 2.0, 1.0)  # Through each groan, 0 to 1
-		var groan := pow(sin(lap * PI), 4.0)
-		phase += (58.0 + 14.0 * groan) / MIX_RATE
-		var buzz := 0.0
-		for harmonic: float in [1.0, 2.0, 3.0, 5.0]:
-			buzz += sin(phase * TAU * harmonic) / harmonic
-		hiss += ((rng.randf() * 2.0 - 1.0) - hiss) * 0.3
-		samples.append((buzz * 0.45 * groan + hiss * 0.08 * (0.3 + groan)) * 0.8)
-	return _to_wav(_fold_into_loop(samples, loop_frames), true)
-
-# A fish landed on deck: two quick, low, wet thumps
-static func flop() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 140
-	var frame_count := int(FLOP_SECONDS * MIX_RATE)
-	var samples := PackedFloat32Array()
-	var smack := 0.0
-	for frame in frame_count:
-		var seconds := frame / MIX_RATE
-		smack += ((rng.randf() * 2.0 - 1.0) - smack) * 0.3
-		var sound := 0.0
-		for beat: Array in [[0.0, 1.0], [0.11, 0.7]]:
-			var since: float = seconds - beat[0]
-			if since >= 0.0:
-				var thump_hz := lerpf(150.0, 70.0, minf(since / 0.05, 1.0))
-				sound += (sin(TAU * thump_hz * since) * 0.7 + smack * 0.3) * exp(-since * 40.0) * beat[1]
-		var fade_to_end := 1.0 - float(frame) / (frame_count - 1)
-		samples.append(clampf(sound * fade_to_end, -1.0, 1.0))
-	return _to_wav(samples, false)
-
-# A two-pole band-pass: rings at its frequency when struck; decay near 1 rings longer
-class _Resonator:
-	var a1: float
-	var a2: float
-	var y1 := 0.0
-	var y2 := 0.0
-	func _init(hz: float, decay: float) -> void:
-		a1 = 2.0 * decay * cos(TAU * hz / MIX_RATE)
-		a2 = -decay * decay
-	func step(x: float) -> float:
-		var y := x + a1 * y1 + a2 * y2
-		y2 = y1
-		y1 = y
-		return y
-
-# The reel's winch hauling line: ratchet clicks over a thin gear whine and a low rumble. Pitched up as the reel
-# turns faster and the line strains.
-static func winch_loop() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var loop_frames := int(WINCH_LOOP_SECONDS * MIX_RATE)
-	var frame_count := loop_frames + int(LOOP_CROSSFADE_SECONDS * MIX_RATE)
-	var frames_per_click := int(loop_frames / float(WINCH_CLICKS_PER_LOOP))
-	var samples := PackedFloat32Array()
-	var rumble := 0.0
-	for frame in frame_count:
-		var seconds := frame / MIX_RATE
-		var seconds_in_click := (frame % frames_per_click) / MIX_RATE
-		var white := rng.randf() * 2.0 - 1.0
-		rumble += (white - rumble) * 0.04
-		var click := white * exp(-seconds_in_click * 900.0) * 0.6
-		click += sin(TAU * 2400.0 * seconds_in_click) * exp(-seconds_in_click * 300.0) * 0.25
-		var whine := sin(TAU * 440.0 * seconds) * 0.06 + sin(TAU * 660.0 * seconds) * 0.03
-		samples.append(click + whine + rumble * 0.4)
-	return _to_wav(_fold_into_loop(samples, loop_frames), true)
-
-# Folds the extra rendered past loop_frames back over the start, fading one into the other. The loop's first
-# sample is then the one that followed its last, so playing round the seam sounds like playing straight on.
-# --- The palette: noise, plucked string, thump and struck metal, and the shop's sounds built from them ---
+# --- The palette: noise, thump and struck metal, and the shop's sounds built from them ---
 
 const METAL_HARMONIC := [1.0, 2.0, 3.0, 4.2]
 const METAL_INHARMONIC := [1.0, 2.76, 5.4, 8.93]  # A struck bar's partials
@@ -293,10 +66,6 @@ const METAL_INHARMONIC := [1.0, 2.76, 5.4, 8.93]  # A struck bar's partials
 # Noise through a band-pass at filter_hz, swelling over attack seconds and dying over decay
 static func noise_burst(filter_hz: float, attack: float, decay: float, noise_seed := 1) -> AudioStreamWAV:
 	return _to_wav(_fade_out(_noise_burst(filter_hz, attack, decay, noise_seed)), false)
-
-# A plucked string (Karplus-Strong): a burst of noise round a delay line the length of one period, softened each pass
-static func pluck(freq: float, decay: float) -> AudioStreamWAV:
-	return _to_wav(_fade_out(_pluck(freq, decay)), false)
 
 # A soft heavy knock: a sine falling to freq with a tick on the front
 static func thump(freq: float, decay: float) -> AudioStreamWAV:
@@ -354,24 +123,6 @@ static func _noise_burst(filter_hz: float, attack: float, decay: float, noise_se
 		low += f * band
 		var envelope := smoothstep(0.0, attack, seconds) if seconds < attack else exp(-(seconds - attack) * 5.0 / decay)
 		samples.append(band * envelope * 0.8)
-	return samples
-
-static func _pluck(freq: float, decay: float) -> PackedFloat32Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(freq)
-	var period := maxi(2, int(MIX_RATE / freq))
-	var line := PackedFloat32Array()
-	for i in period:
-		line.append(rng.randf() * 2.0 - 1.0)
-	var frame_count := int(decay * MIX_RATE)
-	# Each pass round the line loses enough to fall about 40 dB by the end
-	var loss := minf(1.0, pow(0.01, 1.0 / (decay * freq)) / cos(PI * freq / MIX_RATE))
-	var samples := PackedFloat32Array()
-	for frame in frame_count:
-		var i := frame % period
-		var next := line[(i + 1) % period]
-		samples.append(line[i] * 0.6)
-		line[i] = (line[i] + next) * 0.5 * loss
 	return samples
 
 static func _thump(freq: float, decay: float) -> PackedFloat32Array:
@@ -698,6 +449,8 @@ static func place_loop(kind: String) -> AudioStreamWAV:
 		samples[frame] = v
 	return _to_wav(_fold_into_loop(samples, loop_frames), true)
 
+# Folds the extra rendered past loop_frames back over the start, fading one into the other. The loop's first
+# sample is then the one that followed its last, so playing round the seam sounds like playing straight on.
 static func _fold_into_loop(samples: PackedFloat32Array, loop_frames: int) -> PackedFloat32Array:
 	var looped := samples.slice(0, loop_frames)
 	var crossfade_frames := samples.size() - loop_frames
