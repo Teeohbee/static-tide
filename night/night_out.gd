@@ -52,6 +52,7 @@ var wants_full := false
 var drop := WinchDrop.new()
 var gaps := GapSound.new()
 var sound: HaulSound
+var still := StillSound.new()
 var since := 0.0  # Seconds in this stage
 var leaving := false
 var _waits_for_release := false
@@ -181,6 +182,7 @@ func cast_off(weather: String) -> void:
 	sound = HaulSound.new(Upgrades.level(GameState.upgrades, "haul_winch"))
 	look.beam_reach = Upgrades.stat(GameState.upgrades, "lamp", "reach")
 	hud.hint("Look for still water. Something's under it. The flashing green buoy is your way home." if GameState.is_first_night() else "")
+	still = StillSound.new()
 	_show_signs()
 	_show_the_night()
 
@@ -203,6 +205,8 @@ func _process(delta: float) -> void:
 		barge.drive(0.0, OPENS_AT, delta)
 	_look(input, delta)
 	_pass_the_night(delta)
+	if not (menu.is_open() or leaving):
+		_listen_for_still_water()
 	_move_the_city()
 	_flash_the_buoy()
 	deck.light_up(_aside)
@@ -336,6 +340,17 @@ func _flash_the_buoy() -> void:
 
 static func is_flashing(time: float) -> bool:
 	return fposmod(time, FLASH.x) < FLASH.y
+
+func _listen_for_still_water() -> void:
+	var at := barge.at()
+	var hush := StillSound.hush(night, at)
+	Audio.hush_the_sea(hush)
+	if night.stage == HaulNight.Stage.SAILING:
+		Audio.hold_cue("still_hum", hush)
+	if still.goes_still(night, at):
+		hud.say("The water's gone still. Something's near.")
+	if still.bloops(night, at, barge.velocity.length()):
+		Audio.play_cue("still_ready")
 
 func _show_signs() -> void:
 	look.still.clear()

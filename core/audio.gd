@@ -158,6 +158,12 @@ const HOLD_FEED_SECONDS := 0.15
 const HELD_FADE_DB_PER_SECOND := 240.0
 const HELD_PITCH_PER_SECOND := 6.0
 
+# How far each part of the sea drops as it hushes, in decibels
+const HUSHED_WATER_DB := -16.0
+const HUSHED_ENGINE_DB := -4.5
+const HUSHED_WEATHER_DB := -9.0
+const HUSHES_IN := 1.0  # Seconds, there or back
+
 # One of the loops hold_cue plays
 class HeldLoop:
 	var player: AudioStreamPlayer
@@ -175,7 +181,10 @@ var engine_player: AudioStreamPlayer
 var engine_cue := ""  # What it's playing
 var water_player: AudioStreamPlayer
 var indoors := false
+var hushed := 0.0  # How hushed the sea is, gliding to what hush_the_sea asked for
 
+var _hush := 0.0
+var _hush_fed := 0.0  # Seconds until the sea comes back unless it's hushed again
 var _glides := {}  # Loop player -> where its volume (x) and pitch (y) have glided to
 var _streams_by_cue: Dictionary = {}  # Cue name -> Array of variations
 var _last_variation := {}  # Cue name -> the stream it played last
@@ -200,6 +209,7 @@ func _process(delta: float) -> void:
 	_clock_seconds += delta
 	_update_cues(delta)
 	_update_held(delta)
+	_update_hush(delta)
 	_update_tug(delta)
 
 # --- Public ---
@@ -291,6 +301,14 @@ func is_holding(cue_name: String) -> bool:
 
 func held_cues() -> Array:
 	return _held.keys().filter(is_holding)
+
+# Quietens the hull water, the engine and the weather, from 0 not at all to 1. Call it every frame it should last
+func hush_the_sea(amount: float) -> void:
+	_hush = clampf(amount, 0.0, 1.0)
+	_hush_fed = HOLD_FEED_SECONDS
+
+func hushed_weather_db() -> float:
+	return HUSHED_WEATHER_DB * hushed
 
 # One syllable of dialogue near the speaker's pitch, in Hz
 func play_voice(speaker_pitch_hz: float) -> void:
@@ -526,6 +544,10 @@ func _update_held(delta: float) -> void:
 		if target_db <= SILENT_DB and held.player.volume_db <= SILENT_DB:
 			held.player.stop()
 
+func _update_hush(delta: float) -> void:
+	_hush_fed -= delta
+	hushed = move_toward(hushed, _hush if _hush_fed > 0.0 else 0.0, delta / HUSHES_IN)
+
 func _start_loop(player: AudioStreamPlayer, stream: AudioStream) -> void:
 	player.stream = stream
 	player.volume_db = SILENT_DB
@@ -544,8 +566,8 @@ func _update_tug(delta: float) -> void:
 	if not engine_player.playing:
 		return
 	var loud_db := Ambience.bed_db - (INDOORS_DUCK_DB if indoors else 0.0) if is_running else SILENT_DB
-	_glide_loop(engine_player, loud_db, TugSound.pitch(engine_cue, tug.revs), delta)
-	_glide_loop(water_player, loud_db, 1.0, delta)
+	_glide_loop(engine_player, loud_db + HUSHED_ENGINE_DB * hushed, TugSound.pitch(engine_cue, tug.revs), delta)
+	_glide_loop(water_player, loud_db + HUSHED_WATER_DB * hushed, 1.0, delta)
 	_mix_layers(engine_player, TugSound.engine_layers(engine_cue, tug.revs))
 	_mix_layers(water_player, TugSound.water_layers(tug.way))
 	if not is_running and engine_player.volume_db <= SILENT_DB:
