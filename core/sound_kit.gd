@@ -1,7 +1,7 @@
 class_name SoundKit
 extends RefCounted
-# Every sound effect, made in code (the music has its own maker, Score). Each function renders one sound into a
-# 16-bit AudioStreamWAV. One-shots (chimes, footsteps) end in silence; loops (engine, water lap, winch) are built
+# The sound effects made in code (the music has its own maker, Score). Each function renders one sound into a
+# 16-bit AudioStreamWAV. One-shots (chimes, footsteps) end in silence; loops (the winch, the rain) are built
 # to loop forever without a click at the seam. The Audio autoload renders these once and plays them.
 
 const MIX_RATE := 22050.0
@@ -11,12 +11,6 @@ const CHIME_TAIL_SECONDS := 0.25  # The last note of a chime rings on this long
 const LOOP_CROSSFADE_SECONDS := 0.05
 
 const FOOTSTEP_SECONDS := 0.22
-
-const ENGINE_LOOP_SECONDS := 1.0
-const ENGINE_FIRING_HZ := 18.0  # Pops a second at idle pitch; a whole number fit in the loop
-
-const WATER_LAP_LOOP_SECONDS := 4.0
-const WATER_LAP_PLIPS := 5  # Little drops and bubbles against the hull in each loop
 
 const WINCH_LOOP_SECONDS := 0.5
 const WINCH_CLICKS_PER_LOOP := 15  # The ratchet's teeth going past
@@ -267,64 +261,6 @@ class _Resonator:
 		y2 = y1
 		y1 = y
 		return y
-
-# The outboard ticking over: a train of low pops (a thump and a burst of dark noise) over a steady hum. Played
-# faster and louder as the barge picks up speed.
-static func engine_loop() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 18
-	var loop_frames := int(ENGINE_LOOP_SECONDS * MIX_RATE)
-	var frame_count := loop_frames + int(LOOP_CROSSFADE_SECONDS * MIX_RATE)
-	var frames_per_pop := int(MIX_RATE / ENGINE_FIRING_HZ)
-	var pop_seconds := frames_per_pop / MIX_RATE
-	var samples := PackedFloat32Array()
-	var dark_noise := 0.0
-	var pop_loudness := 1.0
-	for frame in frame_count:
-		var frame_in_pop := frame % frames_per_pop
-		if frame_in_pop == 0:
-			pop_loudness = rng.randf_range(0.7, 1.0)  # No two pops quite alike, so it doesn't buzz
-			dark_noise = 0.0
-		var seconds_in_pop := frame_in_pop / MIX_RATE
-		var white := rng.randf() * 2.0 - 1.0
-		dark_noise += (white - dark_noise) * 0.15
-		var pop_envelope := exp(-seconds_in_pop * 45.0) * (1.0 - seconds_in_pop / pop_seconds)
-		var pop := (sin(TAU * 70.0 * seconds_in_pop) * 0.6 + dark_noise * 0.5) * pop_envelope * pop_loudness
-		var seconds := frame / MIX_RATE
-		var hum := sin(TAU * 36.0 * seconds) * 0.15 + sin(TAU * 54.0 * seconds) * 0.08
-		samples.append((pop + hum) * 0.6)
-	return _to_wav(_fold_into_loop(samples, loop_frames), true)
-
-# Canal water slapping the hull: dark, rolling noise that swells and falls in uneven laps, with the odd plip
-static func water_lap_loop() -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 41
-	var loop_frames := int(WATER_LAP_LOOP_SECONDS * MIX_RATE)
-	var frame_count := loop_frames + int(LOOP_CROSSFADE_SECONDS * MIX_RATE)
-	var plip_starts: Array[int] = []
-	for plip in WATER_LAP_PLIPS:
-		plip_starts.append(rng.randi_range(0, loop_frames - 1))
-	var samples := PackedFloat32Array()
-	var brown := 0.0
-	var rolling := 0.0
-	for frame in frame_count:
-		var seconds := frame / MIX_RATE
-		var white := rng.randf() * 2.0 - 1.0
-		brown = clampf(brown + white * 0.03, -1.0, 1.0) * 0.995
-		rolling += (brown - rolling) * 0.08
-		# Two slow swells a whole number of times round the loop, so the laps line up at the seam
-		var big_lap := 0.5 + 0.5 * sin(TAU * 3.0 * seconds / WATER_LAP_LOOP_SECONDS)
-		var small_lap := 0.5 + 0.5 * sin(TAU * 5.0 * seconds / WATER_LAP_LOOP_SECONDS + 1.3)
-		var swell := 0.35 + 0.65 * big_lap * big_lap * (0.6 + 0.4 * small_lap)
-		samples.append(rolling * swell * 2.2)
-	# Each plip is a tiny rising chirp laid over the water
-	var plip_frames := int(0.08 * MIX_RATE)
-	for plip_start in plip_starts:
-		for frame_in_plip in plip_frames:
-			var plip_seconds := frame_in_plip / MIX_RATE
-			var plip_hz := lerpf(600.0, 1400.0, float(frame_in_plip) / plip_frames)
-			samples[plip_start + frame_in_plip] += sin(TAU * plip_hz * plip_seconds) * exp(-plip_seconds * 60.0) * 0.12
-	return _to_wav(_fold_into_loop(samples, loop_frames), true)
 
 # The reel's winch hauling line: ratchet clicks over a thin gear whine and a low rumble. Pitched up as the reel
 # turns faster and the line strains.

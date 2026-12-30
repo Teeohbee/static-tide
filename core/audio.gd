@@ -116,13 +116,6 @@ const MINIMUM_SECONDS_BETWEEN_REPEATS := 0.06
 const CUE_HISTORY_LIMIT := 32
 
 const SILENT_DB := -60.0
-# The engine at a standstill and flat out; its loop plays faster as the barge speeds up
-const ENGINE_IDLE_DB := -30.0
-const ENGINE_FULL_DB := -15.0
-const ENGINE_IDLE_PITCH := 0.75
-const ENGINE_FULL_PITCH := 1.5
-const WATER_LAP_DB := -24.0
-const WATER_LAP_SPEED_BOOST_DB := 4.0  # Under way, the water slaps the hull a little harder
 const INDOORS_DUCK_DB := 14.0  # Inside Rui's shop the barge and the canal are out of earshot, nearly
 # The loops glide to where they should be rather than jumping, in decibels and pitch a second
 const LOOP_FADE_DB_PER_SECOND := 40.0
@@ -266,15 +259,6 @@ func silence() -> void:
 # Under a roof the barge and the canal drop away
 func set_indoors(on: bool) -> void:
 	indoors = on
-
-# How loud the engine is at speed_ratio (0 standing, 1 flat out); silent while the barge is tied up
-func engine_volume_db(speed_ratio: float, engine_running: bool) -> float:
-	if not engine_running:
-		return SILENT_DB
-	return lerpf(ENGINE_IDLE_DB, ENGINE_FULL_DB, clampf(speed_ratio, 0.0, 1.0))
-
-func engine_pitch(speed_ratio: float) -> float:
-	return lerpf(ENGINE_IDLE_PITCH, ENGINE_FULL_PITCH, clampf(speed_ratio, 0.0, 1.0))
 
 # The ratchet clicks faster the harder you reel, and the whine climbs as the line strains
 func winch_pitch(reel_strength: float, line_strain: float) -> float:
