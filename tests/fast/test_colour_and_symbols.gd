@@ -22,11 +22,6 @@ func test_hearts_and_stars_read_as_counts_in_plain_text() -> void:
 	assert_str(Locals.heart_text(0)).is_equal("0/%d" % Locals.MAX_HEARTS)
 	assert_str(FishDb.star_text(2)).is_equal("2/3")
 
-func test_menu_rows_carry_hearts_as_a_meter_to_draw() -> void:
-	var row := ZoneMenu.gift_row("rui")
-	assert_array(row.meter).is_equal(["heart", Locals.hearts(GameState.friendship.get("rui", 0)), Locals.MAX_HEARTS])
-	assert_str(row.get("value", "")).is_empty()
-
 func test_a_hollow_star_is_an_outline_and_a_filled_one_is_solid() -> void:
 	var canvas := RecordingCanvas.new()
 	UiKit.draw_star(canvas, Vector2.ZERO, 10.0, UiKit.AMBER, true)

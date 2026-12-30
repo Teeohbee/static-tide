@@ -52,7 +52,6 @@ func test_watching_it_ends_with_the_roof_to_yourself() -> void:
 	await _new_game()
 	assert_int(home.mode).is_equal(Zone.Mode.OPEN)
 	assert_bool(home.hud.visible).is_false()
-	assert_str(home.cold_open_log.shown_text()).is_empty()
 	await runner.simulate_frames(int(HomeOpenMode.SECONDS * 60) + 10)
 	await _wait_for_cut()
 	await _hear_rui_out()

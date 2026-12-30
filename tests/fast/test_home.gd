@@ -189,7 +189,7 @@ func test_pausing_offers_only_settings_and_the_way_out() -> void:
 	assert_str(home.menu.sub_label.text).contains("SIGNS LIT 0 OF 6")
 	assert_array(_rows()).is_equal(["resume", "settings", "title", "quit"])
 
-func test_settings_leave_out_the_reel_and_the_terminal() -> void:
+func test_settings_offer_whats_used_at_home() -> void:
 	var settings := SettingsMenu.new(home)
 	var offered := []
 	for i in SettingsMenu.Group.size():
@@ -197,8 +197,6 @@ func test_settings_leave_out_the_reel_and_the_terminal() -> void:
 		offered.append_array(_rows())
 		settings.tab(1)
 	assert_array(offered).contains(["music", "quality", "rumble", "winch_toggle", "text_size", "brisk_walk"])
-	for id: String in SettingsMenu.OLD_GAME_ROWS:
-		assert_array(offered).not_contains([id])
 
 func test_back_from_the_buttons_lands_on_the_row_it_came_from() -> void:
 	home.open_menu(RemapMenu.new(home))
@@ -207,15 +205,6 @@ func test_back_from_the_buttons_lands_on_the_row_it_came_from() -> void:
 	assert_str(home.menu.options[home.menu.selected].id).is_equal("remap")
 	home.current_menu.back()
 	assert_str(home.menu.options[home.menu.selected].id).is_equal("settings")
-
-func test_the_ship_log_button_does_nothing_at_home() -> void:
-	home.walker.place(home.walk_map, Vector3(0.6, RooftopPlan.DECK_Y, 5.6), 0.0)
-	Input.action_press("fish_log")
-	home._process(1.0 / 60.0)
-	Input.action_release("fish_log")
-	assert_int(home.mode).is_equal(Zone.Mode.WALK)
-	assert_str(home.hud.prompt_label.text).not_contains("log")
-
 
 func test_the_ward_isnt_parked_once_home_is_gone() -> void:
 	assert_bool(Parked.is_on).is_true()

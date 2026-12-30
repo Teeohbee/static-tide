@@ -232,7 +232,7 @@ func test_settings_at_sea_leave_out_what_only_shows_at_home() -> void:
 		out.open_menu(settings)
 		offered.append_array(out.menu.options.map(func(row: Dictionary) -> String: return row.id))
 	assert_array(offered).contains(["music", "quality", "rumble", "winch_toggle", "invert_y", "text_size", "screen_effects"])
-	for id: String in NightOut.ONLY_AT_HOME + SettingsMenu.OLD_GAME_ROWS:
+	for id: String in NightOut.ONLY_AT_HOME:
 		assert_array(offered).not_contains([id])
 
 func _at_the_winch(toggle: bool) -> NightOut:

@@ -18,7 +18,7 @@ func test_no_hud_text_is_under_20_px_at_800p() -> void:
 	for part: String in Hud.TEXT:
 		assert_int(Hud.TEXT[part]).override_failure_message(part).is_greater_equal(20)
 
-func test_the_hud_steps_back_while_a_menu_dialogue_or_the_log_is_open() -> void:
+func test_the_hud_steps_back_while_a_menu_or_dialogue_is_open() -> void:
 	var hud := _hud()
 	hud.dimmed = true
 	_run(hud, 0.6)
@@ -29,9 +29,9 @@ func test_the_hud_steps_back_while_a_menu_dialogue_or_the_log_is_open() -> void:
 	_run(hud, 0.6)
 	assert_float(hud.readout.modulate.a).is_equal(1.0)
 
-func test_a_zone_dims_the_hud_for_menus_dialogue_and_the_log_only() -> void:
+func test_a_zone_dims_the_hud_for_menus_and_dialogue_only() -> void:
 	for mode: Zone.Mode in Zone.Mode.values():
-		var dim: bool = mode in [Zone.Mode.MENU, Zone.Mode.DIALOGUE, Zone.Mode.LOG]
+		var dim: bool = mode in [Zone.Mode.MENU, Zone.Mode.DIALOGUE]
 		assert_bool(Zone.hud_dimmed_in(mode)).override_failure_message(Zone.Mode.keys()[mode]).is_equal(dim)
 
 func test_a_place_card_waits_for_the_comms_toast() -> void:

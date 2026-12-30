@@ -1,13 +1,12 @@
 class_name Zone
 extends MenuHost
 # A place the game is played in, with your barge at it: the screen, the menus, talk, sleep, the hour, the weather and the
-# modes. Ward and Home each build their own place and say what's different about it.
+# modes. Home builds the place and says what's different about it.
 
-enum Mode { TITLE, ROAM, DIALOGUE, MENU, LOG, WALK, TERMINAL, FISH, HINT, DOCK, OPEN, CREDITS, SIGNS, PASSAGE, DELIVERY }
+enum Mode { TITLE, DIALOGUE, MENU, WALK, OPEN, SIGNS, PASSAGE, DELIVERY }
 
 const FOV := 56.7  # The reference's lens
 
-var terminal_app_to_open := ""  # The app the next open_terminal() asked for, read by TerminalMode
 var mode := Mode.TITLE
 var mode_controllers: Dictionary = {}  # Zone.Mode -> ZoneMode (see world/modes/)
 var walking: WalkMode  # The walking mode, which knows who and what is in reach ashore
@@ -22,13 +21,7 @@ var rng := RandomNumberGenerator.new()
 var ui: CanvasLayer
 var hud: Hud
 var dialogue: DialogueBox
-var hint_card: HintCard
-var ship_log: ShipLogView
 var title: TitleScreen
-var terminal: TerminalScreen  # The barge's terminal, drawn in its own viewport
-var terminal_view: TerminalView  # The terminal filling the screen while it's in use
-var cold_open_log: ColdOpenLog
-var credits: CreditsRoll
 var focus_pause: FocusPause
 var dim: ColorRect
 
@@ -36,7 +29,7 @@ static var settings_path := GameSettings.DEFAULT_PATH  # Tests point it at a scr
 enum Back { TITLE, IN_THE_MORNING, AT_DUSK }
 
 static var back_from_sea := Back.TITLE  # How NightOut hands the player back
-static var cold_open := true  # A new game opens on ColdOpen; tests and tools turn it off
+static var cold_open := true  # A new game opens on Mode.OPEN; tests and tools turn it off
 
 var back_to := "Back to the water"  # The pause menu's way out
 var _after_dialogue: Callable
@@ -45,8 +38,8 @@ var _rest_shot := 0.0  # Seconds of sailing the rest shot has left: INF while fa
 const REST_FADE_SECONDS := 1.6
 const REST_WAKE_SECONDS := 1.5
 var _buffered: Array[String] = []
-const LOOKING_MODES: Array[Mode] = [Mode.ROAM, Mode.WALK, Mode.FISH, Mode.DOCK, Mode.DIALOGUE]
-const BUFFERED_ACTIONS: Array[String] = ["back", "pause", "fish_log", "rest", "next_target"]
+const LOOKING_MODES: Array[Mode] = [Mode.WALK, Mode.DIALOGUE]
+const BUFFERED_ACTIONS: Array[String] = ["back", "pause", "next_target"]
 var camera_rig: CameraRig  # Where the camera looks from, for each kind of shot
 var _last_daylight := -1.0
 var _last_hour := -1.0
@@ -58,11 +51,6 @@ const MIST := 0.012  # Fog's own thickness, times how much more than usual the w
 var _flash_frames := 0
 var _emitters_by_day: Variant = null
 var _storm := false
-var story_music := ""  # "finale" or "ending" while the story plays its own music
-var story_shot := ""  # The staged conversation's shot (StoryStaging), or ""
-var _staging: Array = []
-var _story_shot_time := 0.0
-var _story_speaker := ""
 var _dusk_time := -1.0  # Seconds into the dusk wave, or below zero when none is running
 var _daylight := 0.0
 var _weather_day := -1  # The day whose weather is showing
@@ -119,12 +107,6 @@ func camera_shot() -> CameraRig.Shot:
 func free_mode() -> Mode:
 	return Mode.WALK
 
-func is_ashore() -> bool:
-	return true
-
-func is_indoors() -> bool:
-	return false
-
 # Everything back where a day starts
 func _begin_here() -> void:
 	pass
@@ -136,13 +118,6 @@ func _settle_people() -> void:
 func _run_place(_delta: float) -> void:
 	pass
 
-func pass_time(seconds: float) -> void:
-	GameState.advance_time(seconds)
-
-# Fishing, the ship log and the terminal, which only the ward still has
-func has_old_game() -> bool:
-	return true
-
 # Lines for the pause menu on how far you've got
 func progress() -> Array[String]:
 	return []
@@ -153,8 +128,8 @@ func local_menu(_local: String) -> ZoneMenu:
 func cabin_menu() -> CabinMenu:
 	return CabinMenu.new(self)
 
-func passerby(id: String) -> Array:
-	return Story.passerby(id)
+func passerby(_id: String) -> Array:
+	return []
 
 func _welcome_line() -> String:
 	return ""
@@ -165,11 +140,7 @@ func _say_on_waking(when: String) -> void:
 func _wake_line(_when: String) -> String:
 	return ""
 
-# A staged conversation's own shot of the place
-func _cut_to(_shot: String) -> void:
-	pass
-
-func _clear_the_frame(_shot: String) -> void:
+func talk_to(_local: String) -> void:
 	pass
 
 func cold_open_view(_t: float) -> Transform3D:
@@ -179,7 +150,7 @@ func hail_view() -> Transform3D:
 	return camera.global_transform
 
 func hail() -> Array:
-	return ColdOpen.hail()
+	return []
 
 # By path: exports leave the script out, so nothing here may name its class
 func _add_dev_notes() -> void:
@@ -191,7 +162,6 @@ func apply_settings() -> void:
 	super()
 	look.light_touch = uses_deck_preset()
 	look.ink_on_people = settings.ink_on_people
-	terminal_view.crt_material.set_shader_parameter("scan_alpha", GameSettings.CRT_SCAN_ALPHAS[settings.crt])
 	walker.brisk = settings.brisk_walk
 	hud.apply_text_size()
 	title.effects = settings.screen_effects
@@ -216,22 +186,9 @@ func _build_ui() -> void:
 	menu = ChoiceMenu.new()
 	menu.chosen.connect(_on_menu_chosen)
 	ui.add_child(menu)
-	hint_card = HintCard.new()
-	ui.add_child(hint_card)
-	terminal = TerminalScreen.new()
-	add_child(terminal)
-	barge.mount_terminal(terminal.get_texture())
-	terminal_view = TerminalView.new(terminal.get_texture())
-	ui.add_child(terminal_view)
-	ship_log = ShipLogView.new()
-	ui.add_child(ship_log)
 	title = TitleScreen.new()
 	title.chosen.connect(_on_title_chosen)
 	ui.add_child(title)
-	cold_open_log = ColdOpenLog.new()
-	ui.add_child(cold_open_log)
-	credits = CreditsRoll.new()
-	ui.add_child(credits)
 	focus_pause = FocusPause.new()
 	focus_pause.allowed = func() -> bool: return mode != Mode.TITLE
 	ui.add_child(focus_pause)
@@ -351,18 +308,15 @@ func _process(delta: float) -> void:
 	else:
 		mode_controllers[mode].process(delta, input.with_buffered(_buffered))
 		_buffered = []
-		if mode != Mode.ROAM:
-			barge.drive(0.0, 0.0, delta)
+		barge.drive(0.0, 0.0, delta)
 	_look_around(input, delta)
 	_hold_rest_shot(delta)
-	_run_story_shot(delta)
 	_apply_time_of_day()
 	_run_place(delta)
 	_run_dusk_wave(delta)
 	_fade_flash()
-	Ambience.on_water = not is_ashore()
-	Ambience.at_terminal = mode == Mode.TERMINAL
-	Ambience.set_music_state(Score.state_for(barge.rig.hauling, Ambience.indoors, Ambience.storming, _daylight, story_music))
+	Ambience.on_water = false
+	Ambience.set_music_state(Score.state_for(false, Ambience.indoors, Ambience.storming, _daylight))
 	camera_rig.menu_beside = mode == Mode.MENU and menu.docked_right
 	hud.dimmed = hud_dimmed_in(mode)
 	camera_rig.update(delta, camera_shot())
@@ -403,61 +357,6 @@ func _stage_line(line: Dictionary) -> void:
 	var speaker := speaking_local(String(line.who))
 	if speaker:
 		speaker.gesture(FigureIdle.gesture_for(line))
-	if _staging.is_empty():
-		return
-	var staged: Dictionary = _staging[mini(dialogue.index, _staging.size() - 1)]
-	_stage_music(staged.music)
-	_stage_shot(staged.shot, String(line.who))
-
-func _stage_music(music: String) -> void:
-	match music:
-		"finale", "ending":
-			story_music = music
-		"hush":
-			if story_music == "":
-				story_music = "finale"
-		_:
-			story_music = ""
-	Ambience.hush(music == "hush", StoryStaging.HUSH_SECONDS)
-
-func _stage_shot(shot: String, who: String) -> void:
-	if shot == "":
-		return
-	if shot != story_shot:
-		_story_shot_time = 0.0
-		_cut_to(shot)
-	story_shot = shot
-	_clear_the_frame(shot)
-	if shot == "speaker" and speaking_local(who) != null:
-		_story_speaker = who
-	camera_rig.hold = true
-
-# A push-in eases on toward the speaker; the fisher, if they're on the radio
-func _run_story_shot(delta: float) -> void:
-	if story_shot != "speaker":
-		return
-	_story_shot_time += delta
-	var face: Vector3
-	var facing: float
-	var local := speaking_local(_story_speaker) if _story_speaker != "" else null
-	if local != null:
-		face = locals[UiKit.portrait_for(_story_speaker)].global_position + Vector3(0, 1.55, 0)
-		facing = local.face_yaw
-	else:
-		face = walker.global_position + Vector3(0, 1.55, 0) if is_ashore() else barge.fisher_face()
-		facing = walker.heading if is_ashore() else barge.heading - PI * 0.6  # Off the quarter, clear of the wheelhouse
-	var target := StoryStaging.push_shot(face, facing, _story_shot_time / StoryStaging.PUSH_SECONDS)
-	camera.global_transform = camera.global_transform.interpolate_with(target, 1.0 - exp(-2.0 * delta))
-
-func _end_staging() -> void:
-	if _staging.is_empty():
-		return
-	_staging = []
-	story_shot = ""
-	_story_speaker = ""
-	camera_rig.hold = false
-	_clear_the_frame("")
-	_stage_music("")
 
 func _mouth_the_words(who: String) -> void:
 	var speaker := speaking_local(who)
@@ -468,17 +367,14 @@ func local_idle(id: String) -> FigureIdle:
 	return locals[id].get_node("Idle")
 
 static func hud_dimmed_in(m: Mode) -> bool:
-	return m in [Mode.MENU, Mode.DIALOGUE, Mode.LOG]
+	return m in [Mode.MENU, Mode.DIALOGUE]
 
 func _build_mode_controllers() -> void:
 	mode_controllers = {
 		Mode.TITLE: TitleMode.new(self),
 		Mode.DIALOGUE: DialogueMode.new(self),
 		Mode.MENU: MenuMode.new(self),
-		Mode.LOG: LogMode.new(self),
-		Mode.TERMINAL: TerminalMode.new(self),
-		Mode.HINT: HintMode.new(self),
-		Mode.OPEN: ColdOpenMode.new(self),
+		Mode.OPEN: ZoneMode.new(self),
 		Mode.SIGNS: ZoneMode.new(self),
 		Mode.PASSAGE: ZoneMode.new(self),
 		Mode.DELIVERY: ZoneMode.new(self),
@@ -487,12 +383,11 @@ func _build_mode_controllers() -> void:
 func _set_mode(new_mode: Mode) -> void:
 	mode_controllers[mode].exit()
 	mode = new_mode
-	hud.visible = mode in [Mode.ROAM, Mode.WALK, Mode.DIALOGUE, Mode.MENU, Mode.FISH, Mode.HINT, Mode.DOCK]
+	hud.visible = mode in [Mode.WALK, Mode.DIALOGUE, Mode.MENU]
 	title.visible = mode == Mode.TITLE
-	dim.visible = mode in [Mode.MENU, Mode.LOG]
+	dim.visible = mode == Mode.MENU
 	hud.credits_at_once = mode == Mode.MENU
-	if mode != Mode.ROAM:
-		hud.set_prompt("")
+	hud.set_prompt("")
 	target_marker.put_out()
 	mode_controllers[mode].enter()
 
@@ -502,27 +397,22 @@ func _set_mode(new_mode: Mode) -> void:
 func rest() -> void:
 	var to: Dictionary = GameState.rest_target()
 	var when := ""
-	var hinted := false
 	_rest_shot = INF
 	Ambience.set_indoors(true)
 	create_tween().tween_property(barge.cabin_lamp, "light_energy", 0.0, REST_FADE_SECONDS)
 	await fx.slow_fade(func() -> void:
 		when = GameState.rest()
-		barge.can_move = not is_ashore()
 		GameState.save()
-		Ambience.set_indoors(is_indoors())
+		Ambience.set_indoors(false)
 		_apply_time_of_day(true)
 		camera_rig.snap(CameraRig.Shot.REST)
 		_rest_shot = REST_WAKE_SECONDS
-		hinted = when == "morning" and show_hint(Onboarding.FIRST_MORNING)
 	, "DAY %02d" % to.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(to.day).to_upper(), to.hour, Calendar.WEATHER_NAMES[Calendar.weather(to.day)].to_upper()], 1.0, REST_FADE_SECONDS)
-	if not hinted:
-		_say_on_waking(when)
+	_say_on_waking(when)
 
 # Out on NightOut until daybreak. The save waits at dusk, so a night that's quit starts again from there.
 func go_hauling() -> void:
 	GameState.save()
-	barge.can_move = false
 	await _put_to_sea()
 	await fx.go_dark()
 	SceneSwap.to(self, NightOut.SCENE)
@@ -544,30 +434,20 @@ func _come_back_from_sea() -> void:
 	camera_rig.snap(CameraRig.Shot.REST)
 	_rest_shot = REST_WAKE_SECONDS
 	_come_alongside()
-	var hinted := show_hint(Onboarding.FIRST_MORNING)
 	await fx.come_up("DAY %02d" % GameState.day, "%s  //  %02d:00  //  %s" % [Calendar.date_text(GameState.day).to_upper(), int(GameState.hour), Calendar.WEATHER_NAMES[GameState.weather()].to_upper()], 1.0)
-	if not hinted:
-		_say_on_waking("morning")
+	_say_on_waking("morning")
 
 func is_resting() -> bool:
 	return _rest_shot > 0.0
 
 # The waking shot holds a moment of sailing time, until it's over or the helm moves
 func _hold_rest_shot(delta: float) -> void:
-	if _rest_shot <= 0.0 or mode != free_mode() or fx.is_busy():  # A hint card holds it, as it holds the clock
+	if _rest_shot <= 0.0 or mode != free_mode() or fx.is_busy():
 		return
 	_rest_shot -= delta
 	var input := WardInput.new()
 	if input.stick().length() > 0.1 or input.throttle() != 0.0:
 		_rest_shot = 0.0
-
-# A first-time hint on its card, once ever; false if it has been seen
-func show_hint(moment: String) -> bool:
-	if GameState.take_hint(moment) == "":
-		return false
-	hint_card.show_hint(moment)
-	_set_mode(Mode.HINT)
-	return true
 
 # Puts the marker and the one prompt on what A will do
 func show_target(target: Dictionary, among: TargetPicker, others := []) -> void:
@@ -580,65 +460,12 @@ func show_target(target: Dictionary, among: TargetPicker, others := []) -> void:
 
 # --- Locals ---
 
-func talk_to(local: String) -> void:
-	if local == "rui":
-		var ending_was_seen := GameState.flag("ending_seen")
-		var greeting := Story.rui_greeting()
-		GameState.apply_story_effects(greeting.effects)
-		var lines := greeting.lines
-		GameState.save()
-		if lines.is_empty():
-			open_menu(local_menu("rui"))
-		elif GameState.flag("ending_seen") and not ending_was_seen:
-			play_dialogue(lines, _set_mode.bind(Mode.CREDITS))  # The ending: the credits roll after her last line
-		else:
-			play_dialogue(lines, open_menu.bind(local_menu("rui")))
-	elif local == "yuki":
-		var yuki := Story.yuki_visit()
-		GameState.apply_story_effects(yuki.effects)
-		GameState.save()
-		play_dialogue(yuki.lines, _resume_free)
-	else:
-		var visit := Story.hex_visit()
-		GameState.apply_story_effects(visit.effects)
-		GameState.save()
-		play_dialogue(visit.lines, open_menu.bind(local_menu("hex")))
-
-# Stepping back from the terminal: a job whose board was just solved is told now (always tell), and pays when the
-# client has had their say. A telling cut short by quitting plays the next time
-func tell_or_resume() -> void:
-	var job_id := JobBook.job_to_tell(GameState.jobs)
-	if job_id == "":
-		_resume_free()
-		_point_to_the_board()
-		return
-	var telling := JobBook.telling(GameState.jobs, job_id)
-	play_dialogue(telling.lines, _finish_telling.bind(telling.effects))
-
-# The first time you step back with a job open, a hint says where its blanks are
-func _point_to_the_board() -> void:
-	var any_job_open := GameState.jobs.keys().any(func(job_id: String) -> bool: return JobBook.state(GameState.jobs, job_id) == JobBook.OPEN)
-	if not any_job_open:
-		return
-	show_hint(Onboarding.FIRST_JOB)
-
-func _finish_telling(effects: Array) -> void:
-	GameState.apply_story_effects(effects)
-	GameState.save()
-	if JobBook.job_to_tell(GameState.jobs) != "":
-		tell_or_resume()
-	else:
-		_resume_free()
-
 func play_dialogue(lines: Array, then: Callable) -> void:
 	if not GameState.flag("motif_heard_mei") and lines.any(func(l: Dictionary) -> bool: return UiKit.portrait_for(l.who) == "rui" and "Mei" in l.text):
 		GameState.set_flag("motif_heard_mei")
 		Ambience.play_motif()
 	_after_dialogue = then
-	_staging = StoryStaging.resolve(lines) if StoryStaging.is_staged(lines) else []
-	if not _staging.is_empty():
-		_story_shot_time = 0.0
-	menu.close(false)  # Rui's stall menu reopens after she's done talking; it shouldn't sit under the dialogue box
+	menu.close(false)  # Hex's menu reopens after she's done talking; it shouldn't sit under the dialogue box
 	_set_mode(Mode.DIALOGUE)
 	dialogue.play(lines)
 
@@ -647,7 +474,6 @@ func _on_barge_bumped(impact: float, _at: Vector3) -> void:
 	camera_rig.shake(impact)
 
 func _on_dialogue_finished() -> void:
-	_end_staging()
 	if _after_dialogue.is_valid():
 		var then := _after_dialogue
 		_after_dialogue = Callable()
@@ -725,7 +551,7 @@ func _cut_to_new_game() -> void:
 # --- Menus ---
 
 func open_menu(zone_menu: ZoneMenu, keep_row := 0) -> void:
-	menu.dock_right(is_ashore() and camera_rig.talk_focus != Vector3.INF)
+	menu.dock_right(camera_rig.talk_focus != Vector3.INF)
 	super(zone_menu, keep_row)
 
 func pause_menu() -> ZoneMenu:
@@ -741,19 +567,6 @@ func tell(text: String) -> void:
 func _on_menu_shown() -> void:
 	_set_mode(Mode.MENU)
 
-# Steps aft to the barge's terminal: the camera pushes into the screen and the controls hand over (TerminalMode)
-# app_id opens one of its apps straight away ("reel" to fish the spot), or "" for its home screen
-func open_terminal(app_id := "") -> void:
-	Audio.play_cue("ui_select")
-	terminal_app_to_open = app_id
-	_set_mode(Mode.TERMINAL)
-
-func open_log() -> void:
-	Audio.play_cue("ui_select")
-	ship_log.open()
-	_set_mode(Mode.LOG)
-
-# The fisher comes back aboard and the barge goes home
 func go_to_title() -> void:
 	_begin_here()
 	_open_title()
@@ -777,17 +590,16 @@ func _start_game(fresh: bool) -> void:
 	elif fresh:
 		hud.toast(_welcome_line(), 7.0)
 
-# Rui's last line of the hail hands the barge over
+# Rui's last line of the hail hands the roof over
 func after_cold_open() -> void:
 	blink_to(func() -> void:
 		camera_rig.hold = false
 		_resume_free()
-		barge.can_move = not is_ashore()
 		snap_camera()
 	)
 	hud.toast(_welcome_line(), 7.0)
 
-# Back to whatever you were doing before a menu, a conversation or the ship log: walking if ashore, else sailing
+# Back to whatever you were doing before a menu or a conversation
 func _resume_free() -> void:
 	camera_rig.talk_focus = Vector3.INF
 	_set_mode(free_mode())

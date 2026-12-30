@@ -200,10 +200,6 @@ func _animate_world(delta: float) -> void:
 	WardSet.move_the_city(city, look.time)
 	life.move(look.time)
 
-# The day waits for you
-func pass_time(_seconds: float) -> void:
-	pass
-
 func go_hauling() -> void:
 	GameState.cast_off()
 	super()
@@ -225,9 +221,6 @@ func _come_alongside() -> void:
 		_resume_free(), CONNECT_ONE_SHOT)
 
 # --- Talk ---
-
-func has_old_game() -> bool:
-	return false
 
 func progress() -> Array[String]:
 	var lines: Array[String] = []
@@ -252,9 +245,6 @@ func passerby(id: String) -> Array:
 
 func talk_to(local: String) -> void:
 	play_dialogue(passerby(local), open_menu.bind(local_menu(local)) if local == "hex" else _resume_free)
-
-func show_hint(_moment: String) -> bool:
-	return false
 
 func _welcome_line() -> String:
 	return WELCOME
