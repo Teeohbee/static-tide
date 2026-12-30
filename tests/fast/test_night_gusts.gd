@@ -56,6 +56,26 @@ func test_it_is_seen_some_seconds_before_it_is_felt() -> void:
 			seen[1] = seen[0])
 	assert_float(seen[1]).is_between(2.0, 6.0)
 
+func test_it_comes_off_her_bow_on_the_way_out_and_never_against_the_wind() -> void:
+	for going: Vector2 in [-NightSea.WIND, NightSea.WIND]:
+		for blow in 20:
+			sea.gusts.cast_off("storm")
+			while sea.gusts.strength <= 0.0:
+				sea.gusts.step(OUT_AT_SEA, going * 4.0, true, STEP)
+			assert_float(sea.gusts.way.dot(NightSea.WIND)).is_greater(-0.001)
+			assert_float(absf(sea.gusts.way.dot(going.orthogonal()))).is_greater(0.7)
+			assert_float(sea.gusts.way.dot(going)).is_less(0.001)
+
+func test_a_gust_is_spent_before_the_next_one_blows() -> void:
+	var last := {"way": sea.gusts.way, "strength": 0.0, "blown": 0}
+	_sail("storm", 1800.0, func() -> void:
+		if sea.gusts.way != last.way:
+			last.blown += 1
+			assert_float(last.strength).is_zero()
+		last.way = sea.gusts.way
+		last.strength = sea.gusts.strength)
+	assert_int(last.blown).is_greater(50)
+
 func test_the_slowest_engine_holds_its_line_across_the_hardest_gusts() -> void:
 	var furthest := [0.0]
 	_sail("storm", 120.0, func() -> void: furthest[0] = maxf(furthest[0], absf(tug.position.z - OUT_AT_SEA.y)),

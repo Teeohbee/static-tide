@@ -162,6 +162,30 @@ vec3 swell_shade(vec3 c, vec3 at, vec3 wave, float to_water) {
 	return mix(c, lit * vec3(1.35, 2.00, 1.80), step(1.05, up) * 0.50 * through * (1.0 - struck));
 }
 
+// Where a gust has hold of the water: roughened dark behind a pale lip, and streaked the way it blows
+vec3 ruffled(vec3 c, vec3 at, float to_water, float calm) {
+	float blows = sea.air.z;
+	if (blows <= 0.0) {
+		return c;
+	}
+	float share = gust_at(at.xz) * (1.0 - calm);
+	if (share <= 0.0) {
+		return c;
+	}
+	vec2 way = sea.gust.zw;
+	vec2 off = at.xz - sea.gust.xy;
+	vec2 q = vec2(dot(at.xz, way) - uSea * 9.0, dot(at.xz, vec2(way.y, -way.x)));
+	float ragged = (nz(vec2(q.y * 0.05, uSea * 0.02)).g - 0.5) * 9.0;
+	float lip = smoothstep(GUST.x - 13.0, GUST.x - 6.0, dot(off, way) + ragged) * smoothstep(0.0, 0.25, share);
+	float streaks = smoothstep(0.60 - 0.10 * lip, 0.66 - 0.10 * lip, nz(q * vec2(0.010, 0.42)).g) * smoothstep(0.40, 0.56, nz(q * vec2(0.030, 0.15) + 2.3).r + lip * 0.2);
+	float there = min(blows / 0.25, 1.0);  // Comes and goes with the push, and whole in any gust at its height
+	float near = falling(300.0, 180.0, to_water);
+	vec3 pale = foam_light() * vec3(0.92, 1.22, 1.16);
+	c = mix(c, ward.deep.rgb * 0.5, share * there * 0.45);
+	c = mix(c, pale, lip * near * mix(0.24, 0.60, smoothstep(30.0, 100.0, to_water)) * blows);
+	return mix(c, pale, share * there * streaks * near * mix(0.35, 0.60, blows) * mix(0.7, 1.4, lip));
+}
+
 // White water: torn along the crests, then lace on the backs and long streaks down the wind
 vec3 white_water(vec3 c, vec3 at, vec3 wave, float to_water) {
 	float rough = uSwell * shelter(at.xz);
@@ -272,6 +296,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	c = mix(c, stroke, w.pen * mix(0.70, 0.85, uNight));
 	c = mix(c, mix(ward.light_up.rgb * 1.1, back + 0.2, uNight * 0.6), step(0.3, ring) * 0.8);
 	c = mix(c, AMBER * 0.8, westward(rd) * sea.air.x * uNight * smoothstep(25.0, 170.0, to_water) * (0.12 + 0.34 * w.band));
+	c = ruffled(c, at, to_water, max(sign.still, sign.lee));
 	c = mix(white_water(c, at, wave, to_water), c, sign.still);
 	vec3 calm = mix(ward.horizon.rgb, ward.zenith.rgb, 0.35) + vec3(0.015, 0.065, 0.075) * uNight;
 	c = mix(c, calm, sign.still * 0.72 * smoothstep(10.0, 30.0, to_water));

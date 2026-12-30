@@ -38,7 +38,10 @@ func test_the_shader_has_the_same_waves() -> void:
 	for i in ours.size():
 		assert_float(numbers[i]).is_equal_approx(ours[i], 0.0001)
 	for line: String in ["SHARP = %s" % NightSea.SHARP, "const vec3 LEE = vec3(%.1f, %.1f, %.2f)" % [NightSea.LEE.x, NightSea.LEE.y, NightSea.LEE.z],
-			"STORM_LEE = vec2(%.1f, %.1f)" % [NightSea.STORM_LEE.x, NightSea.STORM_LEE.y], "LIGHT_SWELL = %.2f" % NightSea.LIGHT, "REEF = vec3(25.0, 120.0, 0.45)"]:
+			"STORM_LEE = vec2(%.1f, %.1f)" % [NightSea.STORM_LEE.x, NightSea.STORM_LEE.y], "LIGHT_SWELL = %.2f" % NightSea.LIGHT, "REEF = vec3(25.0, 120.0, 0.45)",
+			"GUST = vec2(%.1f, %.1f)" % [NightGusts.LONG * 0.5, NightGusts.WIDE * 0.5],
+			"GUST_EDGES = vec3(%.1f, %.1f, %.1f)" % [NightGusts.EDGES.x, NightGusts.EDGES.y, NightGusts.EDGES.z],
+			"along = dot(off, sea.gust.zw)", "across = abs(dot(off, vec2(sea.gust.w, -sea.gust.z)))"]:
 		assert_str(shader).contains(line)
 
 func test_the_picture_and_the_surfaces_have_the_same_lamps() -> void:

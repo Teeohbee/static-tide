@@ -319,6 +319,47 @@ func test_the_sea_gets_up_with_the_weather() -> void:
 		out.cast_off(weather)
 		assert_float(out.sea.swell).override_failure_message(weather).is_equal(NightSea.SWELLS[weather])
 
+func test_a_storm_night_has_gusts_and_the_shader_is_told_which_way_they_go() -> void:
+	var out := _night_out()
+	out.cast_off("storm")
+	var gusts := out.sea.gusts
+	for second in 60:
+		if gusts.strength <= 0.0:
+			gusts.step(Vector2(-300, 90), Vector2.LEFT, true, 0.5)
+	assert_float(gusts.strength).is_greater(0.0)
+	var numbers := out.look.sea_numbers()
+	assert_float(numbers[14]).is_equal_approx(gusts.strength, 0.001)
+	assert_array(Array(numbers.slice(16))).is_equal(Array(PackedFloat32Array([gusts.middle.x, gusts.middle.y, gusts.way.x, gusts.way.y])))
+
+func test_gusts_leave_the_still_water_over_a_find_alone() -> void:
+	var out := _night_out()
+	var gusts := out.sea.gusts
+	gusts.strength = 1.0
+	for lying in out.night.lying:
+		gusts.middle = lying.at
+		assert_float(gusts.felt(lying.at)).is_zero()
+
+func test_it_blows_only_while_shes_sailing_and_nothing_holds_the_game() -> void:
+	var out := _night_out()
+	await _until(func() -> bool: return not out.fx.is_busy())
+	assert_bool(_blows(out)).is_true()
+	out.open_menu(SettingsMenu.new(out))
+	assert_bool(_blows(out)).is_false()
+	out.menu.close()
+	assert_bool(_blows(out)).is_true()
+	out.leaving = true
+	assert_bool(_blows(out)).is_false()
+	out.leaving = false
+	_stop_over_something(out)
+	assert_bool(_blows(out)).is_false()
+
+func _blows(out: NightOut) -> bool:
+	out.sea.gusts.cast_off("storm")
+	for frame in 40:
+		out.sea.gusts._next_in = minf(out.sea.gusts._next_in, 0.0)
+		out._process(0.01)
+	return out.sea.gusts.strength > 0.0
+
 func test_a_night_has_its_days_weather() -> void:
 	while GameState.weather() != "storm":
 		GameState.day += 1

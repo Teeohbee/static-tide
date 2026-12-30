@@ -5,14 +5,15 @@ extends RefCounted
 const BLOWS := {"downpour": 0.45, "storm": 1.0}  # How hard at most, by Calendar.WEATHERS
 const EVERY := {"downpour": Vector2(24.0, 42.0), "storm": Vector2(14.0, 27.0)}  # Seconds from one to the next
 const WEAKEST := 0.6  # Share of that a gust can be
-const OFF_THE_WIND := Vector2(0.9, 1.4)  # Radians: her way out lies along the wind, so they come in over one side
+const OFF_HER_BOW := Vector2(0.8, 1.2)  # Radians: far enough round to shove her, near enough ahead to be seen coming
 const SPEED := 13.0  # Metres a second
-const REACHES_HER := 5.0  # Seconds from when it's seen to when its middle is over her
+const REACHES_HER := 7.0  # Seconds from when it's seen to when its middle is over her
 const LONG := 44.0  # Metres, the way it's going...
-const WIDE := 120.0  # ...and across
-const EDGES := Vector3(9.0, 16.0, 26.0)  # Metres it takes to build at its front, and to die at its back and its sides
+const WIDE := 170.0  # ...and across
+const EDGES := Vector3(9.0, 16.0, 45.0)  # Metres it takes to build at its front, and to die at its back and its sides
 const LEE := Vector2(2.6, 1.3)  # Times the width of still water: where a gust dies round it, and where it's gone
-const DIES := 1.2  # Seconds, when she stops to work
+const AHEAD := 30.0  # Metres its middle lies ahead of her, to put more of it in view
+const DIES := 1.2  # Seconds, when it is spent or she stops to work, and as long to build
 
 var rng := RandomNumberGenerator.new()
 var middle := Vector2.ZERO
@@ -21,6 +22,7 @@ var strength := 0.0
 var still: Array[Vector4] = []  # NightLook's own, so what looks calm is
 var _weather := ""
 var _next_in := INF
+var _hardest := 0.0
 var _left := 0.0  # Seconds before the one that's blowing is spent
 
 func _init() -> void:
@@ -29,19 +31,18 @@ func _init() -> void:
 func cast_off(weather: String) -> void:
 	_weather = weather
 	strength = 0.0
+	_hardest = 0.0
 	_left = 0.0
 	_wait()
 
 func step(at: Vector2, velocity: Vector2, may_blow: bool, delta: float) -> void:
 	if _next_in == INF:
 		return
-	if strength > 0.0:
-		middle += way * SPEED * delta
-		_left -= delta
-		if not may_blow:
-			strength = move_toward(strength, 0.0, delta / DIES)
-		if _left <= 0.0:
-			strength = 0.0
+	middle += way * SPEED * delta
+	_left -= delta
+	if not may_blow or _left <= 0.0:
+		_hardest = 0.0
+	strength = move_toward(strength, _hardest, delta / DIES)
 	if not may_blow:
 		return
 	_next_in -= delta
@@ -66,10 +67,14 @@ func felt(p: Vector2) -> float:
 
 func _blow(at: Vector2, velocity: Vector2) -> void:
 	var side := -1.0 if rng.randf() < 0.5 else 1.0
-	way = NightSea.WIND.rotated(side * rng.randf_range(OFF_THE_WIND.x, OFF_THE_WIND.y))
+	var astern := NightSea.WIND if velocity.is_zero_approx() else -velocity.normalized()
+	way = astern.rotated(side * rng.randf_range(OFF_HER_BOW.x, OFF_HER_BOW.y))
+	if way.dot(NightSea.WIND) < 0.0:
+		way = way.slide(NightSea.WIND.normalized()).normalized()  # Never against the wind
 	middle = at + (velocity - way * SPEED) * REACHES_HER
-	strength = float(BLOWS[_weather]) * rng.randf_range(WEAKEST, 1.0)
-	_left = REACHES_HER * 2.0
+	middle += velocity.normalized().project(way.orthogonal()) * AHEAD
+	_hardest = float(BLOWS[_weather]) * rng.randf_range(WEAKEST, 1.0)
+	_left = REACHES_HER * 2.0 - DIES
 
 func _wait() -> void:
 	_next_in = rng.randf_range(EVERY[_weather].x, EVERY[_weather].y) if EVERY.has(_weather) else INF
