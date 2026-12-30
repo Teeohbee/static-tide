@@ -25,6 +25,7 @@ const TRAM_TRACK := 1000.0
 const LAMP_HANGS := Vector3(1.3, 13.3, 0)  # From the foot of the lantern's mast
 const LAMP_TURNS := 1.5  # Radians a second
 const LAMP_SWING := 2.4
+const SCORE_ENDS_IN := 0.3  # Seconds, if the old score is still going when the night opens
 const SIGN_WIDTHS := Vector2(3.2, 6.0)  # Of still water, over the smallest thing and the biggest
 const THING_WIDTHS := Vector2(0.8, 2.6)
 const CARD_AFTER := 1.1  # Seconds to see it come up
@@ -39,6 +40,7 @@ var map := NightMap.new()
 var places: HaulPlaces
 var night: HaulNight
 var sea := NightSea.new()
+var music: NightMusic
 var look := NightLook.new()
 var barge := HaulTug.new()
 var deck: HaulDeck
@@ -109,6 +111,7 @@ func _ready() -> void:
 	Ambience.set_indoors(false)
 	Ambience.set_weather("sunset")
 	Ambience.on_water = true
+	Ambience.rest_score(SCORE_ENDS_IN)
 	cast_off(GameState.weather())
 	_run_in()
 	fx.come_up("NIGHT %02d" % GameState.day, "OUT HAULING", 1.0)
@@ -186,6 +189,7 @@ func cast_off(weather: String) -> void:
 	night.lifts = Upgrades.stat(GameState.upgrades, "haul_winch", "lifts")
 	night.knocks = Upgrades.stat(GameState.upgrades, "haul_winch", "knocks")
 	sound = HaulSound.new(Upgrades.level(GameState.upgrades, "haul_winch"))
+	_start_the_music()
 	look.beam_reach = Upgrades.stat(GameState.upgrades, "lamp", "reach")
 	hud.hint("Look for still water. Something's under it. The flashing green buoy is your way home." if GameState.is_first_night() else "")
 	still = StillSound.new()
@@ -217,6 +221,7 @@ func _process(delta: float) -> void:
 	_flash_the_buoy()
 	_ring_the_bell(delta)
 	deck.light_up(_aside)
+	_play_the_music(delta)
 	hud.show_hold(night)
 	hud.hold.visible = not is_full_screen() and night.stage != HaulNight.Stage.HOME
 	hud.prompts.visible = not (menu.is_open() or leaving)
@@ -332,8 +337,25 @@ func _pass_the_night(delta: float) -> void:
 func _show_the_night() -> void:
 	look.hour = fposmod(hour, 24.0)
 	look.lamps_held = lerpf(0.95, 0.36, smoothstep(LAMPS_OUT.x, LAMPS_OUT.y, hour)) if hour > NIGHT else -1.0
-	var daylight := clampf(smoothstep(5.0, 8.0, look.hour) - smoothstep(17.5, 20.0, look.hour), 0.0, 1.0)
-	Ambience.set_music_state(Score.state_for(false, false, false, daylight))
+
+func _start_the_music() -> void:
+	Music.stop()
+	Music.held = false
+	music = NightMusic.new()
+	Music.play(music.piece)
+
+func _play_the_music(delta: float) -> void:
+	Music.held = barge.is_held
+	if Music.held:
+		return
+	var was := music.piece
+	var now := music.step(night, delta)
+	if now != was:
+		Music.play(now, 0.0, NightMusic.FALLS_OTHERWISE)
+
+func _exit_tree() -> void:
+	Music.stop(0.0 if Music.held else NightMusic.FALLS_OTHERWISE)
+	Music.held = false
 
 func _move_the_city() -> void:
 	for i in _trams.size():
