@@ -135,10 +135,10 @@ vec3 swell_shade(vec3 c, vec3 at, vec3 wave, float to_water) {
 	vec3 lit = ward.shallow.rgb + foam_light() * 0.09;
 	c = mix(c, c * 0.55, step(0.045, faces));
 	c *= mix(1.0, 0.75, step(up, -0.50));
-	c = mix(c, lit * vec3(0.95, 1.18, 1.12), step(faces, -0.03) * 0.42 * open_sea);
+	c = mix(c, lit * vec3(0.95, 1.18, 1.12), step(faces, -0.03) * 0.42 * open_sea * (1.0 - struck));
 	float through = mix(0.25, 1.0, smoothstep(0.2, 0.8, uSwell));  // Only a big sea lets much light through its crests
-	c = mix(c, lit * vec3(1.10, 1.50, 1.40), step(0.62, up) * 0.45 * through);
-	return mix(c, lit * vec3(1.35, 2.00, 1.80), step(1.05, up) * 0.50 * through);
+	c = mix(c, lit * vec3(1.10, 1.50, 1.40), step(0.62, up) * 0.45 * through * (1.0 - struck));
+	return mix(c, lit * vec3(1.35, 2.00, 1.80), step(1.05, up) * 0.50 * through * (1.0 - struck));
 }
 
 // White water: torn along the crests, then lace on the backs and long streaks down the wind
@@ -153,6 +153,7 @@ vec3 white_water(vec3 c, vec3 at, vec3 wave, float to_water) {
 	float torn = nz(q * vec2(0.110, 0.045)).r * 0.55 + nz(q * vec2(0.34, 0.19)).g * 0.45;
 	float holes = nz(q * vec2(0.40, 0.30) + torn * 0.35).r;
 	float crest = wave.x / uSwell - 1.0 + (rough - 1.0) * 0.6;
+	float struck = smoothstep(0.38, 0.56, lit.g) * uNight;  // Lightning shows no colour in it
 	float breaks = crest * 0.60 + (torn - 0.5) * 1.5;
 	float web = abs(holes - 0.5);
 	float cap = step(0.16, breaks) * step(web, 0.035 + max(breaks - 0.16, 0.0) * 0.42);
