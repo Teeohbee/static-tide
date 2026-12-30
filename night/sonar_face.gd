@@ -20,6 +20,7 @@ var haul: SteerHaul
 var contact: int
 var time := 0.0
 var jolt := 0.0  # 1 as something hits, then settling
+var ahead: SteerHaul.Ahead  # The floor it's coming up to, if one's close
 var sunk := 1.0  # The hook, 0 at the surface to 1 at the bed
 var view := SonarView.new()
 var _strokes: Array[Vector4] = []  # From x, to x, height off the bed, and how dense, 0 to 1

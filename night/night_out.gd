@@ -403,6 +403,7 @@ func _haul(delta: float, hold: bool) -> void:
 	var move := Input.get_axis("move_left", "move_right")
 	deck.machine.follow(haul, hold, move, delta)
 	var event := haul.step(minf(delta, 0.05), hold, move)
+	deck.face.ahead = haul.ahead()
 	barge.pulled = haul.tension if haul.hooked else 0.0
 	if haul.hooked:
 		Haptics.hold("strain", haul.motor * 0.16 + haul.hurt * 0.5)
