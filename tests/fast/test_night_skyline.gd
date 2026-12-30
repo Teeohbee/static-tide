@@ -1,6 +1,8 @@
 extends GdUnitTestSuite
 # The adverts over the flooded ward: all shapes and sizes, and never all changing at once
 
+const BAKED := "res://world_v2/parts/baked/%s.res"
+
 func _adverts() -> Array[Dictionary]:
 	var r := WardRng.new(7)
 	return NightSkyline.adverts(r, NightSkyline.towers(r, -1000.0, 1400.0))
@@ -39,3 +41,18 @@ func test_every_advert_hangs_on_its_tower() -> void:
 		assert_float(it.at.y - it.size.y / 2.0).is_greater(WardCity.WALL_TOP)
 		assert_float(it.at.y + it.size.y / 2.0).is_less(WardCity.WALL_TOP + it.tower.high)
 		assert_float(it.at.x).is_equal_approx(it.tower.x, 0.01)
+
+func test_homes_city_is_as_it_was_baked() -> void:
+	_is_as_baked(WardCity.build, 1339484944, 986)
+	_is_as_baked(WardCity.wheel, 77, 1210, "wheel")
+	_is_as_baked(WardCity.tram, 77, 1300, "tram")
+	_is_as_baked(WardCity.airship, 77, 1400, "airship")
+
+func _is_as_baked(build: Callable, seed_value: int, first_id: int, whole := "") -> void:
+	var kit := WardKit.new(seed_value)
+	kit.next_id = first_id
+	build.call(kit)
+	for part: String in kit.parts:
+		if not kit.parts[part].points.is_empty():
+			var baked: ArrayMesh = load(BAKED % (whole if part == "loose" else part))
+			assert_bool(kit.mesh_of(part).surface_get_arrays(0) == baked.surface_get_arrays(0)).override_failure_message(part + whole).is_true()
