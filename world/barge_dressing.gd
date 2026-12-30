@@ -1,10 +1,10 @@
 class_name BargeDressing
 extends Node3D
 # What your upgrades look like on the barge: the outboard at the stern, the cooler on the roof, the sonar mast,
-# the relay antenna, the dive winch on the stern quarter, the aquarium tank with your fish swimming in it, the reel
+# the relay antenna, the dive winch on the stern quarter, the aquarium tank, the reel
 # on the rod, and the cabin decor (lanterns, planters, the deck chair, the neon koi, the radio, wind chimes and the
 # roof hammock).
-# The barge calls rebuild() whenever the upgrades or the tank change; everything is made from primitives.
+# The barge calls rebuild() whenever the upgrades change; everything is made from primitives.
 #
 # Built in the barge hull's frame: -z is the bow, y is up, the cabin roof is at Barge.ROOF_Y and the side and
 # stern decks at DECK_Y. Everything keeps clear of what the tug already carries (WardTug).
@@ -13,9 +13,6 @@ const DECK_Y := Barge.DECK_Y
 const STERN_Z := Barge.TRANSOM - 0.3
 
 var levels: Dictionary = {}
-var tank: Array = []
-var _fish: Array[Node3D] = []  # The tank's fish, swimming
-var _tank_box := AABB()
 var _sonar_light: Node3D
 var _exhausts: Array[MeshInstance3D] = []
 var _time := 0.0
@@ -27,12 +24,10 @@ var _handle: Node3D
 var _motor: Node3D  # The outboard, turned with the tiller; the twin drives are bolted on
 var rod: Node3D  # The rod (the rod tip's parent), for the reel and the rod's finish
 
-func rebuild(p_levels: Dictionary, p_tank: Array) -> void:
+func rebuild(p_levels: Dictionary) -> void:
 	levels = p_levels.duplicate()
-	tank = p_tank.duplicate(true)
 	for c in get_children():
 		c.queue_free()
-	_fish.clear()
 	_exhausts.clear()
 	_sonar_light = null
 	var kit := PartKit.new()
@@ -53,18 +48,6 @@ func lv(id: String) -> int:
 
 func _process(delta: float) -> void:
 	_time += delta
-	# Fish drift round the tank, turning at the glass
-	for i in _fish.size():
-		var f := _fish[i]
-		var t := _time * (0.35 + 0.07 * (i % 3)) + i * 1.9
-		var c := _tank_box.get_center()
-		var hx := _tank_box.size.x * 0.36
-		var hz := _tank_box.size.z * 0.3
-		var p := Vector3(c.x + sin(t) * hx, c.y + sin(t * 1.7 + i) * _tank_box.size.y * 0.18, c.z + sin(t * 0.6 + i * 2.0) * hz)
-		var ahead := Vector3(c.x + sin(t + 0.05) * hx, p.y, c.z + sin((t + 0.05) * 0.6 + i * 2.0) * hz)
-		f.position = p
-		if ahead.distance_to(p) > 0.0001:
-			f.rotation.y = atan2(ahead.x - p.x, ahead.z - p.z) - PI * 0.5
 	if _sonar_light:
 		_sonar_light.visible = fmod(_time, 1.6) < 0.18
 	for e in _exhausts:
@@ -243,7 +226,7 @@ func _winch(kit: PartKit) -> void:
 		M.add_box(Vector3(0.2, 0.22, 0.22), base + Vector3(-0.28, 0.14, 0), kit.paint, Color(0.75, 0.55, 0.15), 0.03)
 		kit.G.add(PartKit.ball(0.03, 6), PartKit.at(base + Vector3(-0.28, 0.28, -0.1)), kit.glow, Color(1.0, 0.65, 0.2, 2.5))
 
-# --- Tank: glass box on the roof with glowing water, plants and your fish ---
+# --- Tank: glass box on the roof with glowing water and plants ---
 
 func _tank(kit: PartKit) -> void:
 	var n := lv("tank")
@@ -251,7 +234,6 @@ func _tank(kit: PartKit) -> void:
 	if n > 0:
 		var size: Vector3 = [Vector3(0.7, 0.45, 0.4), Vector3(0.95, 0.55, 0.45), Vector3(1.25, 0.65, 0.5)][n - 1]
 		var c := Vector3(0.05, r + 0.08 + size.y * 0.5, -0.32)
-		_tank_box = AABB(c - size * 0.5, size)
 		# Stand, rims and the lid
 		kit.M.add_box(Vector3(size.x + 0.08, 0.08, size.z + 0.08), Vector3(c.x, r + 0.04, c.z), kit.metal, Color(0.12, 0.12, 0.13), 0.01)
 		kit.M.add_box(Vector3(size.x + 0.04, 0.04, size.z + 0.04), Vector3(c.x, c.y + size.y * 0.5, c.z), kit.metal, Color(0.15, 0.15, 0.16), 0.01)
@@ -284,19 +266,6 @@ func _tank(kit: PartKit) -> void:
 			for x: int in [-1, 1]:
 				kit.M.add(PartKit.cyl(0.02, 0.02, 0.6, 5), PartKit.at(Vector3(c.x + x * size.x * 0.5, c.y + size.y * 0.5 + 0.3, c.z)), kit.metal, Color(0.1, 0.1, 0.1))
 			kit.G.add(ProcMesh.rounded_box(Vector3(size.x + 0.1, 0.05, 0.05), 0.01), PartKit.at(Vector3(c.x, c.y + size.y * 0.5 + 0.6, c.z)), kit.glow, Color(1.0, 0.25, 0.65, 2.5))
-		for i in tank.size():
-			var fish := FishDb.get_fish(tank[i].id)
-			_fish.append(_make_fish(fish, clampf(0.1 + float(tank[i].weight) * 0.025, 0.1, 0.18)))
-
-# A tank-sized model of the fish (FishKit), lifted a little so it reads through the glass at night
-func _make_fish(fish: Dictionary, length: float) -> Node3D:
-	var f := FishKit.make(fish, length * 1.3)
-	for part in f.get_children():
-		if part is GeometryInstance3D and part.name.begins_with("Body"):
-			(part as GeometryInstance3D).set_instance_shader_parameter("lift", 0.35)
-	f.position = _tank_box.get_center()
-	add_child(f)
-	return f
 
 # --- Cabin decor ---
 
@@ -401,7 +370,6 @@ static func umbrella_canopy() -> ArrayMesh:
 			surface.add_vertex(corner)
 	surface.generate_normals()
 	return surface.commit()
-
 
 # --- The rod's finish and the reel on it ---
 

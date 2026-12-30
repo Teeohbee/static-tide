@@ -31,12 +31,6 @@ func test_the_last_day_of_a_season_is_lantern_night() -> void:
 	assert_bool(Calendar.is_festival(8)).is_false()
 	assert_bool(Calendar.is_festival(14)).is_true()
 
-func test_every_season_has_fish_at_every_spot_day_and_night() -> void:
-	for day: int in [1, 8, 15, 22]:
-		for spot: String in FishDb.SPOTS:
-			for hour: float in [12.0, 22.0]:
-				assert_array(FishDb.candidates(spot, hour, {}, {}, Calendar.conditions(day))).is_not_empty()
-
 func test_each_seasons_odds_sum_to_one() -> void:
 	for season: String in Calendar.SEASONS:
 		var total := 0.0

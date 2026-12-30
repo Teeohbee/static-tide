@@ -1,37 +1,5 @@
 extends GameSuite
-# Credits, the cooler, the shop, the clock and the save file.
-
-func test_catches_go_in_the_log_and_the_cooler() -> void:
-	assert_bool(GameState.record_catch("chrome_carp", 2.0)).is_true()
-	assert_bool(GameState.record_catch("chrome_carp", 3.0)).is_false()
-	assert_int(GameState.caught.chrome_carp.count).is_equal(2)
-	assert_float(GameState.caught.chrome_carp.best).is_equal(3.0)
-	assert_int(GameState.cooler.size()).is_equal(2)
-
-func test_the_ghost_koi_is_not_for_sale() -> void:
-	GameState.record_catch("ghost_koi", 4.0)
-	assert_int(GameState.cooler.size()).is_equal(0)
-	assert_int(GameState.species_caught()).is_equal(1)
-
-func test_selling_empties_the_cooler_into_credits() -> void:
-	GameState.record_catch("chrome_carp", 1.5)
-	GameState.record_catch("glowfin_minnow", 0.1)
-	assert_int(GameState.sell_cooler()).is_equal(17)
-	assert_int(GameState.credits).is_equal(17)
-	assert_array(GameState.cooler).is_empty()
-
-func test_the_reel_upgrade_costs_credits_and_stops_at_the_top_tier() -> void:
-	var cost := Upgrades.cost(GameState.upgrades, "reel")
-	GameState.credits = cost - 1
-	assert_bool(GameState.buy_reel_upgrade()).is_false()
-	GameState.credits = cost + 10
-	assert_bool(GameState.buy_reel_upgrade()).is_true()
-	assert_int(GameState.reel_tier).is_equal(2)
-	assert_int(GameState.credits).is_equal(10)
-	GameState.credits = 100000
-	assert_bool(GameState.buy_reel_upgrade()).is_true()
-	assert_int(GameState.reel_tier).is_equal(3)
-	assert_bool(GameState.buy_reel_upgrade()).is_false()
+# Credits, the haul, the clock and the save file.
 
 func write_save(data: Dictionary) -> void:
 	var file := FileAccess.open(GameState.save_file_path, FileAccess.WRITE)
@@ -65,29 +33,6 @@ func test_with_no_old_save_nothing_is_copied() -> void:
 	GameState.save()
 	GameState.load_from_disk()
 	assert_str(GameState.keep_old_save()).is_empty()
-
-func test_a_full_cooler_lets_the_catch_go() -> void:
-	for i in GameState.cooler_slots():
-		GameState.record_catch("glowfin_minnow", 0.2)
-	assert_bool(GameState.cooler_full()).is_true()
-	GameState.record_catch("chrome_carp", 2.0)
-	assert_bool(GameState.released_last).is_true()
-	assert_int(GameState.cooler.size()).is_equal(10)
-	assert_bool(GameState.caught.has("chrome_carp")).is_true()  # Still goes in the fish log
-	GameState.credits = 1000
-	GameState.buy("cooler")
-	assert_bool(GameState.cooler_full()).is_false()
-
-func test_the_tank_holds_fish_from_the_cooler_and_lets_them_go() -> void:
-	GameState.record_catch("static_eel", 2.2)
-	assert_bool(GameState.stock_tank(0)).is_false()  # No tank yet
-	GameState.credits = 300
-	assert_bool(GameState.buy("tank")).is_true()
-	assert_bool(GameState.stock_tank(0)).is_true()
-	assert_array(GameState.cooler).is_empty()
-	assert_int(GameState.credits).is_equal(300 - Upgrades.cost({}, "tank"))  # A tank earns nothing: income is fish and jobs
-	assert_bool(GameState.release_from_tank(0)).is_true()
-	assert_array(GameState.tank).is_empty()
 
 func test_resting_by_day_reaches_dusk() -> void:
 	GameState.hour = 12.0
@@ -169,14 +114,10 @@ func test_a_save_from_the_night_wakes_at_dusk() -> void:
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
 
 func test_a_save_comes_back_the_same() -> void:
-	GameState.record_catch("static_eel", 1.2)
-	GameState.credits = 77
-	GameState.reel_tier = 2
 	GameState.credits = 1000
-	GameState.buy("tank")
+	GameState.buy("engine")
 	GameState.buy("hammock")
-	GameState.stock_tank(0)
-	GameState.set_flag("koi_released")
+	GameState.set_flag(GameState.HAS_HAULED)
 	GameState.hour = 13.25
 	GameState.save()
 	var saved := GameState.to_dict()
@@ -190,7 +131,7 @@ func test_a_broken_save_with_no_backup_starts_fresh() -> void:
 	file.close()
 	GameState.load_from_disk()
 	assert_int(GameState.credits).is_equal(0)
-	assert_dict(GameState.caught).is_empty()
+	assert_array(GameState.haul).is_empty()
 
 # --- Saving safely: a power cut mid-write loses the last action, not the save ---
 

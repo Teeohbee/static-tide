@@ -138,7 +138,7 @@ func _gear() -> void:
 		for id: String in ["engine"] + Parked.ONLY_HERE:
 			GameState.upgrades[id] = tier
 		GameState.changed.emit()
-		home.barge.dress(GameState.upgrades, GameState.tank)
+		home.barge.dress(GameState.upgrades)
 		for view: Array in [["bow", Vector3(-3.4, 4.6, -5.6), Vector3(0, 1.4, -1.6)], ["stern", Vector3(3.6, 3.8, 6.6), Vector3(0, 1.4, 1.6)]]:
 			home.camera.global_position = home.barge.hull.to_global(view[1])
 			home.camera.look_at(home.barge.hull.to_global(view[2]))

@@ -25,38 +25,6 @@ func test_a_float_dragged_fast_trails_a_wake_and_a_still_one_doesnt() -> void:
 	# Behind the float, not ahead of it
 	assert_float((barge._wake.global_position - barge.bobber.global_position).dot(barge.basis.x)).is_less(0.0)
 
-func test_a_jumper_clears_the_water_and_falls_back_in() -> void:
-	barge.leap(FishDb.get_fish("petal_ray"), 1.0, 0.6)
-	assert_bool(barge.is_leaping()).is_true()
-	var highest := -INF
-	for frame in 40:
-		barge._fly_the_leaper(1.0 / 60.0)
-		if barge.is_leaping():
-			highest = maxf(highest, barge._leaper.global_position.y)
-	assert_float(highest).is_greater(0.6)
-	assert_bool(barge.is_leaping()).is_false()
-
-func test_a_catch_comes_up_out_of_the_water_and_lands_on_the_deck() -> void:
-	barge.lift_catch(FishDb.get_fish("chrome_carp"), 1.2)
-	assert_bool(barge.has_catch()).is_true()
-	var highest := -INF
-	var flops := 0
-	for frame in 80:
-		barge._lift_the_catch(1.0 / 60.0)
-		highest = maxf(highest, barge.catch_position().y)
-		flops += int(barge.take_catch_hit_deck())
-	assert_float(highest).is_greater(barge._deck_spot().y)  # Over the rail, not through it
-	assert_float(barge.catch_position().distance_to(barge._deck_spot())).is_less(0.01)
-	assert_int(flops).is_equal(1)
-	barge.clear_catch()
-	assert_bool(barge.has_catch()).is_false()
-
-func test_skipping_the_lift_drops_the_fish_on_deck_at_once() -> void:
-	barge.lift_catch(FishDb.get_fish("chrome_carp"), 1.2)
-	barge.finish_lift()
-	assert_float(barge.catch_position().distance_to(barge._deck_spot())).is_less(0.01)
-	assert_bool(barge.take_catch_hit_deck()).is_true()
-
 func test_the_strike_snaps_the_rod_up_and_it_settles_bowed_by_the_tension() -> void:
 	barge.set_hook()
 	var struck := barge.rod.rotation.x
@@ -73,12 +41,12 @@ func test_the_strike_snaps_the_rod_up_and_it_settles_bowed_by_the_tension() -> v
 func test_each_rod_tier_has_its_own_float() -> void:
 	var kinds: Array = []
 	for level in 3:
-		barge.dress({"rod": level}, [])
+		barge.dress({"rod": level})
 		kinds.append(barge.float_kind)
 	assert_array(kinds).is_equal(["quill", "bite_light", "camera"])
 
 func test_the_bite_light_blinks_on_a_nibble_and_burns_on_the_bite() -> void:
-	barge.dress({"rod": 1}, [])
+	barge.dress({"rod": 1})
 	barge.float_signal = ""
 	barge._light_the_float(0.1)
 	var idle := barge.float_light_energy()
@@ -93,7 +61,7 @@ func test_the_bite_light_blinks_on_a_nibble_and_burns_on_the_bite() -> void:
 	assert_float(barge.float_light_energy()).is_greater(idle * 3.0)
 
 func test_the_plain_float_has_no_light_to_signal_with() -> void:
-	barge.dress({"rod": 0}, [])
+	barge.dress({"rod": 0})
 	barge.float_signal = "bite"
 	barge._light_the_float(0.1)
 	assert_float(barge.float_light_energy()).is_equal(0.0)
@@ -101,7 +69,7 @@ func test_the_plain_float_has_no_light_to_signal_with() -> void:
 func test_a_better_reel_lights_the_line() -> void:
 	var glows: Array = []
 	for level in 3:
-		barge.dress({"reel": level}, [])
+		barge.dress({"reel": level})
 		glows.append(barge.line_material.albedo_color.a)
 	assert_float(glows[1]).is_greater(glows[0])
 	assert_float(glows[2]).is_greater(glows[1])

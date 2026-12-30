@@ -40,25 +40,6 @@ func test_a_better_rod_and_a_cosy_cabin_bring_bites_sooner() -> void:
 	assert_float(Upgrades.wait_scale(everything)).is_equal_approx(Upgrades.COMFORT_FLOOR, 0.001)
 	assert_float(Upgrades.bite_window({"rod": 2})).is_greater(Upgrades.bite_window({}))
 
-func test_the_session_uses_the_rod_and_reel() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	var plain := FishingSession.new(FishDb.get_fish("chrome_carp"), 1, rng)
-	plain.power = 0.5
-	plain.cast()
-	rng.seed = 3
-	var quick := FishingSession.new(FishDb.get_fish("chrome_carp"), 3, rng)
-	quick.wait_scale = 0.5
-	quick.power = 0.5
-	quick.cast()
-	assert_float(quick.wait_left).is_equal_approx(plain.wait_left * 0.5, 0.001)
-	assert_float(quick.line_strength()).is_greater(plain.line_strength())
-	assert_float(quick.reel_speed()).is_greater(plain.reel_speed())
-	quick.bite_window = 2.0
-	quick.update(10.0, false, false, 0, 0)  # The float lands
-	quick.update(10.0, false, false, 0, 0)
-	assert_float(quick.bite_left).is_equal(2.0)
-
 func test_shops_list_what_is_left_to_buy() -> void:
 	var rows := Upgrades.offers({}, "rui", 0)
 	var ids := rows.map(func(r: Dictionary) -> String: return r.id)

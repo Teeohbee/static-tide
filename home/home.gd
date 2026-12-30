@@ -91,7 +91,7 @@ func _moor_the_tug() -> void:
 	add_child(barge)
 	barge.refit(WardLook.SURFACE)
 	barge.rhoda.redrawn.connect(look.lamps_moved)
-	barge.dress(GameState.upgrades, [])
+	barge.dress(GameState.upgrades)
 	var screens := DeckScreens.new(barge)
 	add_child(screens)
 	screens.power(false)

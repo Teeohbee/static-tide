@@ -19,9 +19,8 @@ const WEATHER_ODDS := {
 	"smog": {"drizzle": 3, "downpour": 2, "fog": 4, "storm": 1, "clear": 2, "sunset": 2},
 	"sleet": {"drizzle": 4, "downpour": 2, "fog": 3, "storm": 1, "clear": 2, "sunset": 1},
 }
-# How the weather sets the rain (0..1) and how quickly fish bite (a multiplier on the wait for a bite)
+# How the weather sets the rain (0..1)
 const RAIN := {"drizzle": 0.45, "downpour": 1.0, "fog": 0.25, "storm": 1.0, "clear": 0.0, "sunset": 0.0}
-const BITE_WAIT := {"drizzle": 1.0, "downpour": 0.85, "fog": 1.1, "storm": 0.75, "clear": 1.15, "sunset": 0.95}
 
 static func season(day: int) -> String:
 	@warning_ignore("integer_division")
@@ -61,10 +60,6 @@ static func weather(day: int) -> String:
 		if roll <= 0:
 			return w
 	return "drizzle"
-
-# What fish can see: the season and today's weather, passed to FishDb
-static func conditions(day: int) -> Dictionary:
-	return {"season": season(day), "weather": weather(day)}
 
 static func date_text(day: int) -> String:
 	return "%s %d" % [SEASON_NAMES[season(day)], day_of_season(day)]

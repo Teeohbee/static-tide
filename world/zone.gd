@@ -483,11 +483,11 @@ func _on_dialogue_finished() -> void:
 
 func _redress() -> void:
 	var fitted := _fitted()
-	var key := str(fitted) + str(GameState.tank)
+	var key := str(fitted)
 	if key == _dressed:
 		return
 	_dressed = key
-	barge.dress(fitted, GameState.tank)
+	barge.dress(fitted)
 
 func _fitted() -> Dictionary:
 	return GameState.upgrades

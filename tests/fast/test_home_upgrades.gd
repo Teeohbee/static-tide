@@ -4,7 +4,7 @@ extends GameSuite
 # and its lights
 func drawn(levels: Dictionary) -> Array:
 	var dressing: BargeDressing = auto_free(BargeDressing.new())
-	dressing.rebuild(levels, [])
+	dressing.rebuild(levels)
 	var corners := Vector3.ZERO
 	var lights := 0
 	for node in dressing.find_children("*", "", true, false):
