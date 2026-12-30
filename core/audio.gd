@@ -105,6 +105,15 @@ const CUES := {
 	"hook_bite": {"files": ["hook-bite-1", "hook-bite-2"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
 	"silt_free": {"files": ["silt-free-1", "silt-free-2", "silt-free-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.04},
 	"set_down": {"files": ["set-down-1", "set-down-2"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.04},
+	# The winch and the cable: a growl and a click for each winch you can buy
+	"winch_growl_old": {"layers": ["winch-growl-1"], "bus": SFX_BUS},
+	"winch_growl_rebuilt": {"layers": ["winch-growl-2"], "bus": SFX_BUS},
+	"winch_growl_tram": {"layers": ["winch-growl-3"], "bus": SFX_BUS},
+	"winch_click_old": {"files": ["winch-click-1-1", "winch-click-1-2", "winch-click-1-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	"winch_click_rebuilt": {"files": ["winch-click-2-1", "winch-click-2-2", "winch-click-2-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	"winch_click_tram": {"files": ["winch-click-3-1", "winch-click-3-2", "winch-click-3-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	"cable_strain": {"layers": ["cable-strain"], "bus": SFX_BUS},
+	"silt_strain": {"layers": ["silt-strain"], "bus": SFX_BUS},
 	# Ashore
 	"footstep": {"sound": "footstep", "variations": 4,
 		"bus": SFX_BUS, "volume_db": -10.0, "pitch": 1.0, "pitch_variation": 0.08},
@@ -144,6 +153,18 @@ const CREAK_FULL_DB := -8.0
 # so a catch, a lost fish or a change of mode never leaves it running
 const WINCH_FEED_SECONDS := 0.15
 
+# A held loop fades out this long after the last hold_cue. Then it's out within a quarter of a second
+const HOLD_FEED_SECONDS := 0.15
+const HELD_FADE_DB_PER_SECOND := 240.0
+const HELD_PITCH_PER_SECOND := 6.0
+
+# One of the loops hold_cue plays
+class HeldLoop:
+	var player: AudioStreamPlayer
+	var volume_db := SILENT_DB
+	var pitch := 1.0
+	var fed := 0.0  # Seconds until it fades unless it's held again
+
 # The cues played, oldest first, for tests and debugging
 var cue_history: Array[String] = []
 var cue_players: Array[AudioStreamPlayer] = []
@@ -163,6 +184,7 @@ var _streams_by_cue: Dictionary = {}  # Cue name -> Array of variations
 var _last_variation := {}  # Cue name -> the stream it played last
 var _cue_on := {}  # Cue player -> the cue it last played
 var _cut: Array[AudioStreamPlayer] = []  # Fading out before their end
+var _held := {}  # Cue name -> its HeldLoop, once it's been wanted
 var _next_cue_player_index := 0
 var _last_played_seconds_by_cue: Dictionary = {}
 # Seconds of frames since Audio started: the repeat guard's clock. It counts frame time rather than the wall
@@ -189,6 +211,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_clock_seconds += delta
 	_update_cues(delta)
+	_update_held(delta)
 	_update_tug(delta)
 	_update_winch(delta)
 	_update_cable(delta)
@@ -232,6 +255,31 @@ func stop_cue(cue_name: String) -> void:
 
 func is_cue_playing(cue_name: String) -> bool:
 	return cue_players.any(func(player: AudioStreamPlayer) -> bool: return _cue_on.get(player) == cue_name and player.playing and player not in _cut)
+
+# Plays a loop at amount (0 to 1) of its loudness. Call it every frame it should last
+func hold_cue(cue_name: String, amount: float, pitch := 1.0) -> void:
+	if not CUES.get(cue_name, {}).has("layers"):
+		push_warning("Audio: '%s' isn't a loop to hold" % cue_name)
+		return
+	if not _held.has(cue_name):
+		var made := HeldLoop.new()
+		made.player = _make_loop_player(CUES[cue_name].bus)
+		_held[cue_name] = made
+	var held: HeldLoop = _held[cue_name]
+	held.volume_db = maxf(linear_to_db(clampf(amount, 0.0, 1.0)), SILENT_DB)
+	held.pitch = pitch
+	held.fed = HOLD_FEED_SECONDS
+	if not held.player.playing and held.volume_db > SILENT_DB:
+		var stream: AudioStreamSynchronized = streams_for_cue(cue_name)[0]
+		stream.set_sync_stream_volume(0, 0.0)
+		held.player.pitch_scale = pitch
+		_start_loop(held.player, stream)
+
+func is_holding(cue_name: String) -> bool:
+	return _held.has(cue_name) and (_held[cue_name] as HeldLoop).player.playing
+
+func held_cues() -> Array:
+	return _held.keys().filter(is_holding)
 
 # One syllable of dialogue near the speaker's pitch, in Hz
 func play_voice(speaker_pitch_hz: float) -> void:
@@ -280,6 +328,8 @@ func silence() -> void:
 	tracked_barge = null
 	for player in cue_players:
 		_end(player)
+	for held: HeldLoop in _held.values():
+		held.player.stop()
 	engine_player.stop()
 	water_player.stop()
 	winch_player.stop()
@@ -500,6 +550,16 @@ func _end(player: AudioStreamPlayer) -> void:
 
 # --- Loops ---
 
+func _update_held(delta: float) -> void:
+	for held: HeldLoop in _held.values():
+		held.fed -= delta
+		if not held.player.playing:
+			continue
+		var target_db := held.volume_db if held.fed > 0.0 else SILENT_DB
+		_glide_loop(held.player, target_db, held.pitch, delta, HELD_FADE_DB_PER_SECOND, HELD_PITCH_PER_SECOND)
+		if target_db <= SILENT_DB and held.player.volume_db <= SILENT_DB:
+			held.player.stop()
+
 func _start_loop(player: AudioStreamPlayer, stream: AudioStream) -> void:
 	player.stream = stream
 	player.volume_db = SILENT_DB
@@ -566,10 +626,10 @@ func _update_winch(delta: float) -> void:
 		grind_player.stop()
 
 # Writes a player only once it's a step behind its glide, or to reach silence exactly, which is what stops the winch
-func _glide_loop(player: AudioStreamPlayer, target_db: float, target_pitch: float, delta: float) -> void:
+func _glide_loop(player: AudioStreamPlayer, target_db: float, target_pitch: float, delta: float, fade := LOOP_FADE_DB_PER_SECOND, bend := LOOP_PITCH_PER_SECOND) -> void:
 	var glide: Vector2 = _glides[player]
-	glide.x = move_toward(glide.x, maxf(target_db, SILENT_DB), LOOP_FADE_DB_PER_SECOND * delta)
-	glide.y = move_toward(glide.y, target_pitch, LOOP_PITCH_PER_SECOND * delta)
+	glide.x = move_toward(glide.x, maxf(target_db, SILENT_DB), fade * delta)
+	glide.y = move_toward(glide.y, target_pitch, bend * delta)
 	_glides[player] = glide
 	var db_behind := absf(player.volume_db - glide.x)
 	if db_behind >= Ambience.VOLUME_STEP_DB or (glide.x <= SILENT_DB and db_behind > 0.0):

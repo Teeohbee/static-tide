@@ -203,6 +203,42 @@ func test_a_cue_played_again_after_being_cut_short_is_at_full_volume() -> void:
 	for player in Audio.cue_players:
 		assert_float(player.volume_db).is_equal(Audio.CUES.thunder.volume_db)
 
+# --- Held loops ---
+
+func test_a_loop_plays_while_its_held_and_stops_by_itself_soon_after() -> void:
+	for frame in 30:
+		Audio.hold_cue("cable_strain", 0.5, 1.1)
+		Audio._process(1.0 / 60.0)
+	var held: Audio.HeldLoop = Audio._held["cable_strain"]
+	assert_float(held.player.volume_db).is_equal_approx(linear_to_db(0.5), Ambience.VOLUME_STEP_DB)
+	assert_float(held.player.pitch_scale).is_equal_approx(1.1, Audio.LOOP_PITCH_STEP)
+	assert_float((held.player.stream as AudioStreamSynchronized).get_sync_stream_volume(0)).is_equal(0.0)
+	_hear(0.5)
+	assert_array(Audio.held_cues()).is_empty()
+
+func test_a_loop_held_at_nothing_never_starts_and_one_turned_down_to_it_stops() -> void:
+	Audio.hold_cue("cable_strain", 0.0)
+	assert_bool(Audio.is_holding("cable_strain")).is_false()
+	for amount: float in [1.0, 0.0]:
+		for frame in 30:
+			Audio.hold_cue("cable_strain", amount)
+			Audio._process(1.0 / 60.0)
+		assert_bool(Audio.is_holding("cable_strain")).is_equal(amount > 0.0)
+
+func test_a_held_loop_is_written_by_the_step_not_the_frame() -> void:
+	var written := 0
+	for frame in 6000:
+		Audio.hold_cue("cable_strain", 0.5 + 0.5 * frame / 6000.0)
+		var was := (Audio._held["cable_strain"] as Audio.HeldLoop).player.volume_db
+		Audio._process(1.0 / 6000.0)
+		written += int((Audio._held["cable_strain"] as Audio.HeldLoop).player.volume_db != was)
+	assert_int(written).is_less(roundi((linear_to_db(1.0) - Audio.SILENT_DB) / Ambience.VOLUME_STEP_DB) + 2)
+
+func test_silence_stops_held_loops_too() -> void:
+	Audio.hold_cue("cable_strain", 1.0)
+	Audio.silence()
+	assert_array(Audio.held_cues()).is_empty()
+
 # --- The barge's engine and the water ---
 
 func _under_way(share := 1.0) -> Barge:

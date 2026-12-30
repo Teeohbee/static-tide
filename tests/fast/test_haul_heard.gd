@@ -88,6 +88,62 @@ func test_hooking_it_pulling_it_free_and_setting_it_down_are_heard() -> void:
 	await _wait(5.0)
 	assert_array(heard).contains(["set_down"])
 
+# Hooks something and lifts it for some seconds, and leaves A held
+func _lift(seconds: float, thing := "Tin trunk") -> SteerHaul:
+	_to_the_console(SalvageThing.named(thing))
+	out.drop.skip()
+	await _wait(0.1)
+	var haul := out.night.current.haul
+	for storey: SteerHaul.Storey in haul.storeys:
+		storey.left = -20.0
+		storey.right = 20.0
+	Input.action_press("act")
+	await _wait(seconds)
+	return haul
+
+func test_the_winch_turns_while_you_lift_and_winds_down_when_you_let_go() -> void:
+	await _lift(2.0)
+	assert_array(Audio.held_cues()).contains(["winch_growl_old", "cable_strain"])
+	assert_array(heard).contains(["winch_click_old"])
+	Input.action_release("act")
+	await _wait(1.5)
+	assert_array(Audio.held_cues()).not_contains(["winch_growl_old", "cable_strain"])
+
+func test_the_silt_is_heard_as_it_holds_on_and_stops_once_its_free() -> void:
+	await _lift(0.8, "Battery stack")
+	assert_array(Audio.held_cues()).contains(["silt_strain"])
+	await _wait(1.5)
+	assert_array(Audio.held_cues()).not_contains(["silt_strain"])
+
+func test_the_winch_you_bought_is_the_one_you_hear() -> void:
+	out.sound = null
+	GameState.upgrades = {"haul_winch": 2}
+	out.cast_off("clear")
+	await _lift(1.5)
+	assert_array(Audio.held_cues()).contains(["winch_growl_tram"]).not_contains(["winch_growl_old"])
+
+func test_a_pause_or_the_game_going_away_quietens_the_winch_and_it_picks_up_after() -> void:
+	await _lift(1.0)
+	out.open_menu(out.pause_menu())
+	await _wait(0.6)
+	assert_array(Audio.held_cues()).is_empty()
+	Input.action_release("act")
+	out.close_menu_and_resume()
+	await _wait(0.1)
+	Input.action_press("act")
+	await _wait(0.6)
+	assert_array(Audio.held_cues()).contains(["winch_growl_old"])
+	out.focus_pause.hold()
+	await _wait(0.6)
+	assert_array(Audio.held_cues()).is_empty()
+
+func test_giving_up_or_going_home_in_the_middle_of_a_lift_leaves_nothing_running() -> void:
+	await _lift(1.0)
+	assert_array(Audio.held_cues()).is_not_empty()
+	out.queue_free()
+	await _wait(0.6)
+	assert_array(Audio.held_cues()).is_empty()
+
 func test_a_pause_holds_the_line_where_it_is_and_it_carries_on_after() -> void:
 	_to_the_console()
 	await _wait(1.0)

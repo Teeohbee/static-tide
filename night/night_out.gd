@@ -49,6 +49,7 @@ var hour := DUSK
 var lamp := 0.0  # Which way the lamp points off the bow, to port
 var wants_full := false
 var drop := WinchDrop.new()
+var sound: HaulSound
 var since := 0.0  # Seconds in this stage
 var leaving := false
 var _waits_for_release := false
@@ -173,6 +174,7 @@ func cast_off(weather: String) -> void:
 	night.hold = int(Upgrades.stat(GameState.upgrades, "hold", "holds"))
 	night.lifts = Upgrades.stat(GameState.upgrades, "haul_winch", "lifts")
 	night.knocks = Upgrades.stat(GameState.upgrades, "haul_winch", "knocks")
+	sound = HaulSound.new(Upgrades.level(GameState.upgrades, "haul_winch"))
 	look.beam_reach = Upgrades.stat(GameState.upgrades, "lamp", "reach")
 	hud.hint("Look for still water. Something's under it. The flashing green buoy is your way home." if GameState.is_first_night() else "")
 	_show_signs()
@@ -401,10 +403,16 @@ func _haul(delta: float, hold: bool) -> void:
 	var event := haul.step(minf(delta, 0.05), hold, move)
 	barge.pulled = haul.tension if haul.hooked else 0.0
 	if haul.hooked:
-		Audio.reel_winch(haul.motor * 0.8, haul.hurt * 0.6)
-		Audio.strain_cable(clampf(haul.tension * 0.7 + haul.hurt * 0.3, 0.0, 1.0))
 		Haptics.hold("strain", haul.motor * 0.16 + haul.hurt * 0.5)
 	_answer(event, haul)
+	_sound(haul, delta)
+
+func _sound(haul: SteerHaul, delta: float) -> void:
+	for cue in sound.step(haul, minf(delta, 0.05)):
+		Audio.play_cue(cue)
+	var loops := HaulSound.loops(haul, sound.winch)
+	for cue: String in loops:
+		Audio.hold_cue(cue, loops[cue].x, loops[cue].y)
 
 func _lower(delta: float) -> void:
 	match drop.step(delta):

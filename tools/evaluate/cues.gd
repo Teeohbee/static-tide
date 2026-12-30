@@ -17,6 +17,10 @@ const SHOWN := {
 		"hook_bite": "the sonar", "silt_free": "the tug rocks, and the sonar", "set_down": "what's said", "hook": "the sonar", "strain": "the LOAD dial", "load_free": "the tug rocks, and the sonar",
 		"hull_bump": "the tug rocks, or what's said", "line_hit": "what's said", "load_bump": "what's said", "load_scrape": "what's said",
 		"land_splash": "the catch", "haul_land": "the catch", "sell": "the card", "gift": "the card"},
+	"night/haul_sound.gd": {
+		"winch_growl_old": "the lift lever", "winch_growl_rebuilt": "the lift lever", "winch_growl_tram": "the lift lever",
+		"winch_click_old": "the drum", "winch_click_rebuilt": "the drum", "winch_click_tram": "the drum",
+		"cable_strain": "the LOAD dial", "silt_strain": "the LOAD dial"},
 	"ui/choice_menu.gd": {"ui_deny": "the row's grey, and why is under the list"},
 	"world/menus/remap_menu.gd": {"ui_deny": "what's said"},
 	"world/menus/shop_menu.gd": {"buy": "the credits"},
@@ -31,7 +35,8 @@ static func all_silent() -> Array[String]:
 				silent.append_array(silent_in("%s/%s" % [folder, file]))
 	for file: String in ["core/ambience.gd", "core/audio.gd", "world/zone.gd", "world/menu_host.gd"]:
 		silent.append_array(silent_in(file))
-	return silent
+	var haul := "night/haul_sound.gd"
+	return silent + silent_among(named_in(FileAccess.get_file_as_string("res://" + haul)), haul)
 
 static func silent_in(file: String) -> Array[String]:
 	return silent_among(played_in(FileAccess.get_file_as_string("res://" + file)), file)
@@ -46,8 +51,15 @@ static func silent_among(cues: Array[String], file: String) -> Array[String]:
 
 static func played_in(source: String) -> Array[String]:
 	var cues: Array[String] = []
-	for played in RegEx.create_from_string("(?m)^(?!func).*?(?:play_cue|Haptics\\.play|Haptics\\.hold)\\((.*)$").search_all(source):
-		for cue in RegEx.create_from_string("\"([a-z_0-9]+)\"").search_all(played.get_string(1)):
-			if (Audio.CUES.has(cue.get_string(1)) or Haptics.CUES.has(cue.get_string(1))) and cue.get_string(1) not in cues:
-				cues.append(cue.get_string(1))
+	for played in RegEx.create_from_string("(?m)^(?!func).*?(?:play_cue|hold_cue|Haptics\\.play|Haptics\\.hold)\\((.*)$").search_all(source):
+		for cue in named_in(played.get_string(1)):
+			if cue not in cues:
+				cues.append(cue)
+	return cues
+
+static func named_in(source: String) -> Array[String]:
+	var cues: Array[String] = []
+	for cue in RegEx.create_from_string("\"([a-z_0-9]+)\"").search_all(source):
+		if (Audio.CUES.has(cue.get_string(1)) or Haptics.CUES.has(cue.get_string(1))) and cue.get_string(1) not in cues:
+			cues.append(cue.get_string(1))
 	return cues
