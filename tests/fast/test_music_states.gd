@@ -57,29 +57,29 @@ func test_the_ending_plays_the_motif() -> void:
 
 func test_rui_first_mentioning_mei_plays_the_motif_once() -> void:
 	await _wait_for_the_score()
-	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
-	add_child(ward)
-	ward._start_game(true)
+	var home: Home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
+	add_child(home)
+	home._start_game(true)
 	var previous_count := Ambience.motifs_played
-	ward.play_dialogue([{"who": "Auntie Rui", "text": "The weather's turning."}], Callable())
+	home.play_dialogue([{"who": "Auntie Rui", "text": "The weather's turning."}], Callable())
 	assert_int(Ambience.motifs_played).is_equal(previous_count)
-	ward.play_dialogue([{"who": "Auntie Rui", "text": "Mei used to bring me these."}], Callable())
+	home.play_dialogue([{"who": "Auntie Rui", "text": "Mei used to bring me these."}], Callable())
 	assert_int(Ambience.motifs_played).is_equal(previous_count + 1)
 	await get_tree().create_timer(7.0).timeout
-	ward.play_dialogue([{"who": "Auntie Rui", "text": "Mei's roe jar."}], Callable())
+	home.play_dialogue([{"who": "Auntie Rui", "text": "Mei's roe jar."}], Callable())
 	assert_int(Ambience.motifs_played).is_equal(previous_count + 1)
 
 func test_the_title_plays_the_motif_once_the_ending_is_seen() -> void:
 	await _wait_for_the_score()
-	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
-	add_child(ward)
+	var home: Home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
+	add_child(home)
 	var previous_count := Ambience.motifs_played
-	ward._open_title()
+	home._open_title()
 	assert_int(Ambience.motifs_played).is_equal(previous_count)
 	GameState.set_flag("ending_seen")
-	ward._open_title()
+	home._open_title()
 	assert_int(Ambience.motifs_played).is_equal(previous_count + 1)
-	ward.title_back()
+	home.title_back()
 	assert_int(Ambience.motifs_played).is_equal(previous_count + 1)
 
 func test_a_change_of_state_lets_the_motif_finish() -> void:
@@ -107,10 +107,10 @@ func test_indoors_the_radio_crackles_and_outdoors_it_doesnt() -> void:
 	await get_tree().create_timer(Score.STATE_FADE + 0.5).timeout
 	assert_bool(Ambience.crackle_player.playing).is_false()
 
-func test_the_ward_picks_the_state_from_the_clock() -> void:
-	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
-	add_child(ward)
-	ward._start_game(true)
+func test_home_picks_the_state_from_the_clock() -> void:
+	var home: Home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
+	add_child(home)
+	home._start_game(true)
 	for i in 5:
 		await get_tree().process_frame
-	assert_str(Ambience.music_state).is_equal(Score.state_for(false, Ambience.indoors, Ambience.storming, ward._daylight))
+	assert_str(Ambience.music_state).is_equal(Score.state_for(false, Ambience.indoors, Ambience.storming, home._daylight))

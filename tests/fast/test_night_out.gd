@@ -38,16 +38,6 @@ func _until(is_done: Callable, seconds := 15.0) -> bool:
 func _only_child() -> Node:
 	return place.get_child(place.get_child_count() - 1)
 
-func test_the_wards_cabin_offers_hauling_only_at_dusk() -> void:
-	var ward: Ward = (load("res://world/ward.tscn") as PackedScene).instantiate()
-	place.add_child(ward)
-	ward._start_game(true)
-	ward.open_menu(CabinMenu.new(ward))
-	assert_array(ward.menu.options.map(func(o: Dictionary) -> String: return o.id)).contains(["haul"])
-	GameState.hour = 10.0
-	ward.open_menu(CabinMenu.new(ward))
-	assert_array(ward.menu.options.map(func(o: Dictionary) -> String: return o.id)).not_contains(["haul"])
-
 func test_casting_off_by_day_puts_to_sea_at_dusk() -> void:
 	var home := _home()
 	home._start_game(true)

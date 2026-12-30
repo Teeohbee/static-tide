@@ -1,12 +1,12 @@
 extends GameSuite
 # The mix: dialogue and stings have their own buses, and the music and ambience duck under them
 
-var ward: Ward
+var home: Home
 
 func before_test() -> void:
 	super()
-	ward = auto_free(load("res://world/ward.tscn").instantiate())
-	add_child(ward)
+	home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
+	add_child(home)
 
 func _duckers(bus_name: String) -> Dictionary:
 	var keys := {}
@@ -39,14 +39,14 @@ func test_rain_and_hum_play_on_the_weather_bus() -> void:
 		assert_str(player.bus).is_equal(Ambience.WEATHER_BUS)
 
 func test_a_muted_bus_ducks_nothing() -> void:
-	ward._start_game(true)
-	ward.settings.voice = 0
-	ward.settings.effects = 0
-	ward.apply_settings()
+	home._start_game(true)
+	home.settings.voice = 0
+	home.settings.effects = 0
+	home.apply_settings()
 	assert_dict(_duckers(Ambience.MUSIC_BUS)).is_empty()
-	ward.settings.voice = GameSettings.VOLUME_STEPS
-	ward.settings.effects = GameSettings.VOLUME_STEPS
-	ward.apply_settings()
+	home.settings.voice = GameSettings.VOLUME_STEPS
+	home.settings.effects = GameSettings.VOLUME_STEPS
+	home.apply_settings()
 	assert_int(_duckers(Ambience.MUSIC_BUS).size()).is_equal(2)
 
 # How far a cue's loudest moment pulls a ducked bus down
@@ -65,17 +65,17 @@ func test_voices_route_to_the_voice_bus_and_stings_to_stings() -> void:
 		assert_str(Audio.CUES[cue_name].bus).override_failure_message(cue_name).is_equal(Audio.STINGS_BUS)
 
 func test_the_voice_volume_is_a_setting() -> void:
-	ward._start_game(true)
-	ward.settings.voice = 0
-	ward.apply_settings()
+	home._start_game(true)
+	home.settings.voice = 0
+	home.apply_settings()
 	assert_float(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(Audio.VOICE_BUS))).is_less(-50.0)
-	ward.settings.voice = GameSettings.VOLUME_STEPS
-	ward.apply_settings()
+	home.settings.voice = GameSettings.VOLUME_STEPS
+	home.apply_settings()
 	assert_float(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(Audio.VOICE_BUS))).is_equal_approx(0.0, 0.01)
 
 func test_the_settings_menu_steps_the_voice_volume() -> void:
-	ward._start_game(true)
-	ward.settings.voice = GameSettings.VOLUME_STEPS
-	ward.open_menu(SettingsMenu.new(ward))
-	ward._on_menu_chosen("voice")
-	assert_int(ward.settings.voice).is_equal(0)
+	home._start_game(true)
+	home.settings.voice = GameSettings.VOLUME_STEPS
+	home.open_menu(SettingsMenu.new(home))
+	home._on_menu_chosen("voice")
+	assert_int(home.settings.voice).is_equal(0)

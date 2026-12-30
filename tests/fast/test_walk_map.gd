@@ -31,15 +31,8 @@ func test_walking_into_a_wall_slides_along_it() -> void:
 	assert_float(p.x).is_equal_approx(5.5, 0.001)
 	assert_float(p.y).is_equal_approx(1.6, 0.001)
 
-func test_every_mooring_and_both_sides_of_ruis_door_are_somewhere_to_stand() -> void:
-	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
-	add_child(ward)
-	ward._start_game(true)
-	var can_stand := func() -> bool: return ward.walker.map.can_stand(Vector2(ward.walker.position.x, ward.walker.position.z), Walker.RADIUS)
-	for dock: String in WardPlaces.DOCKS:
-		ward.shore.go(dock)
-		assert_bool(can_stand.call()).override_failure_message(dock).is_true()
-	ward.shore.enter_shop()
-	assert_bool(can_stand.call()).override_failure_message("inside the shop door").is_true()
-	ward.shore.leave_shop()
-	assert_bool(can_stand.call()).override_failure_message("outside the shop door").is_true()
+func test_the_roof_starts_you_somewhere_to_stand() -> void:
+	var home: Home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
+	add_child(home)
+	home._start_game(true)
+	assert_bool(home.walker.map.can_stand(Vector2(home.walker.position.x, home.walker.position.z), Walker.RADIUS)).is_true()
