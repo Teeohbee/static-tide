@@ -25,6 +25,14 @@ const vec3 LAMP_COLOURS[LAMP_COUNT] = {
 	vec3(1.0, 0.78, 0.45),
 	vec3(1.2, 0.72, 0.32)};
 
+const vec2 STREET = vec2(-204.0, 65.0);  // DrownedStreet.MIDDLE
+const vec2 TEMPLE = vec2(-300.0, -18.0);
+
+// The sunken street and temple have light of their own, in murk of their own
+float over_ruins(vec2 p) {
+	return max(1.0 - smoothstep(40.0, 52.0, distance(p, STREET)), 1.0 - smoothstep(11.0, 18.0, distance(p, TEMPLE)));
+}
+
 const vec2 FLASH = vec2(3.0, 1.0);  // As NightOut has it
 
 float flashing(float time) {
@@ -53,7 +61,7 @@ vec3 far_lamps(vec3 p, float on) {
 const vec2 WEDGE = vec2(0.21, 0.17);  // Radians off the lamp's middle where its light ends, and where it's full
 const float ON_ROOFS = 0.7;  // The lamp only grazes a level roof, which would leave it dark
 
-// The tug's lamp on whatever stands above the water, in line with its light on the sea
+// The tug's lamp on whatever stands above the water, in line with its light on the sea, and on the city under it
 vec3 beam_light(vec3 p, vec3 n) {
 	vec3 to_lamp = ward_beam_from.xyz - p;
 	float away = length(to_lamp.xz);
@@ -62,7 +70,10 @@ vec3 beam_light(vec3 p, vec3 n) {
 	float inside = (1.0 - smoothstep(WEDGE.y, WEDGE.x, across)) * (1.0 - smoothstep(reach * 0.75, reach, away)) * smoothstep(4.0, 8.0, away);
 	float height = smoothstep(-0.3, 0.2, p.y) * (1.0 - smoothstep(10.0, 22.0, p.y));
 	float facing = max(smoothstep(0.0, 0.5, dot(n, normalize(to_lamp))), ON_ROOFS * step(0.6, n.y));
-	return vec3(1.0, 0.82, 0.52) * ward_beam.z * inside * height * facing;
+	float sunk = smoothstep(0.0, -0.6, p.y) * (1.0 - over_ruins(p.xz));
+	height = max(height, sunk * exp(0.05 * p.y));
+	vec3 round_her = vec3(0.62, 0.95, 0.80) * sunk * exp(0.02 * p.y - away / 24.0) * max(n.y, 0.35);
+	return vec3(1.0, 0.82, 0.52) * ward_beam.z * inside * height * facing * (1.0 + sunk) + round_her;
 }
 
 vec3 night_lights(vec3 p) {
