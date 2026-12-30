@@ -108,7 +108,7 @@ func _ready() -> void:
 
 func _add_camera() -> void:
 	var camera := Camera3D.new()
-	camera.fov = Ward.FOV
+	camera.fov = Zone.FOV
 	camera.near = NEAR
 	camera.far = FAR
 	add_child(camera)

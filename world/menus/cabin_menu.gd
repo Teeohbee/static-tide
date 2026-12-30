@@ -9,9 +9,6 @@ func open(keep_row := 0) -> void:
 	]
 	if GameState.phase() == Clock.Phase.DUSK:
 		rows.append({"id": "haul", "text": "Go out hauling", "desc": "Out over the drowned ward till morning, for whatever's on the bed. It takes the whole night."})
-	if GameState.owns("tank"):
-		rows.append({"id": "tank", "text": "Aquarium", "value": "%d/%d" % [GameState.tank.size(), GameState.tank_slots()],
-			"desc": "Move fish from the cooler into the tank, or let them go."})
 	rows.append({"id": "catalogue", "text": "Order for the barge", "value": shop_value("catalogue"),
 		"desc": "Junk and Joy delivers anything to anywhere, even a barge. Decor makes the cabin cosy."})
 	rows.append({"id": "terminal", "text": "Use the terminal", "desc": "The aft terminal, from anywhere: moored, at a quay or at a spot."})
@@ -19,7 +16,7 @@ func open(keep_row := 0) -> void:
 	show_rows("Cabin", rows, UiKit.AMBER, "YOUR BARGE  //  %d CR  //  COMFORT %d" % [GameState.credits, Upgrades.comfort(GameState.upgrades)], keep_row)
 
 func catalogue_row() -> int:
-	return 2 if GameState.owns("tank") else 0
+	return 0
 
 func choose(id: String) -> void:
 	match id:
@@ -29,8 +26,6 @@ func choose(id: String) -> void:
 		"haul":
 			back()
 			zone.go_hauling()
-		"tank":
-			zone.open_menu(TankMenu.new(zone))
 		"catalogue":
 			zone.open_menu(ShopMenu.new(zone, "catalogue"))
 		"terminal":

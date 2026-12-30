@@ -52,7 +52,6 @@ func test_red_is_for_alerts_and_rewards_so_the_log_and_gifts_are_not_red() -> vo
 	var style := log.get_theme_stylebox("panel") as CutPanelStyle
 	assert_that(style.accent).is_not_equal(UiKit.RED)
 	assert_that(LogPage.SELECTION).is_not_equal(UiKit.RED)
-	assert_that(GiftMenu.ACCENT).is_not_equal(UiKit.RED)
 
 func test_the_haul_marks_where_amber_starts_and_ticks_when_it_crosses() -> void:
 	assert_float(TraceView.AMBER_AT).is_equal(60.0)

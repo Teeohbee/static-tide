@@ -147,8 +147,8 @@ func has_old_game() -> bool:
 func progress() -> Array[String]:
 	return []
 
-func local_menu(local: String) -> ZoneMenu:
-	return RuiMenu.new(self) if local == "rui" else HexMenu.new(self)
+func local_menu(_local: String) -> ZoneMenu:
+	return null
 
 func cabin_menu() -> CabinMenu:
 	return CabinMenu.new(self)
