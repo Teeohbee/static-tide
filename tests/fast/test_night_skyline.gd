@@ -242,3 +242,68 @@ func test_every_advert_fits_on_the_wall_behind_it() -> void:
 		assert_float(it.at.x).is_equal_approx(it.tower.x, 0.01)
 		for up: float in [bottom, bottom + it.size.y]:
 			assert_float(it.size.x).is_less(NightSkyline.wall(it.tower, up).x)
+
+# --- Signs ---
+
+func _signs(is_west := false) -> Array[Dictionary]:
+	var r := WardRng.new(("city_w" if is_west else "city_n").hash() % 1000)
+	var on := NightSkyline.towers(r, -560.0, 300.0, true) if is_west else NightSkyline.towers(r, -1000.0, 1400.0)
+	return NightSkyline.signs(r, on, NightSkyline.adverts(r, on))
+
+func test_every_sign_is_built_on_the_city() -> void:
+	for side: String in ["city_n", "city_w"]:
+		var neon := PackedVector3Array()
+		for part in _built(side):
+			for i in part.points.size():
+				if int(part.extra[i * 4]) == WardCity.Role.NEON:
+					neon.append(part.points[i])
+		var all := _signs(side == "city_w")
+		assert_int(all.size()).is_greater(1)
+		for it in all:
+			var bounds := AABB(it.at - Vector3(it.size.x, it.size.y, 4.0) / 2.0, Vector3(it.size.x, it.size.y, 4.0))
+			assert_bool(Array(neon).any(func(p: Vector3) -> bool: return bounds.has_point(p))).override_failure_message("%s has no sign at %s" % [side, it.at]).is_true()
+
+func test_only_a_failing_sign_has_failing_tubes() -> void:
+	for kind: int in NightSkyline.Sign.values():
+		for fails: bool in [false, true]:
+			var kit := WardKit.new()
+			NightSkyline.draw_sign(kit, {"at": Vector3.ZERO, "size": Vector2(4.4, 18.0), "kind": kind, "word": "KIVO", "paint": "nred", "fails": fails, "comes_on": 0.2})
+			var extra: PackedFloat32Array = kit.parts.loose.extra
+			var failing := false
+			for i in range(0, extra.size(), 4):
+				failing = failing or int(extra[i]) == WardCity.Role.NEON and extra[i + 2] > 0.79 and extra[i + 2] < 0.93
+			assert_bool(failing).is_equal(fails)
+
+func test_a_few_towers_have_signs_and_a_few_of_those_fail() -> void:
+	var all := _signs()
+	assert_int(all.size()).is_between(8, 25)
+	assert_int(all.filter(func(it: Dictionary) -> bool: return it.fails).size()).is_between(1, floori(all.size() * 0.4))
+
+func test_signs_are_red_or_amber_and_never_the_colour_of_their_tower() -> void:
+	for it in _signs() + _signs(true):
+		assert_array(["nred", "namber"]).contains([it.paint])
+		assert_bool(it.tower.light == Light.AMBER and it.paint == "namber").is_false()
+
+func test_every_sign_fits_on_the_wall_behind_it_and_clears_the_adverts() -> void:
+	_fit_and_clear(_signs(), _adverts())
+	_fit_and_clear(_signs(true), _adverts(true))
+
+func _fit_and_clear(all: Array[Dictionary], hung: Array[Dictionary]) -> void:
+	for it in all:
+		var up: float = it.at.y - WardCity.WALL_TOP
+		for end: float in [up - it.size.y / 2.0, up + it.size.y / 2.0]:
+			assert_float(absf(it.at.x - it.tower.x) + it.size.x / 2.0).is_less(NightSkyline.wall(it.tower, end).x / 2.0)
+		for advert in hung:
+			var gap: Vector2 = (it.size + advert.size) / 2.0
+			assert_bool(it.tower != advert.tower or absf(it.at.x - advert.at.x) > gap.x or absf(it.at.y - advert.at.y) > gap.y).is_true()
+
+func test_every_word_can_be_drawn() -> void:
+	for word: String in NightSkyline.WORDS:
+		for letter in word:
+			assert_bool(WardGlyphs.STROKES.has(letter)).override_failure_message(letter).is_true()
+
+func test_signs_throw_no_light_into_homes_lamps() -> void:
+	var kit := WardKit.new()
+	for it in _signs():
+		NightSkyline.draw_sign(kit, it)
+	assert_int(kit.parts.loose.glows.size()).is_equal(0)

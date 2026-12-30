@@ -5,6 +5,7 @@ extends RefCounted
 enum Shape { STEPPED, ROUND, TWIN, SAUCER, TWISTED, BLOCK, SLOPED, DOME, PYRAMID, BRIDGED, ARCH }  # The first five are WardCity.Tower's
 enum Light { AMBER, CREAM, COLD, PINK, DARK }  # In the order of TOWER_LIGHTS, in ward_surface.gdshaderinc
 enum Finish { WINDOWS, BANDS, CROWN }  # How it lights up, in the order ward_surface.gdshaderinc has them
+enum Sign { BARS, SHAPES, WORD }
 enum Size { LOW, MIDDLE, THIN, GIANT }
 
 const SIZES := {
@@ -22,11 +23,11 @@ const SLOPES_FROM := 0.68  # The share of its height where a sloped one's low si
 const ODD := [Shape.SAUCER, Shape.SLOPED, Shape.DOME, Shape.PYRAMID, Shape.BRIDGED]
 
 # Low and warm by the way home, odd in the middle, tall and cold far out. "odd" is how often one of ODD is asked for
-const EAST := {"lights": {Light.AMBER: 0.50, Light.CREAM: 0.38, Light.COLD: 0.05, Light.DARK: 0.07}, "odd": 0.2, "gaps": 0.65, "taller": 0.35,
+const EAST := {"lights": {Light.AMBER: 0.50, Light.CREAM: 0.38, Light.COLD: 0.05, Light.DARK: 0.07}, "odd": 0.2, "signs": 0.5, "gaps": 0.65, "taller": 0.35,
 	"front": {Size.LOW: 0.62, Size.MIDDLE: 0.30, Size.THIN: 0.08}, "back": {Size.MIDDLE: 0.85, Size.THIN: 0.15}}
-const MIDDLE := {"lights": {Light.PINK: 0.56, Light.AMBER: 0.24, Light.CREAM: 0.08, Light.COLD: 0.05, Light.DARK: 0.07}, "odd": 0.6, "gaps": 1.0, "taller": 1.0,
+const MIDDLE := {"lights": {Light.PINK: 0.56, Light.AMBER: 0.24, Light.CREAM: 0.08, Light.COLD: 0.05, Light.DARK: 0.07}, "odd": 0.6, "signs": 0.7, "gaps": 1.0, "taller": 1.0,
 	"front": {Size.LOW: 0.35, Size.MIDDLE: 0.50, Size.THIN: 0.15}, "back": {Size.MIDDLE: 0.60, Size.THIN: 0.25, Size.GIANT: 0.15}}
-const WEST := {"lights": {Light.COLD: 0.68, Light.CREAM: 0.14, Light.DARK: 0.18}, "odd": 0.1, "gaps": 1.0, "taller": 1.0,
+const WEST := {"lights": {Light.COLD: 0.68, Light.CREAM: 0.14, Light.DARK: 0.18}, "odd": 0.1, "signs": 0.45, "gaps": 1.0, "taller": 1.0,
 	"front": {Size.LOW: 0.16, Size.MIDDLE: 0.38, Size.THIN: 0.46}, "back": {Size.MIDDLE: 0.35, Size.THIN: 0.40, Size.GIANT: 0.25}}
 const EAST_FROM := -150.0
 const WEST_FROM := -420.0
@@ -53,6 +54,14 @@ const HUNG_UP_TO := 130.0  # Higher ones would be cut off by the top of the scre
 const SMALL := [Vector2(6, 11), Vector2(11, 8)]
 const SECOND := 0.55  # The share with a small one under the first, where there's room
 const GOLDEN := 0.618034  # Steps round the paces so that neighbours never share one
+
+const SIGN_FOOT := 3.0
+const SIGN_SHORTEST := 9.0
+const LETTER := 3.4
+const LETTER_STEP := 1.25  # Letters to the next one down
+const WORDS := ["OLUX", "KIVO", "NEMA", "VODA", "TAMI", "RUKO"]
+const WORDS_NEED := 22.0  # How wide a wall must be to carry one
+const SIGN_FAILS := 0.25
 
 # --- Towers ---
 
@@ -328,3 +337,66 @@ static func _hang(all: Array[Dictionary], r: WardRng, tower: Dictionary, y: floa
 static func draw_advert(kit: WardKit, it: Dictionary) -> void:
 	kit.box(it.at - Vector3(0, 0, 0.4), Vector3(it.size.x + FRAME * 2.0, it.size.y + FRAME * 2.0, 0.8), WardCity.PAINT, WardCity.Role.WHITE, WardCity.EXACT)
 	kit.box(it.at, Vector3(it.size.x, it.size.y, 0.3), WardCity.PAINT, WardCity.Role.AD, {"exact": true, "random": (it.picture + it.pace) / PICTURES})
+
+# --- Signs ---
+
+# Neon down a front tower's edge, low over the water and clear of its adverts. Each is where, size, kind, paint and whether it's failing
+static func signs(r: WardRng, on: Array[Dictionary], hung: Array[Dictionary]) -> Array[Dictionary]:
+	var all: Array[Dictionary] = []
+	for tower in on:
+		if tower.row != FRONT or r.next() > tower.district.signs:
+			continue
+		var kind: Sign = Sign.WORD if tower.wide > WORDS_NEED and r.next() < 0.5 else r.pick([Sign.BARS, Sign.SHAPES])
+		var word: String = WORDS[all.size() % WORDS.size()]
+		var size := Vector2(4.4, word.length() * LETTER * LETTER_STEP + 1.0) if kind == Sign.WORD else Vector2(3.6, minf(14.0 + r.next() * 12.0, tower.high - HEAD - SIGN_FOOT - 0.5))
+		var side := 1.0 if r.next() < 0.5 else -1.0
+		var paint: String = "nred" if tower.light == Light.AMBER or r.next() < 0.5 else "namber"
+		var fails := r.next() < SIGN_FAILS
+		var wall_there := wall(tower, SIGN_FOOT + size.y)
+		if wall_there.x < size.x + 2.0 or size.y < SIGN_SHORTEST or SIGN_FOOT + size.y > tower.high - HEAD:
+			continue
+		for way: float in [side, -side]:
+			var at := Vector3(tower.x + way * (wall_there.x - size.x - 1.0) / 2.0, WardCity.WALL_TOP + SIGN_FOOT + size.y / 2.0, tower.z + wall(tower, SIGN_FOOT).y + 0.8)
+			if hung.any(func(it: Dictionary) -> bool: return it.tower == tower and _touch(it, at, size)):
+				continue
+			all.append({"at": at, "size": size, "kind": kind, "word": word, "paint": paint, "fails": fails, "comes_on": r.next() * 0.4, "tower": tower})
+			break
+	return all
+
+static func _touch(advert: Dictionary, at: Vector3, size: Vector2) -> bool:
+	var apart: Vector2 = (advert.size + size) / 2.0 + Vector2.ONE * (FRAME + 0.5)
+	return absf(advert.at.x - at.x) < apart.x and absf(advert.at.y - at.y) < apart.y
+
+static func draw_sign(kit: WardKit, it: Dictionary) -> void:
+	var state := WardKit.Tube.FAILING if it.fails else WardKit.Tube.STEADY
+	var half: Vector2 = it.size / 2.0
+	kit.push(it.at.x, it.at.y, it.at.z)
+	kit.box(Vector3(0, 0, -0.3), Vector3(it.size.x, it.size.y, 0.4), "nboard", WardCity.Role.WHITE, WardCity.EXACT)
+	match it.kind:
+		Sign.BARS:
+			for x: float in [-0.85, 0.85]:
+				kit.neon([Vector3(x, -half.y + 1.0, 0.2), Vector3(x, half.y - 1.0, 0.2)] as Array[Vector3], 0.5, it.paint, it.comes_on, state)
+		Sign.SHAPES:
+			var count := floori((it.size.y - 1.0) / 3.0)
+			for i in count:
+				_neon_shape(kit, it, Vector2(0, half.y - 0.5 - (it.size.y - 1.0) * (i + 0.5) / count), 4 if i % 2 else 10, state)
+		Sign.WORD:
+			for i: int in it.word.length():
+				_letter(kit, it, half.y - 0.5 - LETTER * (LETTER_STEP * i + 1.1), i, state)
+	kit.pop()
+
+static func _neon_shape(kit: WardKit, it: Dictionary, at: Vector2, corners: int, state: WardKit.Tube) -> void:
+	var ring: Array[Vector3] = []
+	for i in corners + 1:
+		var p := at + Vector2.from_angle(TAU * i / corners) * 1.2
+		ring.append(Vector3(p.x, p.y, 0.2))
+	kit.neon(ring, 0.36, it.paint, it.comes_on, state)
+
+# Only the second letter fails, or it couldn't be read
+static func _letter(kit: WardKit, it: Dictionary, foot: float, number: int, state: WardKit.Tube) -> void:
+	var k := LETTER / 6.0
+	for stroke: Array in WardGlyphs.STROKES[it.word[number]]:
+		var bent: Array[Vector3] = []
+		for i in range(0, stroke.size(), 2):
+			bent.append(Vector3((float(stroke[i]) - 2.0) * k, foot + float(stroke[i + 1]) * k, 0.2))
+		kit.neon(bent, 0.36, it.paint, it.comes_on, state if number == 1 else WardKit.Tube.STEADY)
