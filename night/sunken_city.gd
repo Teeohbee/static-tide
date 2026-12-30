@@ -17,6 +17,11 @@ const SNAPPED := 0.18  # Share of the street lamps
 const LEANING := 0.45
 const POST := "a8a288"
 const DEAD_HEAD := "908a70"  # Its level top catches the most light, and mustn't look switched on
+const FALLEN_IN := 0.7  # Share of the roofs with room for it
+const PIT := 2.8
+const BROKEN := 0.75  # Share of the lengths of parapet with a gap in them
+const KELP := ["2f3a1c", "4a4420", "26381f", "5a4a22"]
+const WEED := ["26381f", "39401f"]
 const PLANT := ["3d4a45", "44473a", "50352a", "42504f", "57533f", "54402f"]
 
 static func draw(kit: NightKit) -> void:
@@ -54,14 +59,151 @@ static func _seabed(kit: NightKit) -> void:
 static func roof(kit: WardKit, shape: PackedVector2Array, top: float) -> void:
 	var at := NightMap.middle(shape)
 	var r := WardRng.new(int(absf(at.x * 13.0 + at.y * 5.0)))
+	var decay := WardRng.new(int(absf(at.x * 17.0 + at.y * 3.0)))
 	var room := CLEAR_OF_HER - top
-	_parapet(kit, shape, top, minf(0.7, room))
+	var hole := fallen_in(shape, top)
+	_parapet(kit, shape, top, minf(0.7, room), decay)
+	if not hole.is_empty():
+		_pit(kit, hole, top, decay)
 	if room > 0.25:
-		_clutter(kit, shape, top, room, r)
+		_clutter(kit, shape, top, room, r, hole)
+	if room > 0.5:
+		_kelp_beds(kit, shape, top, room, decay, hole)
 
-static func _parapet(kit: WardKit, shape: PackedVector2Array, top: float, high: float) -> void:
+static func _parapet(kit: WardKit, shape: PackedVector2Array, top: float, high: float, r: WardRng) -> void:
 	for i in shape.size():
-		_curb(kit, shape, shape[i], shape[(i + 1) % shape.size()], top, high)
+		var a := shape[i]
+		var b := shape[(i + 1) % shape.size()]
+		var long := a.distance_to(b)
+		var gap := 0.0 if r.next() > BROKEN or long < 5.0 else minf(2.5 + r.next() * 5.0, long * 0.6)
+		var from := (long - gap) * (0.15 + r.next() * 0.7)
+		var along := (b - a) / maxf(long, 0.01)
+		if gap > 0.0:
+			_curb(kit, shape, a, a + along * from, top, high)
+			_curb(kit, shape, a + along * from, a + along * (from + gap * 0.35), top, high * 0.4)
+			_curb(kit, shape, a + along * (from + gap), b, top, high)
+			_rubble(kit, shape, a + along * (from + gap * 0.6), top, high, r)
+		else:
+			_curb(kit, shape, a, b, top, high)
+		_weed(kit, shape, a, b, top, high, r)
+
+# What fell inwards from a gap in the parapet
+static func _rubble(kit: WardKit, shape: PackedVector2Array, gap: Vector2, top: float, high: float, r: WardRng) -> void:
+	var at := gap.move_toward(NightMap.middle(shape), 1.4 + r.next())
+	if high < 0.3 or -NightMap.outside(shape, at) < 0.9:
+		return
+	kit.push(at.x, top - 0.1, at.y, r.next() * TAU, 0.0, 0.16)
+	_crate(kit, Vector3.ZERO, Vector3(1.3, high * 0.6, 0.5), "cloth1", Role.WALL)
+	kit.pop()
+
+# Weed hanging down the wall from the roof's edge, in clumps
+static func _weed(kit: WardKit, shape: PackedVector2Array, a: Vector2, b: Vector2, top: float, high: float, r: WardRng) -> void:
+	var out := (b - a).normalized().orthogonal()
+	if Geometry2D.is_point_in_polygon((a + b) * 0.5 + out * 0.05, shape):
+		out = -out
+	var long := a.distance_to(b)
+	for clump in floori(long / 6.0):
+		var middle := long * r.next()
+		var paint: String = r.pick(WEED)
+		if r.next() < 0.45:
+			continue
+		for i in 4:
+			var along := clampf(middle + (i - 1.5) * 0.55, 0.5, long - 0.5)
+			var foot := a + (b - a) / long * along + out * 0.12
+			kit.push(foot.x, top + high * 0.5, foot.y, atan2(out.x, out.y))
+			_frond(kit, Vector3(0, -1.2 - r.next() * 2.4, 0.1), 0.5, 0.5, paint)
+			kit.pop()
+
+static func _kelp_beds(kit: WardKit, shape: PackedVector2Array, top: float, room: float, r: WardRng, hole: PackedVector2Array) -> void:
+	var around := _around(shape)
+	for bed in 2 + int(r.next() * 3.0):
+		var at := around.position + around.size * Vector2(r.next(), r.next())
+		var paint: String = r.pick(KELP)
+		var tall := minf(room - 0.15, 2.0 + r.next() * 3.6)
+		for i in 9 + int(r.next() * 6.0):
+			var foot := at + Vector2(r.next() - 0.5, r.next() - 0.5) * 3.4
+			var turn := r.next() * TAU
+			var up := tall * (0.55 + 0.45 * r.next())
+			var bend := (r.next() - 0.5) * minf(up, 2.0) * 0.5
+			if -NightMap.outside(shape, foot) < 1.1 or (not hole.is_empty() and Geometry2D.is_point_in_polygon(foot, hole)):
+				continue
+			kit.push(foot.x, top, foot.y, turn)
+			_frond(kit, Vector3(bend, up, bend * 0.5), 0.6, 1.0, paint)
+			kit.pop()
+
+# A ribbon from here to `tip`, narrowing, that sways more the further along it is
+static func _frond(kit: WardKit, tip: Vector3, wide: float, sway: float, paint: String) -> void:
+	const PARTS := 3
+	kit.start(paint, Role.LEAF)
+	var before := Vector2i.ZERO
+	for i in PARTS + 1:
+		var t := float(i) / PARTS
+		var at := Vector3(tip.x * t * t, tip.y * t, tip.z * t * t)
+		var half := Vector3(wide * 0.5 * (1.0 - t * t * 0.85), 0, 0)
+		var pair := Vector2i(kit.vertex(at - half, Vector3.BACK, 0, at.y, 1, 1, sway * t), kit.vertex(at + half, Vector3.BACK, 1, at.y, 1, 1, sway * t))
+		if i > 0:
+			kit.quad(before.x, before.y, pair.y, pair.x)
+		before = pair
+
+# Where a sunken roof has fallen in, as a ragged ring, or nothing
+static func fallen_in(shape: PackedVector2Array, top: float) -> PackedVector2Array:
+	var middle := NightMap.middle(shape)
+	var r := WardRng.new(int(absf(middle.x * 5.0 + middle.y * 19.0)))
+	var ring := PackedVector2Array()
+	if r.next() > FALLEN_IN:
+		return ring
+	var around := _around(shape)
+	for i in TRIES:
+		var at := around.position + around.size * Vector2(r.next(), r.next())
+		var wide := 2.6 + r.next() * 2.4
+		if -NightMap.outside(shape, at) < wide + 0.8 or (top >= -NightMap.DRAUGHT and at.distance_to(middle) < wide + 3.0):
+			continue
+		for corner in 9:
+			ring.append(at + Vector2.from_angle((corner + r.next() * 0.5) / 9.0 * TAU) * wide * (0.65 + 0.35 * r.next()))
+		break
+	return ring
+
+# The shape in pieces that leave the hole open: cut in two through the hole, so that neither half has a hole of its own
+static func with_hole(shape: PackedVector2Array, hole: PackedVector2Array) -> Array[PackedVector2Array]:
+	if hole.is_empty():
+		return [shape]
+	const FAR := 500.0
+	var at := NightMap.middle(hole)
+	var pieces: Array[PackedVector2Array] = []
+	for side: Rect2 in [Rect2(at.x - FAR, at.y - FAR, FAR, FAR * 2.0), Rect2(at.x, at.y - FAR, FAR, FAR * 2.0)]:
+		var half := PackedVector2Array([side.position, Vector2(side.end.x, side.position.y), side.end, Vector2(side.position.x, side.end.y)])
+		for part in Geometry2D.intersect_polygons(shape, half):
+			pieces.append_array(Geometry2D.clip_polygons(part, hole))
+	return pieces
+
+# The room under a fallen roof: its walls, its floor, and the slab and rafters still hanging in
+static func _pit(kit: WardKit, hole: PackedVector2Array, top: float, r: WardRng) -> void:
+	kit.start("wallB", Role.WALL)
+	for i in hole.size():
+		var a := Vector3(hole[i].x, top, hole[i].y)
+		var b := Vector3(hole[(i + 1) % hole.size()].x, top, hole[(i + 1) % hole.size()].y)
+		var down := Vector3(0, -PIT, 0)
+		var out := (b - a).cross(Vector3.UP).normalized()
+		var long := a.distance_to(b)
+		kit.quad(kit.vertex(a + down, out, 0, 0, long, PIT), kit.vertex(b + down, out, long, 0, long, PIT),
+			kit.vertex(b, out, long, PIT, long, PIT), kit.vertex(a, out, 0, PIT, long, PIT))
+	kit.start("deep", Role.TANK)
+	var floor_corners := []
+	for p in hole:
+		floor_corners.append(kit.vertex(Vector3(p.x, top - PIT, p.y), Vector3.UP, p.x, p.y))
+	var corners := Geometry2D.triangulate_polygon(hole)
+	for i in range(0, corners.size(), 3):
+		kit.triangle(floor_corners[corners[i]], floor_corners[corners[i + 1]], floor_corners[corners[i + 2]])
+	var middle := NightMap.middle(hole)
+	var edge := hole[0]
+	var wide := middle.distance_to(edge)
+	kit.push(edge.x, top, edge.y, -(middle - edge).angle(), 0.0, -0.75)
+	_crate(kit, Vector3(wide * 0.5, -0.3, 0), Vector3(wide, 0.25, wide * 0.9), "cloth1", Role.WALL)
+	kit.pop()
+	for i: int in [3, 5]:
+		var from := hole[i]
+		var to := from.lerp(hole[(i + 4) % hole.size()], 0.45 + 0.5 * r.next())
+		kit.tube(Vector3(from.x, top - 0.2, from.y), Vector3(to.x, top - 0.3 - r.next() * 1.2, to.y), 0.13, 0.1, "rust", Role.TANK, {"sides": 4, "exact": true, "open": true})
 
 # A length of wall along the roof's edge, thick inwards
 static func _curb(kit: WardKit, shape: PackedVector2Array, a: Vector2, b: Vector2, top: float, high: float) -> void:
@@ -77,12 +219,13 @@ static func _curb(kit: WardKit, shape: PackedVector2Array, a: Vector2, b: Vector
 	_crate(kit, Vector3.ZERO, Vector3(long - THICK, high, THICK), "cloth1", Role.WALL)
 	kit.pop()
 
-static func _clutter(kit: WardKit, shape: PackedVector2Array, top: float, room: float, r: WardRng) -> void:
+static func _clutter(kit: WardKit, shape: PackedVector2Array, top: float, room: float, r: WardRng, hole: PackedVector2Array) -> void:
 	var turn := _along(shape)
-	var around := Rect2(shape[0], Vector2.ZERO)
-	for p in shape:
-		around = around.expand(p)
+	var around := _around(shape)
 	var taken: Array[Vector3] = []
+	if not hole.is_empty():
+		var middle := NightMap.middle(hole)
+		taken.append(Vector3(middle.x, middle.y, 5.0))
 	for i in TRIES:
 		var at := around.position + around.size * Vector2(r.next(), r.next())
 		var kind := r.next()
@@ -102,6 +245,12 @@ static func _clutter(kit: WardKit, shape: PackedVector2Array, top: float, room: 
 		else:
 			_crate(kit, Vector3.ZERO, Vector3(1.6, minf(0.5, room), 1.2), r.pick(PLANT), Role.TANK)
 		kit.pop()
+
+static func _around(shape: PackedVector2Array) -> Rect2:
+	var around := Rect2(shape[0], Vector2.ZERO)
+	for p in shape:
+		around = around.expand(p)
+	return around
 
 # The way its longest side runs, as a turn about y
 static func _along(shape: PackedVector2Array) -> float:

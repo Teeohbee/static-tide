@@ -32,9 +32,11 @@ func test_nothing_added_reaches_her_hull_even_in_a_trough() -> void:
 	var keel := _keel() + trough
 	assert_int(_under(_kit).size()).is_greater(50)
 	for part: String in _under(_kit):
-		for p: Vector3 in _kit.parts[part].points:
-			if p.y >= keel:
-				fail("%s reaches %.2f, and her keel comes down to %.2f" % [part, p.y, keel])
+		for i: int in _kit.parts[part].points.size():
+			var sway: float = _kit.parts[part].extra[i * 4 + 3]
+			var high: float = _kit.parts[part].points[i].y + sway * sway * 0.03
+			if high >= keel:
+				fail("%s reaches %.2f, and her keel comes down to %.2f" % [part, high, keel])
 				return
 
 func test_what_is_on_a_roof_stays_on_it() -> void:
@@ -53,8 +55,38 @@ func test_what_is_on_a_roof_stays_on_it() -> void:
 func test_every_night_finds_it_as_it_was() -> void:
 	var again := NightKit.new(NightMap.new())
 	again.build()
-	for part: String in _under(_kit):
+	for part: String in _kit.parts:
 		assert_bool(again.parts[part].points == _kit.parts[part].points).is_true()
+
+func test_some_roofs_have_fallen_in_and_most_have_not() -> void:
+	var sunk: Array = _map.data.buildings.filter(func(it: Dictionary) -> bool: return it.top < 0.0 and it.top > NightKit.SEEN_DOWN_TO)
+	var fallen: Array = sunk.filter(func(it: Dictionary) -> bool: return not SunkenCity.fallen_in(NightMap.shape_of(it.shape), it.top).is_empty())
+	assert_float(float(fallen.size()) / sunk.size()).is_between(0.05, 0.4)
+
+func test_a_fallen_roof_is_open_and_the_rest_of_it_is_whole() -> void:
+	for building: Dictionary in _map.data.buildings:
+		var shape := NightMap.shape_of(building.shape)
+		var hole := SunkenCity.fallen_in(shape, building.top) if building.top < 0.0 else PackedVector2Array()
+		var left := 0.0
+		for piece: PackedVector2Array in SunkenCity.with_hole(shape, hole):
+			left += _area(piece)
+			assert_bool(not hole.is_empty() and Geometry2D.is_point_in_polygon(NightMap.middle(hole), piece)).is_false()
+		assert_float(left).is_equal_approx(_area(shape) - _area(hole), 0.1)
+
+func test_nothing_stands_over_a_hole() -> void:
+	for building: Dictionary in _map.data.buildings:
+		if building.top >= 0.0:
+			continue
+		var hole := SunkenCity.fallen_in(NightMap.shape_of(building.shape), building.top)
+		if not hole.is_empty():
+			for thing: Dictionary in _map.stands:
+				assert_bool(Geometry2D.is_point_in_polygon(thing.at, hole)).is_false()
+
+func _area(shape: PackedVector2Array) -> float:
+	var twice := 0.0
+	for i in shape.size():
+		twice += shape[i].cross(shape[(i + 1) % shape.size()])
+	return absf(twice) / 2.0
 
 func test_the_street_lamps_stand_clear_of_the_buildings() -> void:
 	var lamps: Array = JSON.parse_string(FileAccess.get_file_as_string(SunkenCity.LAMPS))
