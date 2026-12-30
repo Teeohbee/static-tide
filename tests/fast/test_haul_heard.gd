@@ -5,6 +5,7 @@ const STEP := 1.0 / 60.0
 
 var out: NightOut
 var heard: Array[String] = []  # Every cue since the console, in order
+var _endless: Array[AudioStreamOggVorbis] = []
 
 func before_test() -> void:
 	super()
@@ -24,6 +25,9 @@ func after_test() -> void:
 		out.menu.close()
 		out._leave_the_console()
 	Audio.silence()
+	for stream in _endless:
+		stream.loop = false
+	_endless.clear()
 	super()
 
 func after() -> void:
@@ -51,6 +55,13 @@ func _wait(seconds: float) -> void:
 		await get_tree().process_frame
 		_listen()
 
+# Sounds keep real time and the frames don't, so these go on until the game stops them
+func _never_end(cues: Array[String]) -> void:
+	for cue in cues:
+		for stream: AudioStreamOggVorbis in Audio.streams_for_cue(cue):
+			stream.loop = true
+			_endless.append(stream)
+
 func _tap(action: String) -> void:
 	Input.action_press(action)
 	await _wait(0.05)
@@ -66,6 +77,7 @@ func test_the_line_going_down_is_heard_a_step_at_a_time() -> void:
 	assert_str(heard[-1]).is_equal("lower_bed")
 
 func test_skipping_the_line_going_down_goes_straight_to_the_bed() -> void:
+	_never_end(["lower_cable"])
 	_to_the_console()
 	await _wait(1.0)
 	await _tap("act")
@@ -74,6 +86,7 @@ func test_skipping_the_line_going_down_goes_straight_to_the_bed() -> void:
 	assert_bool(Audio.is_cue_playing("lower_cable")).is_false()
 
 func test_leaving_it_as_it_goes_down_stops_the_line() -> void:
+	_never_end(["lower_cable"])
 	_to_the_console()
 	await _wait(1.0)
 	assert_bool(Audio.is_cue_playing("lower_cable")).is_true()
@@ -197,6 +210,7 @@ func test_coming_up_pours_then_drips_and_says_what_it_was() -> void:
 	assert_array(Audio.held_cues()).is_equal(["surface_drips"])
 
 func test_stowing_it_ends_the_water() -> void:
+	_never_end(["surface_heavy"])
 	await _bring_up("Battery stack", 2.5)
 	assert_bool(Audio.is_cue_playing("surface_heavy")).is_true()
 	await _tap("act")
@@ -210,6 +224,7 @@ func test_a_lost_thing_plays_its_owners_tune() -> void:
 	assert_array(heard).contains(["found_rui"]).not_contains(["found_salvage", "gift"])
 
 func test_a_pause_with_it_hanging_there_holds_the_water_and_the_tune() -> void:
+	_never_end(["surface_heavy", "found_rui"])
 	await _bring_up("Big soup pot", 2.5)
 	out.open_menu(out.pause_menu())
 	await _wait(0.6)
@@ -223,6 +238,7 @@ func test_a_pause_with_it_hanging_there_holds_the_water_and_the_tune() -> void:
 		assert_bool(Audio.is_cue_playing(cue)).override_failure_message(cue).is_true()
 
 func test_letting_go_just_under_the_surface_stops_the_rising_water() -> void:
+	_never_end(["surface_rise"])
 	var haul := await _lift(2.0)
 	haul.lift = 34.0
 	for frame in 120:
@@ -240,6 +256,7 @@ func test_letting_go_just_under_the_surface_stops_the_rising_water() -> void:
 	assert_bool(Audio.is_cue_playing("surface_rise")).is_false()
 
 func test_giving_up_the_night_with_something_hanging_there_ends_all_of_it() -> void:
+	_never_end(["surface_heavy", "found_rui"])
 	await _bring_up("Big soup pot", 2.5)
 	out.open_menu(out.pause_menu())
 	await _wait(0.1)
@@ -258,6 +275,7 @@ func test_giving_up_the_night_with_something_hanging_there_ends_all_of_it() -> v
 	home.free()
 
 func test_a_pause_holds_the_line_where_it_is_and_it_carries_on_after() -> void:
+	_never_end(["lower_cable"])
 	_to_the_console()
 	await _wait(1.0)
 	out.open_menu(out.pause_menu())
@@ -268,6 +286,7 @@ func test_a_pause_holds_the_line_where_it_is_and_it_carries_on_after() -> void:
 	assert_bool(Audio.is_cue_playing("lower_cable")).is_true()
 
 func test_the_game_going_away_holds_it_too() -> void:
+	_never_end(["lower_cable"])
 	_to_the_console()
 	await _wait(1.0)
 	out.focus_pause.hold()
@@ -278,6 +297,7 @@ func test_the_game_going_away_holds_it_too() -> void:
 	assert_bool(Audio.is_cue_playing("lower_cable")).is_true()
 
 func test_giving_up_with_the_line_going_down_ends_it() -> void:
+	_never_end(["lower_cable"])
 	_to_the_console()
 	await _wait(1.0)
 	out.open_menu(out.pause_menu())
