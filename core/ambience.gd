@@ -202,7 +202,7 @@ func rain_targets_db() -> Dictionary:
 	var targets := RainMix.layers_db(rain, place())
 	for layer: String in targets:
 		if targets[layer] > SILENT_DB:
-			targets[layer] += RAIN_DB + rain_offset_db + bed_db + (_gust if layer == "heavy" else 0.0)
+			targets[layer] += RAIN_DB + rain_offset_db + bed_db + Audio.hushed_weather_db() + (_gust if layer == "heavy" else 0.0)
 	return targets
 
 func loudest_rain_db() -> float:
@@ -228,7 +228,7 @@ func _process_rain(delta: float) -> void:
 	for layer: String in RainMix.LAYERS:
 		var player: AudioStreamPlayer = rain_players[layer]
 		_set_volume(player, move_toward(player.volume_db, targets[layer], maxf(delta * RAIN_FADE_DB_PER_SECOND, VOLUME_STEP_DB)))
-	_set_volume(hum_player, (HUM_INDOORS_DB if indoors else HUM_DB) + rain_offset_db + bed_db)
+	_set_volume(hum_player, (HUM_INDOORS_DB if indoors else HUM_DB) + rain_offset_db + bed_db + Audio.hushed_weather_db())
 
 # A playing player's volume reaches the audio server through a lock it shares with the mixer, so it's only
 # touched when it has moved by enough to hear

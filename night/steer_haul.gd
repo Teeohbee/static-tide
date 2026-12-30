@@ -28,6 +28,9 @@ const APART := 8.4
 const THICK := 0.8
 const NEAREST := 0.9  # From one gap's middle to the next
 const FURTHEST := 2.23
+const WARNS_FROM := 4.0  # Metres under a floor
+const SWING_COUNTS := 1.0  # Metres under it. Further down it's judged as it'll hang, not as it swings
+const STAYS_FOR := 0.3  # Seconds of drift it has room for, to be steady
 
 enum Brake { OFF, HOLDING, SLIPPING }
 
@@ -37,6 +40,16 @@ class Storey:
 	var top := 0.0
 	var left := 0.0
 	var right := 0.0
+
+# How it'll meet the next floor up
+class Ahead:
+	var storey: Storey
+	var below := 0.0  # Metres to go
+	var off := 0.0  # Metres of it that would catch
+	var side := 0.0  # Which end catches: -1 its left, 1 its right
+	var is_too_wide := false
+	var is_lined_up := false
+	var is_steady := false  # And will stay so, however it's drifting
 
 var thing: SalvageThing
 var storeys: Array[Storey] = []
@@ -106,8 +119,11 @@ func within_reach(x: float) -> float:
 
 # Its outline where it hangs now, as across and height off the bed
 func outline() -> PackedVector2Array:
-	var c := cos(tilt)
-	var s := sin(tilt)
+	return _outline_at(tilt)
+
+func _outline_at(angle: float) -> PackedVector2Array:
+	var c := cos(angle)
+	var s := sin(angle)
 	var top := thing.top_at(hook) + STROP
 	var out := PackedVector2Array()
 	for point in thing.edge:
@@ -127,6 +143,37 @@ func brake() -> Brake:
 	if not hooked or stuck > 0.0 or _rested <= 0.0:
 		return Brake.OFF
 	return Brake.HOLDING if _rested < HOLDS_FOR else Brake.SLIPPING
+
+# The next floor, once it's close, or null. Asking changes nothing
+func ahead() -> Ahead:
+	if not hooked or stuck > 0.0:
+		return null
+	var now := bounds(outline())
+	for storey in storeys:
+		var below := storey.bottom - now.end.y
+		if below > WARNS_FROM:
+			return null
+		if below > 0.0:
+			return _meets(storey, below, now)
+	return null
+
+func _meets(storey: Storey, below: float, now: Rect2) -> Ahead:
+	var settled := bounds(_outline_at(hangs_at()))
+	var box := now if below < SWING_COUNTS else settled
+	var left := storey.left - box.position.x
+	var right := box.end.x - storey.right
+	var it := Ahead.new()
+	it.storey = storey
+	it.below = below
+	it.off = maxf(left, right)
+	it.side = -1.0 if left > right else 1.0
+	it.is_too_wide = _is_too_wide(settled, storey)
+	it.is_lined_up = it.off <= TOUCHES
+	it.is_steady = it.off + absf(across_speed) * STAYS_FOR <= TOUCHES
+	return it
+
+static func _is_too_wide(box: Rect2, storey: Storey) -> bool:
+	return box.size.x > storey.right - storey.left - 0.1
 
 # What happened, if anything: hooked, free, bumped, scraped, down or landed
 func step(delta: float, hold: bool, move: float) -> StringName:
@@ -244,5 +291,5 @@ func _hit(storey: Storey, points: PackedVector2Array, deep: float, side: float) 
 		across += side * deep * 0.6
 		return &"scraped"
 	_safe = BUMP_SAFE
-	too_wide = bounds(points).size.x > storey.right - storey.left - 0.1
+	too_wide = _is_too_wide(bounds(points), storey)
 	return &"bumped"

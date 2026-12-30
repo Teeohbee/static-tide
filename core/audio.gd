@@ -21,6 +21,7 @@ const DUCK_RELEASE_MS := 400.0
 #   "files"   in audio/, each of them a variation
 #   "layers"  loops in audio/ that play together, for a player of their own: these have only a bus
 # "waits": true is for a long one that belongs to the night: it stops while the game is held, and ends with the scene
+# "from" is the side one comes from, -1 left to 1 right, until place_cue moves it. It gets a bus of its own name, which feeds its "bus"
 const CUES := {
 	# Interface
 	"ui_move": {"sound": "chime", "notes": [1800.0], "note_length": 0.025, "volume": 0.08,
@@ -92,6 +93,15 @@ const CUES := {
 	"crack_glass_1": {"files": ["crack-glass-1"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.05},
 	"crack_glass_2": {"files": ["crack-glass-2"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.05},
 	"crack_glass_3": {"files": ["crack-glass-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.05},
+	# The next gap: ticks from the end that would catch, a note when it's lined up, and the cable when it'll never fit
+	"gap_tick_left": {"files": ["gap-tick-1", "gap-tick-2", "gap-tick-3"], "from": -0.8, "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"gap_tick_right": {"files": ["gap-tick-1", "gap-tick-2", "gap-tick-3"], "from": 0.8, "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"gap_lined_up": {"files": ["gap-lined-up"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"gap_groan": {"files": ["gap-groan-1", "gap-groan-2"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	# Finding your way: still water, the line ready to go down, and the buoy
+	"still_hum": {"layers": ["still-hum"], "bus": SFX_BUS},
+	"still_ready": {"files": ["still-ready"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
+	"buoy_bell": {"files": ["buoy-bell-1", "buoy-bell-2", "buoy-bell-3"], "from": 0.0, "waits": true, "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.0},
 	# Up and out of the water, what it turned out to be, and onto the foredeck
 	"surface_rise": {"files": ["surface-rise"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
 	"surface_light": {"files": ["surface-light"], "waits": true, "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.02},
@@ -135,6 +145,8 @@ const MINIMUM_SECONDS_BETWEEN_REPEATS := 0.06
 const CUE_HISTORY_LIMIT := 32
 const CUT_DB_PER_SECOND := 240.0  # How fast stop_cue fades one out
 
+const CLEAR_HZ := 20000.0  # What a placed cue is dulled above, unless told otherwise
+const PLACE_STEPS := Vector2(0.05, 100.0)  # How far over and how many hertz at a time a cue is moved
 const SILENT_DB := -60.0
 const INDOORS_DUCK_DB := 14.0  # Inside Rui's shop the barge and the canal are out of earshot, nearly
 # The loops glide to where they should be rather than jumping, in decibels and pitch a second
@@ -145,6 +157,12 @@ const LOOP_PITCH_STEP := 0.003  # 7 cents at the slowest loop, about the least a
 const HOLD_FEED_SECONDS := 0.15
 const HELD_FADE_DB_PER_SECOND := 240.0
 const HELD_PITCH_PER_SECOND := 6.0
+
+# How far each part of the sea drops as it hushes, in decibels
+const HUSHED_WATER_DB := -16.0
+const HUSHED_ENGINE_DB := -4.5
+const HUSHED_WEATHER_DB := -9.0
+const HUSHES_IN := 1.0  # Seconds, there or back
 
 # One of the loops hold_cue plays
 class HeldLoop:
@@ -163,14 +181,16 @@ var engine_player: AudioStreamPlayer
 var engine_cue := ""  # What it's playing
 var water_player: AudioStreamPlayer
 var indoors := false
+var hushed := 0.0  # How hushed the sea is, gliding to what hush_the_sea asked for
 
+var _hush := 0.0
+var _hush_fed := 0.0  # Seconds until the sea comes back unless it's hushed again
 var _glides := {}  # Loop player -> where its volume (x) and pitch (y) have glided to
 var _streams_by_cue: Dictionary = {}  # Cue name -> Array of variations
 var _last_variation := {}  # Cue name -> the stream it played last
-var _cue_on := {}  # Cue player -> the cue it last played
+var _cue_on := {}  # Cue player -> the cue it last played, the longest ago first
 var _cut: Array[AudioStreamPlayer] = []  # Fading out before their end
 var _held := {}  # Cue name -> its HeldLoop, once it's been wanted
-var _next_cue_player_index := 0
 var _last_played_seconds_by_cue: Dictionary = {}
 # Seconds of frames since Audio started: the repeat guard's clock. It counts frame time rather than the wall
 # clock, so a headless test at a fixed frame rate sees the same timing as the game.
@@ -188,6 +208,7 @@ func _process(delta: float) -> void:
 	_clock_seconds += delta
 	_update_cues(delta)
 	_update_held(delta)
+	_update_hush(delta)
 	_update_tug(delta)
 
 # --- Public ---
@@ -205,17 +226,43 @@ func play_cue(cue_name: String, pitch_multiplier: float = 1.0, volume_offset_db:
 	var cue: Dictionary = CUES[cue_name]
 	var player := _take_next_cue_player()
 	_cut.erase(player)
+	_cue_on.erase(player)
 	_cue_on[player] = cue_name
 	player.stream_paused = false
 	player.stream = _pick_variation(cue_name)
-	player.bus = cue.bus
-	player.volume_db = cue.volume_db + volume_offset_db
+	player.bus = cue_name if cue.has("from") else cue.bus
+	player.volume_db = cue.volume_db + volume_offset_db - _louder_from(side_of(cue_name))
 	var pitch_variation: float = cue.pitch_variation
 	var jittered_pitch: float = cue.pitch + randf_range(-pitch_variation, pitch_variation)
 	player.pitch_scale = jittered_pitch * pitch_multiplier
 	player.play()
 	last_cue_player = player
 	_remember_cue(cue_name)
+
+# Moves where a placed cue comes from, and what it's dulled above. The panner slides there, so do it before a play and not with it
+func place_cue(cue_name: String, side: float, dulled_above_hz := CLEAR_HZ) -> void:
+	var panner := _panner(cue_name)
+	if panner == null:
+		push_warning("Audio: '%s' isn't a placed cue" % cue_name)
+		return
+	var dull := AudioServer.get_bus_effect(AudioServer.get_bus_index(cue_name), 0) as AudioEffectLowPassFilter
+	var pan := snappedf(side, PLACE_STEPS.x)
+	var cutoff := snappedf(dulled_above_hz, PLACE_STEPS.y)
+	if not is_equal_approx(panner.pan, pan):
+		panner.pan = pan
+	if not is_equal_approx(dull.cutoff_hz, cutoff):
+		dull.cutoff_hz = cutoff
+
+func side_of(cue_name: String) -> float:
+	var panner := _panner(cue_name)
+	return panner.pan if panner != null else 0.0
+
+func _panner(cue_name: String) -> AudioEffectPanner:
+	return AudioServer.get_bus_effect(AudioServer.get_bus_index(cue_name), 1) as AudioEffectPanner if CUES.get(cue_name, {}).has("from") else null
+
+# The panner moves one speaker's share to the other, so left and right together get louder and mono stays the same
+static func _louder_from(side: float) -> float:
+	return linear_to_db(sqrt(1.0 + side * side))
 
 # Fades a cue out before its end, wherever it's playing
 func stop_cue(cue_name: String) -> void:
@@ -255,6 +302,14 @@ func is_holding(cue_name: String) -> bool:
 func held_cues() -> Array:
 	return _held.keys().filter(is_holding)
 
+# Quietens the hull water, the engine and the weather, from 0 not at all to 1. Call it every frame it should last
+func hush_the_sea(amount: float) -> void:
+	_hush = clampf(amount, 0.0, 1.0)
+	_hush_fed = HOLD_FEED_SECONDS
+
+func hushed_weather_db() -> float:
+	return HUSHED_WEATHER_DB * hushed
+
 # One syllable of dialogue near the speaker's pitch, in Hz
 func play_voice(speaker_pitch_hz: float) -> void:
 	play_cue("voice", speaker_pitch_hz / VOICE_BASE_HZ)
@@ -292,8 +347,25 @@ func _create_buses() -> void:
 		var new_bus_index := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(new_bus_index, bus_name)
 		AudioServer.set_bus_send(new_bus_index, "Master")
+	for cue_name: String in CUES:
+		if CUES[cue_name].has("from"):
+			_create_placed_bus(cue_name, CUES[cue_name])
 	for ducked: String in [AMBIENT_BUS, Ambience.MUSIC_BUS, Ambience.WEATHER_BUS]:
 		_duck_under(ducked, DUCK_THRESHOLD_DB.keys())
+
+func _create_placed_bus(cue_name: String, cue: Dictionary) -> void:
+	if AudioServer.get_bus_index(cue_name) != -1:
+		return
+	AudioServer.add_bus()
+	var bus := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(bus, cue_name)
+	AudioServer.set_bus_send(bus, cue.bus)
+	var dull := AudioEffectLowPassFilter.new()
+	dull.cutoff_hz = CLEAR_HZ
+	AudioServer.add_bus_effect(bus, dull)
+	var panner := AudioEffectPanner.new()
+	panner.pan = cue.from
+	AudioServer.add_bus_effect(bus, panner)
 
 # A muted key bus still feeds its compressors, so it stops ducking until it's heard again
 func let_duck(key_bus: String, on: bool) -> void:
@@ -472,6 +544,10 @@ func _update_held(delta: float) -> void:
 		if target_db <= SILENT_DB and held.player.volume_db <= SILENT_DB:
 			held.player.stop()
 
+func _update_hush(delta: float) -> void:
+	_hush_fed -= delta
+	hushed = move_toward(hushed, _hush if _hush_fed > 0.0 else 0.0, delta / HUSHES_IN)
+
 func _start_loop(player: AudioStreamPlayer, stream: AudioStream) -> void:
 	player.stream = stream
 	player.volume_db = SILENT_DB
@@ -490,8 +566,8 @@ func _update_tug(delta: float) -> void:
 	if not engine_player.playing:
 		return
 	var loud_db := Ambience.bed_db - (INDOORS_DUCK_DB if indoors else 0.0) if is_running else SILENT_DB
-	_glide_loop(engine_player, loud_db, TugSound.pitch(engine_cue, tug.revs), delta)
-	_glide_loop(water_player, loud_db, 1.0, delta)
+	_glide_loop(engine_player, loud_db + HUSHED_ENGINE_DB * hushed, TugSound.pitch(engine_cue, tug.revs), delta)
+	_glide_loop(water_player, loud_db + HUSHED_WATER_DB * hushed, 1.0, delta)
 	_mix_layers(engine_player, TugSound.engine_layers(engine_cue, tug.revs))
 	_mix_layers(water_player, TugSound.water_layers(tug.way))
 	if not is_running and engine_player.volume_db <= SILENT_DB:
@@ -541,11 +617,7 @@ func _remember_cue(cue_name: String) -> void:
 # (and then it cuts off the one started longest ago). Cutting a sound off also leaves its playback for the audio
 # server to tidy up, which it can't do if the game quits first.
 func _take_next_cue_player() -> AudioStreamPlayer:
-	var chosen_index := _next_cue_player_index
-	for offset in cue_players.size():
-		var candidate_index := (_next_cue_player_index + offset) % cue_players.size()
-		if not cue_players[candidate_index].playing and not cue_players[candidate_index].stream_paused:
-			chosen_index = candidate_index
-			break
-	_next_cue_player_index = (chosen_index + 1) % cue_players.size()
-	return cue_players[chosen_index]
+	for player in cue_players:
+		if not player.playing and not player.stream_paused:
+			return player
+	return _cue_on.keys()[0]

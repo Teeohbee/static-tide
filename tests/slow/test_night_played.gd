@@ -2,7 +2,7 @@ extends GameSuite
 # One night on the pad from the tug to waking at Home, what somebody lost given back, the rest sold to Hex, and dusk
 
 const STEP := 1.0 / 60.0  # Seconds a frame, however fast the machine is
-const EVERY_HAUL: Array[String] = ["lower_swing", "lower_ratchet", "lower_cable", "lower_plip", "lower_bed", "hook_bite", "silt_free", "winch_click_old", "surface_rise"]
+const EVERY_HAUL: Array[String] = ["lower_swing", "lower_ratchet", "lower_cable", "lower_plip", "lower_bed", "hook_bite", "silt_free", "winch_click_old", "surface_rise", "gap_lined_up", "still_ready"]
 const GIVE_UP := 1200.0  # Seconds of play
 
 func after_test() -> void:
@@ -96,7 +96,9 @@ func _assert_every_haul_was_heard(heard: Dictionary, held: Dictionary) -> void:
 			if cue.begins_with(start) and cue != "surface_rise":
 				times += heard[cue]
 		assert_int(times).override_failure_message("%s in %s" % [start, heard]).is_equal(HaulNight.HOLD)
-	assert_array(held.keys()).contains(["winch_growl_old", "cable_strain", "silt_strain", "surface_drips"])
+	assert_array(held.keys()).contains(["winch_growl_old", "cable_strain", "silt_strain", "surface_drips", "still_hum"])
+	assert_array(heard.keys()).contains(["gap_tick_left", "gap_tick_right", "buoy_bell"])
+	assert_int(heard["still_ready"]).is_less_equal(HaulNight.HOLD + 2)
 
 func _assert_nothing_is_stuck_on(home: Home) -> void:
 	Engine.time_scale = 1.0
@@ -106,5 +108,6 @@ func _assert_nothing_is_stuck_on(home: Home) -> void:
 	for frame in 180:
 		await get_tree().process_frame
 	assert_array(Audio.held_cues()).is_empty()
+	assert_float(Audio.hushed).is_equal(0.0)
 	for player: AudioStreamPlayer in [Audio.engine_player, Audio.water_player] + Audio.cue_players:
 		assert_bool(player.playing or player.stream_paused).override_failure_message(str(Audio._cue_on.get(player))).is_false()

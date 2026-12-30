@@ -46,6 +46,7 @@ func _mount(panel: Control, pixels: Vector2i, at: Vector3, size: Vector2) -> Sha
 func power(is_on: bool) -> void:
 	if not is_on:
 		face.haul = null
+		face.ahead = null
 		face.queue_redraw()
 	for view in _views:
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_on else SubViewport.UPDATE_ONCE

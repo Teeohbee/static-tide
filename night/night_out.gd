@@ -44,13 +44,16 @@ var barge := HaulTug.new()
 var deck: HaulDeck
 var rig: NightCamera
 var hud := NightHud.new()
+var buoy_mark := BuoyMark.new()
 var focus_pause := FocusPause.new()
 var rng := RandomNumberGenerator.new()
 var hour := DUSK
 var lamp := 0.0  # Which way the lamp points off the bow, to port
 var wants_full := false
 var drop := WinchDrop.new()
+var gaps := GapSound.new()
 var sound: HaulSound
+var still := StillSound.new()
 var since := 0.0  # Seconds in this stage
 var leaving := false
 var _waits_for_release := false
@@ -68,6 +71,7 @@ var _trams: Array[Node3D] = []
 var _airship: Node3D
 var _buoy: Node3D
 var _buoy_lamp: Node3D
+var _bell := BuoySound.new()
 
 func _init() -> void:
 	rng.randomize()
@@ -120,6 +124,7 @@ func _add_camera() -> void:
 
 func _add_the_screen() -> void:
 	add_child(hud)
+	hud.add_child(buoy_mark)
 	var over := CanvasLayer.new()
 	over.layer = 2
 	add_child(over)
@@ -136,7 +141,10 @@ func apply_settings() -> void:
 	look.ink_on_people = settings.ink_on_people
 	rig.steadiness = STEADINESS[settings.screen_effects]
 	look.surface.set_shader_parameter("flicker", 1.0 if settings.screen_effects == GameSettings.EFFECTS_FULL else 0.0)
+	buoy_mark.apply_text_size()
+	buoy_mark.is_calm = settings.screen_effects != GameSettings.EFFECTS_FULL
 	hud.apply_text_size()
+	deck.face.is_calm = settings.screen_effects != GameSettings.EFFECTS_FULL
 	if hud.card.visible:
 		hud.show_card(night.current.haul.thing, night.what_it_fetched())
 
@@ -179,6 +187,7 @@ func cast_off(weather: String) -> void:
 	sound = HaulSound.new(Upgrades.level(GameState.upgrades, "haul_winch"))
 	look.beam_reach = Upgrades.stat(GameState.upgrades, "lamp", "reach")
 	hud.hint("Look for still water. Something's under it. The flashing green buoy is your way home." if GameState.is_first_night() else "")
+	still = StillSound.new()
 	_show_signs()
 	_show_the_night()
 
@@ -201,12 +210,16 @@ func _process(delta: float) -> void:
 		barge.drive(0.0, OPENS_AT, delta)
 	_look(input, delta)
 	_pass_the_night(delta)
+	if not (menu.is_open() or leaving):
+		_listen_for_still_water()
 	_move_the_city()
 	_flash_the_buoy()
+	_ring_the_bell(delta)
 	deck.light_up(_aside)
 	hud.show_hold(night)
 	hud.hold.visible = not is_full_screen() and night.stage != HaulNight.Stage.HOME
 	hud.prompts.visible = not (menu.is_open() or leaving)
+	_mark_the_buoy()
 
 func _play(input: WardInput, delta: float) -> void:
 	if input.just_pressed("pause"):
@@ -332,8 +345,32 @@ func _flash_the_buoy() -> void:
 	_buoy_lamp.position = _buoy.position
 	_buoy_lamp.visible = is_flashing(look.time)
 
+func _ring_the_bell(delta: float) -> void:
+	var stroke_db := _bell.step(_buoy_lamp.visible, night.is_by_home(barge.at()), delta)
+	var to := NightMap.BUOY - barge.at()
+	var right := rig.camera.global_basis.x
+	Audio.place_cue("buoy_bell", BuoySound.side(to, Vector2(right.x, right.z)), BuoySound.dulled_above(to.length()))
+	if stroke_db > -INF and to.length() <= BuoySound.HEARD_FROM and not (menu.is_open() or leaving):
+		Audio.play_cue("buoy_bell", 1.0, stroke_db + BuoySound.loud_db(to.length(), night.is_homeward))
+
+func _mark_the_buoy() -> void:
+	var is_bound_for_it := night.is_homeward and night.stage == HaulNight.Stage.SAILING and not (menu.is_open() or leaving)
+	var is_heard := barge.at().distance_to(NightMap.BUOY) <= BuoySound.HEARD_FROM
+	buoy_mark.follow(rig.camera, _buoy.position + Vector3.UP * NightMap.BUOY_LAMP, is_bound_for_it and is_heard, _buoy_lamp.visible)
+
 static func is_flashing(time: float) -> bool:
 	return fposmod(time, FLASH.x) < FLASH.y
+
+func _listen_for_still_water() -> void:
+	var at := barge.at()
+	var hush := StillSound.hush(night, at)
+	Audio.hush_the_sea(hush)
+	if night.stage == HaulNight.Stage.SAILING:
+		Audio.hold_cue("still_hum", hush)
+	if still.goes_still(night, at):
+		hud.say("The water's gone still. Something's near.")
+	if still.bloops(night, at, barge.velocity.length()):
+		Audio.play_cue("still_ready")
 
 func _show_signs() -> void:
 	look.still.clear()
@@ -403,11 +440,15 @@ func _haul(delta: float, hold: bool) -> void:
 	var move := Input.get_axis("move_left", "move_right")
 	deck.machine.follow(haul, hold, move, delta)
 	var event := haul.step(minf(delta, 0.05), hold, move)
+	deck.face.ahead = haul.ahead()
 	barge.pulled = haul.tension if haul.hooked else 0.0
 	if haul.hooked:
 		Haptics.hold("strain", haul.motor * 0.16 + haul.hurt * 0.5)
 	_answer(event, haul)
 	_sound(haul, delta)
+	var gap_cue := gaps.step(haul, deck.face.ahead, delta)
+	if gap_cue != "":
+		Audio.play_cue(gap_cue)
 
 func _sound(haul: SteerHaul, delta: float) -> void:
 	for cue in sound.step(haul, minf(delta, 0.05)):
@@ -465,6 +506,9 @@ func _answer(event: StringName, haul: SteerHaul) -> void:
 			hud.say("Scraped it.")
 		&"landed":
 			_surface(haul)
+	if sound.groans(haul, deck.face.ahead):
+		Audio.play_cue("gap_groan")
+		hud.say("Too wide for that gap. Let it down and hook it nearer one end.")
 
 func _on_pinged() -> void:
 	if night.can_leave():
