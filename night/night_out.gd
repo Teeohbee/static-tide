@@ -44,6 +44,7 @@ var barge := HaulTug.new()
 var deck: HaulDeck
 var rig: NightCamera
 var hud := NightHud.new()
+var buoy_mark := BuoyMark.new()
 var focus_pause := FocusPause.new()
 var rng := RandomNumberGenerator.new()
 var hour := DUSK
@@ -70,6 +71,7 @@ var _trams: Array[Node3D] = []
 var _airship: Node3D
 var _buoy: Node3D
 var _buoy_lamp: Node3D
+var _bell := BuoySound.new()
 
 func _init() -> void:
 	rng.randomize()
@@ -122,6 +124,7 @@ func _add_camera() -> void:
 
 func _add_the_screen() -> void:
 	add_child(hud)
+	hud.add_child(buoy_mark)
 	var over := CanvasLayer.new()
 	over.layer = 2
 	add_child(over)
@@ -138,6 +141,8 @@ func apply_settings() -> void:
 	look.ink_on_people = settings.ink_on_people
 	rig.steadiness = STEADINESS[settings.screen_effects]
 	look.surface.set_shader_parameter("flicker", 1.0 if settings.screen_effects == GameSettings.EFFECTS_FULL else 0.0)
+	buoy_mark.apply_text_size()
+	buoy_mark.is_calm = settings.screen_effects != GameSettings.EFFECTS_FULL
 	hud.apply_text_size()
 	deck.face.is_calm = settings.screen_effects != GameSettings.EFFECTS_FULL
 	if hud.card.visible:
@@ -209,10 +214,12 @@ func _process(delta: float) -> void:
 		_listen_for_still_water()
 	_move_the_city()
 	_flash_the_buoy()
+	_ring_the_bell(delta)
 	deck.light_up(_aside)
 	hud.show_hold(night)
 	hud.hold.visible = not is_full_screen() and night.stage != HaulNight.Stage.HOME
 	hud.prompts.visible = not (menu.is_open() or leaving)
+	_mark_the_buoy()
 
 func _play(input: WardInput, delta: float) -> void:
 	if input.just_pressed("pause"):
@@ -337,6 +344,19 @@ func _flash_the_buoy() -> void:
 	_buoy.position = Vector3(NightMap.BUOY.x, sea.height(NightMap.BUOY), NightMap.BUOY.y)
 	_buoy_lamp.position = _buoy.position
 	_buoy_lamp.visible = is_flashing(look.time)
+
+func _ring_the_bell(delta: float) -> void:
+	var stroke_db := _bell.step(_buoy_lamp.visible, night.is_by_home(barge.at()), delta)
+	var to := NightMap.BUOY - barge.at()
+	var right := rig.camera.global_basis.x
+	Audio.place_cue("buoy_bell", BuoySound.side(to, Vector2(right.x, right.z)), BuoySound.dulled_above(to.length()))
+	if stroke_db > -INF and to.length() <= BuoySound.HEARD_FROM and not (menu.is_open() or leaving):
+		Audio.play_cue("buoy_bell", 1.0, stroke_db + BuoySound.loud_db(to.length(), night.is_homeward))
+
+func _mark_the_buoy() -> void:
+	var is_bound_for_it := night.is_homeward and night.stage == HaulNight.Stage.SAILING and not (menu.is_open() or leaving)
+	var is_heard := barge.at().distance_to(NightMap.BUOY) <= BuoySound.HEARD_FROM
+	buoy_mark.follow(rig.camera, _buoy.position + Vector3.UP * NightMap.BUOY_LAMP, is_bound_for_it and is_heard, _buoy_lamp.visible)
 
 static func is_flashing(time: float) -> bool:
 	return fposmod(time, FLASH.x) < FLASH.y

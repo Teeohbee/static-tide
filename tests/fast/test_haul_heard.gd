@@ -1,6 +1,11 @@
 extends HeardSuite
 # What you hear from the console, as a haul is played
 
+# The buoy keeps its own time, so its bell can fall anywhere in a haul
+func _listen() -> void:
+	super()
+	heard.erase("buoy_bell")
+
 func test_the_line_going_down_is_heard_a_step_at_a_time() -> void:
 	_to_the_console()
 	await _wait(1.2)
