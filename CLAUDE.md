@@ -13,7 +13,8 @@ how it is drawn; its colours, props and people follow docs/style-guide.md and AD
 - **Sound is our own**: made in code (`core/ambience.gd`, `core/sound_kit.gd`) or finished OGG files in `audio/`, never
   MP3 (ADR 0020). CC0 and MIT sources are fine; credit each file in `audio/CREDITS.md`. The three fonts in `ui/fonts/` are OFL.
 - **Sound effects are named cues**: play them with `Audio.play_cue("name")` (`core/audio.gd`), never a player of
-  your own. Add a cue to `Audio.CUES`; footsteps, the engine and the water hook in by themselves. A loop is held with
+  your own. Add a cue to `Audio.CUES` (`"from"` for one side) and what shows it to `tools/evaluate/cues.gd`;
+  footsteps, the engine and the water hook in by themselves. A loop is held with
   `Audio.hold_cue("name", amount, pitch)` each frame it should last. `night/haul_sound.gd` decides what a haul plays.
 - **Rumble is named cues too**: `Haptics.play("name")` or `Haptics.hold("name", amount)` each frame for a
   continuous one (`core/haptics.gd`), never `Input.start_joy_vibration`. Add a cue to `Haptics.CUES`.
