@@ -11,11 +11,11 @@ func _init(p_figure: Node3D) -> void:
 	figure = p_figure
 	idle = figure.get_node_or_null("Idle")
 
-# Rui or Hex on their own, put together as WardWorld does
+# Rui or Hex on their own, put together as Home does
 static func local(suite: GdUnitTestSuite, id: String) -> HarbourActor:
 	var made: Node3D = suite.auto_free(HarbourCast.play(id))
 	suite.add_child(made)
-	FigureIdle.attach(made, WardWorld.FIDGETS[id], 3)
+	FigureIdle.attach(made, Home.FIDGETS[id], 3)
 	var actor := HarbourActor.new(made)
 	await actor.mark()
 	return actor
