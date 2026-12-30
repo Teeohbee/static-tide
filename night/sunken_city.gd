@@ -15,8 +15,8 @@ const LAMPS := "res://data/street_lamps.json"
 const LAMP_HIGH := 9.5
 const SNAPPED := 0.18  # Share of the street lamps
 const LEANING := 0.45
-const POST := "8f8a70"
-const DEAD_HEAD := "4b4c3a"  # Its level top catches the most light, and mustn't look switched on
+const POST := "7d7862"
+const DEAD_HEAD := "908a70"  # Its level top catches the most light, and mustn't look switched on
 const PLANT := ["3d4a45", "44473a", "50352a", "42504f", "57533f", "54402f"]
 
 static func draw(kit: NightKit) -> void:
@@ -144,8 +144,8 @@ static func street_lamp(kit: WardKit, at: Vector2, turn: float) -> void:
 
 static func _lamp_top(kit: WardKit, from: float) -> void:
 	_post(kit, from, LAMP_HIGH, 0.27)
-	kit.tube(Vector3(0, LAMP_HIGH - 0.15, 0), Vector3(1.8, LAMP_HIGH + 0.25, 0), 0.19, 0.16, POST, Role.TANK, {"sides": 4, "exact": true, "open": true})
-	_crate(kit, Vector3(2.1, LAMP_HIGH + 0.08, 0), Vector3(1.1, 0.26, 0.5), DEAD_HEAD, Role.TANK)
+	kit.tube(Vector3(0, LAMP_HIGH - 0.15, 0), Vector3(1.8, LAMP_HIGH + 0.25, 0), 0.17, 0.13, POST, Role.TANK, {"sides": 4, "exact": true, "open": true})
+	_crate(kit, Vector3(2.2, LAMP_HIGH + 0.06, 0), Vector3(1.5, 0.32, 0.8), DEAD_HEAD, Role.TANK)
 
 static func _post(kit: WardKit, from: float, to: float, wide: float) -> void:
 	kit.tube(Vector3(0, from, 0), Vector3(0, to, 0), wide, wide * 0.7, POST, Role.TANK, {"sides": 4, "exact": true, "open": true})
