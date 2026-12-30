@@ -39,7 +39,9 @@ func _init() -> void:
 # It hasn't dealt yet, so the same game can be played again
 func _seed_the_night(node: Node) -> void:
 	if node is NightOut:
-		(node as NightOut).rng.seed = _rng.randi()
+		var out := node as NightOut
+		out.rng.seed = _rng.randi()
+		out.sea.gusts.rng.seed = out.rng.seed
 
 func _ready() -> void:
 	_read_the_arguments()

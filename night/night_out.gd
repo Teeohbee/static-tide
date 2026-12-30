@@ -86,6 +86,7 @@ func _ready() -> void:
 	settings = GameSettings.load_from(Zone.settings_path)
 	on_a_deck_screen = GameSettings.on_a_deck_screen()
 	look.sea = sea
+	sea.gusts.still = look.still
 	add_child(look)
 	_build()
 	barge.name = "Barge"
@@ -178,6 +179,7 @@ static func sky_in(weather: String) -> String:
 
 func cast_off(weather: String) -> void:
 	sea.swell = swell_in(weather)
+	sea.gusts.cast_off(weather)
 	look.wear(sky_in(weather))
 	look.afterglow = float(weather == "sunset")
 	look.haze = float(weather == "fog")
@@ -205,6 +207,7 @@ func cast_off(weather: String) -> void:
 func _process(delta: float) -> void:
 	since += delta
 	sea.time += delta
+	sea.gusts.step(barge.at(), Vector2(barge.velocity.x, barge.velocity.z), night.stage == HaulNight.Stage.SAILING and not (menu.is_open() or leaving), delta)
 	var act := Input.is_action_pressed("act")
 	var input := WardInput.for_frame(act, _act_was_down)
 	_act_was_down = act
