@@ -24,6 +24,9 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 	rng.seed = 11
 	var pad := HaulPad.new(SteerPlayer.Skill.AVERAGE, rng)
 	var played := 0.0
+	var frames_sailed := 0
+	var frames_heard := 0
+	var winch_heard := false
 	while played < GIVE_UP:
 		await get_tree().process_frame
 		var delta := get_process_delta_time()
@@ -33,6 +36,9 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 		if here is NightOut and not (here as NightOut).fx.is_busy():
 			var out := here as NightOut
 			pad.play(out, delta)
+			frames_sailed += 1
+			frames_heard += int(Audio.engine_player.playing and Audio.water_player.playing)
+			winch_heard = winch_heard or Audio.winch_player.playing
 		elif here is Home and here != first:
 			break
 	pad.let_go()
@@ -47,6 +53,10 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 	assert_int(GameState.day).is_equal(day + 1)
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DAY)
 	assert_int(home.mode).is_not_equal(Zone.Mode.TITLE)
+	assert_int(frames_sailed).is_greater(0)
+	assert_int(frames_heard).is_equal(frames_sailed)
+	assert_bool(winch_heard).is_true()
+	await _assert_nothing_is_stuck_on(home)
 	for it: Dictionary in lost:
 		if it.kind == Treasures.SIGN:
 			home.hand_hex_the_sign(it.id)
@@ -66,3 +76,13 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 			break
 	assert_int(GameState.phase()).is_equal(Clock.Phase.DUSK)
 	assert_int(home.mode).is_equal(Zone.Mode.WALK)
+
+func _assert_nothing_is_stuck_on(home: Home) -> void:
+	Engine.time_scale = 1.0
+	assert_bool(Audio.engine_player.playing).is_true()
+	while home.mode == Zone.Mode.PASSAGE or home.fx.is_busy():
+		await get_tree().process_frame
+	for frame in 180:
+		await get_tree().process_frame
+	for loop: AudioStreamPlayer in [Audio.engine_player, Audio.water_player, Audio.winch_player, Audio.grind_player, Audio.creak_player]:
+		assert_bool(loop.playing).is_false()
