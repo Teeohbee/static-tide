@@ -143,7 +143,7 @@ func test_everybody_breathes_where_they_stand() -> void:
 		assert_float((paths[who] as AABB).size.length()).override_failure_message("%s %s" % [who, paths[who]]).is_between(0.005, 0.06)
 
 func test_rui_and_hex_shift_their_weight() -> void:
-	for id: String in WardPlaces.LOCALS:
+	for id: String in Home.FIDGETS:
 		var local := await HarbourActor.local(self, id)
 		local.idle.fidget = {}
 		var roll := [0.0, 0.0]
@@ -153,12 +153,12 @@ func test_rui_and_hex_shift_their_weight() -> void:
 			roll[1] = maxf(roll[1], lean))
 		assert_float(roll[1] - roll[0]).override_failure_message("%s %s" % [id, roll]).is_greater(0.04)
 
-func test_in_the_ward_rui_stirs_and_hex_reaches_for_the_visor_then_both_come_back_to_rest() -> void:
-	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
-	add_child(ward)
-	ward._start_game(true)
-	var rui := HarbourActor.new(ward.builder.locals.rui)
-	var hex := HarbourActor.new(ward.builder.locals.hex)
+func test_at_home_rui_stirs_and_hex_reaches_for_the_visor_then_both_come_back_to_rest() -> void:
+	var home: Home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
+	add_child(home)
+	home._start_game(true)
+	var rui := HarbourActor.new(home.locals.rui)
+	var hex := HarbourActor.new(home.locals.hex)
 	await rui.mark()
 	await hex.mark()
 	for local: HarbourActor in [rui, hex]:

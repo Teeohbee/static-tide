@@ -76,7 +76,7 @@ func test_a_line_that_names_its_gesture_gets_it_and_the_rest_are_picked_by_their
 	assert_int(seen.size()).is_equal(FigureIdle.GESTURES.size())
 
 func test_a_gesture_plays_and_comes_back_to_rest() -> void:
-	for id: String in WardPlaces.LOCALS:
+	for id: String in Home.FIDGETS:
 		var local := await HarbourActor.local(self, id)
 		local.idle.gesture("point")
 		var furthest := [0.0]
@@ -86,7 +86,7 @@ func test_a_gesture_plays_and_comes_back_to_rest() -> void:
 		assert_float(local.swung("RightUpperArm")).override_failure_message(id).is_less(0.1)
 
 func test_each_voice_blip_nods_the_head_and_it_settles() -> void:
-	for id: String in WardPlaces.LOCALS:
+	for id: String in Home.FIDGETS:
 		var local := await HarbourActor.local(self, id)
 		local.idle.speak()
 		var dipped := [0.0]
@@ -94,17 +94,17 @@ func test_each_voice_blip_nods_the_head_and_it_settles() -> void:
 		assert_float(dipped[0]).override_failure_message(id).is_less(-0.03)
 		assert_float(local.turned("Head").x).override_failure_message(id).is_equal_approx(0.0, 0.02)
 
-func test_in_the_ward_whoever_has_the_line_gestures_and_nods_and_the_other_does_not() -> void:
-	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
-	add_child(ward)
-	ward._start_game(true)
-	var cast := {"Auntie Rui": HarbourActor.new(ward.builder.locals.rui), "Hex": HarbourActor.new(ward.builder.locals.hex)}
+func test_at_home_whoever_has_the_line_gestures_and_nods_and_the_other_does_not() -> void:
+	var home: Home = auto_free((load(Home.SCENE) as PackedScene).instantiate())
+	add_child(home)
+	home._start_game(true)
+	var cast := {HomeTalk.name_of("rui"): HarbourActor.new(home.locals.rui), HomeTalk.name_of("hex"): HarbourActor.new(home.locals.hex)}
 	for who: String in cast:
-		var other: HarbourActor = cast["Hex" if who == "Auntie Rui" else "Auntie Rui"]
+		var other: HarbourActor = cast[HomeTalk.name_of("hex" if who == HomeTalk.name_of("rui") else "rui")]
 		var speaker: HarbourActor = cast[who]
 		await speaker.mark()
 		await other.mark()
-		ward.play_dialogue([{"who": who, "text": "Over there.", "gesture": "point"}], ward._resume_free)
+		home.play_dialogue([{"who": who, "text": "Over there.", "gesture": "point"}], home._resume_free)
 		var most := {"arm": 0.0, "nod": 0.0, "other arm": 0.0, "other nod": 0.0}
 		await speaker.run(1.0, func() -> void:
 			most["arm"] = maxf(most["arm"], speaker.swung("RightUpperArm"))
@@ -142,14 +142,6 @@ func test_a_docked_menu_sits_on_the_right_of_the_screen() -> void:
 	menu.dock_right(false)
 	assert_float(menu.anchor_left).is_equal(0.5)
 
-func test_in_the_shop_a_menu_beside_rui_moves_her_to_the_left_of_the_shot() -> void:
-	var rui := WardShop.at(WardShop.RUI_SPOT) + Vector3(0, 1.3, 0)
-	walker.position = WardShop.at(WardShop.DOOR)
-	var centred := rig.target(CameraRig.Shot.SHOP)
-	rig.menu_beside = true
-	var beside := rig.target(CameraRig.Shot.SHOP)
-	assert_float((beside.affine_inverse() * rui).x).is_less((centred.affine_inverse() * rui).x - 0.5)
-
 # The most the right arm turns in any one frame
 func _biggest_jump(local: HarbourActor, seconds: float) -> float:
 	var last := [local.at("RightUpperArm").basis.get_rotation_quaternion(), 0.0]
@@ -160,7 +152,7 @@ func _biggest_jump(local: HarbourActor, seconds: float) -> float:
 	return last[1]
 
 func test_a_line_cut_short_fades_its_gesture_out_rather_than_snapping_the_arm_to_rest() -> void:
-	for id: String in WardPlaces.LOCALS:
+	for id: String in Home.FIDGETS:
 		var local := await HarbourActor.local(self, id)
 		local.idle.gesture("point")
 		await local.run(0.5)
@@ -168,7 +160,7 @@ func test_a_line_cut_short_fades_its_gesture_out_rather_than_snapping_the_arm_to
 		assert_float(await _biggest_jump(local, 0.5)).override_failure_message(id).is_less(0.15)
 
 func test_a_gesture_during_a_fidget_adds_to_it_rather_than_wiping_it() -> void:
-	for id: String in WardPlaces.LOCALS:
+	for id: String in Home.FIDGETS:
 		var local := await HarbourActor.local(self, id)
 		local.idle._fidget_at = 0.0
 		await local.run(0.8)
@@ -192,27 +184,3 @@ func test_a_short_menu_after_a_long_one_is_its_own_size() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_float(menu.size.y).is_less(tall - 200.0)
-
-func test_nobody_talks_to_pell_behind_the_ramen_sign() -> void:
-	var ward: Ward = auto_free(load("res://world/ward.tscn").instantiate())
-	add_child(ward)
-	ward._start_game(true)
-	ward.shore.go("jetty")
-	var map := ward.builder.walk_map
-	var pell: Vector3 = ward.walking.talker_spots()["courier"]
-	map.near_y = pell.y
-	var stood := 0
-	for out: float in [1.0, 1.5, 1.9]:
-		for i: int in 24:
-			var at := pell + Vector3.BACK.rotated(Vector3.UP, TAU * i / 24.0) * out
-			if not map.can_stand(Vector2(at.x, at.z)):
-				continue
-			stood += 1
-			ward.walker.place(map, at, 0.0)
-			ward.camera_rig.talk_focus = pell
-			var eye := ward.camera_rig.target(CameraRig.Shot.TALK).origin
-			var head := pell + Vector3(0, 1.3, 0)
-			var seen_past := Geometry3D.get_closest_point_to_segment(WardPlan.SOUP_SIGN, eye, head)
-			assert_float(seen_past.distance_to(WardPlan.SOUP_SIGN)).override_failure_message("%s from %s" % [at, eye]).is_greater(0.75)
-			assert_float(eye.distance_to(head)).is_less(5.0)
-	assert_int(stood).is_greater(2)
