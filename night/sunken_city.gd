@@ -15,7 +15,9 @@ const LAMPS := "res://data/street_lamps.json"
 const LAMP_HIGH := 9.5
 const SNAPPED := 0.18  # Share of the street lamps
 const LEANING := 0.45
-const PLANT := ["tank", "deep", "rust", "cloth3", "tank2", "wallC"]
+const POST := "8f8a70"
+const DEAD_HEAD := "4b4c3a"  # Its level top catches the most light, and mustn't look switched on
+const PLANT := ["3d4a45", "44473a", "50352a", "42504f", "57533f", "54402f"]
 
 static func draw(kit: NightKit) -> void:
 	kit.add_on(func() -> void:
@@ -141,12 +143,12 @@ static func street_lamp(kit: WardKit, at: Vector2, turn: float) -> void:
 	kit.pop()
 
 static func _lamp_top(kit: WardKit, from: float) -> void:
-	_post(kit, from, LAMP_HIGH, 0.24)
-	kit.tube(Vector3(0, LAMP_HIGH - 0.1, 0), Vector3(1.9, LAMP_HIGH + 0.3, 0), 0.13, 0.1, "steel", Role.TANK, {"sides": 4, "exact": true, "open": true})
-	_crate(kit, Vector3(2.2, LAMP_HIGH + 0.15, 0), Vector3(1.4, 0.3, 0.65), "cloth1", Role.TANK)
+	_post(kit, from, LAMP_HIGH, 0.27)
+	kit.tube(Vector3(0, LAMP_HIGH - 0.15, 0), Vector3(1.8, LAMP_HIGH + 0.25, 0), 0.19, 0.16, POST, Role.TANK, {"sides": 4, "exact": true, "open": true})
+	_crate(kit, Vector3(2.1, LAMP_HIGH + 0.08, 0), Vector3(1.1, 0.26, 0.5), DEAD_HEAD, Role.TANK)
 
 static func _post(kit: WardKit, from: float, to: float, wide: float) -> void:
-	kit.tube(Vector3(0, from, 0), Vector3(0, to, 0), wide, wide * 0.6, "steel", Role.TANK, {"sides": 4, "exact": true, "open": true})
+	kit.tube(Vector3(0, from, 0), Vector3(0, to, 0), wide, wide * 0.7, POST, Role.TANK, {"sides": 4, "exact": true, "open": true})
 
 # A box standing on `foot`, without the underside nobody sees
 static func _crate(kit: WardKit, foot: Vector3, size: Vector3, paint: String, role: int) -> void:
