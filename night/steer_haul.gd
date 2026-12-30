@@ -13,6 +13,7 @@ const SWINGS := 0.7
 const CALMS := 3.04
 const KNOCK := 3.4  # How fast a bump sends it back down
 const SINKS := 8.0
+const HOLDS_FOR := 0.8  # Seconds the brake holds once you let go, before it slips
 const WALL := 3.7
 const WORST := 0.2  # The least of its value a thing can keep
 const BUMP_COSTS := 0.16
@@ -27,6 +28,8 @@ const APART := 8.4
 const THICK := 0.8
 const NEAREST := 0.9  # From one gap's middle to the next
 const FURTHEST := 2.23
+
+enum Brake { OFF, HOLDING, SLIPPING }
 
 # A floor of the building with a way through it
 class Storey:
@@ -48,6 +51,7 @@ var swing := 0.0
 var motor := 0.0
 var tension := 0.0
 var condition := 1.0
+var cost := 0.0  # How much of its value the last bump or scrape took
 var hurt := 0.0  # 1 just after a bump, then fading
 var stuck := 0.0
 var too_wide := false  # It bumped because it hangs wider than the gap
@@ -118,6 +122,12 @@ static func bounds(points: PackedVector2Array) -> Rect2:
 		out = out.expand(point)
 	return out
 
+# The winch's brake, on whenever the motor isn't asked to lift
+func brake() -> Brake:
+	if not hooked or stuck > 0.0 or _rested <= 0.0:
+		return Brake.OFF
+	return Brake.HOLDING if _rested < HOLDS_FOR else Brake.SLIPPING
+
 # What happened, if anything: hooked, free, bumped, scraped, down or landed
 func step(delta: float, hold: bool, move: float) -> StringName:
 	seconds += delta
@@ -177,7 +187,7 @@ func _pull_free(delta: float, hold: bool) -> StringName:
 	return &"free"
 
 func _rise(delta: float, hold: bool) -> void:
-	var sinks := 0.0 if hold else minf(SINKS, 0.3 + maxf(0.0, _rested - 0.8) * 1.6) * (0.6 + 0.4 * _drag)
+	var sinks := 0.0 if hold else minf(SINKS, 0.3 + maxf(0.0, _rested - HOLDS_FOR) * 1.6) * (0.6 + 0.4 * _drag)
 	_safe = maxf(0.0, _safe - delta)
 	var knocked := _safe > 0.5
 	var wanted := -KNOCK if knocked else motor * _top_speed * _quick - sinks
@@ -222,8 +232,10 @@ func _touch() -> StringName:
 
 func _hit(storey: Storey, points: PackedVector2Array, deep: float, side: float) -> StringName:
 	var scraped := deep < SCRAPES
+	var was := condition
 	if thing.treasure == "":
 		condition = maxf(WORST, condition - (SCRAPE_COSTS if scraped else BUMP_COSTS) * (1.5 - thing.density) * _knocks)
+	cost = was - condition
 	across_speed = side * (1.1 if scraped else 1.6)
 	_swing_speed += side * 0.6
 	hurt = 0.5 if scraped else 1.0
