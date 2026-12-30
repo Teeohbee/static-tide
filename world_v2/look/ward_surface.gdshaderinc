@@ -36,6 +36,7 @@ const int LEAF = 6;
 const int PERSON = 7;
 const int LAMP = 8;
 const int TUG = 10;
+const int TANK = 11;
 const int CITY = 12;
 const int AD = 16;
 const int STRIP = 17;
