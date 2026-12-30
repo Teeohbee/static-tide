@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 # What lies under the tug is there to look at: it never touches her, and it's the same every night
 
+const STEP := 1.0 / 60.0
 const EVERY := 5  # Sunken roofs checked one by one
 
 var _map: NightMap
@@ -13,31 +14,53 @@ func before() -> void:
 	for cell: Vector2i in _cells:
 		_parts[cell] = SunkenCity.poured(_cells[cell]).parts.loose
 
-func _keel() -> float:
-	var tug: HaulTug = auto_free(HaulTug.new())
-	add_child(tug)
-	var lowest := INF
-	for piece: MeshInstance3D in tug.find_children("*", "MeshInstance3D", true, false):
-		lowest = minf(lowest, (piece.global_transform * piece.get_aabb()).position.y)
-	return lowest
+# How deep a point of the sea has to be clear, for her to pass over it in a storm
+static func _clear(p: Vector3) -> float:
+	return NightMap.KEEL.x + NightMap.KEEL.y * NightSea.shelter(Vector2(p.x, p.z)) - SunkenCity.SPARE
 
-func test_nothing_added_reaches_her_hull_even_in_a_trough() -> void:
-	var trough := 0.0
-	var sea := NightSea.new()
-	sea.swell = NightSea.LIGHT
-	for i in 400:
-		sea.time = i * 0.5
-		trough = minf(trough, sea.height(Vector2(-300.0 + i, 60.0)))
-	var keel := _keel() + trough
+func test_nothing_under_the_water_reaches_as_deep_as_she_goes() -> void:
 	assert_int(_parts.size()).is_greater(50)
 	for cell: Vector2i in _parts:
 		var part: WardMesher.Part = _parts[cell]
 		for i in part.points.size():
 			var sway := part.extra[i * 4 + 3]
 			var high := part.points[i].y + sway * sway * 0.03
-			if high >= keel:
-				fail("%s reaches %.2f, and her keel comes down to %.2f" % [cell, high, keel])
+			if high > -_clear(part.points[i]) + 0.001:
+				fail("%s reaches %.2f, and she needs %.2f" % [cell, high, _clear(part.points[i])])
 				return
+	for building: Dictionary in _map.data.buildings:
+		if building.top < 0.0:
+			assert_float(-building.top).is_greater_equal(NightMap.clear_of_her(NightMap.shape_of(building.shape)) - 0.001)
+
+func test_she_never_goes_deeper_than_what_is_kept_clear_in_a_storm() -> void:
+	var tug: NightTug = auto_free(NightTug.new())
+	tug.sea = NightSea.new()
+	tug.sea.swell = NightOut.swell_in("storm")
+	tug.bob_scale = WeatherLook.LOOKS.storm.bob
+	add_child(tug)
+	tug.set_process(false)
+	var under: Array[Vector3] = []
+	for piece: MeshInstance3D in tug.hull.find_children("*", "MeshInstance3D", true, false):
+		var on_the_hull := tug.hull.global_transform.affine_inverse() * piece.global_transform
+		for p in piece.mesh.get_faces():
+			if (on_the_hull * p).y < -0.6:
+				under.append(on_the_hull * p)
+	assert_array(under).is_not_empty()
+	for start: Vector2 in [Vector2(-300, 90), Vector2(-520, 168), Vector2(10, 20)]:
+		var spare := INF
+		for way in 8:
+			tug.position = Vector3(start.x, 0, start.y)
+			tug.heading = way * TAU / 8.0
+			for frame in 1500:
+				tug.sea.time += STEP
+				tug.drive(sin(frame * 0.01) * 0.3, 1.0, STEP)
+				tug.position = Vector3(start.x, 0, start.y) + (tug.position - Vector3(start.x, 0, start.y)).limit_length(20.0)
+				tug._process(STEP)
+				if frame % 6 == 0:
+					for p in under:
+						var at := tug.hull.global_transform * p
+						spare = minf(spare, _clear(at) + at.y)
+		assert_float(spare).override_failure_message("By %s she has %.2f m to spare" % [start, spare]).is_between(0.0, 0.5)
 
 func test_what_is_on_a_roof_stays_on_it() -> void:
 	for i in range(0, _map.data.buildings.size(), EVERY):

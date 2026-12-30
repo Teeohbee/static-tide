@@ -25,8 +25,8 @@ const SIGN_SIZE := Vector2(0.8, 2.2)
 const SIGN_TOP := 8.4
 
 # Name, paint, wall, height over the road, and what still works: "on", "failing" or "dead". West to east, as each side is walked
-const NORTH := [["TAILOR", "ncream", "wallB", 10.3, "dead"], ["CHEMIST", "njade", "wallA", 12.1, "on"], ["NOODLES", "nred", "sheet2", 11.4, "on"], ["TOOLS", "ncream", "wallC", 10.7, "dead"]]
-const SOUTH := [["BAKERY", "ncream", "wallA", 10.9, "dead"], ["BARBER", "namber", "wallB", 11.7, "on"], ["RECORDS", "npink", "wallC", 11.3, "dead"], ["TEA", "namber", "tarp1", 12.1, "failing"]]
+const NORTH := [["TAILOR", "ncream", "wallB", 10.3, "dead"], ["CHEMIST", "njade", "wallA", 11.2, "on"], ["NOODLES", "nred", "sheet2", 11.1, "on"], ["TOOLS", "ncream", "wallC", 10.7, "dead"]]
+const SOUTH := [["BAKERY", "ncream", "wallA", 10.9, "dead"], ["BARBER", "namber", "wallB", 10.9, "on"], ["RECORDS", "npink", "wallC", 11.0, "dead"], ["TEA", "namber", "tarp1", 11.2, "failing"]]
 
 # From along and across the road to the map
 static func on_the_map(along: float, across: float) -> Vector2:

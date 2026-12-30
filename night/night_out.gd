@@ -173,7 +173,7 @@ func _baked(part: String) -> Node3D:
 	return made
 
 static func swell_in(weather: String) -> float:
-	return 0.0 if weather == "clear" else NightSea.LIGHT
+	return NightSea.SWELLS[weather]
 
 func cast_off(weather: String) -> void:
 	sea.swell = swell_in(weather)

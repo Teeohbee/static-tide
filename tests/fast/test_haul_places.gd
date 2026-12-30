@@ -75,7 +75,7 @@ func test_nothing_lit_under_the_water_can_be_hit() -> void:
 			if Vector2(along, across).distance_to(DrownedStreet.SIGN) > 4.0:
 				assert_float(_map.clearance(DrownedStreet.on_the_map(along, across))).is_greater(BargeHull.RADIUS)
 	for shop: Array in DrownedStreet.NORTH + DrownedStreet.SOUTH:
-		assert_float(DrownedStreet.ROAD + float(shop[3])).is_less(-NightMap.DRAUGHT)
+		assert_float(DrownedStreet.ROAD + float(shop[3])).is_less(-NightMap.KEEL.x - NightMap.KEEL.y)
 
 func test_the_sea_and_the_things_in_it_are_lit_by_the_same_lamps() -> void:
 	var lamps := RegEx.create_from_string("(?s)LAMP_COUNT = (\\d+);.*?LAMPS\\[LAMP_COUNT\\] = [^\\n]*\\n(.*?)[)}];.*?COLOURS\\[LAMP_COUNT\\] = [^\\n]*\\n(.*?)[)}];")

@@ -3,7 +3,9 @@ extends RefCounted
 # The flooded ward as the tug finds it: what stands in the water, in metres with home at the origin
 
 const MAP := "res://data/night_map.json"
-const DRAUGHT := 1.5  # Everything sunk lies at least this deep, and she sails over it
+const DRAUGHT := 1.5  # What lies deeper than this she sails over
+const UNMOVED := 4.9  # Roofs this deep stay where they are. The ones above are pressed down out of her keel's way
+const KEEL := Vector2(1.7, 1.5)  # How deep it comes in flat water, and how much deeper in the troughs of an open storm
 const FREEBOARD := 0.7  # Everything else stands at least this high, clear of the swell
 const FOOTPRINTS := {"hut": Vector2(3.0, 2.6), "tank": Vector2(2.0, 2.0), "mast": Vector2(0.4, 0.4), "pole": Vector2(0.4, 0.4), "machine": WaitingRoof.SIZE, "flood_mast": Vector2.ONE * FloodMast.WIDE,
 	"temple": TempleTop.SOLID, "gate": TempleTop.GATE_SIZE, "sign": DrownedStreet.SIGN_SIZE}
@@ -18,7 +20,7 @@ const EAST := 150.0  # As far towards it as she goes
 
 var data: Dictionary
 var bounds: PackedVector2Array
-var stands: Array[Dictionary] = []  # What still shows over the sunken roofs: kind, at, turn and how far a pole leans
+var stands: Array[Dictionary] = []  # What still shows over the sunken roofs: kind, at, turn, the roof it's on and how far a pole leans
 var _solids: Array[PackedVector2Array] = []
 var _tall: Array[bool] = []
 var _cells := {}  # Vector2i -> indices into _solids
@@ -31,9 +33,12 @@ func _init() -> void:
 		if building.top > 0.0:
 			building.top = maxf(building.top, FREEBOARD)
 			_add(shape, building.top > 5.0)
-		elif building.top > -DRAUGHT:
-			building.top = -DRAUGHT
-			_leave_standing(shape, building.kind == "wash")
+			continue
+		var is_shoal: bool = building.top > -DRAUGHT
+		if building.top > -UNMOVED:
+			building.top = remap(minf(building.top, -DRAUGHT), -DRAUGHT, -UNMOVED, -clear_of_her(shape), -UNMOVED)
+		if is_shoal:
+			_leave_standing(shape, building.kind == "wash", building.top)
 	for kind: String in ["deck_shows", "deck_under", "jam", "slabs"]:
 		for ring: Array in data[kind]:
 			_add(shape_of(ring), false)
@@ -44,8 +49,15 @@ func _init() -> void:
 	_add(footprint("flood_mast", LANTERN, 0.0), false)
 	_add(footprint("machine", NightLandmarks.MACHINE, NightLandmarks.MACHINE_TURN), false)
 
+# How deep a sunken roof has to lie for her to pass over it in a storm
+static func clear_of_her(shape: PackedVector2Array) -> float:
+	var open_sea := NightSea.shelter(middle(shape))
+	for p in shape:
+		open_sea = maxf(open_sea, NightSea.shelter(p))
+	return KEEL.x + KEEL.y * open_sea
+
 # Whatever a sunken roof had on it that's tall enough to show
-func _leave_standing(shape: PackedVector2Array, is_wash: bool) -> void:
+func _leave_standing(shape: PackedVector2Array, is_wash: bool, roof: float) -> void:
 	var at := middle(shape)
 	if not Geometry2D.is_point_in_polygon(at, shape) or at.distance_to(NightLandmarks.MACHINE) < 6.0:
 		return
@@ -54,15 +66,15 @@ func _leave_standing(shape: PackedVector2Array, is_wash: bool) -> void:
 	var kind := rng.next()
 	if is_wash:
 		if kind < 0.6:
-			_stand("pole", at, turn, rng.next() * 2.4)
+			_stand("pole", at, turn, roof, rng.next() * 2.4)
 		return
 	if kind < 0.7:
-		_stand("hut" if kind < 0.4 else "tank", at, turn)
+		_stand("hut" if kind < 0.4 else "tank", at, turn, roof)
 	if kind > 0.55 or kind < 0.15:
-		_stand("mast", at + Vector2(1.8, 0.8).rotated(-turn), turn)
+		_stand("mast", at + Vector2(1.8, 0.8).rotated(-turn), turn, roof)
 
-func _stand(kind: String, at: Vector2, turn: float, lean := 0.0) -> void:
-	stands.append({"kind": kind, "at": at, "turn": turn, "lean": lean})
+func _stand(kind: String, at: Vector2, turn: float, roof: float, lean := 0.0) -> void:
+	stands.append({"kind": kind, "at": at, "turn": turn, "roof": roof, "lean": lean})
 	_add(footprint(kind, at, turn), false)
 
 # The ground a thing covers, turned the way the kit turns it

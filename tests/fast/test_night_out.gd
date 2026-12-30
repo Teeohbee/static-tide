@@ -305,10 +305,13 @@ func test_on_toggle_the_next_lift_starts_with_the_winch_off() -> void:
 	await _frames(10)
 	assert_bool(out.night.current.haul.hooked).is_false()
 
-func test_only_clear_days_leave_the_sea_calm() -> void:
-	assert_float(NightOut.swell_in("clear")).is_equal(0.0)
-	for weather: String in ["downpour", "sunset", "storm"]:
-		assert_float(NightOut.swell_in(weather)).is_equal(NightSea.LIGHT)
+func test_the_sea_gets_up_with_the_weather() -> void:
+	var swells := ["clear", "fog", "sunset", "drizzle", "downpour", "storm"].map(NightOut.swell_in)
+	assert_float(swells[0]).is_equal(0.0)
+	assert_float(swells[3]).is_equal(NightSea.LIGHT)
+	assert_float(swells[5]).is_equal(1.0)
+	for i in 5:
+		assert_float(swells[i]).is_less(swells[i + 1])
 
 func test_the_tug_rises_with_the_swell() -> void:
 	var out := _night_out()

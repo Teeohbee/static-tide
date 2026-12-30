@@ -8,6 +8,7 @@ const WAVES: Array[Vector4] = [Vector4(0.0, 54.0, 0.86, 7.6), Vector4(0.42, 35.0
 const SHARP := 0.22  # How far the crests are pinched and the troughs flattened
 const LEE := Vector3(35.0, 210.0, 0.10)  # Home's shelter: from, to and what is left of the swell inside
 const REEF := Vector3(25.0, 120.0, 0.45)  # The same for Washline, whose roofs break the sea
+const SWELLS := {"clear": 0.0, "fog": 0.10, "sunset": 0.15, "drizzle": 0.24, "downpour": 0.45, "storm": 1.0}  # By Calendar.WEATHERS
 const LIGHT := 0.24  # A light swell
 
 var swell := 0.0  # 0 flat to 1 a storm
