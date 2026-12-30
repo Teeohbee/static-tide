@@ -276,7 +276,7 @@ func _front(prefix: String, from: float, to: float, has_trams: bool) -> void:
 	const TOP := WardCity.WALL_TOP
 	var r := WardRng.new(prefix.hash() % 1000)
 	var x := from
-	var towers := NightSkyline.towers(r, from, to)
+	var towers := NightSkyline.towers(r, from, to, not has_trams)
 	var adverts := NightSkyline.adverts(r, towers)
 	while x < to:
 		var end := minf(x + CHUNK, to)

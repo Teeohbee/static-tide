@@ -19,16 +19,27 @@ const ARCH_HIGH := Vector2(48, 62)
 const ARCH_DEEP := 9.0  # Or its far side would fill the opening from an angle
 const ARCH_EVERY := 3  # Gaps, so that there's only sky to see through it
 const SLOPES_FROM := 0.68  # The share of its height where a sloped one's low side ends
-const LIGHTS := {Light.AMBER: 0.28, Light.CREAM: 0.20, Light.COLD: 0.24, Light.PINK: 0.15, Light.DARK: 0.11}
+const ODD := [Shape.SAUCER, Shape.SLOPED, Shape.DOME, Shape.PYRAMID, Shape.BRIDGED]
+
+# Low and warm by the way home, odd in the middle, tall and cold far out. "odd" is how often one of ODD is asked for
+const EAST := {"lights": {Light.AMBER: 0.50, Light.CREAM: 0.38, Light.COLD: 0.05, Light.DARK: 0.07}, "odd": 0.2, "gaps": 0.65, "taller": 0.35,
+	"front": {Size.LOW: 0.62, Size.MIDDLE: 0.30, Size.THIN: 0.08}, "back": {Size.MIDDLE: 0.85, Size.THIN: 0.15}}
+const MIDDLE := {"lights": {Light.PINK: 0.56, Light.AMBER: 0.24, Light.CREAM: 0.08, Light.COLD: 0.05, Light.DARK: 0.07}, "odd": 0.6, "gaps": 1.0, "taller": 1.0,
+	"front": {Size.LOW: 0.35, Size.MIDDLE: 0.50, Size.THIN: 0.15}, "back": {Size.MIDDLE: 0.60, Size.THIN: 0.25, Size.GIANT: 0.15}}
+const WEST := {"lights": {Light.COLD: 0.68, Light.CREAM: 0.14, Light.DARK: 0.18}, "odd": 0.1, "gaps": 1.0, "taller": 1.0,
+	"front": {Size.LOW: 0.16, Size.MIDDLE: 0.38, Size.THIN: 0.46}, "back": {Size.MIDDLE: 0.35, Size.THIN: 0.40, Size.GIANT: 0.25}}
+const EAST_FROM := -150.0
+const WEST_FROM := -420.0
+const BLENDS := 60.0
 const FINISHED := 0.2  # The share with bands or a crown, of those that may have one
 const CROWN := 0.16  # The share of its height that a crown takes
 const HIGHEST := 260.0  # A crowned one carries its height as a share of this
-const FRONT := {"z": -44.0, "taller": 0.0, "share": 0.95, "sizes": {Size.LOW: 0.34, Size.MIDDLE: 0.42, Size.THIN: 0.24}}
-const BACK := {"z": -112.0, "taller": 30.0, "share": 0.8, "sizes": {Size.MIDDLE: 0.55, Size.THIN: 0.33, Size.GIANT: 0.25}}
+const FRONT := {"z": -44.0, "taller": 0.0, "share": 0.95, "sizes": "front"}
+const BACK := {"z": -112.0, "taller": 30.0, "share": 0.8, "sizes": "back"}
 const BETWEEN := Vector2(2.0, 14.0)
 const GAPS_EVERY := Vector2(130.0, 240.0)
 const GAPS := Vector2(30.0, 60.0)
-const GIANTS_APART := 300.0
+const GIANTS_APART := 240.0
 const DEEPEST := 22.0
 
 const PICTURES := 8  # On the advert sheet
@@ -46,23 +57,22 @@ const GOLDEN := 0.618034  # Steps round the paces so that neighbours never share
 # --- Towers ---
 
 # Each is where, how wide and high, its size, shape and light, and which row it's in
-static func towers(r: WardRng, from: float, to: float) -> Array[Dictionary]:
+static func towers(r: WardRng, from: float, to: float, is_west := false) -> Array[Dictionary]:
 	var all: Array[Dictionary] = []
-	var gaps := _gaps(r, from, to)
+	var gaps := _gaps(r, from, to, is_west)
 	for row: Dictionary in [FRONT, BACK]:
 		var x := from
 		var last := {"shape": -1, "light": -1}
 		var giant := {"shape": -1, "light": -1, "x": from - GIANTS_APART * 0.5}
 		while true:
-			var it := _tower(r, row, last, giant, x - giant.x > GIANTS_APART)
+			var it := _tower(r, row, _district(r, x, is_west), last, giant, x - giant.x > GIANTS_APART)
 			x += it.wide / 2.0
 			for i in gaps.size():
 				var gap := gaps[i]
 				if x + it.wide / 2.0 > gap.x and x - it.wide / 2.0 < gap.y:
 					x = gap.y + it.wide / 2.0
 					if row == FRONT and i % ARCH_EVERY == 1:
-						all.append(_arch(r, gap, last))
-						it.light = _light(r, [all[-1].light])
+						all.append(_arch(r, _district(r, gap.x, is_west), gap))
 			if x + it.wide / 2.0 > to:
 				break
 			it.x = x
@@ -74,12 +84,17 @@ static func towers(r: WardRng, from: float, to: float) -> Array[Dictionary]:
 			x += it.wide / 2.0 + lerpf(BETWEEN.x, BETWEEN.y, r.next())
 	return all
 
+# Which part of town this is: near an edge it may be either
+static func _district(r: WardRng, x: float, is_west: bool) -> Dictionary:
+	var at := x + (r.next() - 0.5) * BLENDS
+	return WEST if is_west or at < WEST_FROM else MIDDLE if at < EAST_FROM else EAST
+
 # Stretches of open sky, the same in both rows
-static func _gaps(r: WardRng, from: float, to: float) -> Array[Vector2]:
+static func _gaps(r: WardRng, from: float, to: float, is_west: bool) -> Array[Vector2]:
 	var all: Array[Vector2] = []
 	var x := from
 	while true:
-		x += lerpf(GAPS_EVERY.x, GAPS_EVERY.y, r.next())
+		x += lerpf(GAPS_EVERY.x, GAPS_EVERY.y, r.next()) * _district(r, x, is_west).gaps
 		var wide := lerpf(GAPS.x, GAPS.y, r.next())
 		if x + wide > to:
 			return all
@@ -87,27 +102,29 @@ static func _gaps(r: WardRng, from: float, to: float) -> Array[Vector2]:
 		x += wide
 	return all
 
-# Never the shape or the light of the one before, nor a giant those of the last giant
-static func _tower(r: WardRng, row: Dictionary, last: Dictionary, giant: Dictionary, may_be_giant: bool) -> Dictionary:
-	var sizes: Dictionary = row.sizes.duplicate()
-	for size: Size in row.sizes:
+# Never the shape of the one before, nor a giant the shape or light of the last giant
+static func _tower(r: WardRng, row: Dictionary, district: Dictionary, last: Dictionary, giant: Dictionary, may_be_giant: bool) -> Dictionary:
+	var sizes: Dictionary = district[row.sizes].duplicate()
+	for size: Size in district[row.sizes]:
 		if size == Size.GIANT and not may_be_giant or SIZES[size].shapes == [last.shape]:
 			sizes.erase(size)
 	var size: Size = _one_of(r, sizes)
 	var befores := [last, giant] if size == Size.GIANT else [last]
 	var kind: Dictionary = SIZES[size]
-	var light := _light(r, befores.map(func(it: Dictionary) -> int: return it.light) + ([Light.DARK] if size == Size.GIANT else []))
-	var shape: Shape = r.pick(kind.shapes.filter(func(one: Shape) -> bool: return befores.all(func(it: Dictionary) -> bool: return it.shape != one)))
+	var light := _light(r, district.lights, [giant.light, Light.DARK] if size == Size.GIANT else [])
+	var shapes: Array = kind.shapes.filter(func(one: Shape) -> bool: return befores.all(func(it: Dictionary) -> bool: return it.shape != one))
+	var odd := shapes.filter(func(one: Shape) -> bool: return one in ODD)
+	var shape: Shape = r.pick(odd if r.next() < district.odd and not odd.is_empty() else shapes)
 	var wide: Vector2 = BRIDGED_WIDE if shape == Shape.BRIDGED else kind.wide
 	return {"row": row, "size": size, "light": light, "own": r.next(), "z": row.z - r.next() * 22.0, "shape": shape,
-		"wide": lerpf(wide.x, wide.y, r.next()), "high": lerpf(kind.high.x, kind.high.y, r.next()) * TALLER.get(shape, 1.0) + row.taller}
+		"district": district, "wide": lerpf(wide.x, wide.y, r.next()), "high": lerpf(kind.high.x, kind.high.y, r.next()) * TALLER.get(shape, 1.0) + row.taller * district.taller}
 
-static func _arch(r: WardRng, gap: Vector2, last: Dictionary) -> Dictionary:
-	return {"row": FRONT, "size": Size.MIDDLE, "light": _light(r, [last.light, Light.DARK]), "own": r.next(), "z": FRONT.z - 11.0, "shape": Shape.ARCH, "finish": Finish.WINDOWS,
+static func _arch(r: WardRng, district: Dictionary, gap: Vector2) -> Dictionary:
+	return {"row": FRONT, "size": Size.MIDDLE, "district": district, "light": _light(r, district.lights, [Light.DARK]), "own": r.next(), "z": FRONT.z - 11.0, "shape": Shape.ARCH, "finish": Finish.WINDOWS,
 		"x": (gap.x + gap.y) / 2.0, "wide": minf(gap.y - gap.x - 4.0, 44.0), "high": lerpf(ARCH_HIGH.x, ARCH_HIGH.y, r.next())}
 
-static func _light(r: WardRng, but_not: Array) -> Light:
-	var lights := LIGHTS.duplicate()
+static func _light(r: WardRng, shares: Dictionary, but_not: Array) -> Light:
+	var lights := shares.duplicate()
 	for light: Light in but_not:
 		lights.erase(light)
 	return _one_of(r, lights) as Light

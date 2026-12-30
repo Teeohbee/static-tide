@@ -7,23 +7,65 @@ const Size := NightSkyline.Size
 const BAKED := "res://world_v2/parts/baked/%s.res"
 
 func _towers() -> Array[Dictionary]:
-	return NightSkyline.towers(WardRng.new(7), -1000.0, 1400.0)
+	return NightSkyline.towers(WardRng.new("city_n".hash() % 1000), -1000.0, 1400.0)
 
-func _adverts() -> Array[Dictionary]:
-	var r := WardRng.new(7)
-	return NightSkyline.adverts(r, NightSkyline.towers(r, -1000.0, 1400.0))
+func _adverts(is_west := false) -> Array[Dictionary]:
+	var r := WardRng.new(("city_w" if is_west else "city_n").hash() % 1000)
+	return NightSkyline.adverts(r, NightSkyline.towers(r, -560.0, 300.0, true) if is_west else NightSkyline.towers(r, -1000.0, 1400.0))
+
+func _west() -> Array[Dictionary]:
+	return NightSkyline.towers(WardRng.new("city_w".hash() % 1000), -560.0, 300.0, true)
+
+# As the ward builds it, in the city's own places: along local x, facing local z
+func _built(side: String) -> Array[WardMesher.Part]:
+	var kit := NightKit.new(NightMap.new())
+	kit.build()
+	var found: Array[WardMesher.Part] = []
+	for part: WardMesher.Part in kit.parts.values():
+		if part.name.begins_with(side):
+			found.append(part)
+	assert_int(found.size()).is_greater(0)
+	return found
+
+func _between(from: float, to: float) -> Array[Dictionary]:
+	return _towers().filter(func(it: Dictionary) -> bool: return it.x > from and it.x < to)
+
+func _share(all: Array[Dictionary], lights: Array) -> float:
+	return all.filter(func(it: Dictionary) -> bool: return it.light in lights).size() / float(all.size())
 
 func _of(size: Size) -> Array[Dictionary]:
-	return _towers().filter(func(it: Dictionary) -> bool: return it.size == size)
+	return (_towers() + _west()).filter(func(it: Dictionary) -> bool: return it.size == size)
 
 # --- Towers ---
 
-func test_neighbours_never_share_a_shape_or_a_light() -> void:
-	var all := _towers()
-	for i in range(1, all.size()):
-		if all[i].row == all[i - 1].row:
-			assert_int(all[i].shape).is_not_equal(all[i - 1].shape)
-			assert_int(all[i].light).is_not_equal(all[i - 1].light)
+func test_the_west_side_is_built_as_the_far_district() -> void:
+	var lights := {}
+	for part in _built("city_w"):
+		for i in part.points.size():
+			if int(part.extra[i * 4]) == WardCity.Role.CITY and part.extra[i * 4 + 2] >= 1.0:
+				lights[int((part.extra[i * 4 + 2] - 1.0) * Light.size())] = true
+	assert_array(lights.keys()).contains_exactly_in_any_order([Light.COLD, Light.CREAM, Light.DARK])
+
+func test_neighbours_never_share_a_shape() -> void:
+	for all: Array[Dictionary] in [_towers(), _west()]:
+		for i in range(1, all.size()):
+			if all[i].row == all[i - 1].row:
+				assert_int(all[i].shape).is_not_equal(all[i - 1].shape)
+
+func test_each_district_is_mostly_its_own_colour() -> void:
+	var by_home := _between(-90.0, 1400.0)
+	var middle := _between(-390.0, -180.0)
+	var far_out := _between(-1000.0, -450.0) + _west()
+	assert_float(_share(by_home, [Light.AMBER, Light.CREAM])).is_greater(0.75)
+	assert_float(_share(middle, [Light.PINK])).is_greater(0.4)
+	assert_float(_share(far_out, [Light.COLD, Light.DARK])).is_greater(0.65)
+	assert_float(_share(by_home + far_out, [Light.PINK])).is_equal(0.0)
+
+func test_the_city_is_low_by_home_and_tall_far_out() -> void:
+	var high := func(sum: float, it: Dictionary) -> float: return sum + it.high
+	var by_home := _between(-90.0, 1400.0)
+	assert_float(by_home.reduce(high, 0.0) / by_home.size()).is_less(_west().reduce(high, 0.0) / _west().size() * 0.7)
+	assert_bool(by_home.any(func(it: Dictionary) -> bool: return it.size == Size.GIANT)).is_false()
 
 func test_there_are_wide_low_blocks_thin_towers_and_a_few_giants() -> void:
 	assert_bool(_of(Size.LOW).all(func(it: Dictionary) -> bool: return it.wide >= 34.0 and it.high <= 65.0)).is_true()
@@ -37,11 +79,12 @@ func test_no_giant_is_dark() -> void:
 	assert_bool(_of(Size.GIANT).any(func(it: Dictionary) -> bool: return it.light == Light.DARK)).is_false()
 
 func test_giants_stand_apart_and_differ() -> void:
-	var giants := _of(Size.GIANT)
-	for i in range(1, giants.size()):
-		assert_float(giants[i].x - giants[i - 1].x).is_greater(250.0)
-		assert_int(giants[i].light).is_not_equal(giants[i - 1].light)
-		assert_int(giants[i].shape).is_not_equal(giants[i - 1].shape)
+	for side: Array[Dictionary] in [_towers(), _west()]:
+		var giants := side.filter(func(it: Dictionary) -> bool: return it.size == Size.GIANT)
+		for i in range(1, giants.size()):
+			assert_float(giants[i].x - giants[i - 1].x).is_greater(200.0)
+			assert_int(giants[i].light).is_not_equal(giants[i - 1].light)
+			assert_int(giants[i].shape).is_not_equal(giants[i - 1].shape)
 
 func test_the_sky_shows_through_both_rows() -> void:
 	var gaps := 0
@@ -180,7 +223,10 @@ func test_both_rows_of_towers_have_some() -> void:
 	assert_int(_adverts().size() - back.size()).is_greater(20)
 
 func test_adverts_dont_overlap() -> void:
-	var all := _adverts()
+	_dont_overlap(_adverts())
+	_dont_overlap(_adverts(true))
+
+func _dont_overlap(all: Array[Dictionary]) -> void:
 	for i in all.size():
 		for k in i:
 			if all[i].tower.row != all[k].tower.row:
@@ -189,7 +235,7 @@ func test_adverts_dont_overlap() -> void:
 			assert_bool(absf(all[i].at.x - all[k].at.x) > gap.x or absf(all[i].at.y - all[k].at.y) > gap.y).is_true()
 
 func test_every_advert_fits_on_the_wall_behind_it() -> void:
-	for it in _adverts():
+	for it in _adverts() + _adverts(true):
 		var bottom: float = it.at.y - it.size.y / 2.0 - WardCity.WALL_TOP
 		assert_float(bottom).is_greater(0.0)
 		assert_float(bottom + it.size.y).is_less(it.tower.high)
