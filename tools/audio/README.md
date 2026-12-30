@@ -6,6 +6,7 @@ round. They print `FAIL` and exit 1 if any is off. They aren't in the exported g
     python3 -m venv .venv && .venv/bin/pip install numpy scipy    # also needs ffmpeg and oggenc (vorbis-tools) on the path
     .venv/bin/python tools/audio/tug.py                           # the three engines, and the water along the hull
     .venv/bin/python tools/audio/haul.py                          # the winch, brake, knocks, surfacing and stowing
+    .venv/bin/python tools/audio/guides.py                        # what guides you: gaps, still water and the buoy's bell
     .venv/bin/python tools/audio/stings.py MuseScore_General.sf3  # what plays as a find comes up. Also needs fluidsynth
 
 Running one again gives the same files. A new loop needs `loop=true` in its `.import`, and every new file a line in `audio/CREDITS.md`.

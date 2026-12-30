@@ -6,6 +6,7 @@ Finished sounds, OGG Vorbis at 44.1 kHz. Everything not in a table below is made
 |---|---|
 | `engine-*.ogg`, `hull-*.ogg` | `tools/audio/tug.py` |
 | `winch-*.ogg`, `cable-*.ogg`, `brake-*.ogg`, `lower-*.ogg`, `hook-*.ogg`, `silt-*.ogg`, `set-down-*.ogg`, `bump-*.ogg`, `crack-*.ogg`, `scrape-*.ogg`, `surface-*.ogg`, `stow-*.ogg` | `tools/audio/haul.py` |
+| `gap-*.ogg`, `still-*.ogg`, `buoy-*.ogg` | `tools/audio/guides.py` |
 | `sting-*.ogg` | `tools/audio/stings.py` |
 
 ## Water and mud
