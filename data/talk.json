@@ -16,7 +16,7 @@
 	"people": {
 		"rui": {
 			"name": "Auntie Rui",
-			"meets": ["There you are. Sit, sit. The rain won't stop tonight, or tomorrow.", "First bowl's on the house. So is the second, if you look cold."],
+			"meets": ["There you are. Sit, sit. The rain won't stop tonight.", "First bowl's on the house. So is the second, if you look cold."],
 			"misses": ["I had a pot once, big enough for the whole block. The flood took it. The flood can't even cook."],
 			"thanks": ["Is that... give it here. Oh, look at the state of it. Look at it!", "Forty bowls, this pot. Forty! Mind yourself, it's going straight on.", "Sit down. You're not going anywhere until you've eaten out of it."],
 			"after": ["Tastes better out of the big pot. Everyone says so. I say so."],

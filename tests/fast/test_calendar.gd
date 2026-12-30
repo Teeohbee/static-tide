@@ -13,11 +13,16 @@ func test_seasons_turn_every_week_and_wrap_into_a_new_year() -> void:
 	assert_str(Calendar.date_text(9)).is_equal("Typhoon 2")
 
 func test_the_weather_is_fixed_for_a_day_and_fits_the_season() -> void:
-	assert_str(Calendar.weather(1)).is_equal("drizzle")
-	for day in range(2, 120):
+	for day in range(Calendar.FIRST_DAYS.size() + 1, 120):
 		var w := Calendar.weather(day)
 		assert_str(Calendar.weather(day)).is_equal(w)
 		assert_int(Calendar.WEATHER_ODDS[Calendar.season(day)][w]).is_greater(0)
+
+func test_a_new_game_opens_on_a_drizzle_with_a_storm_on_the_third_night() -> void:
+	assert_array(range(1, 6).map(Calendar.weather)).is_equal(["drizzle", "clear", "storm", "sunset", "downpour"])
+
+func test_the_odds_decide_from_the_sixth_day_as_they_always_have() -> void:
+	assert_array(range(6, 13).map(Calendar.weather)).is_equal(["sunset", "drizzle", "clear", "sunset", "clear", "clear", "clear"])
 
 func test_every_weather_turns_up_over_a_few_years() -> void:
 	var seen := {}

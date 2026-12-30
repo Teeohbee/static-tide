@@ -19,6 +19,8 @@ const WEATHER_ODDS := {
 	"smog": {"drizzle": 3, "downpour": 2, "fog": 4, "storm": 1, "clear": 2, "sunset": 2},
 	"sleet": {"drizzle": 4, "downpour": 2, "fog": 3, "storm": 1, "clear": 2, "sunset": 1},
 }
+# A new game's first days, to show the range early. The odds decide from then on
+const FIRST_DAYS := ["drizzle", "clear", "storm", "sunset", "downpour"]
 # How the weather sets the rain (0..1)
 const RAIN := {"drizzle": 0.45, "downpour": 1.0, "fog": 0.25, "storm": 1.0, "clear": 0.0, "sunset": 0.0}
 
@@ -45,9 +47,8 @@ static func odds(p_season: String) -> Dictionary:
 	return out
 
 static func weather(day: int) -> String:
-	# Day one is always a drizzle, so a new game opens gently
-	if day <= 1:
-		return "drizzle"
+	if day <= FIRST_DAYS.size():
+		return FIRST_DAYS[maxi(day - 1, 0)]
 	var weather_odds: Dictionary = WEATHER_ODDS[season(day)]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("saltlight-weather-%d" % day)
