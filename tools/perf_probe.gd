@@ -1,13 +1,12 @@
 extends Node
 # A scripted tour for frame time, on the Deck preset at 800p unless told otherwise:
-#   godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=deck|high]
-#     [--seconds=15] [--settle=30] [--weather=downpour]
-# Start it windowed: the game starts fullscreen, and leaving fullscreen on macOS doesn't always stick. A frame drawn
+#   tools/render.sh perf_probe --out=/tmp/perf [--quality=deck|high] [--seconds=15] [--settle=30] [--weather=downpour]
+# Every frame is drawn here and never shown, so macOS can't hold a window that's behind others to 60 or 120 fps. A frame drawn
 # at any size but 800p is left out and the window put back; if a leg loses more than a tenth of its frames that
 # way, or the run ends at the wrong size, summary.csv says INVALID and it exits with 1.
 # At Home, with four finds on the tug and everything returned, lit and bought: walk the deck, look at the tug, look out from the garden, talk at Rui's bar, then out hauling: under way,
-# at the console and with the sonar filling the screen. Each records every frame's time, draw calls and
-# VRAM to frames.csv and a still from halfway to <leg>.png, then writes summary.csv (one row per leg and one for the whole tour) and prints it.
+# at the console and with the sonar filling the screen. Each records every frame's time, draw calls, VRAM, triangles
+# and the CPU's and GPU's time drawing it to frames.csv and a still from halfway to <leg>.png, then writes summary.csv (one row per leg and one for the whole tour) and prints it.
 # --settle drops each leg's first frames, where the camera cuts and the leg's materials first draw.
 
 const RESOLUTION := Vector2i(1280, 800)
@@ -23,6 +22,7 @@ var _leg := ""
 var _legs := {}
 var _frames_csv: FileAccess
 var _settle_left := 0
+var _views: Array[Viewport] = []
 var _steer := Callable()
 var _resized_frames := {}  # Leg -> frames drawn at the wrong size and left out
 const OUT_AT_SEA := Vector3(-270, 0, 45)
@@ -43,9 +43,28 @@ func _ready() -> void:
 			settle_frames = int(arg.trim_prefix("--settle="))
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)  # Measure the frame's cost, not the screen's refresh
+	RenderingServer.render_loop_enabled = false
+	get_tree().node_added.connect(_time)
+	_time(get_window())
 	_run.call_deferred()
 
+func _time(node: Node) -> void:
+	if node is Viewport:
+		var view := node as Viewport
+		RenderingServer.viewport_set_measure_render_time(view.get_viewport_rid(), true)
+		_views.append(view)
+		node.tree_exiting.connect(func() -> void: _views.erase(view))
+
+func _drawing_ms() -> Vector2:
+	var spent := Vector2(RenderingServer.get_frame_setup_time_cpu(), 0.0)
+	for view in _views:
+		if PerfStats.draws_every_frame(view):
+			var rid := view.get_viewport_rid()
+			spent += Vector2(RenderingServer.viewport_get_measured_render_time_cpu(rid), RenderingServer.viewport_get_measured_render_time_gpu(rid))
+	return spent
+
 func _process(delta: float) -> void:
+	Shots.draw(delta)
 	if _leg == "":
 		return
 	if _steer.is_valid():
@@ -60,10 +79,12 @@ func _process(delta: float) -> void:
 	if _settle_left > 0:
 		_settle_left -= 1
 		return
-	var calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	var calls := Shots.draws()
+	var drawn := Shots.triangles()
+	var spent := _drawing_ms()
 	var vram := int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
-	(_legs[_leg] as PerfStats).add(delta, calls, vram)
-	_frames_csv.store_line("%s,%.3f,%d,%d" % [_leg, delta * 1000.0, calls, vram])
+	(_legs[_leg] as PerfStats).add(delta, calls, vram, drawn, spent.x, spent.y)
+	_frames_csv.store_line("%s,%.3f,%d,%d,%d,%.3f,%.3f" % [_leg, delta * 1000.0, calls, vram, drawn, spent.x, spent.y])
 
 func _run() -> void:
 	await _size_window()
@@ -89,7 +110,7 @@ func _run() -> void:
 	home._apply_time_of_day(true)
 	home.hud.toast("", 0.0)
 	_frames_csv = FileAccess.open("%s/frames.csv" % out_dir, FileAccess.WRITE)
-	_frames_csv.store_line("leg,frame_ms,draw_calls,vram_bytes")
+	_frames_csv.store_line("leg,frame_ms,draw_calls,vram_bytes,triangles,cpu_ms,gpu_ms")
 	await _home()
 	await _night_out()
 	_frames_csv.close()

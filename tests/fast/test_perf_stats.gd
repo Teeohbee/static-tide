@@ -32,6 +32,12 @@ func test_draw_calls_average_and_vram_peaks() -> void:
 	assert_float(stats.average_draw_calls()).is_equal_approx(300.0, 0.001)
 	assert_float(stats.peak_vram_mb()).is_equal_approx(300.0, 0.001)
 
+func test_triangles_average_and_peak_and_the_time_drawing_averages() -> void:
+	var stats := PerfStats.new()
+	stats.add(0.016, 0, 0, 100, 1.0, 4.0)
+	stats.add(0.016, 0, 0, 300, 2.0, 8.0)
+	assert_str(PerfStats.combined([stats]).summary_row("tour")).ends_with(",200,300,1.50,6.00")
+
 func test_nothing_recorded_reads_as_zero() -> void:
 	var stats := PerfStats.new()
 	assert_float(stats.average_fps()).is_equal(0.0)
@@ -59,4 +65,12 @@ func test_combined_legs_pool_every_frame() -> void:
 
 func test_the_summary_row_reads_in_the_csv_order() -> void:
 	var stats := _steady(100, 0.020)
-	assert_str(stats.summary_row("sail")).is_equal("sail,100,50.0,50.0,100,0.0")
+	assert_str(stats.summary_row("sail")).is_equal("sail,100,50.0,50.0,100,0.0,0,0,0.00,0.00")
+
+func test_a_view_drawn_once_or_never_costs_a_frame_nothing() -> void:
+	var view: SubViewport = auto_free(SubViewport.new())
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	assert_bool(PerfStats.draws_every_frame(view)).is_true()
+	for mode: SubViewport.UpdateMode in [SubViewport.UPDATE_ONCE, SubViewport.UPDATE_DISABLED]:
+		view.render_target_update_mode = mode
+		assert_bool(PerfStats.draws_every_frame(view)).is_false()
