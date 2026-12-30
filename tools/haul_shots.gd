@@ -5,7 +5,7 @@ extends Node
 #   tools/render.sh haul_shots --out=<folder> --film              a slow sail from the buoy to Washline: film.mp4 and sheet.jpg
 #   tools/render.sh haul_shots --out=<folder> --film=night        the played night, filmed: out, hauling and home
 # Any of them: [--weather=clear]; [--seed=11] says what lies out there
-#   The played night: [--takes=<count>]
+#   The played night: [--takes=<count>] [--skill=average], or any other of SteerPlayer.Skill
 #   --spots[=buoy,washline] [--looks=north,west] [--hours=dusk,night,dawn], or [--spots=<x>:<y>] for anywhere else
 #   --spots=under looks over ordinary sunken roofs and roads (UNDER). A look can also be <heading> or <heading>:<lamp>, in radians
 #   --film: [--from=<metres along ROUTE>] [--metres=<how far>]
@@ -61,6 +61,7 @@ func _ready() -> void:
 	GameState.save_file_path = "user://haul_shots_save.json"
 	GameState.reset()
 	var takes := HaulNight.HOLD
+	var skill := SteerPlayer.Skill.AVERAGE
 	var spots := ""
 	var looks := ""
 	var hours := "dusk,night,dawn"
@@ -75,6 +76,8 @@ func _ready() -> void:
 				weather = value
 			"--takes":
 				takes = int(value)
+			"--skill":
+				skill = SteerPlayer.Skill[value.to_upper()]
 			"--seed":
 				_seed = int(value)
 			"--spots":
@@ -101,7 +104,7 @@ func _ready() -> void:
 	add_child(_out)
 	_out.focus_pause.allowed = func() -> bool: return false  # The window opens without the focus
 	_cast_off()
-	pad = HaulPad.new(SteerPlayer.Skill.AVERAGE, _out.rng)
+	pad = HaulPad.new(skill, _out.rng)
 	pad.takes = takes
 	if _film != "":
 		DirAccess.make_dir_recursive_absolute(folder.path_join("frames"))
