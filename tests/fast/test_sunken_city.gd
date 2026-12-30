@@ -55,3 +55,17 @@ func test_every_night_finds_it_as_it_was() -> void:
 	again.build()
 	for part: String in _under(_kit):
 		assert_bool(again.parts[part].points == _kit.parts[part].points).is_true()
+
+func test_the_street_lamps_stand_clear_of_the_buildings() -> void:
+	var lamps: Array = JSON.parse_string(FileAccess.get_file_as_string(SunkenCity.LAMPS))
+	assert_int(lamps.size()).is_greater(200)
+	var shapes := _as_shapes()
+	for lamp: Array in lamps:
+		var at := NightMap.point(lamp)
+		for shape: PackedVector2Array in shapes:
+			if at.distance_to(shape[0]) < 60.0 and NightMap.outside(shape, at) < 1.0:
+				fail("A lamp in the wall at %s" % at)
+				return
+
+func _as_shapes() -> Array:
+	return _map.data.buildings.map(func(building: Dictionary) -> PackedVector2Array: return NightMap.shape_of(building.shape))
