@@ -224,6 +224,11 @@ vec3 on_the_water(vec3 c) {
 	return max(c - pink * vec3(1.6, 0.0, 0.5), 0.0);
 }
 
+// Any advert redder than it is green goes cool and dim there: red and pink, and amber and cream too
+vec3 advert_on_the_water(vec3 c) {
+	return mix(c, dot(c, vec3(0.33)) * vec3(0.50, 0.60, 0.68), smoothstep(0.02, 0.12, c.r - c.g));
+}
+
 // Its neon signs sink to embers there. Nearer neon is the ward's own
 bool is_sign(int r) {
 	return r == NEON && (v_world.z < -240.0 || v_world.x < -810.0);

@@ -48,7 +48,7 @@ void fragment() {
 	} else if (is_city(r)) {
 		o = city_colour(c, n, r, UV, -VERTEX.z);
 #ifdef OUT_AT_SEA
-		o = in_mirror ? on_the_water(o) : o;
+		o = !in_mirror ? o : r == AD ? advert_on_the_water(o) : on_the_water(o);
 #endif
 	} else if (!is_lamp(c, r, UV, to_eye, o)) {
 		if (r == LIT || r == GLASS) {
