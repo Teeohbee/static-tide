@@ -1,12 +1,19 @@
 class_name DrownedStreet
 extends RefCounted
-# A shopping street the tug passes over: its road, its shops, the cinema at the end and the few signs still lit
+# A shopping street along the drowned main road: its shops, the cinema on the corner at its west end and the few signs still lit
 
 const Role := WardPalette.Role
 const EXACT := {"exact": true}
 const ROAD := -14.6
-const MIDDLE := Vector2(-204.0, 65.0)
-const LONG := 54.0
+const MIDDLE := Vector2(-232.0, 104.3)
+const TURN := -0.22  # As the main road runs
+const LONG := 54.0  # Of a side's shops
+const REACH := Vector2(-52.0, 46.0)  # How far the road is its own, west and east of the middle
+const NORTH_AT := 17.0  # The middle of each side's shops, along the road
+const SOUTH_AT := 10.5
+const CINEMA := Vector2(-29.0, -25.0)  # The middle of its front
+const CINEMA_TURN := 0.96  # Across the corner, to face whoever comes down the road
+const CINEMA_SIZE := Vector2(30.0, 10.0)
 const HALF := 12.0  # From the middle of the road to the shops
 const WIDE := 12.6
 const DEEP := 9.0
@@ -17,33 +24,58 @@ const LETTER := 0.8
 const NORTH := [["TAILOR", "ncream", "wallB", 10.3, "dead"], ["CHEMIST", "njade", "wallA", 12.1, "on"], ["NOODLES", "nred", "sheet2", 11.4, "on"], ["TOOLS", "ncream", "wallC", 10.7, "dead"]]
 const SOUTH := [["BAKERY", "ncream", "wallA", 10.9, "dead"], ["BARBER", "namber", "wallB", 11.7, "on"], ["RECORDS", "npink", "wallC", 11.3, "dead"], ["TEA", "namber", "tarp1", 12.1, "failing"]]
 
+# From along and across the road to the map
+static func on_the_map(along: float, across: float) -> Vector2:
+	return MIDDLE + Vector2(along, across).rotated(-TURN)
+
+static func _along(side: float, i: int) -> float:
+	return (NORTH_AT if side < 0.0 else SOUTH_AT) + (i - 1.5) * (WIDE + 0.9) * -side
+
+# The ground each building covers: the shops, then the cinema
+static func footprints() -> Array[PackedVector2Array]:
+	var found: Array[PackedVector2Array] = []
+	for side: float in [-1.0, 1.0]:
+		for i in NORTH.size():
+			var x := _along(side, i)
+			found.append(PackedVector2Array([on_the_map(x - WIDE / 2.0, side * HALF), on_the_map(x + WIDE / 2.0, side * HALF),
+				on_the_map(x + WIDE / 2.0, side * (HALF + DEEP)), on_the_map(x - WIDE / 2.0, side * (HALF + DEEP))]))
+	var cinema := PackedVector2Array()
+	for corner: Vector2 in [Vector2(-0.5, 0), Vector2(0.5, 0), Vector2(0.5, -1), Vector2(-0.5, -1)]:
+		var on := CINEMA + (corner * CINEMA_SIZE).rotated(-CINEMA_TURN)
+		cinema.append(on_the_map(on.x, on.y))
+	found.append(cinema)
+	return found
+
+static func road() -> PackedVector2Array:
+	return PackedVector2Array([on_the_map(REACH.x, -HALF), on_the_map(REACH.y, -HALF), on_the_map(REACH.y, HALF), on_the_map(REACH.x, HALF)])
+
 static func draw(kit: WardKit) -> void:
-	kit.push(MIDDLE.x, ROAD, MIDDLE.y)
+	kit.push(MIDDLE.x, ROAD, MIDDLE.y, TURN)
 	_road(kit)
-	for side: Array in [[NORTH, 0.0], [SOUTH, PI]]:
-		kit.push(0, 0, 0, side[1])
-		var shops: Array = side[0]
+	for side: float in [-1.0, 1.0]:
+		var shops := NORTH if side < 0.0 else SOUTH
 		for i in shops.size():
-			var along := (i - 1.5) * (WIDE + 0.9) * (1.0 if side[1] == 0.0 else -1.0)
-			kit.push(along, 0, -HALF)
+			kit.push(_along(side, i), 0, side * HALF, 0.0 if side < 0.0 else PI)
 			_shop(kit, shops[i], i)
 			kit.pop()
-		kit.pop()
 	_cinema(kit)
 	kit.pop()
 
 static func _road(kit: WardKit) -> void:
-	kit.box(Vector3(0, -0.2, 0), Vector3(LONG + 8.0, 0.3, HALF * 2.0), "tank", Role.WALL, EXACT)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0, 0.02, side * (HALF - 1.6)), Vector3(LONG + 8.0, 0.3, 3.2), "slab", Role.WALL, EXACT)
-		for x: float in [-20.0, 0.0, 20.0]:
-			_street_lamp(kit, Vector3(x + side * 4.0, 0.1, side * (HALF - 2.8)), side, x * side < 15.0)
+	var long := REACH.y - REACH.x
+	var middle := (REACH.x + REACH.y) / 2.0
+	kit.box(Vector3(middle, -0.2, 0), Vector3(long, 0.3, HALF * 2.0), "tank", Role.WALL, EXACT)
+	kit.box(Vector3(NORTH_AT, 0.02, 1.6 - HALF), Vector3(LONG, 0.3, 3.2), "slab", Role.WALL, EXACT)
+	kit.box(Vector3(SOUTH_AT, 0.02, HALF - 1.6), Vector3(LONG, 0.3, 3.2), "slab", Role.WALL, EXACT)
+	for post: Array in [[-6.0, -1.0, true], [14.0, -1.0, true], [34.0, -1.0, false], [-14.0, 1.0, true], [6.0, 1.0, false], [26.0, 1.0, true]]:
+		_street_lamp(kit, Vector3(post[0], 0.1, post[1] * (HALF - 2.8)), post[1], post[2])
 	for i in 7:
-		kit.box(Vector3(-4.0, -0.02, (i - 3) * 1.8), Vector3(3.4, 0.05, 0.9), "cloth1", Role.WALL, EXACT)
-	for i in 9:
-		if absf((i - 4) * 6.4 + 4.0) > 4.0:
-			kit.box(Vector3((i - 4) * 6.4, -0.02, 0), Vector3(3.0, 0.05, 0.25), "cloth1", Role.WALL, EXACT)
-	for parked: Array in [[Vector3(9.0, 0, 5.2), 0.05, "cloth4"], [Vector3(-14.0, 0, -5.0), PI + 0.3, "cloth3"], [Vector3(18.5, 0, -5.4), 0.0, "cloth2"]]:
+		kit.box(Vector3(-12.0, -0.02, (i - 3) * 1.8), Vector3(3.4, 0.05, 0.9), "cloth1", Role.WALL, EXACT)
+	for i in 14:
+		var x := REACH.x + 5.0 + i * 6.4
+		if absf(x + 12.0) > 4.0:
+			kit.box(Vector3(x, -0.02, 0), Vector3(3.0, 0.05, 0.25), "cloth1", Role.WALL, EXACT)
+	for parked: Array in [[Vector3(15.0, 0, 5.2), 0.05, "cloth4"], [Vector3(-22.0, 0, 5.0), 0.3, "cloth3"], [Vector3(24.5, 0, -5.4), PI, "cloth2"], [Vector3(-39.0, 0, 5.6), -0.1, "cloth5"]]:
 		car(kit, parked[0], parked[1], parked[2])
 
 static func _street_lamp(kit: WardKit, at: Vector3, side: float, works: bool) -> void:
@@ -90,10 +122,10 @@ static func _front(kit: WardKit, shop: Array, works: bool) -> void:
 				kit.box(Vector3(x, 0.6 + i * 0.25, 0.1), Vector3(4.0, 0.21, 0.12), "steel", Role.SHEET, EXACT)
 	_pane(kit, Vector3(0, 1.3, 0.1), Vector3(1.5, 2.4, 0.1), "9a6a34", works)
 
-# Across the far end, facing whoever comes down the street
 static func _cinema(kit: WardKit) -> void:
-	kit.push(-LONG / 2.0 - 7.0, 0, 0, PI / 2.0)
-	kit.box(Vector3(0, 5.2, -5.0), Vector3(30.0, 10.4, 10.0), "wallC", Role.WALL, EXACT)
+	kit.push(CINEMA.x, 0, CINEMA.y, CINEMA_TURN)
+	kit.box(Vector3(0, 0.0, 6.0), Vector3(CINEMA_SIZE.x, 0.3, 12.0), "slab", Role.WALL, EXACT)
+	kit.box(Vector3(0, 5.2, -CINEMA_SIZE.y / 2.0), Vector3(CINEMA_SIZE.x, 10.4, CINEMA_SIZE.y), "wallC", Role.WALL, EXACT)
 	for i in 3:
 		kit.box(Vector3(0, 10.4 + i * 0.35, -1.5), Vector3(18.0 - i * 4.0, 0.36, 3.4), "wallB", Role.WALL, EXACT)
 	for side: float in [-1.0, 1.0]:

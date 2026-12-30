@@ -14,7 +14,7 @@ extends Node
 const SETTLES := {HaulNight.Stage.SAILING: 2.4, HaulNight.Stage.HAULING: 1.6, HaulNight.Stage.UP: 1.3}
 const GIVES_UP := 900.0
 
-const ROUTE: Array[Vector2] = [Vector2(-10, 20), Vector2(-30, 27.5), Vector2(-117.5, 72), Vector2(-165, 60), Vector2(-204, 65), Vector2(-390, 85), Vector2(-436, 87), Vector2(-447, 106), Vector2(-458, 128), Vector2(-520, 168)]
+const ROUTE: Array[Vector2] = [Vector2(-10, 20), Vector2(-30, 27.5), Vector2(-117.5, 72), Vector2(-165, 88), Vector2(-203, 111), Vector2(-250, 100), Vector2(-300, 84), Vector2(-390, 82), Vector2(-436, 87), Vector2(-447, 106), Vector2(-458, 128), Vector2(-520, 168)]
 const SPEED := 6.0  # Metres a second along it
 const TURNS_OVER := 14.0  # Metres of the route her heading is taken over
 const SPOTS := {
@@ -23,7 +23,7 @@ const SPOTS := {
 	"300m": Vector2(-294, 76),
 	"500m": Vector2(-484, 144),
 	"washline": Vector2(-520, 168),
-	"street": Vector2(-240, 65),
+	"street": Vector2(-267, 96.5),
 	"temple": Vector2(-290, 12),
 	"machine": Vector2(-117, 72),
 	"bus": Vector2(-190, 262),
@@ -32,9 +32,9 @@ const SPOTS := {
 	"main_road": Vector2(-60, 112),
 	"back_streets": Vector2(-470, 232),
 	"shallows": Vector2(-500, 142),
-	"in_the_street": Vector2(-172, 65),
+	"in_the_street": Vector2(-199, 111.7),
 }
-const UNDER := {"near_home": "1.2", "main_road": "1.35", "back_streets": "0.9,0.9:0.7", "shallows": "1.3", "in_the_street": "west"}
+const UNDER := {"near_home": "1.2", "main_road": "1.35", "back_streets": "0.9,0.9:0.7", "shallows": "1.3", "in_the_street": "1.35"}
 const USUAL := {"buoy": "north,west", "300m": "north,west", "washline": "north,west", "100m": "buoy,buoy_dark", "500m": "buoy,buoy_dark"}
 const ALSO_SEES_THE_BUOY := "300m"
 const LOOKS := {"north": 0.0, "west": PI / 2.0, "south": PI, "east": -PI / 2.0}

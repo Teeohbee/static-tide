@@ -70,7 +70,9 @@ func test_heading_for_a_light_pays_off_every_night() -> void:
 		assert_int(night.filter(func(at: Vector2) -> bool: return at in _places.by_lights).size()).is_greater_equal(HaulPlaces.BY_LIGHTS)
 
 func test_nothing_lit_under_the_water_can_be_hit() -> void:
-	assert_float(_map.clearance(NightLandmarks.STREET)).is_greater(BargeHull.RADIUS)
+	for along in range(int(DrownedStreet.REACH.x), int(DrownedStreet.REACH.y), 4):
+		for across: float in [-30.0, -15.0, 0.0, 15.0]:
+			assert_float(_map.clearance(DrownedStreet.on_the_map(along, across))).is_greater(BargeHull.RADIUS)
 	for shop: Array in DrownedStreet.NORTH + DrownedStreet.SOUTH:
 		assert_float(DrownedStreet.ROAD + float(shop[3])).is_less(-NightMap.DRAUGHT)
 
