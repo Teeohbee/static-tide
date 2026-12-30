@@ -2,9 +2,9 @@ extends Node
 # The Audio autoload: every sound effect goes through here. Cues are named sounds, rendered once in code by
 # SoundKit or loaded from audio/ (some with a few variations); play_cue picks a variation with a little pitch
 # jitter, so repeats don't sound mechanical, on the next of a small pool of players. Every Button in the game
-# clicks without knowing about Audio, and every Walker's footfall steps. While a Barge is in the tree its
-# engine ticks over (faster and louder with speed) and the canal laps at its hull; the reel's winch turns while
-# the fisher reels. The rain and the music stay in Ambience. Ported from Deadcast's Audio cue manager.
+# clicks without knowing about Audio, and every Walker's footfall steps. While a Barge is running, the
+# engine she's fitted with plays and the water runs along her hull (TugSound); the reel's winch turns while the
+# fisher reels. The rain and the music stay in Ambience. Ported from Deadcast's Audio cue manager.
 
 const SFX_BUS := "Sfx"
 const AMBIENT_BUS := "Ambient"  # The engine and the water, under everything
@@ -145,7 +145,9 @@ var cue_history: Array[String] = []
 var cue_players: Array[AudioStreamPlayer] = []
 var last_cue_player: AudioStreamPlayer  # The player the last cue went to, for tests
 var tracked_barge: Barge  # The barge whose engine and water we hear, or null when there isn't one
+var tug := TugSound.new()
 var engine_player: AudioStreamPlayer
+var engine_cue := ""  # What it's playing
 var water_player: AudioStreamPlayer
 var winch_player: AudioStreamPlayer
 var grind_player: AudioStreamPlayer  # Under the winch: gears grinding as the line nears the red
@@ -160,8 +162,6 @@ var _last_played_seconds_by_cue: Dictionary = {}
 # clock, so a headless test at a fixed frame rate sees the same timing as the game.
 var _clock_seconds := 0.0
 # The loops are rendered the first time they're needed, not at start-up
-var _engine_stream: AudioStreamWAV
-var _water_stream: AudioStreamWAV
 var _winch_stream: AudioStreamWAV
 var _grind_stream: AudioStreamWAV
 var _creak_stream: AudioStreamWAV
@@ -181,7 +181,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock_seconds += delta
-	_update_barge_loops(delta)
+	_update_tug(delta)
 	_update_winch(delta)
 	_update_cable(delta)
 
@@ -254,6 +254,7 @@ func reel_winch(reel_strength: float, line_strain: float) -> void:
 # start again when a barge next enters the tree. A stopped sound is only tidied away by the audio server a moment
 # later, so anything quitting straight after should give it a few frames first (see tests/audio_settle.gd).
 func silence() -> void:
+	tracked_barge = null
 	for player in cue_players:
 		player.stop()
 	engine_player.stop()
@@ -442,38 +443,54 @@ func _track_barge(barge: Barge) -> void:
 	barge.tree_exiting.connect(_on_barge_leaving.bind(barge), CONNECT_ONE_SHOT)
 	if not barge.bumped.is_connected(_on_barge_bumped):
 		barge.bumped.connect(_on_barge_bumped)
-	if _engine_stream == null:
-		_engine_stream = SoundKit.engine_loop()
-		_water_stream = SoundKit.water_lap_loop()
-	_start_loop(engine_player, _engine_stream)
-	_start_loop(water_player, _water_stream)
 
 func _on_barge_leaving(barge: Barge) -> void:
 	if barge != tracked_barge:
 		return
 	tracked_barge = null
-	engine_player.stop()
-	water_player.stop()
 
 # --- Loops ---
 
-func _start_loop(player: AudioStreamPlayer, stream: AudioStreamWAV) -> void:
+func _start_loop(player: AudioStreamPlayer, stream: AudioStream) -> void:
 	player.stream = stream
 	player.volume_db = SILENT_DB
 	_glides[player] = Vector2(SILENT_DB, player.pitch_scale)
 	player.play()
 
-func _update_barge_loops(delta: float) -> void:
-	if tracked_barge == null:
+func _is_tug_running() -> bool:
+	return tracked_barge != null and tracked_barge.can_move and not tracked_barge.is_held and not get_tree().paused
+
+# She plays on through a change of scene, and winds down to a stop when she's tied up, gone or held
+func _update_tug(delta: float) -> void:
+	var is_running := _is_tug_running()
+	if is_running:
+		_play_engine(TugSound.engine_at(tracked_barge.engine_level))
+		tug.step(tracked_barge.velocity.length() / tracked_barge.max_speed, tracked_barge.power, delta)
+	if not engine_player.playing:
 		return
-	var speed_ratio := 0.0
-	if tracked_barge.max_speed > 0.0:
-		speed_ratio = clampf(tracked_barge.velocity.length() / tracked_barge.max_speed, 0.0, 1.0)
-	var bed_db := Ambience.bed_db - (INDOORS_DUCK_DB if indoors else 0.0)
-	var engine_target_db := engine_volume_db(speed_ratio, tracked_barge.can_move) + bed_db
-	var water_target_db := WATER_LAP_DB + WATER_LAP_SPEED_BOOST_DB * speed_ratio + bed_db
-	_glide_loop(engine_player, engine_target_db, engine_pitch(speed_ratio), delta)
-	_glide_loop(water_player, water_target_db, 1.0, delta)
+	var loud_db := Ambience.bed_db - (INDOORS_DUCK_DB if indoors else 0.0) if is_running else SILENT_DB
+	_glide_loop(engine_player, loud_db, TugSound.pitch(engine_cue, tug.revs), delta)
+	_glide_loop(water_player, loud_db, 1.0, delta)
+	_mix_layers(engine_player, TugSound.engine_layers(engine_cue, tug.revs))
+	_mix_layers(water_player, TugSound.water_layers(tug.way))
+	if not is_running and engine_player.volume_db <= SILENT_DB:
+		engine_player.stop()
+		water_player.stop()
+
+func _play_engine(cue_name: String) -> void:
+	if engine_player.playing and engine_cue == cue_name:
+		return
+	engine_cue = cue_name
+	_start_loop(engine_player, streams_for_cue(cue_name)[0])
+	if not water_player.playing:
+		_start_loop(water_player, streams_for_cue("hull_water")[0])
+
+func _mix_layers(player: AudioStreamPlayer, layers_db: Array[float]) -> void:
+	var together := player.stream as AudioStreamSynchronized
+	for layer in layers_db.size():
+		var db_behind := absf(together.get_sync_stream_volume(layer) - layers_db[layer])
+		if db_behind >= Ambience.VOLUME_STEP_DB or (layers_db[layer] <= SILENT_DB and db_behind > 0.0):
+			together.set_sync_stream_volume(layer, layers_db[layer])
 
 func _update_cable(delta: float) -> void:
 	if not creak_player.playing:

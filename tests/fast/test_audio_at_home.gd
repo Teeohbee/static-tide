@@ -14,10 +14,12 @@ func after_test() -> void:
 	Audio.clear_cue_history()
 	super()
 
-func test_the_moored_tug_runs_the_engine_and_water() -> void:
+func test_tied_up_she_is_silent() -> void:
 	assert_object(Audio.tracked_barge).is_same(home.barge)
-	assert_bool(Audio.engine_player.playing).is_true()
-	assert_bool(Audio.water_player.playing).is_true()
+	for frame in 5:
+		await get_tree().process_frame
+	assert_bool(Audio.engine_player.playing).is_false()
+	assert_bool(Audio.water_player.playing).is_false()
 
 func test_you_walk_with_footsteps() -> void:
 	home.walker.stepped.emit()

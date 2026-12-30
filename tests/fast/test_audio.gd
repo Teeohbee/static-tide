@@ -171,37 +171,71 @@ func test_a_walker_moved_between_parents_is_hooked_once() -> void:
 
 # --- The barge's engine and the water ---
 
-func test_the_engine_gets_louder_and_higher_as_the_barge_speeds_up() -> void:
-	assert_float(Audio.engine_volume_db(1.0, true)).is_greater(Audio.engine_volume_db(0.0, true))
-	assert_float(Audio.engine_pitch(1.0)).is_greater(Audio.engine_pitch(0.0))
-
-func test_the_engine_is_silent_while_the_barge_is_moored() -> void:
-	assert_float(Audio.engine_volume_db(0.0, false)).is_equal(Audio.SILENT_DB)
-
-func test_a_barge_in_the_tree_runs_the_engine_and_water_and_leaving_stops_them() -> void:
-	var barge := Barge.new()
-	add_child(barge)
-	assert_object(Audio.tracked_barge).is_same(barge)
-	assert_bool(Audio.engine_player.playing).is_true()
-	assert_bool(Audio.water_player.playing).is_true()
-	remove_child(barge)
-	assert_object(Audio.tracked_barge).is_null()
-	assert_bool(Audio.engine_player.playing).is_false()
-	assert_bool(Audio.water_player.playing).is_false()
-	barge.free()
-
-func test_the_engine_follows_the_barge_speed() -> void:
+func _under_way(share := 1.0) -> Barge:
 	var barge: Barge = auto_free(Barge.new())
 	add_child(barge)
+	barge.velocity = barge.forward() * barge.max_speed * share
+	barge.power = 1.0
+	return barge
+
+func _hear(seconds: float) -> void:
+	for frame in roundi(seconds * 60.0):
+		Audio._process(1.0 / 60.0)
+
+func _layers_heard(player: AudioStreamPlayer) -> Array[float]:
+	var together := player.stream as AudioStreamSynchronized
+	var layers: Array[float] = []
+	for layer in together.stream_count:
+		layers.append(together.get_sync_stream_volume(layer))
+	return layers
+
+func _assert_tug_playing(expected: bool) -> void:
+	assert_bool(Audio.engine_player.playing).is_equal(expected)
+	assert_bool(Audio.water_player.playing).is_equal(expected)
+
+func test_a_barge_runs_the_engine_and_water_and_they_wind_down_when_she_leaves() -> void:
+	var barge := _under_way()
+	_hear(0.1)
+	_assert_tug_playing(true)
+	remove_child(barge)
+	assert_object(Audio.tracked_barge).is_null()
+	_hear(2.0)
+	_assert_tug_playing(false)
+
+func test_the_engine_and_the_wash_follow_her_speed() -> void:
+	var barge := _under_way(0.0)
+	_hear(3.0)
+	assert_float(Audio.engine_player.pitch_scale).is_equal_approx(TugSound.pitch("engine_rusty", 0.0), 0.01)
+	assert_array(_layers_heard(Audio.engine_player).map(func(db: float) -> bool: return db > -1.0)).is_equal([true, false, false, false])
+	assert_float(_layers_heard(Audio.water_player)[0]).is_less(-30.0)
 	barge.velocity = barge.forward() * barge.max_speed
-	for frame in 10:
-		Audio._process(0.5)
-	assert_float(Audio.engine_player.pitch_scale).is_equal_approx(Audio.engine_pitch(1.0), 0.01)
-	assert_float(Audio.engine_player.volume_db).is_equal_approx(Audio.engine_volume_db(1.0, true), 0.5)
-	barge.can_move = false
-	for frame in 10:
-		Audio._process(0.5)
-	assert_float(Audio.engine_player.volume_db).is_equal_approx(Audio.SILENT_DB, 0.5)
+	_hear(3.0)
+	assert_float(Audio.engine_player.pitch_scale).is_equal_approx(TugSound.pitch("engine_rusty", 1.0), 0.01)
+	assert_array(_layers_heard(Audio.engine_player).map(func(db: float) -> bool: return db > -1.0)).is_equal([false, false, false, true])
+	assert_float(_layers_heard(Audio.water_player)[0]).is_greater(-1.0)
+
+func test_tying_up_or_a_menu_stops_her_and_casting_off_starts_her_again() -> void:
+	var barge := _under_way()
+	for stop: String in ["can_move", "is_held"]:
+		_hear(2.0)
+		_assert_tug_playing(true)
+		barge.set(stop, stop == "is_held")
+		_hear(2.0)
+		_assert_tug_playing(false)
+		barge.set(stop, stop == "can_move")
+
+func test_the_engine_carries_on_from_one_scene_to_the_next() -> void:
+	var leaves := _under_way()
+	_hear(2.0)
+	var loud := Audio.engine_player.volume_db
+	remove_child(leaves)
+	_under_way()
+	_hear(0.1)
+	assert_float(Audio.engine_player.volume_db).is_equal(loud)
+
+func test_the_tug_plays_on_the_ambience_bus() -> void:
+	for player: AudioStreamPlayer in [Audio.engine_player, Audio.water_player]:
+		assert_str(player.bus).is_equal(Audio.AMBIENT_BUS)
 
 # --- The winch ---
 
@@ -267,15 +301,33 @@ func test_a_gliding_loop_is_written_by_the_step_not_the_frame() -> void:
 	steps += Audio.winch_pitch(1.0, 0.0) / Audio.LOOP_PITCH_STEP
 	assert_int(_reel(6000, 1.5)).is_less(int(steps))
 
+func _tug_mix() -> Array:
+	if not Audio.engine_player.playing:
+		return []
+	return [Audio.engine_player.volume_db, Audio.engine_player.pitch_scale, Audio.water_player.volume_db, _layers_heard(Audio.engine_player), _layers_heard(Audio.water_player)]
+
+func test_layers_are_written_by_the_step_not_the_frame() -> void:
+	var barge := _under_way(0.0)
+	_hear(3.0)
+	for frame in 6000:
+		barge.velocity = barge.forward() * barge.max_speed * frame / 6000.0
+		var was := _layers_heard(Audio.engine_player)
+		Audio._process(1.0 / 600.0)
+		var now := _layers_heard(Audio.engine_player)
+		for layer in now.size():
+			if now[layer] != was[layer] and now[layer] > Audio.SILENT_DB:
+				assert_float(absf(now[layer] - was[layer])).is_greater_equal(Ambience.VOLUME_STEP_DB - 0.001)
+
 func test_a_loop_whose_target_barely_wavers_is_left_alone() -> void:
 	var barge: Barge = auto_free(Barge.new())
 	add_child(barge)
 	var changed := 0
 	for frame in 600:
+		barge.power = 1.0
 		barge.velocity = barge.forward() * barge.max_speed * (0.5 + 0.0009 * sin(frame * 0.3))
-		var was := [Audio.engine_player.volume_db, Audio.engine_player.pitch_scale, Audio.water_player.volume_db]
+		var was := _tug_mix()
 		Audio._process(1.0 / 60.0)
-		if frame >= 300 and was != [Audio.engine_player.volume_db, Audio.engine_player.pitch_scale, Audio.water_player.volume_db]:
+		if frame >= 300 and was != _tug_mix():
 			changed += 1
 	assert_int(changed).is_equal(0)
 

@@ -36,7 +36,7 @@ func knock(force: float) -> void:
 
 func _pose_the_fisher(delta: float) -> void:
 	_across = move_toward(_across, 1.0 if at_work else 0.0, delta / STEPS_ACROSS)
-	man_the_tug(self, _across, Vector2.ZERO if at_work else Vector2(_rudder, _throttle), machine.levers, delta)
+	man_the_tug(self, _across, Vector2.ZERO if at_work else Vector2(_rudder, power), machine.levers, delta)
 
 # across is 0 at the tiller to 1 at the console, and helm the rudder and throttle
 static func man_the_tug(tug: Barge, across: float, helm: Vector2, levers: Array[float], delta: float) -> void:
