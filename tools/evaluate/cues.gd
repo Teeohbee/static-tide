@@ -21,14 +21,12 @@ const SHOWN := {
 	"world/menus/shop_menu.gd": {"buy": "the credits"},
 	"world/zone.gd": {"neon_buzz": "the lamps", "hull_bump": "a splash, and the tug stops"},
 }
-# Only the old game plays these
-const OLD_GAME: Array[String] = ["roam", "fish", "dock", "terminal", "log", "cold_open", "gift", "bait", "tank", "rui", "hex", "ship_log", "log_page", "catch_card", "fishing_hud", "credits"]
 
 static func all_silent() -> Array[String]:
 	var silent: Array[String] = []
 	for folder: String in ["home", "night", "ui", "world/menus", "world/modes"]:
 		for file in DirAccess.get_files_at("res://" + folder):
-			if file.ends_with(".gd") and not OLD_GAME.any(func(old: String) -> bool: return file.begins_with(old)):
+			if file.ends_with(".gd"):
 				silent.append_array(silent_in("%s/%s" % [folder, file]))
 	for file: String in ["core/ambience.gd", "core/audio.gd", "world/zone.gd", "world/menu_host.gd"]:
 		silent.append_array(silent_in(file))

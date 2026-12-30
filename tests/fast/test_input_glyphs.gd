@@ -139,8 +139,6 @@ func test_a_label_without_an_icon_has_no_pad_icon() -> void:
 func test_keycaps_come_from_the_shortest_key_bound_to_each_action() -> void:
 	assert_str(input_glyphs.keycap("A")).is_equal("SPACE")
 	assert_str(input_glyphs.keycap("B")).is_equal("B")
-	assert_str(input_glyphs.keycap("X")).is_equal("R")
-	assert_str(input_glyphs.keycap("Y")).is_equal("L")
 	assert_str(input_glyphs.keycap("RT")).is_equal("SHIFT")
 	assert_str(input_glyphs.keycap("MENU")).is_equal("ESC")
 

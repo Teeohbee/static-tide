@@ -3,18 +3,14 @@ extends ZoneMenu
 # Buttons and keys, from Settings' CONTROLS tab: every action with its pad button and key. Act on a row waits for
 # the next press; a binding another action holds swaps with it. Saved at once.
 
-const OLD_GAME_ACTIONS := ["fish_log", "rest"]
-
 func open(keep_row := 0) -> void:
 	var rows := []
 	var capturing := host.remap_capture.action
 	for action: String in InputRemap.ACTIONS:
-		if action in OLD_GAME_ACTIONS:
-			continue
 		var value := "%s  /  %s" % [InputRemap.pad_name(InputRemap.pad_button(action)), _key_name(InputRemap.key(action))]
 		if action == capturing:
 			value = "PRESS...  %d" % host.remap_capture.seconds_left()
-		rows.append({"id": action, "text": "Jog" if action == "reel" else InputRemap.ACTIONS[action], "value": value,
+		rows.append({"id": action, "text": InputRemap.ACTIONS[action], "value": value,
 			"desc": "Press a button or a key for this. Sticks and triggers stay as they are."})
 	rows.append({"id": "reset", "text": "Reset to defaults", "enabled": not InputRemap.changes().is_empty(),
 		"why": "Every button is where it started."})

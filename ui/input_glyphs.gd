@@ -13,8 +13,6 @@ enum Mode { KEY, PAD }
 const ACTIONS_FOR_BUTTON_LABEL := {
 	"A": ["act"],
 	"B": ["back"],
-	"X": ["rest"],
-	"Y": ["fish_log"],
 	"RT": ["reel"],
 	"THROTTLE": ["throttle"],
 	"ASTERN": ["astern"],

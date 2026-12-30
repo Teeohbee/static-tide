@@ -191,7 +191,6 @@ func test_settings_offer_whats_used_at_home() -> void:
 
 func test_back_from_the_buttons_lands_on_the_row_it_came_from() -> void:
 	home.open_menu(RemapMenu.new(home))
-	assert_array(_rows()).not_contains(["fish_log", "rest"])
 	home.current_menu.back()
 	assert_str(home.menu.options[home.menu.selected].id).is_equal("remap")
 	home.current_menu.back()
