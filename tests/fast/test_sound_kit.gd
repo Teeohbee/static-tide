@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-# SoundKit makes every sound effect in code: chimes, footsteps and rain. These check
+# SoundKit makes every sound effect in code: chimes, footsteps and the winch loop. These check
 # the shape of what it renders (length, loop points, no click at the loop seam), not how it sounds.
 
 var _held: AudioStreamWAV
@@ -64,6 +64,71 @@ func test_a_footstep_fades_out_to_silence() -> void:
 	var step := SoundKit.footstep(3)
 	assert_int(absi(_sample(step, _frame_count(step) - 1))).is_less(50)
 
+func test_the_winch_loop_never_clicks() -> void:
+	_assert_loops_without_a_click(SoundKit.winch_loop())
+
+# The haul's metal: a clank when a surge hits the line, a crack when it snaps. Short, and ending in silence.
+func test_a_clank_and_a_snap_are_short_and_end_in_silence() -> void:
+	for wav: AudioStreamWAV in [SoundKit.clank(), SoundKit.snap()]:
+		assert_int(_loudest_sample(wav)).is_greater(3000)
+		assert_float(_frame_count(wav) / SoundKit.MIX_RATE).is_less(0.7)
+		assert_int(absi(_sample(wav, _frame_count(wav) - 1))).is_less(50)
+		assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)
+
+# Heard at once: the loudest moment is in the first 10 ms, not after a slow swell
+func test_a_clank_and_a_snap_hit_at_once() -> void:
+	for wav: AudioStreamWAV in [SoundKit.clank(), SoundKit.snap()]:
+		var first_10_ms := int(0.01 * SoundKit.MIX_RATE)
+		var early_peak := 0
+		for index in first_10_ms:
+			early_peak = maxi(early_peak, absi(_sample(wav, index)))
+		@warning_ignore("integer_division")
+		assert_int(early_peak).is_greater(_loudest_sample(wav) / 2)
+
+const SILENCE_AT_MINUS_60_DB := 33  # 32767 * 10^(-60/20)
+
+func _starts_at_once(wav: AudioStreamWAV) -> bool:
+	var early_peak := 0
+	for index in int(0.01 * SoundKit.MIX_RATE):
+		early_peak = maxi(early_peak, absi(_sample(wav, index)))
+	@warning_ignore("integer_division")
+	return early_peak > _loudest_sample(wav) / 2
+
+# The water: a plop as the float lands, splashes from small (a bite) to big (a fish landed), and a flop on deck
+func test_water_sounds_are_heard_at_once_and_end_in_silence() -> void:
+	for wav: AudioStreamWAV in [SoundKit.plop(), SoundKit.splash(0.0), SoundKit.splash(1.0), SoundKit.flop()]:
+		assert_int(_loudest_sample(wav)).is_greater(3000)
+		assert_bool(_starts_at_once(wav)).is_true()
+		assert_int(absi(_sample(wav, _frame_count(wav) - 1))).is_less(SILENCE_AT_MINUS_60_DB)
+		assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)
+
+func test_a_bigger_splash_lasts_longer() -> void:
+	var small := SoundKit.splash(0.0)
+	var big := SoundKit.splash(1.0)
+	assert_float(_frame_count(small) / SoundKit.MIX_RATE).is_between(0.29, 0.31)
+	assert_float(_frame_count(big) / SoundKit.MIX_RATE).is_between(0.59, 0.61)
+
+func test_a_rod_swish_sweeps_up_through_the_air_and_ends_in_silence() -> void:
+	var wav := SoundKit.swish()
+	assert_int(_loudest_sample(wav)).is_greater(3000)
+	assert_int(_loudest_sample(wav)).is_less(32000)  # No clipping
+	assert_int(absi(_sample(wav, _frame_count(wav) - 1))).is_less(SILENCE_AT_MINUS_60_DB)
+	assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)
+	assert_float(_frame_count(wav) / SoundKit.MIX_RATE).is_between(0.2, 0.5)
+
+func test_the_hook_thunk_lands_at_once_and_ends_in_silence() -> void:
+	var wav := SoundKit.thunk()
+	assert_int(_loudest_sample(wav)).is_greater(3000)
+	assert_int(_loudest_sample(wav)).is_less(32000)
+	assert_bool(_starts_at_once(wav)).is_true()
+	assert_int(absi(_sample(wav, _frame_count(wav) - 1))).is_less(SILENCE_AT_MINUS_60_DB)
+
+func test_the_grind_loop_never_clicks() -> void:
+	_assert_loops_without_a_click(SoundKit.grind_loop())
+
+func test_the_creak_loop_never_clicks() -> void:
+	_assert_loops_without_a_click(SoundKit.creak_loop())
+
 const LOUDEST_CLEAN := 32111  # 0.98 of full scale: anything louder is clipping
 
 func _assert_clean_one_shot(wav: AudioStreamWAV, label: String) -> void:
@@ -74,6 +139,7 @@ func _assert_clean_one_shot(wav: AudioStreamWAV, label: String) -> void:
 
 func test_the_palette_generators_are_heard_do_not_clip_and_end_in_silence() -> void:
 	_assert_clean_one_shot(SoundKit.noise_burst(1800.0, 0.03, 0.2), "noise burst")
+	_assert_clean_one_shot(SoundKit.pluck(440.0, 0.6), "pluck")
 	_assert_clean_one_shot(SoundKit.thump(70.0, 0.3), "thump")
 	_assert_clean_one_shot(SoundKit.metal(1200.0, 0.0), "harmonic metal")
 	_assert_clean_one_shot(SoundKit.metal(1200.0, 1.0), "inharmonic metal")
@@ -82,6 +148,13 @@ func test_the_palette_generators_are_heard_do_not_clip_and_end_in_silence() -> v
 	_assert_clean_one_shot(SoundKit.gift(), "gift")
 	_assert_clean_one_shot(SoundKit.door(), "door")
 	_assert_clean_one_shot(SoundKit.hull_bump(), "hull bump")
+
+func test_a_pluck_rings_for_its_decay_and_rings_at_its_pitch() -> void:
+	var low := SoundKit.pluck(220.0, 0.5)
+	var high := SoundKit.pluck(880.0, 0.5)
+	assert_int(_frame_count(low)).is_equal(int(0.5 * SoundKit.MIX_RATE))
+	for case: Array in [[low, 220.0], [high, 880.0]]:
+		assert_float(_repeats_every(case[0], case[1])).is_less(_repeats_every(case[0], case[1] * 2.0) / 2.0)
 
 func test_a_noise_burst_swells_for_its_attack() -> void:
 	var slow := SoundKit.noise_burst(1800.0, 0.1, 0.2)
@@ -94,6 +167,16 @@ func test_a_noise_burst_swells_for_its_attack() -> void:
 
 func test_the_register_ends_on_the_coin_after_the_drawer() -> void:
 	assert_int(_frame_count(SoundKit.register())).is_greater(_frame_count(SoundKit.coin()))
+
+# How far the wave strays from itself one period of freq later, over its first 0.1 s: 0 is a perfect repeat
+func _repeats_every(wav: AudioStreamWAV, freq: float) -> float:
+	var period := int(SoundKit.MIX_RATE / freq)
+	var stray := 0.0
+	var level := 0.0
+	for index in range(int(0.02 * SoundKit.MIX_RATE), int(0.1 * SoundKit.MIX_RATE)):
+		stray += absf(_sample(wav, index + period) - _sample(wav, index))
+		level += absf(_sample(wav, index))
+	return stray / level
 
 func _channel(wav: AudioStreamWAV, frame: int, right: bool) -> int:
 	return _bytes(wav).decode_s16(frame * 4 + (2 if right else 0))
