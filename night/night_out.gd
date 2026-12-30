@@ -179,7 +179,7 @@ static func sky_in(weather: String) -> String:
 func cast_off(weather: String) -> void:
 	sea.swell = swell_in(weather)
 	look.wear(sky_in(weather))
-	barge.bob_scale = WeatherLook.LOOKS[sky_in(weather)].bob
+	barge.bob_scale = minf(WeatherLook.LOOKS[sky_in(weather)].bob, 1.0)  # A real swell does the rest
 	Ambience.set_weather(sky_in(weather))
 	settle_astern()
 	barge.heading = CASTS_OFF

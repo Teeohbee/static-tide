@@ -5,7 +5,7 @@ extends RefCounted
 const LOWERS_AT := 0.75  # Seconds in
 const WET_AT := 1.45
 const TAKES := 2.5
-const UNDER := -0.5  # Height of the line's foot once it's in
+const UNDER := -0.85  # Height of the line's foot once it's in: deep enough that a storm's trough doesn't bare the hook
 
 var _time := 0.0
 

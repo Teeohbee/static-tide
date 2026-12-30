@@ -8,7 +8,7 @@ const AIMS: Array[Vector3] = [Vector3(0.82, 1.62, -1.0), Vector3(0.90, 1.70, -1.
 const LEAN_TAKES := 0.7  # Seconds, about
 const UNDER_WAY := 0.25  # What the console's lights are turned down to while she sails
 const LAMP := 0.95
-const RIDES := 0.85  # Share of the swell the camera rides with the tug
+const RIDES := 0.95  # Share of what the swell does to the sonar's screen that the camera goes with
 
 var screens: DeckScreens
 var face: SonarFace
@@ -38,6 +38,10 @@ func _ready() -> void:
 	add_child(full)
 	full.show_these(face, screens.gauges)
 
+func _process(_delta: float) -> void:
+	var over := barge.hull.global_transform * (DeckKit.SPOT + DeckKit.LINE_OUT)
+	machine.water.global_position = Vector3(over.x, barge.sea.height(Vector2(over.x, over.z)) + DeckWater.LIFT, over.z)
+
 func power(is_on: bool) -> void:
 	screens.power(is_on)
 
@@ -58,8 +62,13 @@ func ease_to(is_hooked: bool, at_the_line: bool, delta: float) -> void:
 	_lean = lerpf(_lean, 1.0 if is_hooked else 0.0, share)
 	_turn = lerpf(_turn, 1.0 if at_the_line else 0.0, share)
 
+# How far the swell has moved the screen, in the frame of a tug on flat water. The horizon stays level whatever she does
+func _carried() -> Vector3:
+	var screen := DeckKit.console() * DeckKit.SCREEN_AT
+	return Basis.from_euler(Vector3(barge.pitch, 0, barge.roll)) * screen - screen + Vector3(0, barge.heave, 0)
+
 func camera_at() -> Transform3D:
-	var steady := Transform3D(Basis(Vector3.UP, barge.heading), barge.position + Vector3(0, barge.heave * RIDES, 0)) * DeckKit.console()
+	var steady := Transform3D(Basis(Vector3.UP, barge.heading), barge.position + Basis(Vector3.UP, barge.heading) * _carried() * RIDES) * DeckKit.console()
 	var leaned := smoothstep(0.0, 1.0, _lean)
 	var turned := smoothstep(0.0, 1.0, _turn)
 	var eye := EYES[0].lerp(EYES[1], leaned).lerp(EYES[2], turned)

@@ -36,7 +36,6 @@ func test_she_never_goes_deeper_than_what_is_kept_clear_in_a_storm() -> void:
 	var tug: NightTug = auto_free(NightTug.new())
 	tug.sea = NightSea.new()
 	tug.sea.swell = NightOut.swell_in("storm")
-	tug.bob_scale = WeatherLook.LOOKS.storm.bob
 	add_child(tug)
 	tug.set_process(false)
 	var under: Array[Vector3] = []

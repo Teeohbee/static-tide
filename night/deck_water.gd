@@ -2,6 +2,7 @@ class_name DeckWater
 extends Node3D
 # What the water does round the line: bubbles as a load nears, then the splash and the drips
 
+const LIFT := 0.05  # Metres off the water
 const FOAM := Color(0.62, 0.66, 0.60, 0.7)
 
 var bubbles := _drops(26, 1.1, Vector3(0.45, 0.02, 0.25))
@@ -9,7 +10,7 @@ var splash := _drops(70, 1.0, Vector3(0.6, 0.05, 0.3))
 var drips := _drops(34, 0.7, Vector3(0.6, 0.1, 0.12))
 
 func _ready() -> void:
-	position = DeckKit.SPOT + DeckKit.LINE_OUT + Vector3(0, 0.05, 0)
+	position = DeckKit.SPOT + DeckKit.LINE_OUT + Vector3(0, LIFT, 0)
 	rotation.y = DeckKit.TURNED
 	bubbles.initial_velocity_max = 0.35
 	bubbles.gravity = Vector3.ZERO

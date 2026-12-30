@@ -5,7 +5,7 @@ extends RefCounted
 const MAP := "res://data/night_map.json"
 const DRAUGHT := 1.5  # What lies deeper than this she sails over
 const UNMOVED := 4.9  # Roofs this deep stay where they are. The ones above are pressed down out of her keel's way
-const KEEL := Vector2(1.7, 1.5)  # How deep it comes in flat water, and how much deeper in the troughs of an open storm
+const KEEL := Vector2(1.6, 1.5)  # How deep it comes in flat water, and how much deeper in the troughs of an open storm
 const FREEBOARD := 0.7  # Everything else stands at least this high, clear of the swell
 const FOOTPRINTS := {"hut": Vector2(3.0, 2.6), "tank": Vector2(2.0, 2.0), "mast": Vector2(0.4, 0.4), "pole": Vector2(0.4, 0.4), "machine": WaitingRoof.SIZE, "flood_mast": Vector2.ONE * FloodMast.WIDE,
 	"temple": TempleTop.SOLID, "gate": TempleTop.GATE_SIZE, "sign": DrownedStreet.SIGN_SIZE}
