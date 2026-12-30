@@ -209,8 +209,8 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 		c = mix(c, mix(deep, under, murk * (neon ? 0.55 : 0.5)), over_ruins);
 		c += sunken_glow(r, to_water) * over_ruins * uNight;
 	}
-	float seen = max(beam * falling(64.0, 16.0, from_her), nearby * 0.75) * (1.0 - over_ruins) * (1.0 - sign.still) * step(below, 90.0);
-	float clear = exp(-0.095 * max(below - 1.0, 0.0));
+	float seen = max(beam * falling(64.0, 16.0, from_her), nearby * 0.75) * (1.0 - over_ruins) * (1.0 - sign.still) * step(below, 90.0) * (neon ? 0.0 : 1.0);
+	float clear = min(exp(-0.095 * max(below - 1.0, 0.0)), mix(1.0, 0.42, uNight));  // By night even the nearest roofs lie deep
 	c = mix(c, mix(deep, under, clear), seen);
 	float away = to_water + (uOnLens > 0.5 ? 0.0 : (nz(at.xz * vec2(0.006, 0.013)).r - 0.5) * 46.0);
 	c = mix(c, shallow, (step(34.0, away) * 0.35 + step(70.0, away) * 0.30) * (1.0 - 0.8 * seen * clear));

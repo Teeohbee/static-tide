@@ -15,11 +15,12 @@ const LAMPS := "res://data/street_lamps.json"
 const LAMP_HIGH := 9.5
 const SNAPPED := 0.18  # Share of the street lamps
 const LEANING := 0.45
-const POST := "a8a288"
+const POST := "949078"
 const DEAD_HEAD := "908a70"  # Its level top catches the most light, and mustn't look switched on
 const FALLEN_IN := 0.7  # Share of the roofs with room for it
 const THE_STREET := 56.0  # Metres round its middle where nothing has fallen or grown
 const PIT := 2.8
+const BROKEN_NEAR_THE_TOP := 0.35  # Where the pieces would show between the streaks on the water
 const BROKEN := 0.75  # Share of the lengths of parapet with a gap in them
 const FELL_INWARDS := 0.35  # Share of the gaps with what fell from them lying below
 const CURRENT := Vector2(-0.8, 0.45)
@@ -79,7 +80,7 @@ static func _parapet(kit: WardKit, shape: PackedVector2Array, top: float, high: 
 		var a := shape[i]
 		var b := shape[(i + 1) % shape.size()]
 		var long := a.distance_to(b)
-		var gap := 0.0 if not is_ruin or r.next() > BROKEN or long < 5.0 else minf(2.5 + r.next() * 5.0, long * 0.6)
+		var gap := 0.0 if not is_ruin or r.next() > (BROKEN if high > 0.65 else BROKEN_NEAR_THE_TOP) or long < 5.0 else minf(2.5 + r.next() * 5.0, long * 0.6)
 		var from := (long - gap) * (0.15 + r.next() * 0.7)
 		var along := (b - a) / maxf(long, 0.01)
 		if gap > 0.0:
@@ -139,7 +140,7 @@ static func _kelp_beds(kit: WardKit, shape: PackedVector2Array, top: float, room
 			var wide := 0.2 + r.next() * 0.35
 			var turn := r.next() * TAU
 			var lean := (from_root * 0.5 + CURRENT * (0.4 + 0.4 * r.next())) * minf(up, 2.4)
-			if NightMap.outside(shape, foot) > -1.1 or NightMap.outside(shape, foot + lean) > -0.2 or (not hole.is_empty() and Geometry2D.is_point_in_polygon(foot, hole)):
+			if NightMap.outside(shape, foot) > -1.1 or NightMap.outside(shape, foot + lean) > -0.2 or (not hole.is_empty() and NightMap.outside(hole, foot) < 1.5):
 				continue
 			kit.push(foot.x, top, foot.y, turn)
 			lean = lean.rotated(turn)
@@ -218,10 +219,10 @@ static func _pit(kit: WardKit, hole: PackedVector2Array, top: float, r: WardRng)
 	kit.push(edge.x, top, edge.y, -(middle - edge).angle(), 0.0, -0.75)
 	_crate(kit, Vector3(wide * 0.5, -0.3, 0), Vector3(wide, 0.25, wide * 0.9), "cloth1", Role.WALL)
 	kit.pop()
-	for i: int in [3, 5]:
+	for i: int in [2, 3, 5, 7]:
 		var from := hole[i]
-		var to := from.lerp(hole[(i + 4) % hole.size()], 0.45 + 0.5 * r.next())
-		kit.tube(Vector3(from.x, top - 0.2, from.y), Vector3(to.x, top - 0.3 - r.next() * 1.2, to.y), 0.13, 0.1, "rust", Role.TANK, {"sides": 4, "exact": true, "open": true})
+		var to := from.lerp(hole[(i + 4) % hole.size()], 0.6 + 0.4 * r.next())
+		kit.tube(Vector3(from.x, top - 0.2, from.y), Vector3(to.x, top - 0.3 - r.next() * 1.2, to.y), 0.12, 0.09, "rust", Role.TANK, {"sides": 4, "exact": true, "open": true})
 
 # A length of wall along the roof's edge, thick inwards
 static func _curb(kit: WardKit, shape: PackedVector2Array, a: Vector2, b: Vector2, top: float, high: float) -> void:
@@ -285,7 +286,9 @@ static func _stair_head(kit: WardKit) -> void:
 
 static func _air_plant(kit: WardKit, r: WardRng) -> void:
 	for i in 2:
-		_crate(kit, Vector3(i * 1.4 - 0.7, 0, 0), Vector3(1.0, 0.9, 1.1), r.pick(PLANT), Role.TANK)
+		kit.push(i * 1.3 - 0.7, -0.2 * i, 0.3 * i, 0.5 * i, 0.0, -0.3 * i)
+		_crate(kit, Vector3.ZERO, Vector3(1.0, 0.9, 1.1), r.pick(PLANT), Role.TANK)
+		kit.pop()
 
 static func _skylight(kit: WardKit) -> void:
 	_crate(kit, Vector3.ZERO, Vector3(2.4, 0.2, 1.5), "frame", Role.WALL)
@@ -310,9 +313,11 @@ static func street_lamp(kit: WardKit, at: Vector2, turn: float) -> void:
 	kit.pop()
 
 static func _lamp_top(kit: WardKit, from: float) -> void:
-	_post(kit, from, LAMP_HIGH, 0.27)
-	kit.tube(Vector3(0, LAMP_HIGH - 0.15, 0), Vector3(1.8, LAMP_HIGH + 0.25, 0), 0.17, 0.13, POST, Role.TANK, {"sides": 4, "exact": true, "open": true})
-	_crate(kit, Vector3(2.2, LAMP_HIGH + 0.06, 0), Vector3(1.5, 0.32, 0.8), DEAD_HEAD, Role.TANK)
+	_post(kit, from, LAMP_HIGH, 0.2)
+	var bend := Vector3(0.6, LAMP_HIGH + 0.45, 0)
+	kit.tube(Vector3(0, LAMP_HIGH - 0.1, 0), bend, 0.13, 0.1, POST, Role.TANK, {"sides": 4, "exact": true, "open": true})
+	kit.tube(bend, Vector3(1.7, LAMP_HIGH + 0.4, 0), 0.1, 0.08, POST, Role.TANK, {"sides": 4, "exact": true, "open": true})
+	_crate(kit, Vector3(2.2, LAMP_HIGH + 0.16, 0), Vector3(1.3, 0.34, 1.0), DEAD_HEAD, Role.TANK)
 
 static func _post(kit: WardKit, from: float, to: float, wide: float) -> void:
 	kit.tube(Vector3(0, from, 0), Vector3(0, to, 0), wide, wide * 0.7, POST, Role.TANK, {"sides": 4, "exact": true, "open": true})
