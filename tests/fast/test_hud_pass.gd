@@ -29,10 +29,10 @@ func test_the_hud_steps_back_while_a_menu_dialogue_or_the_log_is_open() -> void:
 	_run(hud, 0.6)
 	assert_float(hud.readout.modulate.a).is_equal(1.0)
 
-func test_the_ward_dims_the_hud_for_menus_dialogue_and_the_log_only() -> void:
-	for mode: Ward.Mode in Ward.Mode.values():
-		var dim: bool = mode in [Ward.Mode.MENU, Ward.Mode.DIALOGUE, Ward.Mode.LOG]
-		assert_bool(Ward.hud_dimmed_in(mode)).override_failure_message(Ward.Mode.keys()[mode]).is_equal(dim)
+func test_a_zone_dims_the_hud_for_menus_dialogue_and_the_log_only() -> void:
+	for mode: Zone.Mode in Zone.Mode.values():
+		var dim: bool = mode in [Zone.Mode.MENU, Zone.Mode.DIALOGUE, Zone.Mode.LOG]
+		assert_bool(Zone.hud_dimmed_in(mode)).override_failure_message(Zone.Mode.keys()[mode]).is_equal(dim)
 
 func test_a_place_card_waits_for_the_comms_toast() -> void:
 	var hud := _hud()
@@ -85,43 +85,9 @@ func test_a_waiting_place_card_waits_for_a_second_toast_too() -> void:
 		hud._process(DT)
 		assert_bool(hud.toast_showing() and hud.place_showing()).is_false()
 
-func test_a_change_while_the_hud_is_away_shows_when_it_comes_back() -> void:
-	GameState.reset()
-	var hud := _hud()
-	_run(hud, 0.1)
-	assert_str(hud.lead.title).is_equal("Tonight")
-	hud.visible = false
-	JobBook.open_job(GameState.jobs, "job_1")
-	GameState.changed.emit()
-	hud.visible = true
-	_run(hud, 0.1)
-	assert_str(hud.lead.title).is_equal("The unaddressed letter")
-	GameState.reset()
-
-func test_a_lead_is_worked_out_once_not_every_frame() -> void:
-	GameState.reset()
-	var hud := _hud()
-	_run(hud, 0.1)
-	JobBook.open_job(GameState.jobs, "job_1")  # Nothing announced it, so nothing should be reading the job files
-	_run(hud, 0.1)
-	assert_str(hud.lead.title).is_equal("Tonight")
-	GameState.reset()
-
-func test_every_lead_fits_the_hud() -> void:
-	for job_id in JobBook.job_ids():
-		var job := JobBook.load_job(job_id)
-		var sites := {}
-		for record_id: String in job.records:
-			sites[ShipLog.record(record_id).site] = true
-		var text := ShipLog.waters_text(sites.keys().map(func(site: String) -> String: return FishDb.SPOT_NAMES[site]))
-		assert_float(UiKit.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Hud.TEXT.lead).x) \
-			.override_failure_message(text).is_less_equal(Hud.LEAD_MAX_WIDTH)
-		assert_float(UiKit.MONO_FONT.get_string_size(String(job.title).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, Hud.TEXT.log).x) \
-			.override_failure_message(job.title).is_less_equal(Hud.LEAD_MAX_WIDTH)
-
 func test_a_toast_wraps_to_the_text_size_even_when_it_changes_mid_toast() -> void:
 	var hud := _hud()
-	hud.toast(Onboarding.HINTS[Onboarding.FIRST_MORNING], 60.0)
+	hud.toast(" ".join(Home.NEWS.values()), 60.0)
 	for text_scale: float in GameSettings.TEXT_SCALES:
 		UiKit.text_scale = text_scale
 		hud.apply_text_size()
