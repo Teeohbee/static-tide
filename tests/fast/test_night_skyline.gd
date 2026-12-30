@@ -70,10 +70,14 @@ func test_the_city_is_low_by_home_and_tall_far_out() -> void:
 func test_there_are_wide_low_blocks_thin_towers_and_a_few_giants() -> void:
 	assert_bool(_of(Size.LOW).all(func(it: Dictionary) -> bool: return it.wide >= 34.0 and it.high <= 65.0)).is_true()
 	assert_bool(_of(Size.THIN).all(func(it: Dictionary) -> bool: return it.wide <= 12.0 and it.high >= 80.0)).is_true()
-	assert_bool(_of(Size.GIANT).all(func(it: Dictionary) -> bool: return it.high >= 170.0)).is_true()
+	assert_bool(_of(Size.GIANT).all(func(it: Dictionary) -> bool: return it.high >= 150.0)).is_true()
 	assert_int(_of(Size.LOW).size()).is_greater(10)
 	assert_int(_of(Size.THIN).size()).is_greater(20)
 	assert_int(_of(Size.GIANT).size()).is_between(3, 8)
+
+func test_giants_stop_short_of_the_top_of_the_screen() -> void:
+	for it in _of(Size.GIANT):
+		assert_float(it.high * NightSkyline.SPIRES.get(it.shape, 1.0)).is_less(195.0)
 
 func test_no_giant_is_dark() -> void:
 	assert_bool(_of(Size.GIANT).any(func(it: Dictionary) -> bool: return it.light == Light.DARK)).is_false()

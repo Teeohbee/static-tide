@@ -12,10 +12,11 @@ const SIZES := {
 	Size.LOW: {"wide": Vector2(35, 55), "high": Vector2(20, 40), "shapes": [Shape.BLOCK, Shape.SLOPED, Shape.DOME, Shape.PYRAMID]},
 	Size.MIDDLE: {"wide": Vector2(19, 27), "high": Vector2(55, 85), "shapes": [Shape.STEPPED, Shape.ROUND, Shape.TWIN, Shape.SAUCER, Shape.TWISTED, Shape.BLOCK, Shape.SLOPED, Shape.BRIDGED]},
 	Size.THIN: {"wide": Vector2(8, 12), "high": Vector2(85, 125), "shapes": [Shape.ROUND, Shape.BLOCK, Shape.STEPPED, Shape.SLOPED]},
-	Size.GIANT: {"wide": Vector2(32, 40), "high": Vector2(156, 166), "shapes": [Shape.STEPPED, Shape.ROUND, Shape.TWISTED, Shape.SLOPED]},
+	Size.GIANT: {"wide": Vector2(32, 40), "high": Vector2(186, 194), "shapes": [Shape.STEPPED, Shape.ROUND, Shape.TWISTED, Shape.SLOPED]},
 }
 const BRIDGED_WIDE := Vector2(34, 44)
 const TALLER := {Shape.DOME: 1.4, Shape.PYRAMID: 1.6}  # Or they'd be lost among the blocks
+const SPIRES := {Shape.STEPPED: 1.16, Shape.ROUND: 1.22, Shape.TWISTED: 1.12}  # How far up they reach, for each metre of a giant
 const ARCH_HIGH := Vector2(48, 62)
 const ARCH_DEEP := 9.0  # Or its far side would fill the opening from an angle
 const ARCH_EVERY := 3  # Gaps, so that there's only sky to see through it
@@ -126,7 +127,12 @@ static func _tower(r: WardRng, row: Dictionary, district: Dictionary, last: Dict
 	var shape: Shape = r.pick(odd if r.next() < district.odd and not odd.is_empty() else shapes)
 	var wide: Vector2 = BRIDGED_WIDE if shape == Shape.BRIDGED else kind.wide
 	return {"row": row, "size": size, "light": light, "own": r.next(), "z": row.z - r.next() * 22.0, "shape": shape,
-		"district": district, "wide": lerpf(wide.x, wide.y, r.next()), "high": lerpf(kind.high.x, kind.high.y, r.next()) * TALLER.get(shape, 1.0) + row.taller * district.taller}
+		"district": district, "wide": lerpf(wide.x, wide.y, r.next()), "high": _high(r, size, shape) + (0.0 if size == Size.GIANT else row.taller * district.taller)}
+
+# A giant is measured to the tip of its spire, which has to stay on the screen
+static func _high(r: WardRng, size: Size, shape: Shape) -> float:
+	var high: Vector2 = SIZES[size].high
+	return lerpf(high.x, high.y, r.next()) * TALLER.get(shape, 1.0) / (SPIRES.get(shape, 1.0) if size == Size.GIANT else 1.0)
 
 static func _arch(r: WardRng, district: Dictionary, gap: Vector2) -> Dictionary:
 	return {"row": FRONT, "size": Size.MIDDLE, "district": district, "light": _light(r, district.lights, [Light.DARK]), "own": r.next(), "z": FRONT.z - 11.0, "shape": Shape.ARCH, "finish": Finish.WINDOWS,
