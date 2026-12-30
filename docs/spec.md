@@ -38,7 +38,7 @@ Selling salvage to Hex is the only income. It buys a faster engine, a bigger hol
 
 - **The world** is drawn in ink, 1974 with the tech bolted on later ([style guide](style-guide.md)).
 - **The UI** is the film-title look: bone-white type on near black, one hot red, hard cut-corner panels. The deck sonar is an old amber screen, and the only one the game is played on.
-- **Sound and music** are made in code.
+- **Sound and music** are our own, made in code as it plays or shipped as finished files ([0020](adr/0020-finished-audio-files-can-ship.md)).
 
 ## Controls
 
