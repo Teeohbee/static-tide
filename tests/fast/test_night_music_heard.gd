@@ -60,6 +60,12 @@ func _go_to(at: Vector2) -> void:
 	out.barge.position = Vector3(at.x, 0, at.y)
 	out.barge.velocity = Vector3.ZERO
 
+func _turn_for_home() -> void:
+	_go_to(Vector2(0, -200))
+	await _wait(0.1)
+	_go_to(Vector2(0, -90))
+	await _wait(2.0)
+
 func _to_the_console() -> void:
 	_go_to(out.night.lying[0].at)
 	out._go_to_the_console()
@@ -163,6 +169,29 @@ func test_hauls_one_after_another_never_double_the_note() -> void:
 		out.night.leave()
 		out._leave_the_console()
 
+func test_homeward_builds_with_the_way_home_and_its_last_bar_rings_into_the_morning() -> void:
+	await _turn_for_home()
+	assert_array(_heard()).is_equal(["homeward"])
+	var playing := Music._sounding.homeward as Music.Playing
+	assert_array(playing.layers).is_equal([1.0, 0.0, 0.0])
+	_go_to(Vector2(0, -35))
+	await _wait(2.0)
+	assert_array(playing.layers).is_equal([1.0, 1.0, 1.0])
+	_go_to(Vector2(0, -20))
+	await _wait(0.1)
+	out._tie_up()
+	await _wait(2.6)
+	assert_array(_heard()).is_equal(["homeward_end"])
+	await _until(func() -> bool: return place.get_child(-1) is Home)
+	await _until(func() -> bool: return (place.get_child(-1) as Home).mode != Zone.Mode.PASSAGE)
+	await _wait(0.1)
+	assert_array(_heard()).is_equal(["homeward_end"])
+	assert_str(Ambience.music_state).is_equal(Score.NONE)
+	Music.stop()
+	await _wait(0.1)
+	assert_str(Ambience.music_state).is_not_equal(Score.NONE)
+	_assert_none_left()
+
 func test_an_empty_night_that_barely_left_ends_with_nothing_playing() -> void:
 	_go_to(Vector2(0, -60))
 	await _wait(0.1)
@@ -171,6 +200,16 @@ func test_an_empty_night_that_barely_left_ends_with_nothing_playing() -> void:
 	out._tie_up()
 	await _wait(2.0)
 	_assert_none_left()
+
+func test_tying_up_straight_after_a_haul_leaves_no_homeward_waiting() -> void:
+	await _turn_for_home()
+	await _bring_up()
+	out._stow()
+	_go_to(Vector2(0, -20))
+	await _wait(0.1)
+	out._tie_up()
+	await _until(func() -> bool: return place.get_child(-1) is Home)
+	assert_array(Music._sounding.keys()).is_equal(["homeward_end"])
 
 func test_a_pause_menu_holds_the_music_and_it_carries_on_after() -> void:
 	out.open_menu(out.pause_menu())
@@ -188,7 +227,37 @@ func test_the_game_going_away_holds_it_too() -> void:
 	await _wait(0.1)
 	assert_array(_heard()).is_equal(["heading_out"])
 
+func test_the_last_bar_waits_for_homewards_beat() -> void:
+	await _turn_for_home()
+	_go_to(Vector2(0, -20))
+	await _wait(0.1)
+	AudioServer.lock()
+	var at := (Music._sounding.homeward as Music.Playing).players[0].get_playback_position()
+	out._tie_up()
+	out._play_the_music(0.0)
+	var starts_in := Music._next_in
+	AudioServer.unlock()
+	assert_str(Music._next).is_equal("homeward_end")
+	assert_float(starts_in).is_equal_approx(NightMusic.BEAT - fposmod(at, NightMusic.BEAT), 0.001)
+
+func test_a_night_gone_as_soon_as_shes_tied_up_leaves_only_the_last_bar() -> void:
+	await _turn_for_home()
+	_go_to(Vector2(0, -20))
+	await _wait(0.1)
+	out._tie_up()
+	out._play_the_music(0.0)
+	out.free()
+	await _wait(NightMusic.BEAT + NightMusic.FALLS_OTHERWISE + 0.2)
+	assert_array(Music._sounding.keys()).is_equal(["homeward_end"])
+
+func test_a_night_gone_mid_homeward_leaves_nothing() -> void:
+	await _turn_for_home()
+	out.free()
+	await _wait(NightMusic.FALLS_OTHERWISE + 0.2)
+	_assert_none_left()
+
 func test_giving_up_ends_it_without_another_note() -> void:
+	await _turn_for_home()
 	out.open_menu(out.pause_menu())
 	await _wait(0.1)
 	out.current_menu.choose("give_up")
@@ -202,6 +271,7 @@ func test_giving_up_ends_it_without_another_note() -> void:
 	_assert_none_left()
 
 func test_a_night_that_just_goes_takes_its_music_with_it() -> void:
+	await _turn_for_home()
 	_to_the_console()
 	await _wait(2.0)
 	out.queue_free()

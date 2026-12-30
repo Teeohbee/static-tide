@@ -31,6 +31,12 @@ func _haul(seconds := 10.0) -> void:
 	night.begin(night.lying[0].at)
 	_play(seconds)
 
+func _bring_up() -> void:
+	_haul()
+	night.land()
+	_play(2.0)
+	night.stow(Vector2(200, 0))
+
 func test_heading_out_plays_once_a_night_and_isnt_picked_up_after_a_haul() -> void:
 	assert_str(music.piece).is_equal("heading_out")
 	assert_array(_play(65.0)).is_empty()
@@ -94,12 +100,58 @@ func test_music_comes_back_3_seconds_after_stowing() -> void:
 	assert_str(asked[0][0]).starts_with("night_")
 	assert_float(asked[0][1]).is_equal_approx(NightMusic.BACK_AFTER, 2.0 * STEP)
 
+func test_homeward_begins_as_you_turn_back_and_comes_back_after_a_haul_on_the_way() -> void:
+	night.sail_to(Vector2(200, 0))
+	_play(5.0)
+	night.sail_to(Vector2(90, 0))
+	assert_str(music.step(night, STEP)).is_equal("homeward")
+	assert_array(_play(300.0)).is_empty()
+	_bring_up()
+	assert_array(_play(5.0).map(func(it: Array) -> String: return it[0])).is_equal(["homeward"])
+
+func test_homeward_begins_with_a_full_hold() -> void:
+	night.hold = 1
+	night.sail_to(Vector2(200, 0))
+	_bring_up()
+	assert_array(_play(5.0).map(func(it: Array) -> String: return it[0])).is_equal(["homeward"])
+
+func test_tying_up_plays_homewards_last_bar() -> void:
+	night.sail_to(Vector2(200, 0))
+	night.sail_to(Vector2(10, 0))
+	_play(5.0)
+	night.tie_up()
+	assert_str(music.step(night, STEP)).is_equal("homeward_end")
+	assert_array(_play(60.0)).is_empty()
+
 func test_a_night_that_never_turned_for_home_ends_in_quiet() -> void:
 	night.sail_to(Vector2(60, 0))
 	night.sail_to(Vector2(10, 0))
 	_play(5.0)
 	night.tie_up()
 	assert_str(music.step(night, STEP)).is_empty()
+
+func test_homewards_layers_come_in_a_third_of_the_way_apart_and_none_leaves() -> void:
+	assert_array(NightMusic.homeward_layers(0.0)).is_equal([1.0, 0.0, 0.0])
+	assert_array(NightMusic.homeward_layers(0.33)).is_equal([1.0, 0.0, 0.0])
+	assert_array(NightMusic.homeward_layers(0.5)).is_equal([1.0, 1.0, 0.0])
+	assert_array(NightMusic.homeward_layers(0.66)).is_equal([1.0, 1.0, 0.0])
+	assert_array(NightMusic.homeward_layers(1.0)).is_equal([1.0, 1.0, 1.0])
+	var was := NightMusic.homeward_layers(0.0)
+	for percent in 101:
+		var now := NightMusic.homeward_layers(percent / 100.0)
+		for layer in 3:
+			assert_float(now[layer]).is_greater_equal(was[layer])
+		was = now
+
+func test_homewards_layers_follow_the_way_home_and_not_the_clock() -> void:
+	night.sail_to(Vector2(200, 0))
+	night.sail_to(Vector2(90, 0))
+	music.step(night, STEP)
+	var at_the_turn := music.layers(night)
+	_play(600.0)
+	assert_array(music.layers(night)).is_equal(at_the_turn)
+	night.sail_to(Vector2(50, 0))
+	assert_array(music.layers(night)).is_equal([1.0, 1.0, 0.0])
 
 func test_the_held_note_tightens_with_height_and_eases_if_it_sinks() -> void:
 	_haul(0.2)
@@ -134,3 +186,7 @@ func test_heading_out_and_the_fragments_last_as_long_as_their_files() -> void:
 	assert_float((Music._streams.heading_out[0] as AudioStream).get_length()).is_equal_approx(NightMusic.HEADING_OUT_LASTS, 0.01)
 	for i in range(1, NightMusic.FRAGMENTS + 1):
 		assert_float((Music._streams["night_%d" % i][0] as AudioStream).get_length()).is_equal_approx(NightMusic.FRAGMENT_LASTS, 0.01)
+
+func test_homeward_goes_round_a_whole_number_of_its_beats() -> void:
+	var guitar := (Music._streams.homeward[0] as AudioStreamSynchronized).get_sync_stream(0) as AudioStreamOggVorbis
+	assert_float((guitar.get_length() - guitar.loop_offset) / NightMusic.BEAT).is_equal_approx(44.0, 0.001)

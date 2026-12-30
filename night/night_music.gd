@@ -1,7 +1,7 @@
 class_name NightMusic
 extends RefCounted
-# Which piece of music the night has got to (Music plays it): heading out, a few notes now and then once it's dark and one
-# held note through a haul. Its chances are its own, so the night's deal never changes
+# Which piece of music the night has got to (Music plays it): heading out, a few notes now and then once it's dark, one
+# held note through a haul, and Homeward as day breaks. Its chances are its own, so the night's deal never changes
 
 const HEADING_OUT_LASTS := 66.0
 const FRAGMENTS := 12
@@ -9,14 +9,16 @@ const FRAGMENT_LASTS := 11.0
 const APART := Vector2(20.0, 60.0)  # Seconds of quiet between fragments. It runs on through a haul
 const DARK := 0.6  # Of HaulNight.darkness
 const BACK_AFTER := 3.0  # Seconds since a haul
-const RISES := {"held": 1.5}  # Seconds
+const RISES := {"held": 1.5, "homeward": 2.0}  # Seconds
 const FALLS := {"held": 0.5}
 const FALLS_OTHERWISE := 1.5
+const BEAT := 60.0 / 66.0  # Homeward's
 # What the held note is at: with the line going down, just hooked, and at the surface
 const LOWERING := 0.5
 const HOOKED := 0.6
 const APART_BY := 5.0  # Cents between its voices at the bed...
 const TIGHTENS := 1.2  # ...and how much more at the top
+const COMES_IN := 0.08  # Of the way home, for each of Homeward's layers
 
 var piece := ""
 var rng := RandomNumberGenerator.new()
@@ -44,10 +46,10 @@ func step(night: HaulNight, delta: float) -> String:
 			piece = ""
 			_back_in = BACK_AFTER
 		HaulNight.Stage.HOME:
-			piece = ""
+			piece = "homeward_end" if night.is_homeward else ""
 		_:
 			_back_in -= delta
-			piece = "" if _back_in > 0.0 or night.is_homeward else _out_there(night.darkness())
+			piece = "" if _back_in > 0.0 else "homeward" if night.is_homeward else _out_there(night.darkness())
 	return piece
 
 func _out_there(darkness: float) -> String:
@@ -65,6 +67,8 @@ func layers(night: HaulNight) -> Array[float]:
 	match piece:
 		"held":
 			return held_layers(rise(night), night.current.haul.hooked)
+		"homeward":
+			return homeward_layers(night.daybreak())
 	return []
 
 func pitches(night: HaulNight) -> Array[float]:
@@ -85,6 +89,10 @@ static func held_layers(risen: float, hooked: bool) -> Array[float]:
 static func held_pitches(risen: float) -> Array[float]:
 	var off := APART_BY * (1.0 + TIGHTENS * risen) / 1200.0
 	return [pow(2.0, -off), 1.0, pow(2.0, off)]
+
+# Guitar, then piano from a third of the way home, then bass and strings from two
+static func homeward_layers(daybreak: float) -> Array[float]:
+	return [1.0, smoothstep(0.0, COMES_IN, daybreak - 1.0 / 3.0), smoothstep(0.0, COMES_IN, daybreak - 2.0 / 3.0)]
 
 static func falls_in(was: String) -> float:
 	return FALLS.get(was, FALLS_OTHERWISE)

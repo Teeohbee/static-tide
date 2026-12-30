@@ -350,12 +350,18 @@ func _play_the_music(delta: float) -> void:
 		return
 	var was := music.piece
 	var now := music.step(night, delta)
-	if now != was:
+	if now == "homeward_end" and now != was:
+		Music.play_on_the_beat(now, NightMusic.BEAT)
+	elif now != was:
 		Music.play(now, NightMusic.RISES.get(now, 0.0), NightMusic.falls_in(was), music.layers(night))
 	Music.mix(music.layers(night), music.pitches(night))
 
+# Homeward's last bar rings on into the morning. Nothing else outlasts the night
 func _exit_tree() -> void:
-	Music.stop(0.0 if Music.held else NightMusic.FALLS_OTHERWISE)
+	if music.piece == "homeward_end":
+		Music.forget()
+	else:
+		Music.stop(0.0 if Music.held else NightMusic.FALLS_OTHERWISE)
 	Music.held = false
 
 func _move_the_city() -> void:
