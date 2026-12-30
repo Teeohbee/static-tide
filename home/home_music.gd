@@ -18,11 +18,13 @@ const FALLS_OTHERWISE := 1.5
 var piece := ""
 var returned: Array[String] = []  # What's back with its owner
 var lit: Array[String] = []  # The signs that are on
+var is_everything_home := false  # For the visit it came true in
 var is_evening := false
 var is_first_morning := false  # Until its two bars begin
 var rng := RandomNumberGenerator.new()
 
 var _parts: Array[String] = []  # What was back when the groove last came round
+var _has_the_tune := false
 var _evening := 0.0
 var _played := 0.0  # Seconds since the groove began
 var _rests_for := 0.0
@@ -49,7 +51,7 @@ func _at_home(delta: float, is_sounding: bool) -> void:
 		var came_round := floori((_played + delta) / ROUND) > floori(_played / ROUND)
 		_played += delta
 		if came_round:
-			_parts = returned
+			_take_the_parts()
 		_evening = move_toward(_evening, float(is_evening), delta / DUSK_TAKES)
 		if _played >= ROUNDS * ROUND - FALLS.home:
 			piece = ""
@@ -78,13 +80,17 @@ func _at_home(delta: float, is_sounding: bool) -> void:
 func _begin() -> void:
 	piece = "home"
 	_played = 0.0
-	_parts = returned
+	_take_the_parts()
 	_evening = float(is_evening)
+
+func _take_the_parts() -> void:
+	_parts = returned
+	_has_the_tune = is_everything_home
 
 # How loud each of the piece's layers is, in Music.PIECES' order
 func layers() -> Array[float]:
 	if piece in ["home", "morning"]:
-		return HomeMix.layers(_parts, lit, _evening)
+		return HomeMix.layers(_parts, lit, _evening, _has_the_tune)
 	return []
 
 static func falls_in(was: String, now: String) -> float:

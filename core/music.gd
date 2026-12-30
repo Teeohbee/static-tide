@@ -15,7 +15,7 @@ const PIECES := {
 	"opening": [["opening"]],
 	"opening_end": [["opening"]],
 	"morning": [["morning"]],
-	"home": [["home-day", "home-evening", "part-rui", "part-hex", "part-pell", "part-bo", "part-yuki", "part-ines"],
+	"home": [["home-day", "home-evening", "part-rui", "part-hex", "part-pell", "part-bo", "part-yuki", "part-ines", "part-bo-tune"],
 		["hum-moon", "hum-bath", "hum-open", "hum-cat", "hum-peach", "hum-swallow"]],
 	"heading_out": [["heading-out"]],
 	"held": [["held-left-dark", "held-left-bright"], ["held-middle-dark", "held-middle-bright", "held-top"], ["held-right-dark", "held-right-bright"]],

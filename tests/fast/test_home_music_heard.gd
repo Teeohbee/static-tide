@@ -195,3 +195,28 @@ func test_giving_a_lost_thing_back_plays_its_owners_tune() -> void:
 		Audio.clear_cue_history()
 		home.passerby(whose)
 		assert_array(Audio.cue_history).is_empty()
+
+func test_everything_found_is_for_the_visit_the_last_of_it_came_back_in() -> void:
+	for it: Dictionary in Treasures.all():
+		GameState.treasures[it.id] = Treasures.HOME
+	for last: String in ["accordion", "neon_moon"]:
+		GameState.treasures[last] = Treasures.ABOARD
+		GameState.save()
+		var home := _home(false)
+		await _wait(0.1)
+		assert_bool(home.music.is_everything_home).is_false()
+		if last == "accordion":
+			home.passerby("bo")
+		else:
+			home.hand_hex_the_sign(last)
+			await _wait(0.1)
+			assert_bool(home.music.is_everything_home).is_false()
+			home.bring_on_dusk()
+			await _until(func() -> bool: return home.mode == Zone.Mode.SIGNS)
+		await _wait(0.1)
+		assert_bool(home.music.is_everything_home).override_failure_message(last).is_true()
+		GameState.save()
+		home._start_game(false)
+		await _wait(0.1)
+		assert_bool(home.music.is_everything_home).override_failure_message(last).is_false()
+		home.free()

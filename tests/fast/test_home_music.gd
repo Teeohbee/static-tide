@@ -90,3 +90,12 @@ func test_the_first_morning_has_two_bars_before_the_groove_and_only_once() -> vo
 	var asked := _play(300.0)
 	assert_array(asked.map(func(it: Array) -> String: return it[0])).is_equal(["morning", "home", "", "home"])
 	assert_float(asked[1][1] - asked[0][1]).is_equal_approx(HomeMusic.TWO_BARS, 2.0 * STEP)
+
+func test_everything_found_comes_in_as_the_groove_comes_round_and_goes_with_the_visit() -> void:
+	music.returned = Treasures.ids(Treasures.ITEM)
+	_play(10.0)
+	music.is_everything_home = true
+	_play(STEP)
+	assert_array(music.layers()).is_equal(HomeMix.layers(music.returned, [], 0.0))
+	_play(HomeMusic.ROUND)
+	assert_array(music.layers()).is_equal(HomeMix.layers(music.returned, [], 0.0, true))

@@ -42,3 +42,10 @@ func test_the_groove_and_every_part_go_round_in_step() -> void:
 	var together := Music._streams.home[0] as AudioStreamSynchronized
 	for i in together.stream_count:
 		assert_float(together.get_sync_stream(i).get_length()).is_equal_approx(HomeMusic.ROUND, 0.001)
+
+func test_with_everything_home_the_accordion_has_the_tune_in_place_of_its_part() -> void:
+	var returned := Treasures.ids(Treasures.ITEM)
+	var plainly := _heard(HomeMix.layers(returned, NOTHING, 0.0))
+	var with_it := _heard(HomeMix.layers(returned, NOTHING, 0.0, true))
+	plainly.erase(_layer("part-bo"))
+	assert_array(with_it).is_equal(plainly + [_layer("part-bo-tune")])

@@ -29,6 +29,7 @@ var life: HomeLife
 var talk := HomeTalk.new()
 var passing: HomePassageMode
 var music := HomeMusic.new()
+var _had_everything := false  # When this visit began
 var orders_due: Array[String] = []  # Paid for at the kiosk, and not on the tug yet
 
 func _build_place() -> void:
@@ -181,6 +182,7 @@ func _begin_here() -> void:
 	music.is_first_morning = first_morning
 	first_morning = false
 	_redress()
+	_had_everything = _has_everything()
 	walker.place(walk_map, RooftopPlan.STARTS_AT, RooftopPlan.FACING_IN)
 	camera_rig.yaw = RooftopPlan.FACING_IN
 	snap_camera()
@@ -291,9 +293,14 @@ func _music_place() -> HomeMusic.Place:
 			return HomeMusic.Place.AWAY
 	return HomeMusic.Place.HOME
 
+# Mended signs count once they're up
+func _has_everything() -> bool:
+	return keepsakes.shown().size() + signs.shown().size() == Treasures.all().size()
+
 func _play_the_music(delta: float) -> void:
 	music.returned = keepsakes.shown()
 	music.lit.assign(signs.shown().filter(signs.is_lit))
+	music.is_everything_home = _has_everything() and not _had_everything
 	music.is_evening = GameState.phase() == Clock.Phase.DUSK
 	var was := music.piece
 	var now := music.step(_music_place(), delta, Music.is_sounding())
