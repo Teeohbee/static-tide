@@ -112,6 +112,11 @@ const CUES := {
 	"winch_click_old": {"files": ["winch-click-1-1", "winch-click-1-2", "winch-click-1-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
 	"winch_click_rebuilt": {"files": ["winch-click-2-1", "winch-click-2-2", "winch-click-2-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
 	"winch_click_tram": {"files": ["winch-click-3-1", "winch-click-3-2", "winch-click-3-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	# The brake: ticking as it holds, whirring as it slips, and catching as you lift again
+	"brake_tick": {"files": ["brake-tick-1", "brake-tick-2", "brake-tick-3"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.02},
+	"brake_whirr": {"layers": ["brake-whirr"], "bus": SFX_BUS},
+	"brake_catch": {"files": ["brake-catch-1", "brake-catch-2"], "bus": SFX_BUS, "volume_db": 0.0, "pitch": 1.0, "pitch_variation": 0.03},
+	"brake_catch_soft": {"files": ["brake-catch-1", "brake-catch-2"], "bus": SFX_BUS, "volume_db": -5.0, "pitch": 1.0, "pitch_variation": 0.03},
 	"cable_strain": {"layers": ["cable-strain"], "bus": SFX_BUS},
 	"silt_strain": {"layers": ["silt-strain"], "bus": SFX_BUS},
 	# Ashore

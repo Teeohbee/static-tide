@@ -107,7 +107,12 @@ func test_the_winch_turns_while_you_lift_and_winds_down_when_you_let_go() -> voi
 	assert_array(heard).contains(["winch_click_old"])
 	Input.action_release("act")
 	await _wait(1.5)
-	assert_array(Audio.held_cues()).not_contains(["winch_growl_old", "cable_strain"])
+	assert_array(Audio.held_cues()).not_contains(["winch_growl_old", "cable_strain"]).contains(["brake_whirr"])
+	assert_array(heard).contains(["brake_tick"])
+	Input.action_press("act")
+	await _wait(0.6)
+	assert_array(Audio.held_cues()).not_contains(["brake_whirr"])
+	assert_array(heard).contains(["brake_catch"])
 
 func test_the_silt_is_heard_as_it_holds_on_and_stops_once_its_free() -> void:
 	await _lift(0.8, "Battery stack")

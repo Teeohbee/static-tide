@@ -65,6 +65,22 @@ func test_letting_go_slows_it_then_sinks_it_back_to_the_bed() -> void:
 	assert_bool(_until(haul, &"down", false)).is_true()
 	assert_bool(haul.hooked).is_false()
 
+func test_the_brake_holds_for_a_moment_then_slips_and_comes_off_when_you_lift() -> void:
+	var haul := _haul("Tin trunk")
+	_open_the_way(haul)
+	assert_int(haul.brake()).is_equal(SteerHaul.Brake.OFF)
+	_hook_at(haul, 0.0)
+	_until(haul, &"never", true, 0.0, 3.0)
+	assert_int(haul.brake()).is_equal(SteerHaul.Brake.OFF)
+	_until(haul, &"never", false, 0.0, SteerHaul.HOLDS_FOR - 0.1)
+	assert_int(haul.brake()).is_equal(SteerHaul.Brake.HOLDING)
+	_until(haul, &"never", false, 0.0, 0.2)
+	assert_int(haul.brake()).is_equal(SteerHaul.Brake.SLIPPING)
+	haul.step(STEP, true, 0.0)
+	assert_int(haul.brake()).is_equal(SteerHaul.Brake.OFF)
+	_until(haul, &"down", false)
+	assert_int(haul.brake()).is_equal(SteerHaul.Brake.OFF)
+
 func test_steering_moves_the_load_across_and_the_load_swings_behind() -> void:
 	var haul := _haul("Tin trunk")
 	_open_the_way(haul)

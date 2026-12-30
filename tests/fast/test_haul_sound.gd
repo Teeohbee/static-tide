@@ -45,6 +45,35 @@ func test_the_winch_never_clicks_as_the_load_sinks_or_sticks() -> void:
 	_play(haul, sound, false, 1.0)
 	assert_array(_play(haul, sound, false, 1.0)).not_contains(["winch_click_old"])
 
+func test_the_brake_ticks_as_it_holds_and_stops_ticking_when_it_slips() -> void:
+	var haul := _hooked()
+	var sound := HaulSound.new(OLD)
+	_play(haul, sound, true, 4.0)
+	var ticks := _play(haul, sound, false, SteerHaul.HOLDS_FOR).count("brake_tick")
+	assert_int(ticks).is_between(6, 8)
+	assert_array(_play(haul, sound, false, 1.0)).not_contains(["brake_tick"])
+
+func test_the_brake_whirrs_faster_the_faster_the_load_sinks() -> void:
+	var haul := _hooked()
+	var sound := HaulSound.new(OLD)
+	_play(haul, sound, true, 6.0)
+	_play(haul, sound, false, SteerHaul.HOLDS_FOR - 0.1)
+	assert_bool(HaulSound.loops(haul, OLD).has("brake_whirr")).is_false()
+	_play(haul, sound, false, 0.4)
+	var slow := HaulSound.loops(haul, OLD)["brake_whirr"]
+	_play(haul, sound, false, 1.2)
+	var fast := HaulSound.loops(haul, OLD)["brake_whirr"]
+	assert_float(fast.x).is_greater(slow.x)
+	assert_float(fast.y).is_greater(slow.y)
+
+func test_lifting_again_catches_the_brake_softly_if_it_was_holding_and_hard_if_it_slipped() -> void:
+	for waits: Array in [[0.4, "brake_catch_soft"], [1.5, "brake_catch"]]:
+		var haul := _hooked()
+		var sound := HaulSound.new(OLD)
+		assert_array(_play(haul, sound, true, 5.0)).not_contains(["brake_catch", "brake_catch_soft"])
+		_play(haul, sound, false, waits[0])
+		assert_array(_play(haul, sound, true, 0.2)).contains([waits[1]])
+
 func test_the_growl_follows_the_motor() -> void:
 	var haul := _hooked()
 	haul.stuck = 0.0

@@ -20,6 +20,7 @@ const SHOWN := {
 	"night/haul_sound.gd": {
 		"winch_growl_old": "the lift lever", "winch_growl_rebuilt": "the lift lever", "winch_growl_tram": "the lift lever",
 		"winch_click_old": "the drum", "winch_click_rebuilt": "the drum", "winch_click_tram": "the drum",
+		"brake_tick": "the lift lever", "brake_whirr": "the drum, and the sonar", "brake_catch": "the lift lever", "brake_catch_soft": "the lift lever",
 		"cable_strain": "the LOAD dial", "silt_strain": "the LOAD dial"},
 	"ui/choice_menu.gd": {"ui_deny": "the row's grey, and why is under the list"},
 	"world/menus/remap_menu.gd": {"ui_deny": "what's said"},
