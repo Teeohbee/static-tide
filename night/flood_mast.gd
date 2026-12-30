@@ -8,11 +8,13 @@ const WIDE := 4.4  # What the tug meets
 const HALF := WIDE / 2.0
 const ROOF := 4.2
 const TOP := 13.5
+const BRICK := "7d3b31"  # The lamp is cyan, and turns anything paler green
+const PALE := "8c6460"
 const HALL := -2.4  # The rest of the building, under her keel
 const BAND := 1.4
 const LOWEST := 2  # The first number on the gauge that's drawn, well under water
 const STOPPED_AT := [0.9, 3.9]  # Radians past twelve: the hour hand, then the minute hand
-const DEAD_LAMPS := {-1.0: "8a5f22", -3.3: "7a2a20"}
+const DEAD_LAMPS := {-1.0: "4a3014", -3.3: "431812"}
 
 static func draw(kit: WardKit) -> void:
 	_tower(kit)
@@ -32,19 +34,20 @@ static func draw(kit: WardKit) -> void:
 static func _tower(kit: WardKit) -> void:
 	kit.box(Vector3(0, HALL / 2.0 - 7.0, -2.6), Vector3(13.0, 14.0 + HALL, 4.6), "wallA", Role.WALL, EXACT)
 	kit.box(Vector3(0, HALL, -2.6), Vector3(13.6, 0.3, 5.2), "slab", Role.WALL, EXACT)
-	kit.box(Vector3(0, ROOF / 2.0 - 7.0, 0), Vector3(HALF * 2.0 - 0.3, ROOF + 14.0, HALF * 2.0 - 0.3), "wallB", Role.WALL, EXACT)
+	kit.box(Vector3(0, ROOF / 2.0 - 7.0, 0), Vector3(HALF * 2.0 - 0.3, ROOF + 14.0, HALF * 2.0 - 0.3), BRICK, Role.TANK, EXACT)
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
-			kit.box(Vector3(x * (HALF - 0.2), ROOF / 2.0 - 2.0, z * (HALF - 0.2)), Vector3(0.4, ROOF + 4.0, 0.4), "wallA", Role.WALL, EXACT)
-	kit.box(Vector3(0, ROOF, 0), Vector3(HALF * 2.0 + 0.5, 0.4, HALF * 2.0 + 0.5), "cloth1", Role.TANK, EXACT)
-	kit.box(Vector3(0, ROOF + 0.3, 0), Vector3(HALF * 2.0, 0.3, HALF * 2.0), "sheet2", Role.TANK, EXACT)
-	kit.box(Vector3(0, ROOF + 0.65, 0), Vector3(1.5, 0.5, 1.5), "slab", Role.TANK, EXACT)
+			kit.box(Vector3(x * (HALF - 0.2), ROOF / 2.0 - 2.0, z * (HALF - 0.2)), Vector3(0.4, ROOF + 4.0, 0.4), "5f2c26", Role.TANK, EXACT)
+	kit.box(Vector3.ZERO, Vector3(HALF * 2.0 - 0.1, 1.5, HALF * 2.0 - 0.1), "33241f", Role.TANK, EXACT)
+	kit.box(Vector3(0, ROOF, 0), Vector3(HALF * 2.0 + 0.5, 0.4, HALF * 2.0 + 0.5), PALE, Role.TANK, EXACT)
+	kit.box(Vector3(0, ROOF + 0.3, 0), Vector3(HALF * 2.0, 0.3, HALF * 2.0), "5f2c26", Role.TANK, EXACT)
+	kit.box(Vector3(0, ROOF + 0.65, 0), Vector3(1.5, 0.5, 1.5), BRICK, Role.TANK, EXACT)
 	for i in 3:
-		kit.pillar(Vector3(0, ROOF + 0.9 + i * 0.8, 0), 0.3, 0.3, 0.8, ["cloth2", "cloth1", "cloth2"][i], Role.TANK, {"sides": 10, "exact": true})
+		kit.pillar(Vector3(0, ROOF + 0.9 + i * 0.8, 0), 0.3, 0.3, 0.8, ["cloth2", PALE, "cloth2"][i], Role.TANK, {"sides": 10, "exact": true})
 
 static func _clock(kit: WardKit, at: Vector3) -> void:
 	kit.tube(at, at + Vector3(0, 0, 0.12), 0.88, 0.88, "wood2", Role.TANK, {"sides": 20, "exact": true})
-	kit.tube(at + Vector3(0, 0, 0.12), at + Vector3(0, 0, 0.15), 0.74, 0.74, "cloth1", Role.TANK, {"sides": 20, "exact": true})
+	kit.tube(at + Vector3(0, 0, 0.12), at + Vector3(0, 0, 0.15), 0.74, 0.74, PALE, Role.TANK, {"sides": 20, "exact": true})
 	for i in 4:
 		var out := Vector3(sin(i * PI / 2.0), cos(i * PI / 2.0), 0)
 		kit.box(at + out * 0.6 + Vector3(0, 0, 0.17), Vector3(0.1, 0.1, 0.04) + out.abs() * 0.1, "nboard", Role.TANK, EXACT)
@@ -60,8 +63,8 @@ static func _gauge(kit: WardKit, at: Vector3) -> void:
 	for i in 5:
 		var middle := at + Vector3(0, (i - 1.5) * BAND, 0.06)
 		var is_red := i % 2 == 0
-		kit.box(middle, Vector3(ACROSS, BAND, 0.14), "cloth2" if is_red else "cloth1", Role.TANK, EXACT)
-		var ink := "cloth1" if is_red else "nboard"
+		kit.box(middle, Vector3(ACROSS, BAND, 0.14), "5c1f19" if is_red else PALE, Role.TANK, EXACT)
+		var ink := PALE if is_red else "nboard"
 		painted(kit, str(LOWEST + i), middle + Vector3(-0.42, -DIGIT.y / 2.0, 0.08), DIGIT, 0.0, 0.17, ink)
 		for tick in 4:
 			var long := 0.38 if tick == 0 else 0.24
@@ -80,9 +83,9 @@ static func _sirens(kit: WardKit, y: float) -> void:
 	kit.pillar(Vector3(0, y - 0.45, 0), 0.42, 0.42, 0.9, "cloth2", Role.TANK, {"sides": 10, "exact": true})
 	for side in 4:
 		kit.push(0, y, 0, side * PI / 2.0 + PI / 4.0, 0.1)
-		kit.tube(Vector3(0, 0, 0.3), Vector3(0, 0, 0.75), 0.2, 0.26, "cloth4", Role.TANK, {"sides": 12, "exact": true})
-		kit.tube(Vector3(0, 0, 0.75), Vector3(0, 0, 1.6), 0.26, 0.82, "cloth4", Role.TANK, {"sides": 12, "exact": true, "open": true, "joined": true})
-		kit.tube(Vector3(0, 0, 1.56), Vector3(0, 0, 1.68), 0.86, 0.86, "cloth1", Role.TANK, {"sides": 12, "exact": true})
+		kit.tube(Vector3(0, 0, 0.3), Vector3(0, 0, 0.75), 0.2, 0.26, "8f5a2c", Role.TANK, {"sides": 12, "exact": true})
+		kit.tube(Vector3(0, 0, 0.75), Vector3(0, 0, 1.6), 0.26, 0.82, "8f5a2c", Role.TANK, {"sides": 12, "exact": true, "open": true, "joined": true})
+		kit.tube(Vector3(0, 0, 1.56), Vector3(0, 0, 1.68), 0.86, 0.86, PALE, Role.TANK, {"sides": 12, "exact": true})
 		kit.tube(Vector3(0, 0, 1.68), Vector3(0, 0, 1.7), 0.7, 0.7, "nboard", Role.TANK, {"sides": 12, "exact": true})
 		kit.ball(Vector3(0, 0, 1.68), Vector3(0.24, 0.24, 0.2), "cloth2", Role.TANK, {"sides": 8})
 		kit.pop()
@@ -113,11 +116,11 @@ static func sun_panel(kit: WardKit, at: Vector3, size: Vector2, turn: float) -> 
 	for x: float in [-0.4, 0.4]:
 		kit.box(Vector3(x * size.x, size.y * 0.28, -size.y * 0.3), Vector3(0.09, size.y * 0.56, 0.09), "steel", Role.METAL, EXACT)
 	kit.push(0, size.y * 0.32, 0, 0, TILT)
-	kit.box(Vector3.ZERO, Vector3(size.x + 0.16, 0.08, size.y + 0.16), "steel", Role.TANK, EXACT)
+	kit.box(Vector3.ZERO, Vector3(size.x + 0.16, 0.08, size.y + 0.16), "5a4644", Role.TANK, EXACT)
 	kit.box(Vector3(0, 0.06, 0), Vector3(size.x, 0.06, size.y), "2c4260", Role.TANK, EXACT)
 	for i in 2:
-		kit.box(Vector3((i - 0.5) * size.x / 1.5, 0.1, 0), Vector3(0.04, 0.02, size.y), "cloth1", Role.TANK, EXACT)
+		kit.box(Vector3((i - 0.5) * size.x / 1.5, 0.1, 0), Vector3(0.04, 0.02, size.y), PALE, Role.TANK, EXACT)
 	for i in 3:
-		kit.box(Vector3(0, 0.1, (i - 1) * size.y / 4.0), Vector3(size.x, 0.02, 0.04), "cloth1", Role.TANK, EXACT)
+		kit.box(Vector3(0, 0.1, (i - 1) * size.y / 4.0), Vector3(size.x, 0.02, 0.04), PALE, Role.TANK, EXACT)
 	kit.pop()
 	kit.pop()
