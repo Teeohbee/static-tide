@@ -18,13 +18,14 @@ how it is drawn; its colours, props and people follow docs/style-guide.md and AD
   continuous one (`core/haptics.gd`), never `Input.start_joy_vibration`. Add a cue to `Haptics.CUES`.
 - **Controller first.** Every action has a gamepad binding (Steam Deck / Steam Machine), and UI is driven by
   `move_*`, `act` and `back`, never the mouse. Keyboard bindings mirror them.
-- **Rules live in nodeless classes** (`HaulNight`, `SteerHaul`, `Upgrades`, `GameState`) so tests can play them.
-  Home (a `world/zone.gd`), `NightOut` and UI only draw and route input.
-- **Finds and prices are data**: `data/salvage.json`, `data/treasures.json`, `data/upgrades.json`. After changing one, keep
-  `tests/run.sh slow` green: it plays whole games.
+- **Rules live in nodeless classes** (`HaulNight`, `SteerHaul`, `Upgrades`, `Treasures`) so tests can play them.
+  Home (`home/home.gd`, a `world/zone.gd`), the night (`night/night_out.gd`) and UI only draw and route input.
+- **Finds, gear and talk are data** in `data/`. After changing salvage, upgrades or the lifting maths (`night/steer_haul.gd`),
+  keep `tests/run.sh slow` green: `SteerPlayer` plays the lifts and the prices there.
 - **Green means** `tests/run.sh` passes.
-- **Look checks:** `tools/home_shots.tscn`, `tools/haul_shots.tscn` and `tools/find_shots.tscn` save stills. They need a real
-  display, or a virtual one.
+- **Look checks:** the shot tools in `tools/` save stills: `home_shots`, `haul_shots`, `find_shots`, `tug_shots` and
+  `figure_lineup`. Usage is at the top of each `.gd`. In a cloud container use
+  `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run ...`; it's slow. `/look-loop` improves a look in rounds.
 - **Deck budget:** the Deck preset holds 40 fps average and 33 fps 1% low at 800p (`tools/perf_probe.tscn`). A PR
   that adds per-frame cost runs the probe on main and on the branch and puts both numbers in its body.
 - **Dev notes** (F1, `tools/dev_notes/`) never ship: the export excludes the folder, so game code loads it by path under
