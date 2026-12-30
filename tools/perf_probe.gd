@@ -93,7 +93,7 @@ func _run() -> void:
 	await _home()
 	await _night_out()
 	_frames_csv.close()
-	get_tree().quit(0 if _write_summary() else 1)
+	Shots.finish(get_tree(), 0 if _write_summary() else 1)
 
 # The game starts fullscreen, which ignores a size, and leaving fullscreen takes a moment on macOS
 func _size_window() -> void:
@@ -118,7 +118,7 @@ func _record(leg: String, steer := Callable()) -> void:
 	_settle_left = settle_frames
 	_leg = leg
 	await get_tree().create_timer(seconds_per_leg / 2.0).timeout
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, leg])
+	Shots.take(get_viewport(), "%s/%s.png" % [out_dir, leg])
 	_settle_left = 2  # Saving the still stalls the next frame or two; that's the probe's cost, not the game's
 	await get_tree().create_timer(seconds_per_leg / 2.0).timeout
 	_leg = ""

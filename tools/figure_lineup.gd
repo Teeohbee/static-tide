@@ -1,6 +1,6 @@
 extends Node3D
 # A line-up of the ward's people under neon, for checking the cast and FigureKit without playing.
-#   xvfb-run godot --path . res://tools/figure_lineup.tscn -- --out=/tmp/lineup.png [--day] [--close] [--face] [--silhouette]
+#   tools/render.sh figure_lineup --out=/tmp/lineup.png [--day] [--close] [--face] [--silhouette]
 #     [--walk=PHASE] [--jog=PHASE] [--fidget=SECONDS] [--wardrobe]
 # Left to right: the fisher, Auntie Rui, Hex, then passers-by, one of each build in turn. --silhouette draws them
 # unlit black on white: each should still read as a different person. --walk puts the fisher side-on, mid-walk at
@@ -154,6 +154,5 @@ func _light(c: Color, p: Vector3, e: float, r: float) -> void:
 func _capture() -> void:
 	for i in 30:
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_path)
-	print("saved ", out_path)
-	get_tree().quit()
+	Shots.take(get_viewport(), out_path)
+	Shots.finish(get_tree())

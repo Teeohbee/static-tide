@@ -1,6 +1,6 @@
 extends Node
 # Stills of RHODA with nothing, each tier and everything bought:
-#   godot --windowed --resolution 1280x800 --path . res://tools/tug_shots.tscn -- --out=/tmp/tug [--looks=0,all] [--places=home,sea,outline] [--extra]
+#   tools/render.sh tug_shots --out=/tmp/tug [--looks=0,all] [--places=home,sea,outline] [--extra]
 const SIZE := Vector2i(1280, 800)
 const HEX := ["engine", "hold", "haul_winch", "lamp"]
 const DECOR := ["lanterns", "planters", "deck_chair", "koi_sign", "radio", "wind_chimes", "hammock"]
@@ -49,7 +49,7 @@ func _run() -> void:
 			await _home(look)
 		if "sea" in places:
 			await _sea(look)
-	get_tree().quit()
+	Shots.finish(get_tree())
 
 func _count(look: String) -> void:
 	var kit := RhodaKit.new(GameState.upgrades)
@@ -98,8 +98,7 @@ func _outline(look: String) -> void:
 	camera.look_at_from_position(Vector3(-20, 2.4, 0), Vector3(0, 2.4, 0))
 	for frame in 6:
 		await get_tree().process_frame
-	RenderingServer.force_draw()
-	view.get_texture().get_image().save_png(out_dir.path_join("%s-outline.png" % look))
+	Shots.take(view, out_dir.path_join("%s-outline.png" % look))
 	view.free()
 
 func _home(look: String) -> void:
@@ -200,8 +199,4 @@ func _still(shot: String, frames := 45) -> void:
 		get_window().size = SIZE
 	for frame in frames:
 		await get_tree().process_frame
-	RenderingServer.force_draw()
-	var image := get_viewport().get_texture().get_image()
-	if image.get_size() != SIZE:
-		print("WRONG SIZE %s %s" % [shot, image.get_size()])
-	image.save_png(out_dir.path_join(shot + ".png"))
+	Shots.take(get_viewport(), out_dir.path_join(shot + ".png"))

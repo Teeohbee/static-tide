@@ -29,10 +29,16 @@ if [ "${1:-}" = --screen ]; then
 		# In the background, so it doesn't take the focus
 		[ "$(uname)" = Darwin ] && show=(open -g -n -W -a Godot --env "HOME=$RUN_DIR/screen-$part" --stdout "$OUT/screen-$part.log" --stderr "$OUT/screen-$part.log" --args)
 	fi
+	. tools/turn.sh
 	mkdir -p "$RUN_DIR/screen-$part"
-	HOME="$RUN_DIR/screen-$part" "${show[@]}" "${see[@]}" --quit-after 40000 --path "$PWD" \
+	marker="$RUN_DIR/screen-$part/engine.log"  # On its command line, so only this Godot is stopped
+	stop_after "$SCREEN_LONGEST" "$marker"
+	HOME="$RUN_DIR/screen-$part" "${show[@]}" "${see[@]}" --quit-after 40000 --log-file "$marker" --path "$PWD" \
 		res://tools/evaluate/screen_check.tscn -- "--out=$OUT" "--part=$part" >>"$OUT/screen-$part.log" 2>&1
 	echo "screen-$part finished ($?) after ${SECONDS}s"
+	kill "$watchdog" 2>/dev/null
+	((SECONDS >= SCREEN_LONGEST)) && echo "screen-$part was stopped after $SCREEN_LONGEST s" >>"$RUN_DIR/faults"
+	faults_in_log "$OUT/screen-$part.log" | sed "s/^/screen-$part: /" >>"$RUN_DIR/faults"
 	exit 0
 fi
 
@@ -40,13 +46,18 @@ if [ "${1:-}" = --newcomer-game ]; then
 	name=newcomer-$2
 	shift 2
 	stills="$OUT/$name"
+	. tools/turn.sh
+	marker="$RUN_DIR/$name/engine.log"
+	stop_after "$NEWCOMER_LONGEST" "$marker"
 	mkdir -p "$RUN_DIR/$name" "$stills"
 	show=(godot)
 	[ "$(uname)" = Darwin ] && show=(open -g -n -W -a Godot --env "HOME=$RUN_DIR/$name" --stdout "$OUT/$name.log" --stderr "$OUT/$name.log" --args)
-	HOME="$RUN_DIR/$name" "${show[@]}" --windowed --resolution 640x400 --audio-driver Dummy --fixed-fps 60 --path "$PWD" \
+	HOME="$RUN_DIR/$name" "${show[@]}" --windowed --resolution 640x400 --audio-driver Dummy --fixed-fps 60 --log-file "$marker" --path "$PWD" \
 		res://tools/evaluate/held_game.tscn -- "--out=$stills" "--turns=$TURNS" ${HIDDEN:+--hide-hints} >>"$OUT/$name.log" 2>&1 &
-	python3 tools/evaluate/newcomer.py "$stills" "$OUT/$name.json" ${HIDDEN:+--hidden} --model "$MODEL"
-	wait
+	held=$!
+	limited "$NEWCOMER_LONGEST" python3 tools/evaluate/newcomer.py "$stills" "$OUT/$name.json" ${HIDDEN:+--hidden} --model "$MODEL"
+	wait "$held"
+	kill "$watchdog" 2>/dev/null
 	exit 0
 fi
 
@@ -64,17 +75,20 @@ export HIDDEN=${HIDDEN:-} TURNS=${TURNS:-150} MODEL=${MODEL:-sonnet}
 last=$(ls -1d $folder/*/results.json 2>/dev/null | tail -1)
 OUT="$PWD/$folder/$(date +%Y-%m-%d-%H%M%S)"
 RUN_DIR=$(mktemp -d)
-export OUT RUN_DIR LONGEST
+export OUT RUN_DIR LONGEST SCREEN_LONGEST=${SCREEN_LONGEST:-600} NEWCOMER_LONGEST=${NEWCOMER_LONGEST:-3600}
 trap 'rm -rf "$RUN_DIR"' EXIT
+trap '[ -n "$job" ] && kill "$job"; pkill -f "$RUN_DIR"; exit 130' INT TERM HUP
 mkdir -p "$OUT"
+. tools/turn.sh
+take_a_turn "the evaluation" || exit 1  # Its windows would slow another worktree's renders, and be slowed by them
 touch "$folder/.gdignore"  # Or Godot imports the stills
 cores=$(nproc 2>/dev/null || sysctl -n hw.ncpu)
 
+import_all "$RUN_DIR/import" || exit 1
 # A scene whose script doesn't compile sits there until its time is up
-godot --headless --path . --import >/dev/null 2>&1
-godot --headless --path . --script res://tests/lint.gd -- tools/evaluate/*.gd >"$RUN_DIR/lint" 2>&1
-if grep -q "SCRIPT ERROR" "$RUN_DIR/lint"; then
+if ! limited 120 godot --headless --path . --script res://tests/lint.gd -- tools/evaluate/*.gd >"$RUN_DIR/lint" 2>&1 || grep -q "SCRIPT ERROR" "$RUN_DIR/lint"; then
 	cat "$RUN_DIR/lint"
+	echo "== It doesn't compile"
 	exit 1
 fi
 
@@ -99,7 +113,11 @@ screens="big home sea"
 	done
 } | xargs -P "${JOBS:-$((cores > 3 ? cores - 2 : 1))}" -L 1 tools/evaluate.sh
 
-godot --headless --path . res://tools/evaluate/report.tscn -- "--in=$OUT" "--lifts=$lifts" ${last:+"--last=$PWD/$last"} | sed -n '/^# How/,$p'
+limited 900 godot --headless --path . res://tools/evaluate/report.tscn -- "--in=$OUT" "--lifts=$lifts" ${last:+"--last=$PWD/$last"} | sed -n '/^# How/,$p'
 status=${PIPESTATUS[0]}
 echo "$OUT/report.md"
+if [ -s "$RUN_DIR/faults" ]; then
+	sed 's/^/== FAILED: /' "$RUN_DIR/faults"
+	status=1
+fi
 exit "$status"
