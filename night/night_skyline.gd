@@ -16,6 +16,7 @@ const SIZES := {
 const BRIDGED_WIDE := Vector2(34, 44)
 const TALLER := {Shape.DOME: 1.4, Shape.PYRAMID: 1.6}  # Or they'd be lost among the blocks
 const ARCH_HIGH := Vector2(48, 62)
+const ARCH_DEEP := 9.0  # Or its far side would fill the opening from an angle
 const ARCH_EVERY := 3  # Gaps, so that there's only sky to see through it
 const SLOPES_FROM := 0.68  # The share of its height where a sloped one's low side ends
 const LIGHTS := {Light.AMBER: 0.28, Light.CREAM: 0.20, Light.COLD: 0.24, Light.PINK: 0.15, Light.DARK: 0.11}
@@ -156,7 +157,7 @@ static func wall(it: Dictionary, up: float) -> Vector2:
 	return Vector2.ZERO
 
 static func _deep(it: Dictionary) -> float:
-	return minf(it.wide * 0.8, DEEPEST)
+	return ARCH_DEEP if it.shape == Shape.ARCH else minf(it.wide * 0.8, DEEPEST)
 
 static func draw_tower(kit: WardKit, r: WardRng, it: Dictionary) -> void:
 	kit.shared_random = random_for(it)
@@ -230,19 +231,18 @@ static func _bridged(kit: WardKit, it: Dictionary, paint: String) -> void:
 static func _archway(kit: WardKit, it: Dictionary, paint: String) -> void:
 	const BENDS := 8
 	var half: float = it.wide / 2.0
-	var opening := half * 0.58
-	var springs: float = it.high * 0.8 - opening
+	var opening := half * 0.5
+	var springs: float = it.high * 0.7 - opening
 	var inside := PackedVector2Array([Vector2(opening, 0)])
 	for i in BENDS + 1:
 		inside.append(Vector2(0, springs) + Vector2.from_angle(PI * i / BENDS) * opening)
 	inside.append(Vector2(-opening, 0))
 	_front(kit, PackedVector2Array([Vector2(-half, 0), Vector2(-half, it.high), Vector2(half, it.high), Vector2(half, 0)]) + inside, it, paint)
 	_ledge(kit, it.high, it.wide, _deep(it))
-	kit.start("cstrip", WardCity.Role.STRIP)
 	for i in inside.size() - 1:
-		var a := inside[i]
-		var b := inside[i + 1]
-		kit.tube(Vector3(a.x, a.y, _deep(it) / 2.0), Vector3(b.x, b.y, _deep(it) / 2.0), 0.45, 0.45, "cstrip", WardCity.Role.STRIP, {"sides": 4, "keep": true, "open": true, "exact": true})
+		var along := inside[i + 1] - inside[i]
+		var at := (inside[i] + inside[i + 1]) / 2.0
+		kit.box(Vector3(at.x, at.y, _deep(it) / 2.0), Vector3(along.length() + 0.5, 1.2, 1.2), "cstrip", WardCity.Role.STRIP, {"exact": true, "turn_z": along.angle(), "joined": i > 0})
 
 # A building cut to an outline as it's seen from the front
 static func _front(kit: WardKit, shape: PackedVector2Array, it: Dictionary, paint: String) -> void:
