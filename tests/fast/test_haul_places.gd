@@ -81,3 +81,19 @@ func test_the_sea_and_the_things_in_it_are_lit_by_the_same_lamps() -> void:
 	var read := func(path: String) -> Array:
 		return Array(lamps.search(FileAccess.get_file_as_string(path)).strings).slice(1)
 	assert_array(read.call("res://night/night_picture.glsl")).is_equal(read.call("res://night/night_lights.gdshaderinc"))
+
+func test_no_still_water_lies_over_what_is_lit_below() -> void:
+	for at in _places.all:
+		for ground in NightLandmarks.sunken_ground():
+			assert_float(NightMap.outside(ground, at)).override_failure_message("%s" % at).is_greater(HaulPlaces.OFF_THE_LIGHTS - 0.01)
+
+func test_no_place_turns_up_on_most_later_nights() -> void:
+	const NIGHTS := 2000
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var times := {}
+	for i in NIGHTS:
+		for at in _places.deal(rng, HaulNight.THINGS, false):
+			times[at] = int(times.get(at, 0)) + 1
+	for at in _places.all:
+		assert_float(float(times.get(at, 0)) / NIGHTS).override_failure_message("%s" % at).is_between(0.03, 0.45)

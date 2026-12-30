@@ -14,6 +14,10 @@ const BUS := Vector2(-201.0, 286.5)
 const ROOFS := Vector2(LeftToRot.BAR.x, LeftToRot.BAR.z)
 const ALL: Array[Vector2] = [MACHINE, STREET, TEMPLE, BUS, ROOFS]
 
+# What still shines or stands under the water, so that no still water lies over it
+static func sunken_ground() -> Array[PackedVector2Array]:
+	return DrownedStreet.footprints() + ([DrownedStreet.road(), TempleTop.yard(TEMPLE)] as Array[PackedVector2Array])
+
 static func draw(kit: NightKit) -> void:
 	for sight: Array in [["machine", WaitingRoof.draw.bind(MACHINE, MACHINE_TURN)], ["street", DrownedStreet.draw], ["temple", TempleTop.draw.bind(TEMPLE)], ["bus", _bus], ["roofs", LeftToRot.bar]]:
 		kit.begin_part("sight_" + sight[0])
