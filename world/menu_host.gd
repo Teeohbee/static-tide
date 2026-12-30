@@ -31,6 +31,7 @@ func uses_deck_preset() -> bool:
 
 func apply_settings() -> void:
 	Ambience.music_volume_db = Ambience.MUSIC_DB + GameSettings.volume_offset_db(settings.music)
+	_set_bus_volume(Music.BUS, GameSettings.volume_offset_db(settings.music))
 	_set_bus_volume(Audio.SFX_BUS, GameSettings.volume_offset_db(settings.effects))
 	_set_bus_volume(Audio.STINGS_BUS, GameSettings.volume_offset_db(settings.effects))
 	_set_bus_volume(Audio.VOICE_BUS, GameSettings.volume_offset_db(settings.voice))

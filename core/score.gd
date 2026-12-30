@@ -77,6 +77,7 @@ const HAUL_BPM := Vector2(84.0, 140.0)  # The pulse, slack line to breaking poin
 # Each state: its chord walk, the low-pass range and how fast it sweeps (Hz/s), how long chords hold, the pads'
 # level against the mix, and whether leads fall, the bass pulses or a radio crackles
 const STATE_NAMES: Array[String] = ["night", "day", "indoors", "haul", "storm", "finale", "ending"]
+const NONE := ""  # The score rests
 const STATES := {
 	"night": {"next": NEXT, "first": "Dm9", "cutoff": Vector2(700, 2400), "sweep": 35.0,
 		"chord_seconds": CHORD_SECONDS, "pad_db": 0.0, "lead": false},

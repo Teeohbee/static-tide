@@ -16,6 +16,8 @@ how it is drawn; its colours, props and people follow docs/style-guide.md and AD
   your own. Add a cue to `Audio.CUES` (`"from"` for one side) and what shows it to `tools/evaluate/cues.gd`;
   footsteps, the engine and the water hook in by themselves. A loop is held with
   `Audio.hold_cue("name", amount, pitch)` each frame it should last. `night/haul_sound.gd` decides what a haul plays.
+- **Music is pieces**: `Music.play("name")` (`core/music.gd`) plays one at a time. Add a piece to `Music.PIECES`.
+  `night/night_music.gd` decides what the night plays; Home still has the synth score in `core/ambience.gd`.
 - **Rumble is named cues too**: `Haptics.play("name")` or `Haptics.hold("name", amount)` each frame for a
   continuous one (`core/haptics.gd`), never `Input.start_joy_vibration`. Add a cue to `Haptics.CUES`.
 - **Controller first.** Every action has a gamepad binding (Steam Deck / Steam Machine), and UI is driven by

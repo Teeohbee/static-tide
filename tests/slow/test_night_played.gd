@@ -29,6 +29,7 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 	var frames_heard := 0
 	var heard := {}  # Cue -> how many times
 	var held := {}
+	var pieces: Array[String] = []  # Music, in the order it came
 	var at_sea := false
 	while played < GIVE_UP:
 		await get_tree().process_frame
@@ -49,6 +50,8 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 			Audio.cue_history.clear()
 			for cue: String in Audio.held_cues():
 				held[cue] = true
+			if pieces.is_empty() or pieces[-1] != out.music.piece:
+				pieces.append(out.music.piece)
 		elif here is Home and here != first:
 			break
 	pad.let_go()
@@ -66,6 +69,10 @@ func test_a_full_night_from_dusk_to_waking_up(timeout := 3600000) -> void:
 	assert_int(frames_sailed).is_greater(0)
 	assert_int(frames_heard).is_equal(frames_sailed)
 	_assert_every_haul_was_heard(heard, held)
+	assert_str(pieces[0]).is_equal("heading_out")
+	assert_int(pieces.count("heading_out")).is_equal(1)
+	assert_int(pieces.count("held")).is_equal(HaulNight.HOLD)
+	assert_array(pieces).contains(["homeward"])
 	await _assert_nothing_is_stuck_on(home)
 	for it: Dictionary in lost:
 		if it.kind == Treasures.SIGN:
@@ -107,6 +114,7 @@ func _assert_nothing_is_stuck_on(home: Home) -> void:
 		await get_tree().process_frame
 	for frame in 180:
 		await get_tree().process_frame
+	assert_array(Music._sounding.keys().filter(func(piece: String) -> bool: return piece != "homeward_end")).is_empty()
 	assert_array(Audio.held_cues()).is_empty()
 	assert_float(Audio.hushed).is_equal(0.0)
 	for player: AudioStreamPlayer in [Audio.engine_player, Audio.water_player] + Audio.cue_players:

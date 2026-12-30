@@ -1,7 +1,7 @@
 extends Node
 # Sound, all made in code: the rain as four loops mixed for the weather and where you are (RainMix), the
 # storm's thunder (ThunderClock), a city hum, and slow ambient synth music (see Score) drifting through a big
-# reverb. The sound effects are cues in the Audio autoload.
+# reverb, which rests whenever Music plays a finished piece. The sound effects are cues in the Audio autoload.
 
 signal lightning(closeness: float)  # A strike's flash, 0 far to 1 near; its thunder follows by the distance
 
@@ -312,6 +312,8 @@ func _process_music(delta: float) -> void:
 		_pulse_wav = _wav(_rendered.pulse, 0.0)
 		crackle_player.stream = _wav(_rendered.crackle, Score.PAD_LOOP)
 		_rendered = {}
+		if music_state == Score.NONE:
+			return
 		_lead_left = rng.randf_range(10.0, 16.0)  # let the pads settle before anything plays over them
 		if _motif_pending:
 			_queue_motif()
@@ -319,6 +321,8 @@ func _process_music(delta: float) -> void:
 		_follow_crackle()
 		_cutoff_target = rng.randf_range(_state().cutoff.x, _state().cutoff.y)
 		_cutoff_speed = maxf(_state().sweep, absf(_cutoff_target - _cutoff) / Score.STATE_FADE)
+		return
+	if music_state == Score.NONE:
 		return
 	# The filter wanders a little brighter and darker over time, so held chords still move
 	var state := _state()
@@ -350,13 +354,19 @@ func _process_music(delta: float) -> void:
 		_play_lead(_lead_queue.pop_front()[1])
 
 func _state() -> Dictionary:
-	return Score.STATES[music_state]
+	return Score.STATES.get(music_state, {})
 
-# Melts into the new state's chords, filter and voices over Score.STATE_FADE; the same state again changes nothing
+# Melts into the new state's chords, filter and voices over Score.STATE_FADE; the same state again changes nothing.
+# The score never plays over a piece from Music
 func set_music_state(state: String) -> void:
+	if Music.is_sounding():
+		state = Score.NONE
 	if state == music_state:
 		return
 	music_state = state
+	if state == Score.NONE:
+		rest_score()
+		return
 	if _pad_wav == null:
 		if state == "ending":
 			play_motif()
@@ -371,6 +381,19 @@ func set_music_state(state: String) -> void:
 	_follow_crackle()
 	if state == "ending":
 		play_motif()
+
+func rest_score(seconds := Score.STATE_FADE) -> void:
+	music_state = Score.NONE
+	_lead_queue.clear()
+	_motif_pending = false
+	_motif_left = 0.0
+	for players: Array in _voice_sets + [_lead_players, [crackle_player]]:
+		_fade_away(players, seconds)
+
+func _fade_away(players: Array, seconds := Score.STATE_FADE) -> void:
+	for p: AudioStreamPlayer in players:
+		if p.playing:
+			_fade(p, SILENT_DB, seconds, 0.0).tween_callback(p.stop)
 
 # The score drops away under a story beat and comes back after; the music setting's level is kept
 var hushed := false
@@ -439,9 +462,7 @@ func play_chord(chord_name: String, seconds := Score.CROSSFADE) -> void:
 		return
 	chord = chord_name
 	_chord_left = Score.chord_length(rng, music_state)
-	for p: AudioStreamPlayer in _voice_sets[_set]:
-		if p.playing:
-			_fade(p, SILENT_DB, seconds, 0.0).tween_callback(p.stop)
+	_fade_away(_voice_sets[_set], seconds)
 	_set = (_set + 1) % _voice_sets.size()
 	var scales := Score.pad_scales(chord_name)
 	scales.append(Score.bass_scale(chord_name))
