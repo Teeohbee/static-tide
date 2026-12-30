@@ -30,6 +30,9 @@ const MIDDLE := {"lights": {Light.PINK: 0.56, Light.AMBER: 0.24, Light.CREAM: 0.
 	"front": {Size.LOW: 0.35, Size.MIDDLE: 0.50, Size.THIN: 0.15}, "back": {Size.MIDDLE: 0.60, Size.THIN: 0.25, Size.GIANT: 0.15}}
 const WEST := {"lights": {Light.COLD: 0.68, Light.CREAM: 0.14, Light.DARK: 0.18}, "odd": 0.1, "signs": 0.45, "gaps": 1.0, "taller": 1.0,
 	"front": {Size.LOW: 0.16, Size.MIDDLE: 0.38, Size.THIN: 0.46}, "back": {Size.MIDDLE: 0.35, Size.THIN: 0.40, Size.GIANT: 0.25}}
+const BY_THE_LANTERN := {"lights": {Light.COLD: 0.35, Light.DARK: 0.65}, "odd": 0.1, "signs": 0.0, "gaps": 1.0, "taller": 0.35,
+	"front": {Size.LOW: 0.50, Size.MIDDLE: 0.40, Size.THIN: 0.10}, "back": {Size.MIDDLE: 0.80, Size.THIN: 0.20}}
+const LANTERN_AT := Vector2(-450, -330)  # Along the west side, seen from the way in to it
 const EAST_FROM := -150.0
 const WEST_FROM := -420.0
 const BLENDS := 60.0
@@ -97,6 +100,8 @@ static func towers(r: WardRng, from: float, to: float, is_west := false) -> Arra
 # Which part of town this is: near an edge it may be either
 static func _district(r: WardRng, x: float, is_west: bool) -> Dictionary:
 	var at := x + (r.next() - 0.5) * BLENDS
+	if is_west and x > LANTERN_AT.x and x < LANTERN_AT.y:
+		return BY_THE_LANTERN
 	return WEST if is_west or at < WEST_FROM else MIDDLE if at < EAST_FROM else EAST
 
 # Stretches of open sky, the same in both rows
@@ -303,7 +308,7 @@ static func adverts(r: WardRng, on: Array[Dictionary]) -> Array[Dictionary]:
 	var all: Array[Dictionary] = []
 	var since_huge := 0
 	for tower in on:
-		if r.next() > tower.row.share:
+		if r.next() > tower.row.share or tower.district == BY_THE_LANTERN:
 			continue
 		var low: float = FOOT + (tower.high * 0.45 if tower.row == BACK else 0.0)
 		var scale := 0.85 + r.next() * 0.3

@@ -79,6 +79,28 @@ func test_giants_stop_short_of_the_top_of_the_screen() -> void:
 	for it in _of(Size.GIANT):
 		assert_float(it.high * NightSkyline.SPIRES.get(it.shape, 1.0)).is_less(195.0)
 
+func test_the_lantern_has_a_low_and_unlit_piece_of_city_behind_it() -> void:
+	var behind := _west().filter(func(it: Dictionary) -> bool: return it.x > -430.0 and it.x < -340.0)
+	assert_int(behind.size()).is_greater(3)
+	assert_bool(behind.any(func(it: Dictionary) -> bool: return it.size == Size.GIANT)).is_false()
+	assert_float(_share(behind, [Light.COLD, Light.DARK])).is_equal(1.0)
+	assert_bool(NightSkyline.adverts(WardRng.new(1), behind).is_empty()).is_true()
+
+func test_the_lanterns_piece_of_city_is_built_dark() -> void:
+	var towers := 0
+	for part in _built("city_w"):
+		for i in part.points.size():
+			var p := part.points[i]
+			if p.x < -420.0 or p.x > -350.0 or p.z > -20.0:
+				continue
+			var role := int(part.extra[i * 4])
+			assert_bool(role in [WardCity.Role.AD, WardCity.Role.NEON]).is_false()
+			if role == WardCity.Role.CITY and part.extra[i * 4 + 2] >= 1.0:
+				towers += 1
+				assert_array([Light.COLD, Light.DARK]).contains([int((part.extra[i * 4 + 2] - 1.0) * Light.size())])
+				assert_float(p.y).is_less(130.0)
+	assert_int(towers).is_greater(0)
+
 func test_no_giant_is_dark() -> void:
 	assert_bool(_of(Size.GIANT).any(func(it: Dictionary) -> bool: return it.light == Light.DARK)).is_false()
 
