@@ -10,6 +10,8 @@ const CHIME_TAIL_SECONDS := 0.25  # The last note of a chime rings on this long
 # straight back into the beginning
 const LOOP_CROSSFADE_SECONDS := 0.05
 
+const LOOP_RUNS_ON := 64  # Frames of its start laid past a loop's end, which the mixer reads at the join
+
 const FOOTSTEP_SECONDS := 0.22
 
 # A short chime of notes, in Hz, each lasting note_length seconds: the game's first sound, from the old Ambience
@@ -280,10 +282,7 @@ static func rain_loop(kind: String) -> AudioStreamWAV:
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.stereo = true
 	wav.mix_rate = int(RAIN_MIX_RATE)
-	wav.data = data
-	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	wav.loop_begin = 0
-	wav.loop_end = loop_frames
+	_go_round(wav, data, 4)
 	return wav
 
 static func _rain_side(kind: String, frames: int, side_seed: int) -> PackedFloat32Array:
@@ -467,9 +466,15 @@ static func _to_wav(samples: PackedFloat32Array, loops: bool) -> AudioStreamWAV:
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = int(MIX_RATE)
-	wav.data = data
 	if loops:
-		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wav.loop_begin = 0
-		wav.loop_end = samples.size()
+		_go_round(wav, data, 2)
+	else:
+		wav.data = data
 	return wav
+
+static func _go_round(wav: AudioStreamWAV, data: PackedByteArray, frame_bytes: int) -> void:
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	@warning_ignore("integer_division")
+	wav.loop_end = data.size() / frame_bytes
+	wav.data = data + data.slice(0, LOOP_RUNS_ON * frame_bytes)

@@ -25,17 +25,24 @@ func _loudest_sample(wav: AudioStreamWAV) -> int:
 		loudest = maxi(loudest, absi(_sample(wav, index)))
 	return loudest
 
-# The jump from the last sample back to the first must be no bigger than an ordinary step inside the loop
+# Played by the mixer, going round is the same as its start following straight on from its end
 func _assert_loops_without_a_click(wav: AudioStreamWAV) -> void:
 	assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
 	assert_int(wav.loop_begin).is_equal(0)
-	assert_int(wav.loop_end).is_equal(_frame_count(wav))
-	var biggest_step := 0
-	for index in range(1, _frame_count(wav)):
-		biggest_step = maxi(biggest_step, absi(_sample(wav, index) - _sample(wav, index - 1)))
-	var wrap_step := absi(_sample(wav, 0) - _sample(wav, _frame_count(wav) - 1))
-	assert_int(wrap_step).is_less_equal(biggest_step)
-	assert_int(biggest_step).is_greater(0)
+	var straight_on := wav.duplicate() as AudioStreamWAV
+	var width := 4 if wav.stereo else 2
+	var once := _bytes(wav).slice(0, wav.loop_end * width)
+	straight_on.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	straight_on.data = once + once
+	var heard: Array[PackedVector2Array] = []
+	for stream: AudioStreamWAV in [wav, straight_on]:
+		var playback := stream.instantiate_playback()
+		playback.start(float(wav.loop_end) / wav.mix_rate - 0.05)
+		heard.append(playback.mix_audio(1.0, 4096))
+	var off := 0.0
+	for i in heard[0].size():
+		off = maxf(off, heard[0][i].distance_to(heard[1][i]))
+	assert_float(off).is_less(0.001)
 
 func test_a_chime_lasts_its_notes_plus_a_tail_and_does_not_loop() -> void:
 	var wav := SoundKit.chime([880.0, 1320.0], 0.08, 0.4)
@@ -103,21 +110,15 @@ func test_each_rain_loop_is_wide_full_rate_and_loops_without_a_click() -> void:
 		var wav := SoundKit.rain_loop(kind)
 		assert_bool(wav.stereo).override_failure_message(kind).is_true()
 		assert_int(wav.mix_rate).is_equal(44100)
-		assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
-		@warning_ignore("integer_division")
-		var frames := _bytes(wav).size() / 4
-		assert_int(wav.loop_end).is_equal(frames)
+		var frames := wav.loop_end
 		var left_and_right := 0.0
 		var left_only := 0.0
-		var biggest_step := 0
 		for frame in frames:
 			var l := _channel(wav, frame, false)
 			left_and_right += l * _channel(wav, frame, true)
 			left_only += l * l
-			if frame > 0:
-				biggest_step = maxi(biggest_step, absi(l - _channel(wav, frame - 1, false)))
 		assert_float(absf(left_and_right) / left_only).override_failure_message(kind + " is mono").is_less(0.5)
-		assert_int(absi(_channel(wav, 0, false) - _channel(wav, frames - 1, false))).override_failure_message(kind + " clicks").is_less_equal(biggest_step)
+		_assert_loops_without_a_click(wav)
 
 func test_the_canal_goes_quiet_between_drops() -> void:
 	var wav := SoundKit.rain_loop("water")
