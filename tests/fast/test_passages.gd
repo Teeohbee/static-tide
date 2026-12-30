@@ -45,7 +45,7 @@ func test_a_passage_starts_and_ends_where_its_told_to() -> void:
 			assert_float(way.velocity().length()).is_equal_approx(0.0, 0.01)
 
 func _casting_off() -> Home:
-	var home := _open(StartScreen.MAIN_SCENE) as Home
+	var home := _open(Home.SCENE) as Home
 	home._start_game(true)
 	home.go_hauling()
 	await _until(func() -> bool: return home.mode == Zone.Mode.PASSAGE and not home.fx.is_busy())
@@ -72,7 +72,7 @@ func _coming_home() -> Home:
 	GameState.reset()
 	GameState.come_home_with([{"name": "Tin trunk", "condition": 1.0, "worth": 20, "fetched": 20}])
 	Zone.back_from_sea = Zone.Back.IN_THE_MORNING
-	return _open(StartScreen.MAIN_SCENE) as Home
+	return _open(Home.SCENE) as Home
 
 func test_she_comes_alongside_with_what_you_found_and_you_step_off() -> void:
 	var home := _coming_home()
@@ -95,7 +95,7 @@ func test_giving_up_a_night_finds_her_already_moored() -> void:
 	GameState.reset()
 	GameState.save()
 	Zone.back_from_sea = Zone.Back.AT_DUSK
-	var home := _open(StartScreen.MAIN_SCENE) as Home
+	var home := _open(Home.SCENE) as Home
 	assert_int(home.mode).is_equal(Zone.Mode.WALK)
 	assert_vector(home.barge.position).is_equal(RooftopPlan.TUG)
 

@@ -17,7 +17,7 @@ func after_test() -> void:
 	super()
 
 func _home() -> Home:
-	var home: Home = (load(StartScreen.MAIN_SCENE) as PackedScene).instantiate()
+	var home: Home = (load(Home.SCENE) as PackedScene).instantiate()
 	place.add_child(home)
 	return home
 
