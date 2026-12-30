@@ -42,8 +42,7 @@ The game saves after every sale, purchase, conversation and night out, to `user:
 Where the game is heading: [docs/spec.md](docs/spec.md). Its words: [docs/GLOSSARY.md](docs/GLOSSARY.md).
 Decisions and why: [docs/adr/](docs/adr/).
 
-    godot --headless -s plug.gd install     # installs gdUnit4 (gd-plug exits 255 even when it works)
-    godot --headless --import              # builds the script class and asset caches
+    tools/setup.sh                          # a new clone or worktree: installs gdUnit4, then builds the class and asset caches
     tests/lint.sh                           # compile all tracked project scripts with GDScript lint rules
     tests/run.sh                            # all tests, headless
 
@@ -51,20 +50,24 @@ Dev notes: in a game run from source, F1 (fn+F1 on a Mac) holds the game, takes 
 sends, Escape cancels. The note lands in `.devnotes/`, which isn't committed; `/devnotes` in Claude Code, in the same checkout,
 fixes each new one in its own commit. Exported builds leave it out (`tools/dev_notes/`).
 
-Stills of Home, on a real display:
+Stills, films and frame times need a display, and all go through `tools/render.sh`. It waits its turn (one render at a time on
+this machine), checks everything compiles, imports, opens a window behind the others with a throwaway `HOME`, and stops it if it takes too
+long. Then it checks each still is the right size, not blank and not a repeat, and lists each view's triangles and draw calls in `views.csv`.
+Each tool's own arguments are at the top of its `.gd`.
 
-    godot --path . --resolution 1280x800 res://tools/home_shots.tscn -- --out=/tmp/home [--only=title,walk,talk,menus,keepsakes,signs,lighting,open]
+    tools/render.sh home_shots --out=/tmp/home [--only=title,walk,talk,menus,keepsakes,signs,lighting,open]
+    tools/render.sh find_shots --out=/tmp/finds --fps=30 [--only=treasures|salvage]   # each find on the sonar and on the line
+    tools/render.sh haul_shots --out=/tmp/night [--takes=2]                           # a night out hauling, played by a simulated pad
+    tools/render.sh haul_shots --out=/tmp/views --spots [--weather=clear]             # 36 views, the same every time: see below
+    tools/render.sh haul_shots --out=/tmp/film --film [--weather=clear]               # a slow sail to Washline: film.mp4 and sheet.jpg (needs ffmpeg)
 
-Stills of what the sea holds, and of a night out:
-
-    godot --path . --resolution 1280x800 --fixed-fps 30 res://tools/find_shots.tscn -- --out=/tmp/finds [--only=treasures|salvage]   # each find on the sonar and on the line
-    godot --path . --fixed-fps 60 res://tools/haul_shots.tscn -- --out=/tmp/night --takes=2   # a night out hauling, played by a simulated pad
+`--spots` stands at the buoy, 300 m out and Washline looking north and west, then looks back at the buoy from 100, 300 and 500 m with its
+lamp lit and dark, each at dusk, night and dawn.
 
 Frame time: a scripted tour (Home on a downpour night, then a night out hauling) on the Deck preset at 800p, writing
-`frames.csv`, `summary.csv` and a still per leg. Needs a real display, not `--headless`; on macOS `open -g -n -W -a
-Godot --args ...` keeps it out of the way.
+`frames.csv`, `summary.csv` (with triangles, and the CPU's and GPU's time a frame) and a still per leg.
 
-    godot --windowed --resolution 1280x800 --path . res://tools/perf_probe.tscn -- --out=/tmp/perf [--quality=high] [--seconds=15]
+    tools/render.sh perf_probe --out=/tmp/perf [--quality=high] [--seconds=15]
 
 How the slice measures up: simulated players at four skills play whole games on the pad, two more press anything, and every screen is
 checked for words too faint, too small, too long or gone too soon. The report holds it all to its limits (`tools/evaluate/`). It can't

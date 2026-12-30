@@ -1,6 +1,6 @@
 extends Node
 # The fisher's head and neck under the mockup's cameras and lights, to diff against the mockup's head-only render.
-#   godot --path . res://tools/head_check.tscn -- --cam=close --light=hard --out=/path/head.png [--figure] [--who=ID]
+#   tools/render.sh head_check --cam=close --light=hard --out=/path/head.png [--figure] [--who=ID]
 # --who shows one of the cast whole instead, framed on the face: player, or any id HarbourCast.play knows.
 # The mockup faces +z, the figure -z, so its cameras and lights turn half round; three.js intensities are per pi.
 
@@ -120,7 +120,7 @@ func _light(spec: Array, shadows: bool) -> DirectionalLight3D:
 
 func _capture(vp: SubViewport, out_path: String) -> void:
 	for i in 4:
-		await RenderingServer.frame_post_draw
-	vp.get_texture().get_image().save_png(out_path)
-	print("saved ", out_path)
-	get_tree().quit()
+		await get_tree().process_frame
+		Shots.draw()
+	Shots.take(vp, out_path)
+	Shots.finish(get_tree())

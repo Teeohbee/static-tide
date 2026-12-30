@@ -13,6 +13,9 @@ const HABITS := {
 	Skill.HOLDS_ON: {"react": 0.3, "blur": 0.1, "patience": 0.0, "wise": true, "still": true},
 }
 const CHANGES_EVERY := 0.15  # Seconds between presses at the quickest
+const CHASES := 4  # Turns back under one gap before they see they're swinging it themselves...
+const GENTLER := 0.6  # ...and steer this much softer with each one after
+const GENTLEST := 0.2
 
 var hold := false
 var move := 0.0
@@ -24,6 +27,10 @@ var _aim := 0.0
 var _thinks := 1.3
 var _since := 0.0
 var _giving_up := false
+var _pressing := false  # Till it takes, though the press gets there a frame late
+var _under: SteerHaul.Storey
+var _pushed := 0.0
+var _turns_back := 0
 var _view := SonarView.new()
 var _seen: Array[Dictionary] = []
 
@@ -60,6 +67,7 @@ func think(delta: float) -> void:
 	if not _haul.hooked:
 		_find_a_hold(delta)
 		return
+	_pressing = false
 	if _haul.too_wide and not _habits.has("stubborn") and not _giving_up:
 		_giving_up = true
 		_wise = true
@@ -73,6 +81,8 @@ func _find_a_hold(delta: float) -> void:
 	if _giving_up:
 		_giving_up = false
 		_thinks = 0.8
+	if _pressing:
+		return
 	hold = false
 	_seen.clear()
 	_thinks -= delta
@@ -83,6 +93,7 @@ func _find_a_hold(delta: float) -> void:
 		move = signf(off)
 	else:
 		hold = true
+		_pressing = true
 
 func _steer(delta: float) -> void:
 	var box := SteerHaul.bounds(_haul.outline())
@@ -95,13 +106,23 @@ func _steer(delta: float) -> void:
 			continue
 		var off: float = (storey.left + storey.right) * 0.5 - then.middle - then.speed * 0.3 + _rng.randfn(0.0, float(_habits.blur) * 0.4)
 		var room: float = (storey.right - storey.left) * 0.5 - then.half
-		move = 0.0 if absf(off) < 0.1 else clampf(off * 1.6, -1.0, 1.0)
+		move = 0.0 if absf(off) < 0.1 else clampf(off * 1.6, -1.0, 1.0) * _gentleness(storey, signf(off))
 		# Off the top there's only the mark for where the next gap is, not how far
 		wants = not _view.shows(storey) or storey.bottom - then.high > 1.3 or absf(off) < maxf(0.12, room * 0.75) or _rng.randf() < (1.0 - float(_habits.patience)) * 0.02
 		break
 	if wants != hold and _since > CHANGES_EVERY:
 		hold = wants
 		_since = 0.0
+
+# A tall thing swings about as slowly as they react, so chasing it only keeps it swinging
+func _gentleness(storey: SteerHaul.Storey, way: float) -> float:
+	if storey != _under:
+		_under = storey
+		_turns_back = 0
+	elif way != _pushed:
+		_turns_back += 1
+	_pushed = way
+	return maxf(GENTLEST, pow(GENTLER, maxi(0, _turns_back - CHASES)))
 
 # One lift from start to finish, giving up at 90 seconds
 static func play(thing: SalvageThing, skill: Skill, rng: RandomNumberGenerator, lifts := 1.0, knocks := 1.0) -> SteerHaul:

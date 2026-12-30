@@ -1,6 +1,6 @@
 extends Node
 # Saves stills of Home as the game shows it.
-#   godot --path . --resolution 1280x800 res://tools/home_shots.tscn -- --out=/tmp/home [--only=title,talk]
+#   tools/render.sh home_shots --out=/tmp/home [--only=title,talk]
 
 const HOURS := {"dusk": 18.0, "morning": 7.0}
 
@@ -83,7 +83,7 @@ func _run() -> void:
 			await _shot("open-%d" % part, 20)
 		(home.mode_controllers[Zone.Mode.OPEN] as HomeOpenMode)._meet_rui()
 		await _shot("hail", 90)
-	get_tree().quit()
+	Shots.finish(get_tree())
 
 func _keepsakes() -> void:
 	home._start_game(true)
@@ -258,5 +258,4 @@ func _stand(shot_name: String, at: Vector3, facing: float) -> void:
 func _shot(shot_name: String, frames := 30) -> void:
 	for i in frames:
 		await get_tree().process_frame
-	RenderingServer.force_draw()  # macOS stops drawing a covered window
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, shot_name])
+	Shots.take(get_viewport(), "%s/%s.png" % [out_dir, shot_name])

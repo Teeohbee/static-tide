@@ -16,3 +16,6 @@ addons/*
 
 # Notes sent from the game with F1 (tools/dev_notes)
 /.devnotes/
+
+# Made for a moment by tools/render.sh
+/override.cfg

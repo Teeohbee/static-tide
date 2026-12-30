@@ -1,6 +1,6 @@
 extends Control
 # Every face PortraitKit draws, in the dialogue box's film look on top and the relay's feed look below.
-#   godot --path . res://tools/portrait_sheet.tscn -- --out=/tmp/portraits.png
+#   tools/render.sh portrait_sheet --out=/tmp/portraits.png
 
 const CELL := 150.0
 var out_path := "/tmp/portraits.png"
@@ -38,6 +38,5 @@ func _draw() -> void:
 func _capture() -> void:
 	for i in 10:
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(out_path)
-	print("saved ", out_path)
-	get_tree().quit()
+	Shots.take(get_viewport(), out_path)
+	Shots.finish(get_tree())

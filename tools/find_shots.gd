@@ -1,6 +1,6 @@
 extends Node
 # Stills of finds out hauling: each on the full sonar, then on the line in the lamplight with its card.
-#   godot --path . --resolution 1280x800 --fixed-fps 30 res://tools/find_shots.tscn -- --out=<folder> [--only=treasures|salvage|hold|lamp] [--from=0] [--count=100] [--line]
+#   tools/render.sh find_shots --fps=30 --out=<folder> [--only=treasures|salvage|hold|lamp] [--from=0] [--count=100] [--line]
 
 const SETTLES := 50  # Frames
 
@@ -43,11 +43,11 @@ func _run(finds: Array, from: int) -> void:
 	_out.hour = NightOut.NIGHT
 	if only in ["hold", "lamp"]:
 		await call("_" + only)
-		get_tree().quit()
+		Shots.finish(get_tree())
 		return
 	for i in finds.size():
 		await _show(SalvageThing.new(finds[i]), "%02d-%s" % [from + i, String(finds[i].name).to_lower().replace(" ", "-").replace("'", "")])
-	get_tree().quit()
+	Shots.finish(get_tree())
 
 func _show(thing: SalvageThing, shot: String) -> void:
 	_out.cast_off("clear")
@@ -109,5 +109,4 @@ func _lamp() -> void:
 func _still(shot: String) -> void:
 	for frame in SETTLES:
 		await get_tree().process_frame
-	RenderingServer.force_draw()  # macOS stops drawing a covered window
-	get_viewport().get_texture().get_image().save_png(folder.path_join(shot + ".png"))
+	Shots.take(get_viewport(), folder.path_join(shot + ".png"))

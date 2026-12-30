@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 
 const MEASURED := 8  # The things the browser version had
 const EACH_WAY := 6  # Lifts of each thing, each way round
+const SPREAD := 12  # Seeds each thing is lifted with
 
 # Mean condition, seconds and share landed over every thing
 func _mean(skill: SteerPlayer.Skill) -> Vector3:
@@ -36,9 +37,25 @@ func test_only_holding_the_button_lands_everything_for_under_half_its_value() ->
 	assert_float(mean.x).is_between(SteerHaul.WORST, 0.5)
 	assert_float(mean.z).is_equal(1.0)
 
-func test_an_average_player_can_land_every_kind_and_every_treasure() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 40
-	for record: Dictionary in SalvageThing.records() + Treasures.all():
-		for i in 4:
-			assert_bool(SteerPlayer.play(SalvageThing.new(record, i % 2 == 0), SteerPlayer.Skill.AVERAGE, rng).landed).override_failure_message(record.name).is_true()
+func test_nobody_who_steers_is_left_winching_for_ever() -> void:
+	for skill: SteerPlayer.Skill in [SteerPlayer.Skill.PRACTISED, SteerPlayer.Skill.AVERAGE, SteerPlayer.Skill.FIRST_TIMER]:
+		for record: Dictionary in SalvageThing.records() + Treasures.all():
+			for i in SPREAD:
+				var rng := RandomNumberGenerator.new()
+				rng.seed = i
+				var haul := SteerPlayer.play(SalvageThing.new(record, i % 2 == 0), skill, rng)
+				assert_bool(haul.landed).override_failure_message("%s, seed %d, %s" % [record.name, i, SteerPlayer.Skill.keys()[skill]]).is_true()
+
+func test_it_finds_a_hold_at_thirty_frames_with_the_pad_a_frame_behind() -> void:
+	const SLOW := 1.0 / 30.0
+	for i in 40:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = i
+		var haul := SteerHaul.new(SalvageThing.named("Fuse box"), rng)
+		var player := SteerPlayer.new(haul, SteerPlayer.Skill.AVERAGE, rng)
+		while not haul.landed and haul.seconds < 90.0:
+			var hold := player.hold
+			var move := player.move
+			player.think(SLOW)
+			haul.step(SLOW, hold, move)
+		assert_bool(haul.landed).override_failure_message("Seed %d" % i).is_true()
