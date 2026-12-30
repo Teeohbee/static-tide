@@ -31,12 +31,13 @@ func test_music_ambience_and_weather_duck_under_voices_and_stings() -> void:
 func test_a_voice_and_everything_found_duck_the_music_about_as_far_as_the_old_chimes_did() -> void:
 	var finds := Audio.CUES.keys().filter(func(cue_name: String) -> bool: return cue_name.begins_with("found_"))
 	assert_int(finds.size()).is_equal(13)
-	var ducks := await _measure_ducks(finds + ["voice"])
-	assert_float(_deepest(ducks["voice 1"])).is_between(11.0, 14.0)
-	ducks.erase("voice 1")
-	for heard: String in ducks:
-		assert_float(_deepest(ducks[heard])).override_failure_message("%s at its deepest: %.1f" % [heard, _deepest(ducks[heard])]).is_between(8.0, 15.0)
-		assert_float(_mean(ducks[heard])).override_failure_message("%s on average: %.1f" % [heard, _mean(ducks[heard])]).is_between(4.0, 7.0)
+	for bus_name: String in [Ambience.MUSIC_BUS, Music.BUS]:
+		var ducks := await _measure_ducks(finds + ["voice"], bus_name)
+		assert_float(_deepest(ducks["voice 1"])).override_failure_message(bus_name).is_between(11.0, 14.0)
+		ducks.erase("voice 1")
+		for heard: String in ducks:
+			assert_float(_deepest(ducks[heard])).override_failure_message("%s, %s at its deepest: %.1f" % [bus_name, heard, _deepest(ducks[heard])]).is_between(8.0, 15.0)
+			assert_float(_mean(ducks[heard])).override_failure_message("%s, %s on average: %.1f" % [bus_name, heard, _mean(ducks[heard])]).is_between(4.0, 7.0)
 
 func test_rain_and_hum_play_on_the_weather_bus() -> void:
 	assert_str(Ambience.hum_player.bus).is_equal(Ambience.WEATHER_BUS)
@@ -56,12 +57,13 @@ func test_a_muted_bus_ducks_nothing() -> void:
 	assert_int(_duckers(Ambience.MUSIC_BUS).size()).is_equal(2)
 	assert_int(_duckers(Music.BUS).size()).is_equal(2)
 
-# How far the music's compressors really pull a steady tone down, in dB every WINDOW seconds, for each sound a cue has.
+# How far a music bus's compressors really pull a steady tone down, in dB every WINDOW seconds, for each sound a cue has.
 # Each gets buses of its own, so they can all play at once
-func _measure_ducks(cue_names: Array) -> Dictionary:
-	var ducks := _duckers(Ambience.MUSIC_BUS)
+func _measure_ducks(cue_names: Array, bus_name: String) -> Dictionary:
+	var ducks := _duckers(bus_name)
 	var tone := _tone()
 	var captures := {}
+	var tones: Array[AudioStreamPlayer] = []
 	var cues: Array[AudioStreamPlayer] = []
 	var first_bus := AudioServer.bus_count
 	var longest := 0.0
@@ -74,7 +76,8 @@ func _measure_ducks(cue_names: Array) -> Dictionary:
 			duck.sidechain = key_bus
 			var capture := AudioEffectCapture.new()
 			capture.buffer_length = 10.0
-			_play_on(_add_bus([duck, capture]), tone, 0.0).play()
+			tones.append(_play_on(_add_bus([duck, capture]), tone, 0.0))
+			tones[-1].play()
 			cues.append(_play_on(key_bus, streams[i], cue.volume_db))
 			captures["%s %d" % [cue_name, i + 1]] = [capture, streams[i].get_length()]
 			longest = maxf(longest, streams[i].get_length())
@@ -91,6 +94,9 @@ func _measure_ducks(cue_names: Array) -> Dictionary:
 	var measured := {}
 	for key: String in captures:
 		measured[key] = _pulled_down(captures[key][0], captures[key][1])
+	# The next to measure gets buses of the same names
+	for player in tones + cues:
+		player.stop()
 	while AudioServer.bus_count > first_bus:
 		AudioServer.remove_bus(AudioServer.bus_count - 1)
 	return measured
