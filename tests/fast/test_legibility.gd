@@ -61,3 +61,15 @@ func test_a_far_off_word_is_a_line_of_its_own() -> void:
 func test_contrast_is_the_web_standards() -> void:
 	assert_float(Legibility.contrast(Color.WHITE, Color.BLACK)).is_equal_approx(21.0, 0.01)
 	assert_float(Legibility.contrast(Color8(119, 119, 119), Color.WHITE)).is_equal_approx(4.48, 0.01)
+
+func test_a_trail_too_faint_to_see_isnt_a_letter() -> void:
+	var whole := _picture(Color.WHITE)
+	whole.fill_rect(Rect2i(26, 18, 3, 12), PAPER + Color8(2, 2, 2, 0))
+	var lines := Legibility.lines(whole, _blank())
+	assert_int(lines.size()).is_equal(1)
+	assert_that(lines[0].at).is_equal(Rect2i(20, 30, 33, 14))
+
+func test_letters_just_strong_enough_to_show_are_still_found_faint() -> void:
+	var lines := Legibility.lines(_picture(PAPER + Color8(4, 4, 4, 0)), _blank())
+	assert_int(lines.size()).is_equal(1)
+	assert_bool(Legibility.is_readable(lines[0])).is_false()
