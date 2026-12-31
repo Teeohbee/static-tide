@@ -8,9 +8,14 @@ Built with Godot 4.8 for SteamOS, controller first. It takes about two hours to 
 
 ## Download
 
-Get it from [the latest release](https://github.com/Teeohbee/static-tide/releases/latest): `StaticTide.exe` for Windows, or
-`StaticTide.x86_64` for Linux. There's nothing to install. Windows may warn that it doesn't know the app, as it isn't signed:
-choose "More info", then "Run anyway".
+Get it from [the latest release](https://github.com/Teeohbee/static-tide/releases/latest). There's nothing to install.
+
+- **Windows:** `StaticTide.exe`. Windows may warn that it doesn't know the app: choose "More info", then "Run anyway".
+- **Mac:** `StaticTide-macOS.zip`, for Apple and Intel Macs. macOS blocks it the first time: open it once, then go to System
+  Settings, Privacy & Security, and choose "Open Anyway".
+- **Linux:** `StaticTide.x86_64`.
+
+The warnings are because the app isn't signed by a registered developer.
 
 ## How it plays
 
@@ -23,8 +28,9 @@ choose "More info", then "Run anyway".
 Storms are rough but never cost you anything. Leaving a night partway puts you back at dusk with nothing.
 
 The game saves after every sale, purchase, conversation and night out, to
-`~/.local/share/godot/app_userdata/Static Tide/save.json` on Linux and
-`%APPDATA%\Godot\app_userdata\Static Tide\save.json` on Windows.
+`~/.local/share/godot/app_userdata/Static Tide/save.json` on Linux,
+`%APPDATA%\Godot\app_userdata\Static Tide\save.json` on Windows and
+`~/Library/Application Support/Godot/app_userdata/Static Tide/save.json` on a Mac.
 
 ## Controls
 
