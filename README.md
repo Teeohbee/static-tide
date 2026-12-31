@@ -6,6 +6,12 @@ haul up what the water kept.
 
 Built with Godot 4.8 for SteamOS, controller first. It takes about two hours to find everything, and there's no ending.
 
+## Download
+
+Get it from [the latest release](https://github.com/Teeohbee/static-tide/releases/latest): `StaticTide.exe` for Windows, or
+`StaticTide.x86_64` for Linux. There's nothing to install. Windows may warn that it doesn't know the app, as it isn't signed:
+choose "More info", then "Run anyway".
+
 ## How it plays
 
 1. **Sail out** from Home. It's always dusk when you leave, and the sea follows the day's weather.
@@ -17,7 +23,8 @@ Built with Godot 4.8 for SteamOS, controller first. It takes about two hours to 
 Storms are rough but never cost you anything. Leaving a night partway puts you back at dusk with nothing.
 
 The game saves after every sale, purchase, conversation and night out, to
-`~/.local/share/godot/app_userdata/Static Tide/save.json` on Linux.
+`~/.local/share/godot/app_userdata/Static Tide/save.json` on Linux and
+`%APPDATA%\Godot\app_userdata\Static Tide\save.json` on Windows.
 
 ## Controls
 
