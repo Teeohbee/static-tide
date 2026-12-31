@@ -16,6 +16,7 @@ const CHANGES_EVERY := 0.15  # Seconds between presses at the quickest
 const CHASES := 4  # Turns back under one gap before they see they're swinging it themselves...
 const GENTLER := 0.6  # ...and steer this much softer with each one after
 const GENTLEST := 0.2
+const GIVES_IN := 100.0  # Seconds before even a stubborn one hooks a long thing nearer its end
 
 var hold := false
 var move := 0.0
@@ -68,7 +69,7 @@ func think(delta: float) -> void:
 		_find_a_hold(delta)
 		return
 	_pressing = false
-	if _haul.too_wide and not _habits.has("stubborn") and not _giving_up:
+	if _haul.too_wide and (not _habits.has("stubborn") or _haul.seconds > GIVES_IN) and not _giving_up:
 		_giving_up = true
 		_wise = true
 		_aim = _choose()

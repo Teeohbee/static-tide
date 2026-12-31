@@ -46,6 +46,19 @@ func test_nobody_who_steers_is_left_winching_for_ever() -> void:
 				var haul := SteerPlayer.play(SalvageThing.new(record, i % 2 == 0), skill, rng)
 				assert_bool(haul.landed).override_failure_message("%s, seed %d, %s" % [record.name, i, SteerPlayer.Skill.keys()[skill]]).is_true()
 
+func test_a_long_thing_hooked_level_can_always_be_let_down_and_hooked_again() -> void:
+	const STEP := 1.0 / 60.0
+	for i in SPREAD:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = i
+		var lamp: Dictionary = SalvageThing.records().filter(func(it: Dictionary) -> bool: return it.name == "Street lamp")[0]
+		var haul := SteerHaul.new(SalvageThing.new(lamp), rng)
+		var player := SteerPlayer.new(haul, SteerPlayer.Skill.ALWAYS_LEVEL, rng)
+		while not haul.landed and haul.seconds < 200.0:
+			player.think(STEP)
+			haul.step(STEP, player.hold, player.move)
+		assert_bool(haul.landed).override_failure_message("seed %d" % i).is_true()
+
 func test_it_finds_a_hold_at_thirty_frames_with_the_pad_a_frame_behind() -> void:
 	const SLOW := 1.0 / 30.0
 	for i in 40:

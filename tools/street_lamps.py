@@ -2,6 +2,7 @@
 # Writes data/street_lamps.json (x, z, which way the arm reaches) from data/night_map.json: run it again if the map changes
 import json
 import math
+import re
 
 CELL = 24
 STEP = 4  # Metres between the points tried
@@ -9,7 +10,9 @@ HALF_STREET = (6, 17)  # From its middle to the nearest wall
 KERB = 2.4  # From the wall
 APART = 20
 AREA = (-770, 150, -200, 300)
-SHOPS, SHOPS_REACH = (-204, 65), 48  # DrownedStreet has lamps of its own
+SHOPS = tuple(map(float, re.search(r"MIDDLE := Vector2\((.*?), (.*?)\)", open("night/drowned_street.gd").read()).groups()))
+TEMPLE = tuple(map(float, re.search(r"TEMPLE := Vector2\((.*?), (.*?)\)", open("night/night_landmarks.gd").read()).groups()))
+KEPT_CLEAR = [(SHOPS, 54), (TEMPLE, 44)]  # DrownedStreet has lamps of its own, and the temple's yard has lanterns
 
 buildings = [b["shape"] for b in json.load(open("data/night_map.json"))["buildings"]]
 near_walls, near_shapes = {}, {}
@@ -69,7 +72,7 @@ def middle_of_the_street(p, room, wall):
 lamps = []
 for x in range(AREA[0], AREA[1], STEP):
     for z in range(AREA[2], AREA[3], STEP):
-        if math.dist((x, z), SHOPS) < SHOPS_REACH or is_indoors((x, z)):
+        if any(math.dist((x, z), at) < reach for at, reach in KEPT_CLEAR) or is_indoors((x, z)):
             continue
         room, wall = nearest_wall((x, z))
         if not 4 <= room < 18:

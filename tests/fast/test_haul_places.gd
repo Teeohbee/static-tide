@@ -70,7 +70,10 @@ func test_heading_for_a_light_pays_off_every_night() -> void:
 		assert_int(night.filter(func(at: Vector2) -> bool: return at in _places.by_lights).size()).is_greater_equal(HaulPlaces.BY_LIGHTS)
 
 func test_nothing_lit_under_the_water_can_be_hit() -> void:
-	assert_float(_map.clearance(NightLandmarks.STREET)).is_greater(BargeHull.RADIUS)
+	for along in range(int(DrownedStreet.REACH.x), int(DrownedStreet.REACH.y), 4):
+		for across: float in [-30.0, -15.0, 0.0, 15.0]:
+			if Vector2(along, across).distance_to(DrownedStreet.SIGN) > 4.0:
+				assert_float(_map.clearance(DrownedStreet.on_the_map(along, across))).is_greater(BargeHull.RADIUS)
 	for shop: Array in DrownedStreet.NORTH + DrownedStreet.SOUTH:
 		assert_float(DrownedStreet.ROAD + float(shop[3])).is_less(-NightMap.DRAUGHT)
 
@@ -79,3 +82,23 @@ func test_the_sea_and_the_things_in_it_are_lit_by_the_same_lamps() -> void:
 	var read := func(path: String) -> Array:
 		return Array(lamps.search(FileAccess.get_file_as_string(path)).strings).slice(1)
 	assert_array(read.call("res://night/night_picture.glsl")).is_equal(read.call("res://night/night_lights.gdshaderinc"))
+
+func test_no_still_water_lies_over_what_is_lit_below() -> void:
+	for at in _places.all:
+		for ground in NightLandmarks.sunken_ground():
+			assert_float(NightMap.outside(ground, at)).override_failure_message("%s" % at).is_greater(HaulPlaces.OFF_THE_LIGHTS - 0.01)
+
+func test_no_place_turns_up_on_most_later_nights() -> void:
+	const NIGHTS := 2000
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var times := {}
+	for i in NIGHTS:
+		for at in _places.deal(rng, HaulNight.THINGS, false):
+			times[at] = int(times.get(at, 0)) + 1
+	for at in _places.all:
+		assert_float(float(times.get(at, 0)) / NIGHTS).override_failure_message("%s" % at).is_between(0.03, 0.45)
+
+func test_the_first_nights_nearest_place_is_by_a_light() -> void:
+	for night in _dealt(true):
+		assert_bool(night[0] in _places.by_lights).is_true()

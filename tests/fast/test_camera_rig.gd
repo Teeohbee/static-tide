@@ -120,6 +120,19 @@ func test_the_sail_camera_never_ends_up_inside_anything_tall() -> void:
 			var eye := _sail_from(eighth * TAU / 8.0).origin
 			assert_float(map.clearance(Vector2(eye.x, eye.z), true)).override_failure_message("%s heading %d/8: %s" % [beside, eighth, eye]).is_greater(0.0)
 
+func test_looking_right_up_by_the_temples_gate_the_camera_stays_out_of_its_roof() -> void:
+	afloat.tilt = CameraRig.SAIL_TILT.x
+	var gate := TempleTop.along(NightLandmarks.TEMPLE, TempleTop.GATE)
+	for off: float in [8.0, 11.0, 14.0]:
+		for around in 16:
+			var beside := gate + Vector2.from_angle(around * TAU / 16.0) * off
+			if map.clearance(beside) < BargeHull.RADIUS:
+				continue
+			tug.position = Vector3(beside.x, 0, beside.y)
+			for eighth in 8:
+				var eye := _sail_from(eighth * TAU / 8.0).origin
+				assert_float(NightMap.outside(NightMap.footprint("gate", gate, TempleTop.TURN), Vector2(eye.x, eye.z))).is_greater(0.0)
+
 func test_a_shake_dies_away_within_a_third_of_a_second() -> void:
 	const STEP := 1.0 / 60.0
 	afloat.snap(CameraRig.Shot.SAIL)

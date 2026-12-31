@@ -4,15 +4,16 @@ global uniform vec4 ward_sonar_light;  // What the sonar's screen throws on whoe
 global uniform vec4 ward_beam;         // Which way the tug's lamp points: x, z, then how bright and how far
 global uniform vec4 ward_beam_from;
 
-// The lantern at Washline, the buoy, then NightLandmarks: machine, street (two), temple, bus, roofs
-const int LAMP_COUNT = 8;
+// The lantern at Washline, the buoy, then NightLandmarks: machine, street (two), temple and its yard, bus, roofs
+const int LAMP_COUNT = 9;
 const vec4 LAMPS[LAMP_COUNT] = {
 	vec4(-538.5, 5.0, 183.0, 16.0),
 	vec4(-1.8, 7.6, 9.8, 8.0),
 	vec4(-116.6, 1.9, 51.6, 9.0),
-	vec4(-188.0, -6.0, 65.0, 20.0),
-	vec4(-220.0, -6.0, 65.0, 20.0),
-	vec4(-300.0, 4.0, -9.5, 10.0),
+	vec4(-214.4, -6.0, 108.2, 20.0),
+	vec4(-249.3, -6.0, 90.1, 20.0),
+	vec4(-460.1, 4.0, -55.7, 10.0),
+	vec4(-458.3, -2.2, -47.4, 70.0),
 	vec4(-201.0, 4.0, 282.0, 9.0),
 	vec4(-392.0, 5.5, 93.0, 5.0)};
 const vec3 LAMP_COLOURS[LAMP_COUNT] = {
@@ -22,15 +23,18 @@ const vec3 LAMP_COLOURS[LAMP_COUNT] = {
 	vec3(1.0, 0.62, 0.34),
 	vec3(0.95, 0.5, 0.42),
 	vec3(1.3, 0.6, 0.28),
+	vec3(1.2, 0.58, 0.32),
 	vec3(1.0, 0.78, 0.45),
 	vec3(1.2, 0.72, 0.32)};
 
-const vec2 STREET = vec2(-204.0, 65.0);  // DrownedStreet.MIDDLE
-const vec2 TEMPLE = vec2(-300.0, -18.0);
+const vec2 STREET = vec2(-232.0, 104.3);  // DrownedStreet.MIDDLE
+const vec2 TEMPLE_YARD = vec2(-459.2, -51.3);  // TempleTop.YARD_MIDDLE along from the tower
+const vec2 STREET_ENDS = vec2(46.0, 58.0);  // Metres from the middle, where its own light and murk start to go, and are gone
+const vec2 YARD_ENDS = vec2(23.0, 33.0);
 
 // The sunken street and temple have light of their own, in murk of their own
 float over_ruins(vec2 p) {
-	return max(1.0 - smoothstep(40.0, 52.0, distance(p, STREET)), 1.0 - smoothstep(11.0, 18.0, distance(p, TEMPLE)));
+	return max(1.0 - smoothstep(STREET_ENDS.x, STREET_ENDS.y, distance(p, STREET)), 1.0 - smoothstep(YARD_ENDS.x, YARD_ENDS.y, distance(p, TEMPLE_YARD)));
 }
 
 const vec2 FLASH = vec2(3.0, 1.0);  // As NightOut has it

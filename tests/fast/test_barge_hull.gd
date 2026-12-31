@@ -55,7 +55,7 @@ func test_it_turns_right_round_from_a_standstill_in_its_own_length() -> void:
 
 func test_driven_at_a_square_post_on_a_slant_it_slides_round() -> void:
 	const START_OFF := 7.5
-	for post: Vector2 in [NightMap.BUOY, NightMap.LANTERN]:
+	for post: Vector2 in [NightMap.BUOY, NightMap.LANTERN, DrownedStreet.on_the_map(DrownedStreet.SIGN.x, DrownedStreet.SIGN.y)]:
 		var tried := 0
 		for turn in 8:
 			var way := Vector2.from_angle(TAU * (turn + 0.5) / 8.0)
@@ -76,3 +76,29 @@ func _gets_past(post: Vector2, way: Vector2) -> bool:
 		if (Vector2(barge.position.x, barge.position.z) - post).dot(way) > 0.0:
 			return true
 	return false
+
+func test_run_hard_into_the_temple_or_its_gate_she_can_always_back_off_and_sail_away() -> void:
+	for engine in Upgrades.max_level("engine") + 1:
+		var levels := {"engine": engine}
+		barge.max_speed = Upgrades.stat(levels, "engine", "speed", Barge.MAX_SPEED)
+		barge.accel = Upgrades.stat(levels, "engine", "accel", Barge.ACCEL)
+		for solid: Vector2 in [NightLandmarks.TEMPLE, TempleTop.along(NightLandmarks.TEMPLE, TempleTop.GATE)]:
+			for turn in 16:
+				var out := Vector2.from_angle(TAU * turn / 16.0)
+				var start := solid + out * 15.0
+				if map.clearance(start) < BargeHull.RADIUS + 1.0:
+					continue
+				barge.position = Vector3(start.x, 0, start.y)
+				barge.heading = atan2(out.x, out.y)
+				barge.velocity = barge.forward() * barge.max_speed
+				_drive(1.0, 5.0)
+				_drive(-1.0, 3.0)
+				assert_float(map.clearance(Vector2(barge.position.x, barge.position.z))).override_failure_message("held on %s from %s, engine %d" % [solid, out, engine]).is_greater(BargeHull.RADIUS)
+				var held := barge.position
+				_drive(1.0, 1.0, 1.0)
+				_drive(1.0, 3.0)
+				assert_float(barge.position.distance_to(held)).override_failure_message("stuck by %s from %s, engine %d" % [solid, out, engine]).is_greater(3.0)
+
+func _drive(throttle: float, seconds: float, rudder := 0.0) -> void:
+	for frame in roundi(seconds / STEP):
+		barge.drive(rudder, throttle, STEP)

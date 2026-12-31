@@ -126,6 +126,11 @@ func test_the_street_lamps_stand_clear_of_the_buildings() -> void:
 				fail("A lamp in the wall at %s" % at)
 				return
 
+func test_no_street_lamp_stands_in_the_drowned_street_or_by_the_temple() -> void:
+	for lamp: Array in JSON.parse_string(FileAccess.get_file_as_string(SunkenCity.LAMPS)):
+		assert_float(NightMap.point(lamp).distance_to(DrownedStreet.MIDDLE)).is_greater(48.0)
+		assert_float(NightMap.point(lamp).distance_to(NightLandmarks.TEMPLE)).is_greater(44.0)
+
 func _as_shapes() -> Array:
 	return _map.data.buildings.map(func(building: Dictionary) -> PackedVector2Array: return NightMap.shape_of(building.shape))
 

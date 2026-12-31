@@ -38,14 +38,15 @@ float depth_below(vec2 u) {
 }
 
 // Lights too far apart for the lamp volume: the lantern at Washline, the buoy, then the landmarks. night_lights.gdshaderinc has them too
-const int LAMP_COUNT = 8;
+const int LAMP_COUNT = 9;
 const vec4 LAMPS[LAMP_COUNT] = vec4[](
 	vec4(-538.5, 5.0, 183.0, 16.0),
 	vec4(-1.8, 7.6, 9.8, 8.0),
 	vec4(-116.6, 1.9, 51.6, 9.0),
-	vec4(-188.0, -6.0, 65.0, 20.0),
-	vec4(-220.0, -6.0, 65.0, 20.0),
-	vec4(-300.0, 4.0, -9.5, 10.0),
+	vec4(-214.4, -6.0, 108.2, 20.0),
+	vec4(-249.3, -6.0, 90.1, 20.0),
+	vec4(-460.1, 4.0, -55.7, 10.0),
+	vec4(-458.3, -2.2, -47.4, 70.0),
 	vec4(-201.0, 4.0, 282.0, 9.0),
 	vec4(-392.0, 5.5, 93.0, 5.0));
 const vec3 LAMP_COLOURS[LAMP_COUNT] = vec3[](
@@ -55,11 +56,14 @@ const vec3 LAMP_COLOURS[LAMP_COUNT] = vec3[](
 	vec3(1.0, 0.62, 0.34),
 	vec3(0.95, 0.5, 0.42),
 	vec3(1.3, 0.6, 0.28),
+	vec3(1.2, 0.58, 0.32),
 	vec3(1.0, 0.78, 0.45),
 	vec3(1.2, 0.72, 0.32));
 
-const vec2 STREET = vec2(-204.0, 65.0);  // DrownedStreet.MIDDLE
-const vec2 TEMPLE = vec2(-300.0, -18.0);
+const vec2 STREET = vec2(-232.0, 104.3);  // DrownedStreet.MIDDLE
+const vec2 TEMPLE_YARD = vec2(-459.2, -51.3);  // TempleTop.YARD_MIDDLE along from the tower
+const vec2 STREET_ENDS = vec2(46.0, 58.0);  // Metres from the middle, where its own light and murk start to go, and are gone
+const vec2 YARD_ENDS = vec2(23.0, 33.0);
 
 const vec2 FLASH = vec2(3.0, 1.0);  // As NightOut has it
 
@@ -189,10 +193,10 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	n.xz *= 1.0 - sign.still;
 	float ring;
 	n.xz += rain_rings(at.xz, to_water, ring) * 0.5;
-	float over_ruins = max(falling(52.0, 40.0, distance(at.xz, STREET)), falling(18.0, 11.0, distance(at.xz, TEMPLE)));
+	float over_ruins = max(falling(STREET_ENDS.y, STREET_ENDS.x, distance(at.xz, STREET)), falling(YARD_ENDS.y, YARD_ENDS.x, distance(at.xz, TEMPLE_YARD)));
 	float from_her = distance(at.xz, sea.tug.xy);
 	float nearby = falling(42.0, 12.0, from_her);
-	float calmer = 1.0 - max(0.62 * over_ruins, 0.75 * max(beam, nearby) * (1.0 - over_ruins));
+	float calmer = 1.0 - max(0.85 * over_ruins, 0.75 * max(beam, nearby) * (1.0 - over_ruins));
 	vec2 r = bent(u, n * vec3(calmer, 1.0, calmer), to_water, 1.1);
 	float below = depth_below(r);
 	ivec2 sunk = pixel(r);
@@ -206,7 +210,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	}
 	if (over_ruins > 0.0) {
 		float murk = exp(-0.17 * max(below, 0.0));
-		c = mix(c, mix(deep, under, murk * (neon ? 0.55 : 0.5)), over_ruins);
+		c = mix(c, mix(deep, under, murk * (neon ? 0.85 : 0.5)), over_ruins);
 		c += sunken_glow(r, to_water) * over_ruins * uNight;
 	}
 	float seen = max(beam * falling(64.0, 16.0, from_her), nearby * 0.75) * (1.0 - over_ruins) * (1.0 - sign.still) * step(below, 90.0) * (neon ? 0.0 : 1.0);
