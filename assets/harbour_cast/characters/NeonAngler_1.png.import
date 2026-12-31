@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://brfw1838t004a"
 path.bptc="res://.godot/imported/NeonAngler_1.png-9d2d19c6a6b94e22c4936c9741c7b5b8.bptc.ctex"
+path.astc="res://.godot/imported/NeonAngler_1.png-9d2d19c6a6b94e22c4936c9741c7b5b8.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/harbour_cast/characters/NeonAngler_1.png"
-dest_files=["res://.godot/imported/NeonAngler_1.png-9d2d19c6a6b94e22c4936c9741c7b5b8.bptc.ctex"]
+dest_files=["res://.godot/imported/NeonAngler_1.png-9d2d19c6a6b94e22c4936c9741c7b5b8.bptc.ctex", "res://.godot/imported/NeonAngler_1.png-9d2d19c6a6b94e22c4936c9741c7b5b8.astc.ctex"]
 
 [params]
 

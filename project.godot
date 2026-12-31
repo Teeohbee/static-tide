@@ -708,6 +708,7 @@ pause={
 
 [rendering]
 
+textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.02, 0.015, 0.04, 1)
 anti_aliasing/quality/screen_space_aa=1
 

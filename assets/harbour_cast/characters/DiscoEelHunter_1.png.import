@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ff4yei4f1r1"
 path.bptc="res://.godot/imported/DiscoEelHunter_1.png-e5f36fb83accf976570d9e7ebb74b092.bptc.ctex"
+path.astc="res://.godot/imported/DiscoEelHunter_1.png-e5f36fb83accf976570d9e7ebb74b092.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/harbour_cast/characters/DiscoEelHunter_1.png"
-dest_files=["res://.godot/imported/DiscoEelHunter_1.png-e5f36fb83accf976570d9e7ebb74b092.bptc.ctex"]
+dest_files=["res://.godot/imported/DiscoEelHunter_1.png-e5f36fb83accf976570d9e7ebb74b092.bptc.ctex", "res://.godot/imported/DiscoEelHunter_1.png-e5f36fb83accf976570d9e7ebb74b092.astc.ctex"]
 
 [params]
 

@@ -1,8 +1,8 @@
 name: Builds
 
 # Pull requests check the export works; pushing a v* tag publishes a
-# GitHub Release with the Linux and Windows builds. steam-tools' launch.sh picks up the Linux one on the next launch.
-# The tests (tests.yml) run alongside, and nothing is published unless they pass and both builds start.
+# GitHub Release with the Linux, Windows and macOS builds. steam-tools' launch.sh picks up the Linux one on the next launch.
+# The tests (tests.yml) run alongside, and nothing is published unless they pass and every build starts.
 on:
   pull_request:
   push:
@@ -38,6 +38,8 @@ jobs:
           test -s build/StaticTide.x86_64
           godot --headless --path . --export-release "Windows" build/StaticTide.exe
           test -s build/StaticTide.exe
+          godot --headless --path . --export-release "macOS" build/StaticTide-macOS.zip
+          test -s build/StaticTide-macOS.zip
 
       # An export can finish with scripts missing: only running it shows that
       - name: Start the exported game
@@ -64,6 +66,14 @@ jobs:
           compression-level: 1
           retention-days: 1
 
+      - name: Keep the macOS build
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-build
+          path: build/StaticTide-macOS.zip
+          compression-level: 1
+          retention-days: 1
+
   windows:
     needs: build
     runs-on: windows-latest
@@ -85,9 +95,31 @@ jobs:
           if (-not (Select-String -Path boot.log -Pattern "Godot Engine")) { throw "The game wrote no log" }
           if (Select-String -Path boot.log -Pattern "SCRIPT ERROR|Failed loading resource") { throw "The game has script or resource errors" }
 
+  macos:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos-build
+          path: build
+
+      - name: Start the exported game
+        run: |
+          ditto -x -k build/StaticTide-macOS.zip app
+          codesign --verify --deep --strict --verbose=2 app/*.app
+          game="$(find app/*.app/Contents/MacOS -type f -perm +111 | head -1)"
+          lipo -archs "$game"
+          perl -e 'alarm shift; exec @ARGV' 120 "$game" --headless --quit-after 300 > boot.log 2>&1 || { tail -50 boot.log; exit 1; }
+          grep "Godot Engine" boot.log
+          if grep -E "SCRIPT ERROR|Failed loading resource" boot.log | sort | uniq -c | sort -rn | head -20 | grep .; then
+            exit 1
+          fi
+
   publish:
     if: github.event_name == 'push'
-    needs: [tests, build, windows]
+    needs: [tests, build, windows, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -102,4 +134,4 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/StaticTide.x86_64 build/StaticTide.exe --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" build/StaticTide.x86_64 build/StaticTide.exe build/StaticTide-macOS.zip --generate-notes

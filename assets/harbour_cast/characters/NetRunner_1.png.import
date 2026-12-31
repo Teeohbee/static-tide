@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://xptsvk7wso1u"
 path.bptc="res://.godot/imported/NetRunner_1.png-3bb52d4e190f13331549fdc8bf3b8830.bptc.ctex"
+path.astc="res://.godot/imported/NetRunner_1.png-3bb52d4e190f13331549fdc8bf3b8830.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/harbour_cast/characters/NetRunner_1.png"
-dest_files=["res://.godot/imported/NetRunner_1.png-3bb52d4e190f13331549fdc8bf3b8830.bptc.ctex"]
+dest_files=["res://.godot/imported/NetRunner_1.png-3bb52d4e190f13331549fdc8bf3b8830.bptc.ctex", "res://.godot/imported/NetRunner_1.png-3bb52d4e190f13331549fdc8bf3b8830.astc.ctex"]
 
 [params]
 

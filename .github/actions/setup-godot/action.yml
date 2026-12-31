@@ -8,7 +8,7 @@ inputs:
     description: "'true' to install gdUnit4 with gd-plug"
     default: "false"
   template:
-    description: "'true' to install the Linux and Windows release export templates"
+    description: "'true' to install the Linux, Windows and macOS release export templates"
     default: "false"
 runs:
   using: composite
@@ -38,7 +38,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.local/share/godot/export_templates/${{ inputs.version }}.stable
-        key: godot-templates-${{ inputs.version }}-linux-windows-release
+        key: godot-templates-${{ inputs.version }}-linux-windows-macos-release
     - name: Download the export templates
       if: inputs.template == 'true' && steps.template.outputs.cache-hit != 'true'
       shell: bash
@@ -46,7 +46,7 @@ runs:
         dest="$HOME/.local/share/godot/export_templates/${{ inputs.version }}.stable"
         mkdir -p "$dest"
         curl -fsSL -o templates.tpz "https://github.com/godotengine/godot-builds/releases/download/${{ inputs.version }}-stable/Godot_v${{ inputs.version }}-stable_export_templates.tpz"
-        unzip -q -j templates.tpz templates/linux_release.x86_64 templates/windows_release_x86_64.exe -d "$dest"
+        unzip -q -j templates.tpz templates/linux_release.x86_64 templates/windows_release_x86_64.exe templates/macos.zip -d "$dest"
         rm templates.tpz
 
     # Only the imported files: Godot checks each against its source's hash, and rebuilds the class cache itself

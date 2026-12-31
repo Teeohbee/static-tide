@@ -50,8 +50,8 @@ A fail means a lot and a pass means little: it reads every word and already know
 
 ## Releases
 
-Push a `v*` tag. CI runs the lint and the fast tests, exports `StaticTide.x86_64` and `StaticTide.exe`, starts each one,
-and publishes both in a GitHub Release. The Steam Machine's launcher picks up the Linux one (`steam/game.conf`).
+Push a `v*` tag. CI runs the lint and the fast tests, exports `StaticTide.x86_64`, `StaticTide.exe` and
+`StaticTide-macOS.zip`, starts each one, and publishes them all in a GitHub Release. The Steam Machine's launcher picks up the Linux one (`steam/game.conf`).
 
 ## Where things are
 
