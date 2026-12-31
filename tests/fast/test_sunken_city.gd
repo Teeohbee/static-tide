@@ -52,6 +52,9 @@ func test_she_never_goes_deeper_than_what_is_kept_clear_in_a_storm() -> void:
 			tug.heading = way * TAU / 8.0
 			for frame in 1500:
 				tug.sea.time += STEP
+				tug.sea.gusts.strength = 1.0
+				tug.sea.gusts.middle = tug.at()
+				tug.sea.gusts.way = Vector2.RIGHT.rotated(frame * 0.004)
 				tug.drive(sin(frame * 0.01) * 0.3, 1.0, STEP)
 				tug.position = Vector3(start.x, 0, start.y) + (tug.position - Vector3(start.x, 0, start.y)).limit_length(20.0)
 				tug._process(STEP)

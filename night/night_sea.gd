@@ -14,6 +14,7 @@ const LIGHT := 0.24  # A light swell
 
 var swell := 0.0  # 0 flat to 1 a storm
 var time := 0.0
+var gusts := NightGusts.new()
 var _ways: Array[Vector4] = []  # Wave number x and z, radians a second, height
 
 func _init() -> void:

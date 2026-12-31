@@ -9,10 +9,12 @@ const TAPS := 0.15  # Seconds
 const READS_FOR := 1.5
 const BY_THE_BUOY := Vector2.ZERO
 
+var late := 0.0  # Seconds it goes between looking up from the helm
 var takes := HaulNight.HOLD  # How many it brings up before going home
 var _way := PackedVector2Array()
 var _bound_for := Vector2.INF
 var _since_tap := 0.0
+var _since_helm := INF
 var _sent := {}
 var _haul: SteerHaul
 var _player: SteerPlayer
@@ -25,6 +27,7 @@ func _init(skill: SteerPlayer.Skill, rng: RandomNumberGenerator) -> void:
 
 func play(out: NightOut, delta: float) -> void:
 	_since_tap += delta
+	_since_helm += delta
 	match out.night.stage:
 		HaulNight.Stage.SAILING:
 			_sail(out)
@@ -72,7 +75,10 @@ func _sail(out: NightOut) -> void:
 		_way.remove_at(0)
 	var aim := to if _way.size() <= AHEAD else _way[AHEAD]
 	var off := angle_difference(out.barge.heading, atan2(-(aim - at).x, -(aim - at).y))
-	_stick(clampf(-off * 2.5, -1.0, 1.0) if absf(off) > 0.04 else 0.0)
+	if _since_helm < late:
+		return
+	_since_helm = 0.0
+	_stick(clampf(-off * (1.5 if late > 0.0 else 2.5), -1.0, 1.0) if absf(off) > 0.04 else 0.0)
 	_trigger(0.3 if absf(off) > 0.7 or left < STOPS_IN else 1.0)
 
 func _next(night: HaulNight, at: Vector2) -> Vector2:

@@ -117,11 +117,15 @@ func _exit_tree() -> void:
 
 # What night_sea.glslinc reads
 func sea_uniforms() -> RID:
-	var turn := tug.global_basis.get_euler().y
-	_sea_buffer = _fill(_sea_buffer, PackedFloat32Array([sea.swell, sea.time, bolt(), struck_at,
-		tug.global_position.x, tug.global_position.z, sin(turn), cos(turn),
-		work_lamp.x, work_lamp.y, work_lamp.z, work_lamp.w, afterglow, haze, 0.0, 0.0]))
+	_sea_buffer = _fill(_sea_buffer, sea_numbers())
 	return _sea_buffer
+
+func sea_numbers() -> PackedFloat32Array:
+	var turn := tug.global_basis.get_euler().y
+	return PackedFloat32Array([sea.swell, sea.time, bolt(), struck_at,
+		tug.global_position.x, tug.global_position.z, sin(turn), cos(turn),
+		work_lamp.x, work_lamp.y, work_lamp.z, work_lamp.w, afterglow, haze, sea.gusts.strength, 0.0,
+		sea.gusts.middle.x, sea.gusts.middle.y, sea.gusts.way.x, sea.gusts.way.y])
 
 # What still_water.glslinc reads: the signs, then the lamp
 func still_uniforms() -> RID:
