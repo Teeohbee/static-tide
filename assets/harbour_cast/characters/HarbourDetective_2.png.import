@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dii07cxe63hgt"
 path.bptc="res://.godot/imported/HarbourDetective_2.png-18e86ba43928be2cc8393a9189930096.bptc.ctex"
+path.astc="res://.godot/imported/HarbourDetective_2.png-18e86ba43928be2cc8393a9189930096.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/harbour_cast/characters/HarbourDetective_2.png"
-dest_files=["res://.godot/imported/HarbourDetective_2.png-18e86ba43928be2cc8393a9189930096.bptc.ctex"]
+dest_files=["res://.godot/imported/HarbourDetective_2.png-18e86ba43928be2cc8393a9189930096.bptc.ctex", "res://.godot/imported/HarbourDetective_2.png-18e86ba43928be2cc8393a9189930096.astc.ctex"]
 
 [params]
 

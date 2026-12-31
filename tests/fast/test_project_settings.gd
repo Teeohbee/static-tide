@@ -27,10 +27,12 @@ func test_the_dev_notes_are_left_out_of_every_build() -> void:
 			continue
 		assert_str(str(presets.get_value(section, "exclude_filter"))).override_failure_message(section).contains("tools/dev_notes/*")
 
-func test_linux_and_windows_ship_the_same_files() -> void:
+func test_every_build_ships_the_same_files() -> void:
 	var presets := ConfigFile.new()
 	assert_int(presets.load("res://export_presets.cfg")).is_equal(OK)
 	assert_str(str(presets.get_value("preset.0", "platform"))).is_equal("Linux")
 	assert_str(str(presets.get_value("preset.1", "platform", ""))).is_equal("Windows Desktop")
-	for key: String in ["export_filter", "include_filter", "exclude_filter"]:
-		assert_str(str(presets.get_value("preset.1", key))).override_failure_message(key).is_equal(str(presets.get_value("preset.0", key)))
+	assert_str(str(presets.get_value("preset.2", "platform", ""))).is_equal("macOS")
+	for preset: String in ["preset.1", "preset.2"]:
+		for key: String in ["export_filter", "include_filter", "exclude_filter"]:
+			assert_str(str(presets.get_value(preset, key))).override_failure_message("%s %s" % [preset, key]).is_equal(str(presets.get_value("preset.0", key)))

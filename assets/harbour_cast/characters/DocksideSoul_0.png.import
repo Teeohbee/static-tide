@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkga7fxrfphlf"
 path.bptc="res://.godot/imported/DocksideSoul_0.png-67e403608917c4953cbdfea4750fa3e9.bptc.ctex"
+path.astc="res://.godot/imported/DocksideSoul_0.png-67e403608917c4953cbdfea4750fa3e9.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/harbour_cast/characters/DocksideSoul_0.png"
-dest_files=["res://.godot/imported/DocksideSoul_0.png-67e403608917c4953cbdfea4750fa3e9.bptc.ctex"]
+dest_files=["res://.godot/imported/DocksideSoul_0.png-67e403608917c4953cbdfea4750fa3e9.bptc.ctex", "res://.godot/imported/DocksideSoul_0.png-67e403608917c4953cbdfea4750fa3e9.astc.ctex"]
 
 [params]
 

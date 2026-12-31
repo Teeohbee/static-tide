@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bu81w01iq0b4e"
 path.bptc="res://.godot/imported/DeepDiver_0.png-2fc9fccf3d9ba8d0fcaf035ef8857785.bptc.ctex"
+path.astc="res://.godot/imported/DeepDiver_0.png-2fc9fccf3d9ba8d0fcaf035ef8857785.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/harbour_cast/characters/DeepDiver_0.png"
-dest_files=["res://.godot/imported/DeepDiver_0.png-2fc9fccf3d9ba8d0fcaf035ef8857785.bptc.ctex"]
+dest_files=["res://.godot/imported/DeepDiver_0.png-2fc9fccf3d9ba8d0fcaf035ef8857785.bptc.ctex", "res://.godot/imported/DeepDiver_0.png-2fc9fccf3d9ba8d0fcaf035ef8857785.astc.ctex"]
 
 [params]
 
