@@ -77,11 +77,47 @@ func _gets_past(post: Vector2, way: Vector2) -> bool:
 			return true
 	return false
 
+func test_a_slow_hand_heading_out_for_any_find_hardly_ever_sticks_on_the_tank_by_home() -> void:
+	const TANK := Vector2(-65.09, 22.79)
+	var tried := 0
+	var held: Array[String] = []
+	for place in HaulPlaces.new(map).all:
+		var way := (place - TANK).normalized()
+		if way.dot(TANK.normalized()) < 0.5 or place.distance_to(TANK) < 30.0:
+			continue
+		for engine in Upgrades.max_level("engine") + 1:
+			_fit(engine)
+			for aside: float in [-0.8, 0.0, 0.8]:
+				tried += 1
+				var start := TANK - way * 10.0 + way.orthogonal() * aside
+				barge.position = Vector3(start.x, 0, start.y)
+				barge.heading = atan2(-way.x, -way.y)
+				barge.velocity = barge.forward() * barge.max_speed
+				if not _steers_past(TANK, way, place):
+					held.append("%s, %.1f aside, engine %d" % [place, aside, engine])
+	assert_int(tried).is_greater(200)
+	assert_float(held.size() / float(tried)).override_failure_message("held %d times of %d, bound for %s" % [held.size(), tried, held]).is_less(0.05)
+
+func _steers_past(post: Vector2, way: Vector2, aim: Vector2) -> bool:
+	const LOOKS_UP := 24  # Frames
+	var rudder := 0.0
+	for frame in roundi(15.0 / STEP):
+		var at := Vector2(barge.position.x, barge.position.z)
+		if (at - post).dot(way) > 0.0:
+			return true
+		if frame % LOOKS_UP == 0:
+			rudder = clampf(angle_difference(barge.heading, atan2(at.x - aim.x, at.y - aim.y)) * -1.5, -1.0, 1.0)
+		barge.drive(rudder, 1.0, STEP)
+	return false
+
+func _fit(engine: int) -> void:
+	var levels := {"engine": engine}
+	barge.max_speed = Upgrades.stat(levels, "engine", "speed", Barge.MAX_SPEED)
+	barge.accel = Upgrades.stat(levels, "engine", "accel", Barge.ACCEL)
+
 func test_run_hard_into_the_temple_or_its_gate_she_can_always_back_off_and_sail_away() -> void:
 	for engine in Upgrades.max_level("engine") + 1:
-		var levels := {"engine": engine}
-		barge.max_speed = Upgrades.stat(levels, "engine", "speed", Barge.MAX_SPEED)
-		barge.accel = Upgrades.stat(levels, "engine", "accel", Barge.ACCEL)
+		_fit(engine)
 		for solid: Vector2 in [NightLandmarks.TEMPLE, TempleTop.along(NightLandmarks.TEMPLE, TempleTop.GATE)]:
 			for turn in 16:
 				var out := Vector2.from_angle(TAU * turn / 16.0)

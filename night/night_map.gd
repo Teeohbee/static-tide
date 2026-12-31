@@ -66,20 +66,24 @@ func _leave_standing(shape: PackedVector2Array, is_wash: bool, roof: float) -> v
 	var kind := rng.next()
 	if is_wash:
 		if kind < 0.6:
-			_stand("pole", at, turn, roof, rng.next() * 2.4)
+			_add(_stand("pole", at, turn, roof, rng.next() * 2.4), false)
 		return
+	var ground := PackedVector2Array()  # One solid, or her bow wedges between the two
 	if kind < 0.7:
-		_stand("hut" if kind < 0.4 else "tank", at, turn, roof)
+		ground.append_array(_stand("hut" if kind < 0.4 else "tank", at, turn, roof))
 	if kind > 0.55 or kind < 0.15:
-		_stand("mast", at + Vector2(1.8, 0.8).rotated(-turn), turn, roof)
+		ground.append_array(_stand("mast", at + Vector2(1.8, 0.8).rotated(-turn), turn, roof))
+	_add(Geometry2D.convex_hull(ground).slice(1), false)
 
-func _stand(kind: String, at: Vector2, turn: float, roof: float, lean := 0.0) -> void:
+func _stand(kind: String, at: Vector2, turn: float, roof: float, lean := 0.0) -> PackedVector2Array:
 	stands.append({"kind": kind, "at": at, "turn": turn, "roof": roof, "lean": lean})
-	_add(footprint(kind, at, turn), false)
+	return footprint(kind, at, turn)
 
 # The ground a thing covers, turned the way the kit turns it
 static func footprint(kind: String, at: Vector2, turn: float) -> PackedVector2Array:
 	var size: Vector2 = FOOTPRINTS[kind]
+	if kind == "tank":
+		return Transform2D(-turn, at) * _round(size.x / 2.0)
 	return Transform2D(-turn, at) * _box(Rect2(-size / 2.0, size))
 
 static func middle(shape: PackedVector2Array) -> Vector2:
@@ -96,6 +100,12 @@ static func shape_of(ring: Array) -> PackedVector2Array:
 
 static func point(p: Array) -> Vector2:
 	return Vector2(p[0], p[1])
+
+static func _round(radius: float) -> PackedVector2Array:
+	var shape := PackedVector2Array()
+	for i in 12:
+		shape.append(Vector2.from_angle(TAU * i / 12.0) * radius)
+	return shape
 
 static func _box(r: Rect2) -> PackedVector2Array:
 	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
