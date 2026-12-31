@@ -1,5 +1,5 @@
 name: Set up Godot and the project
-description: Installs a cached headless Godot and imports the project, with the test addons or the Linux export template if asked.
+description: Installs a cached headless Godot and imports the project, with the test addons or the export templates if asked.
 inputs:
   version:
     description: Godot version, like 4.8
@@ -8,7 +8,7 @@ inputs:
     description: "'true' to install gdUnit4 with gd-plug"
     default: "false"
   template:
-    description: "'true' to install the Linux release export template"
+    description: "'true' to install the Linux and Windows release export templates"
     default: "false"
 runs:
   using: composite
@@ -32,21 +32,21 @@ runs:
       shell: bash
       run: echo "$HOME/godot" >> "$GITHUB_PATH"
 
-    - name: Cache the export template
+    - name: Cache the export templates
       if: inputs.template == 'true'
       id: template
       uses: actions/cache@v6
       with:
         path: ~/.local/share/godot/export_templates/${{ inputs.version }}.stable
-        key: godot-template-${{ inputs.version }}-linux-release
-    - name: Download the export template
+        key: godot-templates-${{ inputs.version }}-linux-windows-release
+    - name: Download the export templates
       if: inputs.template == 'true' && steps.template.outputs.cache-hit != 'true'
       shell: bash
       run: |
         dest="$HOME/.local/share/godot/export_templates/${{ inputs.version }}.stable"
         mkdir -p "$dest"
         curl -fsSL -o templates.tpz "https://github.com/godotengine/godot-builds/releases/download/${{ inputs.version }}-stable/Godot_v${{ inputs.version }}-stable_export_templates.tpz"
-        unzip -q -j templates.tpz templates/linux_release.x86_64 -d "$dest"
+        unzip -q -j templates.tpz templates/linux_release.x86_64 templates/windows_release_x86_64.exe -d "$dest"
         rm templates.tpz
 
     # Only the imported files: Godot checks each against its source's hash, and rebuilds the class cache itself

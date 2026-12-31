@@ -1,8 +1,8 @@
-name: Linux build
+name: Builds
 
 # Pull requests check the export works; pushing a v* tag publishes a
-# GitHub Release, which steam-tools' launch.sh picks up on the next launch.
-# The tests (tests.yml) run alongside the build, and nothing is published unless both pass.
+# GitHub Release with the Linux and Windows builds. steam-tools' launch.sh picks up the Linux one on the next launch.
+# The tests (tests.yml) run alongside, and nothing is published unless they pass and both builds start.
 on:
   pull_request:
   push:
@@ -36,6 +36,8 @@ jobs:
           mkdir -p build
           godot --headless --path . --export-release "Linux" build/StaticTide.x86_64
           test -s build/StaticTide.x86_64
+          godot --headless --path . --export-release "Windows" build/StaticTide.exe
+          test -s build/StaticTide.exe
 
       # An export can finish with scripts missing: only running it shows that
       - name: Start the exported game
@@ -54,9 +56,38 @@ jobs:
           compression-level: 1
           retention-days: 1
 
+      - name: Keep the Windows build
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-build
+          path: build/StaticTide.exe
+          compression-level: 1
+          retention-days: 1
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-build
+          path: build
+
+      - name: Start the exported game
+        shell: pwsh
+        run: |
+          $game = Start-Process build/StaticTide.exe -ArgumentList "--headless", "--quit-after", "300", "--log-file", "$PWD/boot.log" -PassThru
+          $handle = $game.Handle
+          if (-not $game.WaitForExit(120000)) { $game.Kill(); Get-Content boot.log -Tail 50; throw "The game didn't quit" }
+          Get-Content boot.log -Tail 50
+          if ($game.ExitCode -ne 0) { throw "The game quit with $($game.ExitCode)" }
+          if (-not (Select-String -Path boot.log -Pattern "Godot Engine")) { throw "The game wrote no log" }
+          if (Select-String -Path boot.log -Pattern "SCRIPT ERROR|Failed loading resource") { throw "The game has script or resource errors" }
+
   publish:
     if: github.event_name == 'push'
-    needs: [tests, build]
+    needs: [tests, build, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -64,10 +95,11 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v8
         with:
-          name: linux-build
+          pattern: "*-build"
+          merge-multiple: true
           path: build
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/StaticTide.x86_64 --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" build/StaticTide.x86_64 build/StaticTide.exe --generate-notes
