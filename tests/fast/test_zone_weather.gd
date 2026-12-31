@@ -53,14 +53,31 @@ func test_only_sea_fog_brings_the_mist_down_and_it_is_nearly_dry() -> void:
 	assert_float(home.look.mist).is_greater(downpour * 2.0)
 	assert_float(home.look.rain).is_less(Calendar.RAIN["drizzle"])
 
-func test_lightning_lights_home_for_two_frames() -> void:
+func _choose_effects(effects: int) -> void:
+	home.settings.screen_effects = effects
+	home.apply_settings()
+
+func test_lightning_lights_home_for_under_a_second() -> void:
+	Ambience.lightning.emit(1.0)
 	await get_tree().process_frame
-	home.flash(1.0)
+	assert_float(home.look.lightning.light).is_greater(0.5)
+	for frame in 60:
+		await get_tree().process_frame
+	assert_float(home.look.lightning.light).is_zero()
+
+func test_with_screen_effects_off_home_has_the_thunder_without_the_flash() -> void:
+	_choose_effects(GameSettings.EFFECTS_OFF)
+	Ambience.lightning.emit(1.0)
 	await get_tree().process_frame
-	assert_float(home.look.flash).is_greater(0.5)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	assert_float(home.look.flash).is_zero()
+	assert_float(home.look.lightning.light).is_zero()
+
+func test_only_full_screen_effects_let_signs_stutter() -> void:
+	home.apply_weather_look("storm")
+	for effects: int in [GameSettings.EFFECTS_FULL, GameSettings.EFFECTS_REDUCED, GameSettings.EFFECTS_OFF]:
+		_choose_effects(effects)
+		var stutters := effects == GameSettings.EFFECTS_FULL
+		assert_bool(home.look.signs_stutter()).is_equal(stutters)
+		assert_float(WardLook.SURFACE.get_shader_parameter("flicker")).is_equal(float(stutters))
 
 func test_a_clear_night_stops_the_rain() -> void:
 	GameState.hour = 23.0

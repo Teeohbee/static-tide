@@ -123,6 +123,26 @@ vec3 foam_light() {
 	return mix(ward.light_up.rgb, vec3(0.62, 0.70, 0.74), 0.42 * uNight);
 }
 
+// The last of an amber sunset, low behind the western skyline
+const vec3 AMBER = vec3(0.86, 0.38, 0.12);
+
+float westward(vec3 rd) {
+	return mix(0.15, 1.0, smoothstep(-0.1, 0.95, -rd.x / max(length(rd.xz), 0.01)));
+}
+
+vec3 afterglow(vec3 c, vec3 rd) {
+	float low = exp(-max(rd.y, 0.0) * 7.0) * westward(rd) + (nz(vec2(rd.z * 0.7, rd.y * 5.0)).r - 0.5) * 0.12;
+	return mix(c, AMBER, floor(clamp(low, 0.0, 1.0) * 6.0 + 0.3) / 6.0 * 0.62 * sea.air.x * uNight);
+}
+
+// Haze in flat banks over what's far off. The buoy and the lights to steer by are drawn after it
+vec3 hazed(vec3 c, vec3 rd, float far) {
+	float wisps = nz(vec2(atan(rd.x, -rd.z) * 0.6 + uT * 0.002, rd.y * 3.0)).r - 0.5;
+	float thick = exp(-abs(rd.y) * 5.0) + wisps * 0.45;
+	thick = floor(clamp(thick, 0.0, 1.0) * 5.0 + 0.3) / 5.0 * smoothstep(130.0, 330.0, far);
+	return mix(c, ward.fog.rgb * 0.7 + vec3(0.22, 0.20, 0.21) * uNight, thick * 0.75 * sea.air.y);
+}
+
 // The swell in flat tones: dark in the troughs and on the faces, green where the light comes through a crest
 vec3 swell_shade(vec3 c, vec3 at, vec3 wave, float to_water) {
 	if (uSwell < 0.001) {
@@ -133,12 +153,13 @@ vec3 swell_shade(vec3 c, vec3 at, vec3 wave, float to_water) {
 	float up = wave.x / uSwell + wobble * open_sea;
 	float faces = dot(wave.yz, WIND) + wobble * 0.08 * uSwell;
 	vec3 lit = ward.shallow.rgb + foam_light() * 0.09;
+	float struck = smoothstep(0.38, 0.56, lit.g) * uNight;  // Lightning shows no colour in it
 	c = mix(c, c * 0.55, step(0.045, faces));
 	c *= mix(1.0, 0.75, step(up, -0.50));
-	c = mix(c, lit * vec3(0.95, 1.18, 1.12), step(faces, -0.03) * 0.42 * open_sea);
+	c = mix(c, lit * vec3(0.95, 1.18, 1.12), step(faces, -0.03) * 0.42 * open_sea * (1.0 - struck));
 	float through = mix(0.25, 1.0, smoothstep(0.2, 0.8, uSwell));  // Only a big sea lets much light through its crests
-	c = mix(c, lit * vec3(1.10, 1.50, 1.40), step(0.62, up) * 0.45 * through);
-	return mix(c, lit * vec3(1.35, 2.00, 1.80), step(1.05, up) * 0.50 * through);
+	c = mix(c, lit * vec3(1.10, 1.50, 1.40), step(0.62, up) * 0.45 * through * (1.0 - struck));
+	return mix(c, lit * vec3(1.35, 2.00, 1.80), step(1.05, up) * 0.50 * through * (1.0 - struck));
 }
 
 // White water: torn along the crests, then lace on the backs and long streaks down the wind
@@ -250,6 +271,7 @@ vec3 water(vec2 u, vec3 at, float to_water, vec3 rd) {
 	c += vec3(0.21, 0.10, 0.025) * floor(smoothstep(0.10, 0.90, round_her) * 5.0 + 0.3) / 5.0 * (0.22 + 0.5 * w.band) * uNight;
 	c = mix(c, stroke, w.pen * mix(0.70, 0.85, uNight));
 	c = mix(c, mix(ward.light_up.rgb * 1.1, back + 0.2, uNight * 0.6), step(0.3, ring) * 0.8);
+	c = mix(c, AMBER * 0.8, westward(rd) * sea.air.x * uNight * smoothstep(25.0, 170.0, to_water) * (0.12 + 0.34 * w.band));
 	c = mix(white_water(c, at, wave, to_water), c, sign.still);
 	vec3 calm = mix(ward.horizon.rgb, ward.zenith.rgb, 0.35) + vec3(0.015, 0.065, 0.075) * uNight;
 	c = mix(c, calm, sign.still * 0.72 * smoothstep(10.0, 30.0, to_water));
@@ -312,6 +334,22 @@ vec3 bloom(vec3 lamp, vec3 rd, float far, float power) {
 	return vec3(1.0, 0.60, 0.26) * glow * power;
 }
 
+// One bolt behind the city, for as long as the flash lasts
+vec3 bolt(vec3 c, vec3 rd) {
+	float lit = sea.swell.z;
+	if (lit < 0.30 || rd.y < 0.0) {
+		return c;
+	}
+	float aside = mod(atan(rd.x, -rd.z) - sea.swell.w + 3.14159265, 6.2831853) - 3.14159265;
+	float seed = sea.swell.w * 7.0;
+	float bends = (nz(vec2(rd.y * 0.55 + seed, 0.2)).r - 0.5) * 0.20 + (nz(vec2(rd.y * 2.6 + seed, 0.7)).g - 0.5) * 0.09;
+	float fork = (nz(vec2(rd.y * 0.9 + seed, 0.9)).r - 0.5) * 0.55 + (rd.y - 0.30) * -0.5;
+	float line = falling(0.0046, 0.0020, abs(aside - bends)) * step(rd.y, 0.62);
+	line = max(line, falling(0.0026, 0.0010, abs(aside - bends - fork * max(0.30 - rd.y, 0.0) * 2.0)) * step(0.09, rd.y) * step(rd.y, 0.30));
+	float halo = falling(0.10, 0.0, abs(aside - bends)) * step(rd.y, 0.62) * 0.35;
+	return mix(c, vec3(1.0), max(line, halo) * smoothstep(0.30, 0.55, lit));
+}
+
 void main() {
 	vec3 rd = ray(uv);
 	vec3 at;
@@ -319,7 +357,11 @@ void main() {
 	float to_thing;
 	bool wet = meets_water(rd, depth_of(uv), at, to_water, to_thing);
 	vec3 c = wet ? water(uv, at, to_water, rd) : thing(uv, rd, to_thing);
+	if (!wet && to_thing >= NOTHING) {
+		c = bolt(afterglow(c, rd), rd);
+	}
 	float far = wet ? to_water : to_thing > 0.0 ? to_thing : 1000.0;
+	c = hazed(c, rd, far);
 	c += bloom(sea.work_lamp.xyz, rd, far, 0.12 * sea.work_lamp.w);
 	float glint = buoy_glint(rd, far);
 	c = mix(c, mix(LAMP_COLOURS[1], vec3(0.85, 1.0, 0.85), smoothstep(0.8, 1.0, glint) * 0.7), glint);

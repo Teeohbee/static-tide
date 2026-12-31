@@ -19,6 +19,7 @@ const TUG_LAMP := 1.1
 const MOVED := 0.06  # Metres a mover goes before its shadow is drawn again
 const SHADOW_FRAMES := 3
 const LIGHT_SHADOW_FRAMES := 8
+const MIST := 0.012  # Fog's own thickness, times how much more than usual the weather brings
 
 var hour := 23.5
 var rain := 0.0
@@ -33,7 +34,12 @@ var sky := WeatherLook.OVERCAST
 var slant := 0.0  # How far the wind leans the rain
 var streak_length := 0.35
 var broken_signs := false
-var flash := 0.0
+var lightning := Lightning.new()
+var screen_effects := GameSettings.EFFECTS_FULL:  # Anything less holds failing and storm-struck signs steady
+	set(value):
+		screen_effects = value
+		lightning.effects = value
+		_hold_the_signs(SURFACE)
 var lamps_lit := 0  # How many the light was last worked out from
 var lamps_held := -1.0  # The share of lamps lit, when something other than the hour says so
 var movers: Array[Node3D] = []  # What casts a moving shadow
@@ -80,6 +86,7 @@ func _ready() -> void:
 	_sun_camera.far = SUN_FAR_CLIP
 	_sun_camera.cull_mask = 1
 	dress(SURFACE)
+	Ambience.lightning.connect(strike)
 	_apply()
 	_lamps_moved = true  # The towers aren't in the tree yet
 
@@ -96,6 +103,27 @@ func dress(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"shadow_map", shared.shadow)
 	material.set_shader_parameter(&"lamp_light", shared.lamp_light)
 	material.set_shader_parameter(&"lamp_direction", shared.lamp_direction)
+
+func strike(closeness: float) -> void:
+	if can_process():  # Or it would wait, and flash as a held game carries on
+		lightning.strike(closeness)
+
+func signs_stutter() -> bool:
+	return broken_signs and screen_effects == GameSettings.EFFECTS_FULL
+
+func _hold_the_signs(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"flicker", 1.0 if screen_effects == GameSettings.EFFECTS_FULL else 0.0)
+
+# How one of Calendar.WEATHERS looks: its sky, rain, wind, fog and signs
+func wear(weather: String) -> void:
+	var look: Dictionary = WeatherLook.LOOKS[weather]
+	rain = Calendar.RAIN[weather]
+	mist = maxf(float(look.fog) - 1.0, 0.0) * MIST
+	clear_air = minf(look.fog, 1.0)
+	sky = WeatherLook.sky(weather)
+	slant = WeatherLook.slant(look.wind)
+	streak_length = look.streak_length
+	broken_signs = look.broken_signs
 
 # Draws the ward's picture through this camera, and mirrors it in the water
 func follow(camera: Camera3D) -> void:
@@ -116,6 +144,7 @@ func lamps_moved() -> void:
 func _process(delta: float) -> void:
 	if clock_running:
 		time += delta
+	lightning.step(delta)
 	_apply()
 	_place_mirror()
 
@@ -124,15 +153,15 @@ func _apply() -> void:
 	state.fog_density = state.fog_density * clear_air + mist
 	if lamps_held >= 0.0:
 		state.lamps = lamps_held
-	if flash > 0.0:
-		state.flash(flash)
+	if lightning.light > 0.0:
+		state.flash(lightning.light)
 	_set_global(&"ward_time", time)
 	_set_global(&"ward_sunlight", _with(state.sunlight, state.rain))
 	_set_global(&"ward_light_up", _with(state.light_up, state.night))
 	_set_global(&"ward_light_down", _with(state.light_down, state.day))
 	_set_global(&"ward_zenith", _with(state.zenith, state.lamps))
 	_set_global(&"ward_horizon", _with(state.horizon, state.city))
-	_set_global(&"ward_broken_signs", 1.0 if broken_signs else 0.0)
+	_set_global(&"ward_broken_signs", float(signs_stutter()))
 	var sun := state.towards_sun
 	_set_global(&"ward_sun", Vector4(sun.x, sun.y, sun.z, state.adverts))
 	_tug_lamp_now = _tug_lamp()

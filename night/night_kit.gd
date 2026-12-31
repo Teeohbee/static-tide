@@ -7,6 +7,7 @@ const SEEN_DOWN_TO := -15.0
 const WALLS := ["wallA", "wallB", "wallC", "slab", "sheet2", "tarp3", "hull2"]
 const DEAD_LAMP_EVERY := 7
 const WARNING_EVERY := 21
+const FOOTS := {"hut": Vector2(2.6, 2.2), "tank": Vector2(1.7, 1.7), "mast": Vector2(0.4, 0.4), "pole": Vector2(0.4, 0.4)}  # What holds each up off its roof
 const CITY_WEST := -810.0
 const CITY_NORTH := -240.0
 
@@ -84,6 +85,9 @@ func _on_the_roof(at: Vector2, top: float) -> void:
 
 func _still_stands(thing: Dictionary) -> void:
 	push(thing.at.x, -NightMap.DRAUGHT, thing.at.y, thing.turn)
+	var foot: Vector2 = FOOTS[thing.kind]
+	var down: float = -NightMap.DRAUGHT - thing.roof + 0.1
+	box(Vector3(0, 0.1 - down * 0.5, 0), Vector3(foot.x, down, foot.y), "wallB")
 	match thing.kind:
 		"hut": _hut(NightMap.DRAUGHT)
 		"tank": roof_tank(Vector3.ZERO, 1.0, rng)

@@ -6,7 +6,7 @@ const Role := WardPalette.Role
 const EXACT := {"exact": true}
 const CELL := 50.0
 const SEABED := DrownedStreet.ROAD - 0.3
-const CLEAR_OF_HER := -1.48  # Nothing here reaches higher: her keel comes this near in the trough of a light swell
+const SPARE := 0.02  # Metres a thing may stand over the depth that's clear of her
 const LAYER := 1 << 2  # Out of the mirror's sight
 const SEEN_WITHIN := 120.0  # Metres from the camera to a cell's middle: past that the murk hides all of it
 const REGION := Rect2(-1000, -250, 1250, 750)
@@ -80,7 +80,7 @@ static func roof(kit: WardKit, shape: PackedVector2Array, top: float) -> void:
 	var at := NightMap.middle(shape)
 	var r := WardRng.new(int(absf(at.x * 13.0 + at.y * 5.0)))
 	var decay := WardRng.new(int(absf(at.x * 17.0 + at.y * 3.0)))
-	var room := CLEAR_OF_HER - top
+	var room := SPARE - NightMap.clear_of_her(shape) - top
 	var hole := fallen_in(shape, top)
 	var is_ruin := not _by_the_street(shape)
 	_parapet(kit, shape, top, minf(0.7, room), decay, is_ruin)
@@ -191,7 +191,7 @@ static func fallen_in(shape: PackedVector2Array, top: float) -> PackedVector2Arr
 	for i in TRIES:
 		var at := around.position + around.size * Vector2(r.next(), r.next())
 		var wide := 2.6 + r.next() * 2.4
-		if -NightMap.outside(shape, at) < wide + 0.8 or (top >= -NightMap.DRAUGHT and at.distance_to(middle) < wide + 3.0):
+		if -NightMap.outside(shape, at) < wide + 0.8 or (top >= -NightMap.clear_of_her(shape) - 0.001 and at.distance_to(middle) < wide + 3.0):
 			continue
 		for corner in 9:
 			ring.append(at + Vector2.from_angle((corner + r.next() * 0.5) / 9.0 * TAU) * wide * (0.65 + 0.35 * r.next()))

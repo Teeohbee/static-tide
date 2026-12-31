@@ -54,11 +54,13 @@ func test_tying_up_wakes_at_home_with_the_finds_on_deck() -> void:
 	var day := GameState.day
 	var credits := GameState.credits
 	out.night.results.append({"name": "Tin trunk", "condition": 1.0, "worth": 20, "fetched": 20})
+	Ambience.thunder._rumbles.append([60.0, 3000.0, 0.0])
 	out._tie_up()
 	GameState.load_from_disk()
 	assert_int(GameState.haul_value()).is_equal(20)
 	assert_int(GameState.day).is_equal(day + 1)
 	assert_bool(await _until(func() -> bool: return _only_child() is Home)).is_true()
+	assert_array(Ambience.thunder._rumbles).is_empty()
 	var home := _only_child() as Home
 	assert_int(home.mode).is_not_equal(Zone.Mode.TITLE)
 	assert_int(home.haul_on_deck.get_child_count()).is_equal(1)
@@ -305,10 +307,74 @@ func test_on_toggle_the_next_lift_starts_with_the_winch_off() -> void:
 	await _frames(10)
 	assert_bool(out.night.current.haul.hooked).is_false()
 
-func test_only_clear_days_leave_the_sea_calm() -> void:
-	assert_float(NightOut.swell_in("clear")).is_equal(0.0)
-	for weather: String in ["downpour", "sunset", "storm"]:
-		assert_float(NightOut.swell_in(weather)).is_equal(NightSea.LIGHT)
+func test_the_sea_gets_up_with_the_weather() -> void:
+	var swells := ["clear", "fog", "sunset", "drizzle", "downpour", "storm"].map(NightOut.swell_in)
+	assert_float(swells[0]).is_equal(0.0)
+	assert_float(swells[3]).is_equal(NightSea.LIGHT)
+	assert_float(swells[5]).is_equal(1.0)
+	for i in 5:
+		assert_float(swells[i]).is_less(swells[i + 1])
+	var out := _night_out()
+	for weather: String in Calendar.WEATHERS:
+		out.cast_off(weather)
+		assert_float(out.sea.swell).override_failure_message(weather).is_equal(NightSea.SWELLS[weather])
+
+func test_a_night_has_its_days_weather() -> void:
+	while GameState.weather() != "storm":
+		GameState.day += 1
+	var out := _night_out()
+	assert_float(out.sea.swell).is_equal(1.0)
+	assert_float(out.look.rain).is_equal(1.0)
+	assert_bool(Ambience.storming).is_true()
+
+func test_rain_ashore_is_rain_at_sea_and_any_other_night_is_amber() -> void:
+	var out := _night_out()
+	for weather: String in Calendar.WEATHERS:
+		out.cast_off(weather)
+		var is_wet := weather in ["drizzle", "downpour", "storm"]
+		assert_float(out.look.rain).override_failure_message(weather).is_equal(Calendar.RAIN[weather] if is_wet else 0.0)
+		assert_float(Ambience.rain).is_equal(out.look.rain)
+		assert_dict(out.look.sky).is_equal(WeatherLook.sky(weather if is_wet else "sunset"))
+		assert_bool(Ambience.storming).is_equal(weather == "storm")
+
+func test_amber_and_fog_nights_each_have_something_a_clear_one_has_not() -> void:
+	var out := _night_out()
+	for weather: String in Calendar.WEATHERS:
+		out.cast_off(weather)
+		assert_float(out.look.afterglow).is_equal(float(weather == "sunset"))
+		assert_float(out.look.haze).is_equal(float(weather == "fog"))
+
+func test_a_storm_at_sea_has_lightning_and_the_settings_soften_it() -> void:
+	var out := _night_out()
+	out.cast_off("storm")
+	assert_bool(out.look.signs_stutter()).is_true()
+	Ambience.lightning.emit(1.0)
+	assert_float(out.look.bolt()).is_equal(1.0)
+	out.look.hour = NightOut.NIGHT
+	out.barge.position = Vector3(-400, 0, 60)
+	out.look._apply()
+	assert_float(out.look.state.horizon.b).is_greater(0.7)
+	assert_float(out.look.state.city).is_less(0.1)
+	out.settings.screen_effects = GameSettings.EFFECTS_REDUCED
+	out.apply_settings()
+	assert_bool(out.look.signs_stutter()).is_false()
+	Ambience.lightning.emit(1.0)
+	out.look.lightning.step(0.1)
+	assert_float(out.look.lightning.light).is_greater(0.05)
+	assert_float(out.look.bolt()).is_zero()
+	out.settings.screen_effects = GameSettings.EFFECTS_OFF
+	out.apply_settings()
+	Ambience.lightning.emit(1.0)
+	out.look.lightning.step(0.1)
+	assert_float(out.look.lightning.light).is_zero()
+
+func test_a_strike_while_the_game_is_held_does_not_flash_as_it_carries_on() -> void:
+	var out := _night_out()
+	out.cast_off("storm")
+	get_tree().paused = true
+	Ambience.lightning.emit(1.0)
+	get_tree().paused = false
+	assert_float(out.look.lightning.light).is_zero()
 
 func test_the_tug_rises_with_the_swell() -> void:
 	var out := _night_out()

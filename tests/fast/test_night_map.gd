@@ -44,7 +44,14 @@ func test_what_stands_on_a_sunken_roof_stops_her() -> void:
 
 func test_no_roof_lies_where_the_swell_can_uncover_it() -> void:
 	for building: Dictionary in _map.data.buildings:
-		assert_bool(building.top <= -NightMap.DRAUGHT or building.top >= NightMap.FREEBOARD).is_true()
+		assert_bool(building.top <= -NightMap.clear_of_her(NightMap.shape_of(building.shape)) or building.top >= NightMap.FREEBOARD).is_true()
+
+func test_a_roof_deep_enough_already_is_where_it_was() -> void:
+	for i in _as_surveyed.size():
+		if _as_surveyed[i].top < -NightMap.UNMOVED:
+			assert_float(_map.data.buildings[i].top).is_equal(_as_surveyed[i].top)
+		elif _as_surveyed[i].top <= 0.0:
+			assert_float(_map.data.buildings[i].top).is_between(-NightMap.UNMOVED - 0.001, _as_surveyed[i].top)
 
 func _temple() -> PackedVector2Array:
 	return NightMap.footprint("temple", NightLandmarks.TEMPLE, TempleTop.TURN)
@@ -140,7 +147,7 @@ func test_nothing_of_the_street_or_the_temple_reaches_her_hull_but_what_stops_he
 	DrownedStreet.draw(kit)
 	TempleTop.draw(kit, NightLandmarks.TEMPLE)
 	for p: Vector3 in kit.parts.loose.points:
-		if p.y > SunkenCity.CLEAR_OF_HER and p.y < 3.5:
+		if p.y > SunkenCity.SPARE - NightMap.clear_of_her(PackedVector2Array([Vector2(p.x, p.z)])) and p.y < 3.5:
 			var out := INF
 			for solid: PackedVector2Array in [_temple(), _gate(), _sign()]:
 				out = minf(out, NightMap.outside(solid, Vector2(p.x, p.z)))

@@ -97,13 +97,13 @@ static func _stone_lantern(kit: WardKit, at: Vector3, burns: bool) -> void:
 # A bell on one side of the yard, and the empty frame of its pair on the other
 static func _pavilion(kit: WardKit, at: Vector3) -> void:
 	kit.push(at.x, at.y, at.z)
-	kit.box(Vector3(0, 0.25, 0), Vector3(4.4, 0.5, 4.4), "slab", Role.WALL, EXACT)
+	kit.box(Vector3(0, 0.12, 0), Vector3(4.4, 0.24, 4.4), "slab", Role.WALL, EXACT)
 	for x: float in [-1.6, 1.6]:
 		for z: float in [-1.6, 1.6]:
-			kit.pillar(Vector3(x, 0.5, z), 0.18, 0.16, 2.2, "hull", Role.WOOD, {"sides": 6, "exact": true})
-	_roof(kit, 2.6, 2.8, 0.3, 1.2)
+			kit.pillar(Vector3(x, 0.24, z), 0.18, 0.16, 1.56, "hull", Role.WOOD, {"sides": 6, "exact": true})
+	_roof(kit, 1.7, 2.8, 0.3, 1.2)
 	if at.x < 0.0:
-		kit.pillar(Vector3(0, 1.0, 0), 0.8, 0.5, 1.4, "sheet3", Role.METAL, {"sides": 10, "exact": true})
+		kit.pillar(Vector3(0, 0.6, 0), 0.8, 0.5, 1.4, "sheet3", Role.METAL, {"sides": 10, "exact": true})
 	kit.pop()
 
 static func _gate(kit: WardKit) -> void:

@@ -2,6 +2,7 @@
 
 const int SIGNS = 8;
 const int STARS = 3;
+const float LIFTED = 1.0;  // How far up the picture a storm puts the stars, clear of her roof
 const vec2 WEDGE = vec2(0.21, 0.17);  // Radians off the lamp's middle where its light ends, and where it's full
 
 layout(set = 0, binding = 8, std140) uniform Still {
@@ -31,7 +32,7 @@ float stars_at(vec2 at, vec2 middle, float wide, float to_water) {
 	vec2 away = middle - eye().xz;
 	away /= max(length(away), 0.1);
 	vec2 off = at - middle;
-	vec2 seen = vec2(dot(off, vec2(-away.y, away.x)), dot(off, away) * abs(eye().y) / max(to_water, 1.0));
+	vec2 seen = vec2(dot(off, vec2(-away.y, away.x)), dot(off, away) * abs(eye().y) / max(to_water, 1.0) - LIFTED * uSwell);
 	float size = (0.42 + 0.0085 * to_water) * (0.8 + 0.2 * sin(uT * 3.0));
 	float lit = 0.0;
 	for (int i = 0; i < STARS; i++) {
