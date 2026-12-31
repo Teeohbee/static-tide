@@ -233,3 +233,60 @@ func test_the_busiest_evening_at_home_stays_under_full_volume_with_someone_talki
 	var samples := capture.get_buffer(capture.get_frames_available()).to_byte_array().to_float32_array()
 	samples.sort()
 	assert_float(maxf(-samples[0], samples[-1])).is_between(0.1, 0.99)
+
+func test_the_nearest_thunder_stays_under_full_volume_wherever_it_falls_in_the_storms_music() -> void:
+	const EVERY := 0.1
+	const LOUD := 0.5  # Of its peak
+	var cue: Dictionary = Audio.CUES.thunder
+	var thunders := [-cue.pitch_variation, 0.0, cue.pitch_variation].map(func(off: float) -> PackedVector2Array: return _heard(SoundKit.thunder(), cue.volume_db + Ambience.THUNDER_NEAR_DB, cue.pitch + off))
+	var evening := HomeMix.layers(Treasures.ids(Treasures.ITEM), Treasures.ids(Treasures.SIGN), 1.0)
+	var pieces := {"heading_out": [RainMix.Place.WATER, [] as Array[float]], "homeward": [RainMix.Place.WATER, NightMusic.homeward_layers(1.0)], "home": [RainMix.Place.STREET, evening]}
+	for piece: String in pieces:
+		var bed := _piece_in_a_storm(piece, pieces[piece][0], pieces[piece][1])
+		for thunder: PackedVector2Array in thunders:
+			var peak := _loudest(thunder)
+			var loud: Array = range(thunder.size()).filter(func(i: int) -> bool: return absf(thunder[i].x) > peak * LOUD)
+			var loudest := 0.0
+			for start in range(0, bed.size(), int(EVERY * AudioServer.get_mix_rate())):
+				for i: int in loud:
+					var together := (bed[(start + i) % bed.size()] + thunder[i]).abs()
+					loudest = maxf(loudest, maxf(together.x, together.y))
+			assert_float(loudest).override_failure_message("%s: %.3f" % [piece, loudest]).is_between(0.7, 0.999)
+
+# Once round the piece, with the rain at its heaviest
+func _piece_in_a_storm(piece: String, place: RainMix.Place, layers: Array[float]) -> PackedVector2Array:
+	var parts: Array[PackedVector2Array] = []
+	var layer := 0
+	for files: Array in Music.PIECES[piece]:
+		var stream := Music._stream_of(files)
+		var together := stream as AudioStreamSynchronized
+		if together != null:
+			for i in files.size():
+				together.set_sync_stream_volume(i, Music._in_db(layers[layer]))
+				layer += 1
+		parts.append(_heard(stream, 0.0))
+	assert_int(layer).is_equal(layers.size())
+	var rain := RainMix.layers_db(Calendar.RAIN.storm, place)
+	for part: String in rain:
+		if rain[part] > RainMix.SILENT_DB:
+			parts.append(_heard(SoundKit.rain_loop(part), rain[part] + Ambience.RAIN_DB + (Ambience.GUST_DB if part == "heavy" else 0.0)))
+	var bed := parts[0]
+	for part: PackedVector2Array in parts.slice(1):
+		for i in bed.size():
+			bed[i] += part[i % part.size()]
+	return bed
+
+func _heard(stream: AudioStream, volume_db: float, pitch := 1.0) -> PackedVector2Array:
+	var playback := stream.instantiate_playback()
+	playback.start(0.0)
+	var frames := playback.mix_audio(pitch, int(stream.get_length() / pitch * AudioServer.get_mix_rate()))
+	var loud := db_to_linear(volume_db)
+	for i in frames.size():
+		frames[i] *= loud
+	return frames
+
+func _loudest(frames: PackedVector2Array) -> float:
+	var loudest := 0.0
+	for frame in frames:
+		loudest = maxf(loudest, maxf(absf(frame.x), absf(frame.y)))
+	return loudest

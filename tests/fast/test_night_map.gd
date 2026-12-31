@@ -42,6 +42,17 @@ func test_what_stands_on_a_sunken_roof_stops_her() -> void:
 		assert_float(_map.clearance(thing.at)).is_less(0.0)
 	assert_float(_map.clearance(NightLandmarks.MACHINE)).is_less(0.0)
 
+func test_she_never_stops_in_clear_air_by_the_tank_and_its_mast() -> void:
+	var by_home := _map.stands.filter(func(it: Dictionary) -> bool: return it.at.distance_to(Vector2(-65, 23)) < 4.0)
+	assert_array(by_home.map(func(it: Dictionary) -> String: return it.kind)).contains_exactly_in_any_order(["tank", "mast"])
+	var drawn := by_home.map(func(it: Dictionary) -> PackedVector2Array: return NightMap.footprint(it.kind, it.at, it.turn))
+	for x in range(-40, 41):
+		for y in range(-40, 41):
+			var at: Vector2 = Vector2(-65, 23) + Vector2(x, y) * 0.1
+			var off := minf(NightMap.outside(drawn[0], at), NightMap.outside(drawn[1], at))
+			if off > 0.55:
+				assert_float(_map.clearance(at)).override_failure_message("Solid %.2f m off anything at %s" % [off, at]).is_greater(0.0)
+
 func test_no_roof_lies_where_the_swell_can_uncover_it() -> void:
 	for building: Dictionary in _map.data.buildings:
 		assert_bool(building.top <= -NightMap.clear_of_her(NightMap.shape_of(building.shape)) or building.top >= NightMap.FREEBOARD).is_true()

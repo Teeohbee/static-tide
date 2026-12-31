@@ -50,7 +50,8 @@ const VOLUME_STEP_DB := 0.25
 const GUST_DB := 2.5  # The heavy rain swells and eases by this much
 const HUM_DB := -34.0
 const HUM_INDOORS_DB := -40.0
-const THUNDER_FAR_DB := -14.0  # The thunder cue turned down for the farthest strike
+const THUNDER_NEAR_DB := -7.5  # The thunder cue turned down for the nearest strike
+const THUNDER_FAR_DB := -14.0  # And for the farthest
 const SILENT_DB := -60.0
 
 func _ready() -> void:
@@ -83,7 +84,7 @@ func _process(delta: float) -> void:
 		if event.kind == "flash":
 			lightning.emit(event.closeness)
 		else:
-			Audio.play_cue("thunder", 1.0, lerpf(THUNDER_FAR_DB, 0.0, event.closeness))
+			Audio.play_cue("thunder", 1.0, lerpf(THUNDER_FAR_DB, THUNDER_NEAR_DB, event.closeness))
 			Haptics.play("thunder", event.closeness)
 
 # --- The bed ---
