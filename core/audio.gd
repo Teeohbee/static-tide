@@ -350,7 +350,7 @@ func _create_buses() -> void:
 	for cue_name: String in CUES:
 		if CUES[cue_name].has("from"):
 			_create_placed_bus(cue_name, CUES[cue_name])
-	for ducked: String in [AMBIENT_BUS, Ambience.MUSIC_BUS, Ambience.WEATHER_BUS]:
+	for ducked: String in [AMBIENT_BUS, Ambience.WEATHER_BUS]:
 		_duck_under(ducked, DUCK_THRESHOLD_DB.keys())
 
 func _create_placed_bus(cue_name: String, cue: Dictionary) -> void:

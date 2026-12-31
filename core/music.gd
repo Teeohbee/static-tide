@@ -2,7 +2,7 @@ extends Node
 # The Music autoload: plays the finished music in audio/, one piece at a time. A new piece takes over from the last,
 # which falls away under it. It's told what to play (NightMusic says, out at night) and knows nothing about the game.
 
-const BUS := "Soundtrack"  # The Music bus is the old score's, with its filter, chorus and reverb
+const BUS := "Music"
 const FILES := "res://audio/music-%s.ogg"
 const SILENT_DB := -60.0
 const STEP_DB := 0.25  # A playing volume is only written once it's this far behind (see Audio)
@@ -11,6 +11,12 @@ const LAYERS_CHANGE := 0.8  # How fast a layer comes and goes, in full strength 
 const HUSHES_AT := 12.0  # Decibels a second
 # A piece is the voices that play together, each of them layers that share a pitch and can't drift apart
 const PIECES := {
+	"title": [["title"]],
+	"opening": [["opening"]],
+	"opening_end": [["opening"]],
+	"morning": [["morning"]],
+	"home": [["home-day", "home-evening", "part-rui", "part-hex", "part-pell", "part-bo", "part-yuki", "part-ines", "part-bo-tune"],
+		["hum-moon", "hum-bath", "hum-open", "hum-cat", "hum-peach", "hum-swallow"]],
 	"heading_out": [["heading-out"]],
 	"held": [["held-left-dark", "held-left-bright"], ["held-middle-dark", "held-middle-bright", "held-top"], ["held-right-dark", "held-right-bright"]],
 	"homeward": [["homeward-guitar", "homeward-piano", "homeward-strings"]],
@@ -19,6 +25,7 @@ const PIECES := {
 	"night_5": [["night-05"]], "night_6": [["night-06"]], "night_7": [["night-07"]], "night_8": [["night-08"]],
 	"night_9": [["night-09"]], "night_10": [["night-10"]], "night_11": [["night-11"]], "night_12": [["night-12"]],
 }
+const STARTS_AT := {"opening_end": 8.98}  # Seconds into its file, just ahead of the chord under the title card
 const KEEPS_ITS_PLACE: Array[String] = ["homeward"]  # Waits where it was when another takes over, and carries on from there
 
 class Playing:
@@ -40,6 +47,7 @@ var _streams := {}  # Piece -> a stream for each voice
 var _hushed_db := 0.0
 var _next := ""  # What starts on the next beat
 var _next_in := 0.0
+var _next_layers: Array[float] = []
 var _next_falls := 0.0  # Seconds what's playing takes to make way for it
 
 func _ready() -> void:
@@ -62,7 +70,7 @@ func _process(delta: float) -> void:
 	if _next != "":
 		_next_in -= delta
 		if _next_in <= 0.0:
-			play(_next, 0.0, _next_falls)
+			play(_next, 0.0, _next_falls, _next_layers)
 	for name_of: String in _sounding.keys():
 		_step(name_of, delta)
 
@@ -92,14 +100,15 @@ func play(name_of: String, rises := 0.0, falls := 1.5, layers: Array[float] = []
 	_step(name_of, 0.0)
 
 # As play, but on the beat of what's playing now
-func play_on_the_beat(name_of: String, beat: float, falls := 1.5) -> void:
+func play_on_the_beat(name_of: String, beat: float, falls := 1.5, layers: Array[float] = []) -> void:
 	if not _sounding.has(piece) or name_of == piece:
-		play(name_of, 0.0, falls)
+		play(name_of, 0.0, falls, layers)
 		return
 	var at: float = (_sounding[piece] as Playing).players[0].get_playback_position()
 	_next = name_of
 	_next_in = beat - fposmod(at, beat)
 	_next_falls = falls
+	_next_layers = layers
 
 # How loud each layer of the piece should be, 0 to 1, and each voice's pitch
 func mix(layers: Array[float], pitches: Array[float] = []) -> void:
@@ -111,10 +120,11 @@ func mix(layers: Array[float], pitches: Array[float] = []) -> void:
 		if absf(playing.players[voice].pitch_scale - pitches[voice]) >= PITCH_STEP:
 			playing.players[voice].pitch_scale = pitches[voice]
 
-# Ends all of it, whatever was waiting included
+# Ends all of it, whatever was waiting included, and sooner than it was already falling away
 func stop(falls := 0.0) -> void:
 	play("", 0.0, falls)
 	for name_of: String in _sounding.keys():
+		_fall(_sounding[name_of], falls)
 		if falls <= 0.0:
 			_end(name_of)
 	forget()
@@ -162,11 +172,12 @@ func _start(name_of: String, layers: Array[float]) -> void:
 	_sounding[name_of] = starting
 	_write(starting)
 	for player in starting.players:
-		player.play()
+		player.play(STARTS_AT.get(name_of, 0.0))
 
 static func _fall(falling: Playing, falls: float) -> void:
+	var glides := 1.0 / falls if falls > 0.0 else INF
+	falling.glides = glides if falling.target > 0.0 else maxf(falling.glides, glides)
 	falling.target = 0.0
-	falling.glides = 1.0 / falls if falls > 0.0 else INF
 
 func _step(name_of: String, delta: float) -> void:
 	var playing: Playing = _sounding[name_of]

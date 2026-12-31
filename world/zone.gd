@@ -29,6 +29,7 @@ static var settings_path := GameSettings.DEFAULT_PATH  # Tests point it at a scr
 enum Back { TITLE, IN_THE_MORNING, AT_DUSK }
 
 static var back_from_sea := Back.TITLE  # How NightOut hands the player back
+static var first_morning := false  # NightOut has just brought the first finds there have been
 static var cold_open := true  # A new game opens on Mode.OPEN; tests and tools turn it off
 
 var back_to := "Back to the water"  # The pause menu's way out
@@ -316,7 +317,6 @@ func _process(delta: float) -> void:
 	_run_dusk_wave(delta)
 	_fade_flash()
 	Ambience.on_water = false
-	Ambience.set_music_state(Score.NONE if mode == Mode.PASSAGE else Score.state_for(false, Ambience.indoors, Ambience.storming, _daylight))
 	camera_rig.menu_beside = mode == Mode.MENU and menu.docked_right
 	hud.dimmed = hud_dimmed_in(mode)
 	camera_rig.update(delta, camera_shot())
@@ -461,9 +461,6 @@ func show_target(target: Dictionary, among: TargetPicker, others := []) -> void:
 # --- Locals ---
 
 func play_dialogue(lines: Array, then: Callable) -> void:
-	if not GameState.flag("motif_heard_mei") and lines.any(func(l: Dictionary) -> bool: return UiKit.portrait_for(l.who) == "rui" and "Mei" in l.text):
-		GameState.set_flag("motif_heard_mei")
-		Ambience.play_motif()
 	_after_dialogue = then
 	menu.close(false)  # Hex's menu reopens after she's done talking; it shouldn't sit under the dialogue box
 	_set_mode(Mode.DIALOGUE)
@@ -507,8 +504,6 @@ func _open_title() -> void:
 	title.open(options)
 	title.note = OLD_SAVE_NOTE if GameState.old_save_found else ""
 	_set_mode(Mode.TITLE)
-	if GameState.flag("ending_seen"):
-		Ambience.play_motif()
 
 func _on_title_chosen(id: String) -> void:
 	match id:

@@ -318,7 +318,7 @@ func test_settings_change_at_once_and_are_kept_for_next_time() -> void:
 	# Music steps round from full to off, keeping its row
 	await _choose("music")
 	assert_int(home.settings.music).is_equal(0)
-	assert_float(Ambience.music_volume_db).is_less_equal(-60.0)
+	assert_float(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(Music.BUS))).is_less_equal(-60.0)
 	assert_str(_menu_heading()).is_equal("SETTINGS")
 	assert_int(home.menu.selected).is_equal(0)
 	# Sound effects turn the Sfx bus down

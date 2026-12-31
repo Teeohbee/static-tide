@@ -81,48 +81,8 @@ func _bring_up() -> void:
 	out._surface(haul)
 	await _wait(2.0)
 
-func test_the_night_opens_on_heading_out_with_the_old_score_at_rest() -> void:
+func test_the_night_opens_on_heading_out() -> void:
 	assert_array(_heard()).is_equal(["heading_out"])
-	assert_str(Ambience.music_state).is_equal(Score.NONE)
-	await _wait(Score.STATE_FADE + 0.5)
-	for players: Array in Ambience._voice_sets:
-		for player: AudioStreamPlayer in players:
-			assert_bool(player.playing).is_false()
-
-func test_the_old_score_goes_quiet_as_she_leaves_home() -> void:
-	out.free()
-	var home := (load(Home.SCENE) as PackedScene).instantiate() as Home
-	place.add_child(home)
-	home._start_game(true)
-	Music.stop()
-	await _wait(0.1)
-	assert_str(Ambience.music_state).is_not_equal(Score.NONE)
-	home.go_hauling()
-	await _until(func() -> bool: return home.mode == Zone.Mode.PASSAGE)
-	await _wait(0.1)
-	assert_str(Ambience.music_state).is_equal(Score.NONE)
-
-func test_skipping_the_way_out_doesnt_leave_the_old_score_under_heading_out() -> void:
-	out.free()
-	var home := (load(Home.SCENE) as PackedScene).instantiate() as Home
-	place.add_child(home)
-	home._start_game(true)
-	Music.stop()
-	Ambience.set_music_state("night")
-	await _wait(4.0)
-	home.go_hauling()
-	await _until(func() -> bool: return home.mode == Zone.Mode.PASSAGE)
-	await _wait(0.3)
-	assert_bool(_is_the_score_playing()).is_true()
-	Input.action_press("back")
-	await _until(func() -> bool: return place.get_child(-1) is NightOut)
-	Input.action_release("back")
-	assert_array(_heard()).is_equal(["heading_out"])
-	await _wait(0.5)
-	assert_bool(_is_the_score_playing()).is_false()
-
-func _is_the_score_playing() -> bool:
-	return Ambience._voice_sets.any(func(players: Array) -> bool: return players.any(func(player: AudioStreamPlayer) -> bool: return player.playing))
 
 func test_each_night_has_music_of_its_own() -> void:
 	for its_seed: int in [21, 22]:
@@ -188,11 +148,9 @@ func test_homeward_builds_with_the_way_home_and_its_last_bar_rings_into_the_morn
 	await _until(func() -> bool: return (place.get_child(-1) as Home).mode != Zone.Mode.PASSAGE)
 	await _wait(0.1)
 	assert_array(_heard()).is_equal(["homeward_end"])
-	assert_str(Ambience.music_state).is_equal(Score.NONE)
 	Music.stop()
 	await _wait(0.1)
-	assert_str(Ambience.music_state).is_not_equal(Score.NONE)
-	_assert_none_left()
+	assert_array(_heard()).is_equal(["home"])
 
 func test_an_empty_night_that_barely_left_ends_with_nothing_playing() -> void:
 	_go_to(Vector2(0, -60))
@@ -264,13 +222,13 @@ func test_giving_up_ends_it_without_another_note() -> void:
 	await _wait(0.1)
 	out.current_menu.choose("give_up")
 	for frame in 1200:
-		assert_array(_heard()).is_empty()
 		if place.get_child(-1) is Home:
 			break
+		assert_array(_heard()).is_empty()
 		await get_tree().process_frame
 	assert_object(place.get_child(-1) as Home).is_not_null()
-	await get_tree().process_frame
-	_assert_none_left()
+	await _wait(0.1)
+	assert_array(Music._sounding.keys()).is_equal(["home"])
 
 func test_a_night_that_just_goes_takes_its_music_with_it() -> void:
 	await _turn_for_home()

@@ -6,6 +6,8 @@ const SCENE := "res://home/home.tscn"
 const FIDGETS := {"rui": "stir", "hex": "visor"}
 const CITY := ["city_wall", "city_towers", "city_front", "city_crowd", "wheel", "airship"]
 const DUSK_FALLS := 1.1  # Seconds
+const MUSIC_ENDS_IN := 0.3  # Seconds, if Home goes while it plays
+const MUSIC_FALLS := Vector2(2.5, 0.8)  # Seconds as she sets off, and once you skip that
 const WELCOME := "Home, at dusk. Have a look round and say hello. Your tug's at the edge when you want to head out."
 const NEWS := {  # Flag -> what's said once
 	"told_of_salvage": "Your haul's on the deck. Hex buys salvage.",
@@ -26,9 +28,12 @@ var signs_due: Array[String] = []  # Mended, and dark until then
 var life: HomeLife
 var talk := HomeTalk.new()
 var passing: HomePassageMode
+var music := HomeMusic.new()
+var _had_everything := false  # When this visit began
 var orders_due: Array[String] = []  # Paid for at the kiosk, and not on the tug yet
 
 func _build_place() -> void:
+	music.rng.randomize()
 	back_to = "Back to Home"
 	look = WardLook.new()
 	look.name = "Look"
@@ -174,7 +179,10 @@ func _begin_here() -> void:
 	evening_is_due = false
 	signs_due.clear()
 	orders_due.clear()
+	music.is_first_morning = first_morning
+	first_morning = false
 	_redress()
+	_had_everything = _has_everything()
 	walker.place(walk_map, RooftopPlan.STARTS_AT, RooftopPlan.FACING_IN)
 	camera_rig.yaw = RooftopPlan.FACING_IN
 	snap_camera()
@@ -184,6 +192,7 @@ func _run_place(delta: float) -> void:
 	if walker.visible:
 		barge.fisher.visible = false
 	passing.advance(delta)
+	_play_the_music(delta)
 
 func _animate_world(delta: float) -> void:
 	super(delta)
@@ -200,8 +209,10 @@ func _put_to_sea() -> void:
 	await fx.blink(func() -> void:
 		_apply_time_of_day(true)
 		_set_mode(Mode.PASSAGE)
+		Music.stop(MUSIC_FALLS.x)
 		passing.leave())
 	await passing.over
+	Music.stop(MUSIC_FALLS.y)
 
 func _come_alongside() -> void:
 	_set_mode(Mode.PASSAGE)
@@ -228,7 +239,7 @@ func passerby(id: String) -> Array:
 	var had := Treasures.how_many_home(GameState.treasures, Treasures.ITEM)
 	var lines := talk.next(id)
 	if Treasures.how_many_home(GameState.treasures, Treasures.ITEM) > had:
-		Audio.play_cue("gift")
+		Audio.play_cue(HaulSound.TUNES[id])
 		Haptics.play("returned")
 	GameState.save()
 	return lines
@@ -266,6 +277,42 @@ func _say_on_waking(when: String) -> void:
 	for told: String in news:
 		GameState.set_flag(told)
 	GameState.save()
+
+# --- Music ---
+
+func _music_place() -> HomeMusic.Place:
+	match mode:
+		Mode.TITLE:
+			return HomeMusic.Place.TITLE
+		Mode.OPEN:
+			var opening := mode_controllers[Mode.OPEN] as HomeOpenMode
+			if opening.elapsed <= 0.0:  # Behind the cut from the title
+				return HomeMusic.Place.TITLE
+			return HomeMusic.Place.CARD if opening.is_cut_short else HomeMusic.Place.OPENING
+		Mode.PASSAGE:
+			return HomeMusic.Place.AWAY
+	return HomeMusic.Place.HOME
+
+# Mended signs count once they're up
+func _has_everything() -> bool:
+	return keepsakes.shown().size() + signs.shown().size() == Treasures.all().size()
+
+func _play_the_music(delta: float) -> void:
+	music.returned = keepsakes.shown()
+	music.lit.assign(signs.shown().filter(signs.is_lit))
+	music.is_everything_home = _has_everything() and not _had_everything
+	music.is_evening = GameState.phase() == Clock.Phase.DUSK
+	var was := music.piece
+	var now := music.step(_music_place(), delta, Music.is_sounding())
+	if now == "morning" and was != now:
+		Music.play(now)
+		Music.play_on_the_beat("home", HomeMusic.TWO_BARS, HomeMusic.FALLS_OTHERWISE, music.layers())
+	elif now != was and not (was == "morning" and now == "home"):
+		Music.play(now, HomeMusic.RISES.get(now, 0.0), HomeMusic.falls_in(was, now), music.layers())
+	Music.mix(music.layers())
+
+func _exit_tree() -> void:
+	Music.stop(MUSIC_ENDS_IN)
 
 # --- Dusk ---
 

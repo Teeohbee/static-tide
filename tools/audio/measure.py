@@ -79,12 +79,12 @@ def read(path):
     return both(x if channels == 1 else x.reshape(-1, 2))
 
 
-def check(path, want, loops=False, loud=None):
-    """Prints how a finished file measures, and says whether it's right"""
+def check(path, want, loops=False, loud=None, carries=50):
+    """Prints how a finished file measures, and says whether it's right. carries is the least of it that a small speaker can play, in per cent"""
     x = read(path)
     lufs, peak = (loud or (loop_lufs if loops else loudest_lufs))(x), true_peak_db(x)
     step, ordinary = join(x) if loops else edge(x)
-    good = abs(lufs - want) <= 0.5 and peak < -0.9 and step <= ordinary and over_150_hz(x) >= 50
+    good = abs(lufs - want) <= 0.5 and peak < -0.9 and step <= ordinary and over_150_hz(x) >= carries
     print(f"{path.stem:20s} {len(x) / SR:5.2f} s  {lufs:6.1f} LUFS (want {want})  peak {peak:6.1f} dB  {'join' if loops else 'edge'} {step:.4f} of {ordinary:.4f}  over 150 Hz {over_150_hz(x):3.0f}%  {'pass' if good else 'FAIL'}")
     return good
 

@@ -26,19 +26,18 @@ func test_voice_and_stings_have_their_own_buses() -> void:
 		assert_int(AudioServer.get_bus_index(bus_name)).override_failure_message(bus_name).is_not_equal(-1)
 
 func test_music_ambience_and_weather_duck_under_voices_and_stings() -> void:
-	for bus_name: String in [Ambience.MUSIC_BUS, Music.BUS, Audio.AMBIENT_BUS, Ambience.WEATHER_BUS]:
+	for bus_name: String in [Music.BUS, Audio.AMBIENT_BUS, Ambience.WEATHER_BUS]:
 		assert_array(_duckers(bus_name).keys()).override_failure_message(bus_name).contains_exactly_in_any_order([Audio.VOICE_BUS, Audio.STINGS_BUS])
 
 func test_a_voice_and_everything_found_duck_the_music_about_as_far_as_the_old_chimes_did(_timeout := SOUND_LIMIT) -> void:
 	var finds := Audio.CUES.keys().filter(func(cue_name: String) -> bool: return cue_name.begins_with("found_"))
 	assert_int(finds.size()).is_equal(13)
-	for bus_name: String in [Ambience.MUSIC_BUS, Music.BUS]:
-		var ducks := await _measure_ducks(finds + ["voice"], bus_name)
-		assert_float(_deepest(ducks["voice 1"])).override_failure_message(bus_name).is_between(11.0, 14.0)
-		ducks.erase("voice 1")
-		for heard: String in ducks:
-			assert_float(_deepest(ducks[heard])).override_failure_message("%s, %s at its deepest: %.1f" % [bus_name, heard, _deepest(ducks[heard])]).is_between(8.0, 15.0)
-			assert_float(_mean(ducks[heard])).override_failure_message("%s, %s on average: %.1f" % [bus_name, heard, _mean(ducks[heard])]).is_between(4.0, 7.0)
+	var ducks := await _measure_ducks(finds + ["voice"])
+	assert_float(_deepest(ducks["voice 1"])).is_between(11.0, 14.0)
+	ducks.erase("voice 1")
+	for heard: String in ducks:
+		assert_float(_deepest(ducks[heard])).override_failure_message("%s at its deepest: %.1f" % [heard, _deepest(ducks[heard])]).is_between(8.0, 15.0)
+		assert_float(_mean(ducks[heard])).override_failure_message("%s on average: %.1f" % [heard, _mean(ducks[heard])]).is_between(4.0, 7.0)
 
 func test_rain_and_hum_play_on_the_weather_bus() -> void:
 	assert_str(Ambience.hum_player.bus).is_equal(Ambience.WEATHER_BUS)
@@ -50,18 +49,16 @@ func test_a_muted_bus_ducks_nothing() -> void:
 	home.settings.voice = 0
 	home.settings.effects = 0
 	home.apply_settings()
-	assert_dict(_duckers(Ambience.MUSIC_BUS)).is_empty()
 	assert_dict(_duckers(Music.BUS)).is_empty()
 	home.settings.voice = GameSettings.VOLUME_STEPS
 	home.settings.effects = GameSettings.VOLUME_STEPS
 	home.apply_settings()
-	assert_int(_duckers(Ambience.MUSIC_BUS).size()).is_equal(2)
 	assert_int(_duckers(Music.BUS).size()).is_equal(2)
 
-# How far a music bus's compressors really pull a steady tone down, in dB every WINDOW seconds, for each sound a cue has.
+# How far the music's compressors really pull a steady tone down, in dB every WINDOW seconds, for each sound a cue has.
 # Each gets buses of its own, so they can all play at once
-func _measure_ducks(cue_names: Array, bus_name: String) -> Dictionary:
-	var ducks := _duckers(bus_name)
+func _measure_ducks(cue_names: Array) -> Dictionary:
+	var ducks := _duckers(Music.BUS)
 	var tone := _tone()
 	var captures := {}
 	var tones: Array[AudioStreamPlayer] = []
@@ -194,3 +191,45 @@ func test_the_settings_menu_steps_the_voice_volume() -> void:
 	home.open_menu(SettingsMenu.new(home))
 	home._on_menu_chosen("voice")
 	assert_int(home.settings.voice).is_equal(0)
+
+func _everything_returned_and_lit() -> void:
+	for it: Dictionary in Treasures.all():
+		GameState.treasures[it.id] = Treasures.HOME
+	GameState.save()
+
+# The loudest the groove gets all the way round, with every sign humming its loudest at once
+func test_the_busiest_music_at_home_stays_under_full_volume() -> void:
+	var evening := HomeMix.layers(Treasures.ids(Treasures.ITEM), Treasures.ids(Treasures.SIGN), 1.0)
+	var with_the_tune := HomeMix.layers(Treasures.ids(Treasures.ITEM), Treasures.ids(Treasures.SIGN), 1.0, true)
+	for layers: Array[float] in [evening, with_the_tune]:
+		var loudest := 0.0
+		var layer := 0
+		for files: Array in Music.PIECES.home:
+			var together := Music._stream_of(files) as AudioStreamSynchronized
+			for i in files.size():
+				together.set_sync_stream_volume(i, Music._in_db(layers[layer]))
+				layer += 1
+			var playback := together.instantiate_playback()
+			playback.start(0.0)
+			var samples := playback.mix_audio(1.0, int(HomeMusic.ROUND * AudioServer.get_mix_rate())).to_byte_array().to_float32_array()
+			samples.sort()
+			loudest += maxf(-samples[0], samples[-1])
+		assert_int(layer).is_equal(layers.size())
+		assert_float(loudest).is_between(0.3, 0.95)
+
+func test_the_busiest_evening_at_home_stays_under_full_volume_with_someone_talking_and_a_tune(_timeout := SOUND_LIMIT) -> void:
+	_everything_returned_and_lit()
+	home._start_game(false)
+	for frame in 30:
+		await get_tree().process_frame
+	assert_array((Music._sounding.home as Music.Playing).layers).is_equal(HomeMix.layers(Treasures.ids(Treasures.ITEM), Treasures.ids(Treasures.SIGN), 1.0))
+	var capture := AudioEffectCapture.new()
+	capture.buffer_length = 8.0
+	AudioServer.add_bus_effect(0, capture)
+	Audio.play_cue("found_pell")
+	Audio.play_cue("voice")
+	await _listen(capture, 6.0)
+	AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
+	var samples := capture.get_buffer(capture.get_frames_available()).to_byte_array().to_float32_array()
+	samples.sort()
+	assert_float(maxf(-samples[0], samples[-1])).is_between(0.1, 0.99)
