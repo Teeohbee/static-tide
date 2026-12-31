@@ -1,6 +1,6 @@
 # Static Tide
 
-A small, cosy cyberpunk salvage game for SteamOS in Godot 4.8 (GDScript, Forward+). Read `README.md` first.
+A small, cosy cyberpunk salvage game for SteamOS in Godot 4.8 (GDScript, Forward+). Read `README.md` first, then `docs/development.md` for the tools and where things are.
 
 The game is Home (`home/`), Washline and hauling (`night/`), and the trip between them (ADR 0019).
 

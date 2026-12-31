@@ -1,6 +1,6 @@
 # Static Tide: the game spec
 
-What the game is and what it's for. [The README](../README.md) says how it plays and where things are. Words in **bold** on first use are defined in [GLOSSARY.md](GLOSSARY.md); the why behind the big calls is in [adr/](adr/), above all [0019](adr/0019-a-small-finished-game.md).
+What the game is and what it's for. [The README](../README.md) says how it plays, and [Development](development.md) where things are. Words in **bold** on first use are defined in [GLOSSARY.md](GLOSSARY.md); the why behind the big calls is in [adr/](adr/), above all [0019](adr/0019-a-small-finished-game.md).
 
 ## The pitch
 
